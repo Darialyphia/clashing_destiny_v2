@@ -19,7 +19,7 @@ export const pyromancer: MinionBlueprint = {
   id: 'pyromancer',
   name: 'Pyromancer',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> <rt-keyword>Channel</rt-keyword> <rt-keyword>Empower me</rt-keyword>.
+  <rt-location locations="base"></rt-location> <rt-keyword>Channel</rt-keyword>, <rt-keyword>Empower me</rt-keyword>.
   While empowered, I have <rt-trigger>On Engage</rt-trigger> Inflict <rt-keyword>Burn 2</rt-keyword> to an enemy minion.
   `,
   collectable: true,

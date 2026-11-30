@@ -23,7 +23,7 @@ export const dominionObelysk: MinionBlueprint = {
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('minions/dominion-obelysk'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 3,

@@ -33,9 +33,8 @@ const isDisabled = computed(() => {
   <span class="job-bonus" :class="{ disabled: isDisabled }">
     <UiSimpleTooltip>
       <template #trigger>
-        <span class="badge">
-          In {{ locations.toLocaleLowerCase().replaceAll(/,/g, ', ') }}
-        </span>
+        <!--prettier-ignore-->
+        <span class="badge">In&nbsp;{{ locations.toLocaleLowerCase().replaceAll(/,/g, ', ') }}</span>
       </template>
 
       Activates if this card is in your

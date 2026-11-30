@@ -3,7 +3,9 @@ import { defineSecretBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion, noTargets } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { GAME_EVENTS } from '../../../../game/game.events';
-import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
+import { RootedModifier } from '../../../../modifier/modifiers/rooted.modifier';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
@@ -11,11 +13,11 @@ export const quicksand = defineSecretBlueprint({
   id: 'quicksand',
   name: 'Quicksand',
   description: dedent /*html*/ `
-  When an enemy minion moves to this battlefield, exhaust it and inflict <rt-keyword>Burn 1</rt-keyword> to it.
+  When an enemy minion moves to this battlefield, <rt-keyword>Root</rt-keyword> it and give it -1/-1/-0.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('secrets/quicksand'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
   manaCost: 2,
@@ -42,8 +44,15 @@ export const quicksand = defineSecretBlueprint({
   async onTrigger(game, card, event) {
     const target = event.data.card as MinionCard;
 
-    await target.exhaust();
-    await target.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+    await target.modifiers.add(new RootedModifier(game, card));
+    await target.modifiers.add(
+      new SimpleStatsBuffModifier('quicksand-debuff', game, card, {
+        atk: -1,
+        hp: -1,
+        cmd: 0,
+        mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
+      })
+    );
   },
   aiHints: {
     shouldPlay: () => 1
