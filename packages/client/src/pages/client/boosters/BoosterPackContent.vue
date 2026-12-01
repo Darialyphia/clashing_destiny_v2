@@ -12,7 +12,10 @@ const props = defineProps<{
   isDraggingPack?: boolean;
   isPackOverDropZone?: boolean;
   pendingPackBg?: string | null;
+  canReroll?: boolean;
 }>();
+
+const emit = defineEmits<{ reroll: [slot: number] }>();
 
 const isAwaitingPack = computed(
   () => props.isDraggingPack || !!props.pendingPackBg
@@ -112,6 +115,15 @@ const cardsWithParticles = computed(() => {
               :blueprint="card.blueprint"
               :is-foil="isRevealed(index) ? card.isFoil : false"
             />
+
+            <button
+              v-if="canReroll && dealingStatus === 'done' && isRevealed(index)"
+              class="reroll-button"
+              @mousedown.stop
+              @click.stop="emit('reroll', index)"
+            >
+              Reroll
+            </button>
 
             <div class="god-rays" />
 
@@ -419,6 +431,30 @@ const cardsWithParticles = computed(() => {
 .done .booster-card-legendary {
   --shadow-color: var(--rarity-legendary);
   animation: booster-rarity-shadow 2s infinite;
+}
+
+.reroll-button {
+  position: absolute;
+  bottom: var(--size-3);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 20;
+  padding: var(--size-1) var(--size-3);
+  border-radius: var(--radius-pill);
+  background-color: hsl(0 0% 0% / 0.75);
+  border: solid 1px hsl(0 0% 100% / 0.5);
+  color: white;
+  font-weight: var(--font-weight-6);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    scale 0.2s var(--ease-bounce-2);
+  .card-slot:hover & {
+    opacity: 1;
+  }
+  &:hover {
+    scale: 1.1;
+  }
 }
 
 .particle {

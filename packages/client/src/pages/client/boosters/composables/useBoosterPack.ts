@@ -13,7 +13,12 @@ import { useBoosterDealingState } from './useBoosterDealingState';
 import { useBoosterRevealState } from './useBoosterRevealState';
 import { useBoosterCardLayout } from './useBoosterCardLayout';
 import { useAuthedMutation, useAuthedQuery } from '@/auth/composables/useAuth';
-import { api, type OpenBoosterPackOutput } from '@game/api';
+import {
+  api,
+  type OpenBoosterPackOutput,
+  type RerollBoosterPackCardOutput
+} from '@game/api';
+import { useToast } from '@/ui/composables/useToast';
 
 export type DealingStatus = 'waiting' | 'dealing' | 'done';
 
@@ -146,6 +151,23 @@ export const useOpenBoosterPack = (
 ) => {
   return useAuthedMutation(api.cards.openPack, {
     onSuccess
+  });
+};
+
+export const useRerollBoosterPackCard = (
+  onSuccess?: (data: RerollBoosterPackCardOutput) => void
+) => {
+  const { add: addToast } = useToast();
+
+  return useAuthedMutation(api.cards.rerollPackCard, {
+    onSuccess,
+    onError: error => {
+      addToast({
+        title: 'Could not reroll this card',
+        description: error.message,
+        variant: 'error'
+      });
+    }
   });
 };
 

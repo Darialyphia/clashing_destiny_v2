@@ -12,7 +12,8 @@ export class BoosterPackMapper {
       status: boosterPack.status,
       acquiredAt: boosterPack.acquiredAt,
       openedAt: boosterPack.openedAt,
-      content: boosterPack.content
+      content: boosterPack.content,
+      reroll: boosterPack.reroll
     };
   }
 }

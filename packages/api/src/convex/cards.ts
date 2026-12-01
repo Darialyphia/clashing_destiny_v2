@@ -9,6 +9,7 @@ import { GrantMissingCardsUseCase } from './card/usecases/grantMissingCards.usec
 import { GetUnopenedPacksUseCase } from './card/usecases/getUnopenedPacks.usecase';
 import { PurchaseBoosterPacksUseCase } from './card/usecases/purchaseBoosterPacks.usecase';
 import { OpenBoosterPackUseCase } from './card/usecases/openBoosterPack.usecase';
+import { RerollBoosterPackCardUseCase } from './card/usecases/rerollBoosterPackCard.usecase';
 import { CraftCardUseCase } from './card/usecases/craftCard.usecase';
 import { DecraftCardUseCase } from './card/usecases/decraftCard.usecase';
 import { DecraftExtraCardsUseCase } from './card/usecases/decraftExtraCards.usecase';
@@ -77,6 +78,23 @@ export const openPack = mutationWithContainer({
 
     return usecase.execute({
       packId: args.packId
+    });
+  }
+});
+
+export const rerollPackCard = mutationWithContainer({
+  args: {
+    packId: v.id('boosterPacks'),
+    slot: v.number()
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<RerollBoosterPackCardUseCase>(
+      RerollBoosterPackCardUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({
+      packId: args.packId,
+      slot: args.slot
     });
   }
 });
