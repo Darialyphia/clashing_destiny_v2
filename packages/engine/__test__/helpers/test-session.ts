@@ -1,5 +1,6 @@
-import type { CardBlueprint } from '../../src/card/card-blueprint';
-import { isMinion } from '../../src/card/card-utils';
+import type { CardBlueprint, LocationBlueprint } from '../../src/card/card-blueprint';
+import { defaultCardArt, isMinion } from '../../src/card/card-utils';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card.enums';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
 import type { BoardRow, BoardSpace } from '../../src/board/board-space.entity';
@@ -18,6 +19,24 @@ export const TEST_PLAYER_IDS = {
   player2: 'test-player-2'
 } as const;
 
+/** A location with no effect, so tests are not affected by location abilities. */
+export const testLocation: LocationBlueprint = {
+  id: 'test-location',
+  kind: CARD_KINDS.LOCATION,
+  collectable: false,
+  name: 'Test Location',
+  description: 'A location with no effect.',
+  setId: CARD_SETS.CORE,
+  rarity: RARITIES.COMMON,
+  art: defaultCardArt('placeholder'),
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  async onInit() {},
+  async onPlay() {}
+};
+
+const TEST_LOCATION_COUNT = 4;
+
 export type TestPlayerId = (typeof TEST_PLAYER_IDS)[keyof typeof TEST_PLAYER_IDS];
 export type DeckCard = PlayerOptions['deck']['cards'][number];
 
@@ -31,7 +50,9 @@ export class TestSessionBuilder {
     [TEST_PLAYER_IDS.player2]: []
   };
 
-  private readonly customBlueprints: Record<string, CardBlueprint> = {};
+  private readonly customBlueprints: Record<string, CardBlueprint> = {
+    [testLocation.id]: testLocation
+  };
 
   private rngSeed = 'test-seed';
 
@@ -78,6 +99,22 @@ export class TestSessionBuilder {
     return this;
   }
 
+  /** The game needs location cards to start; decks without any get the no-effect test location. */
+  private withLocations(cards: DeckCard[]): DeckCard[] {
+    const pool = { ...CARDS_DICTIONARY, ...this.customBlueprints };
+    const hasLocation = cards.some(
+      card => pool[card.blueprintId]?.kind === CARD_KINDS.LOCATION
+    );
+    if (hasLocation) return cards;
+    return [
+      ...cards,
+      ...Array.from({ length: TEST_LOCATION_COUNT }, () => ({
+        blueprintId: testLocation.id,
+        isFoil: false
+      }))
+    ];
+  }
+
   async build() {
     const options: GameOptions = {
       id: 'test-game',
@@ -93,12 +130,12 @@ export class TestSessionBuilder {
         {
           id: TEST_PLAYER_IDS.player1,
           name: 'Player 1',
-          deck: { cards: this.decks[TEST_PLAYER_IDS.player1] }
+          deck: { cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player1]) }
         },
         {
           id: TEST_PLAYER_IDS.player2,
           name: 'Player 2',
-          deck: { cards: this.decks[TEST_PLAYER_IDS.player2] }
+          deck: { cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player2]) }
         }
       ],
       enableSnapshots: this.enableSnapshots

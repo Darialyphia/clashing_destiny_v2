@@ -10,8 +10,7 @@ useFxEvent(FX_EVENTS.AFTER_CHANGE_PHASE, async event => {
   if (
     event.from === GAME_PHASES.PLAY_CARD ||
     event.to.state === GAME_PHASES.PLAY_CARD ||
-    event.to.state === GAME_PHASES.END ||
-    event.to.state === GAME_PHASES.SUPPLY
+    event.to.state === GAME_PHASES.END
   ) {
     return;
   }

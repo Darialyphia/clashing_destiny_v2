@@ -117,21 +117,6 @@ export class PlayerViewModel {
     return this.data.hasLeveledUpThisTurn;
   }
 
-  get supplyZone() {
-    return this.data.boardSide.supply.map(cardId => {
-      return this.getEntities()[cardId] as CardViewModel;
-    });
-  }
-
-  removeFromSupplyZone(cardId: string) {
-    return this.update({
-      boardSide: {
-        ...this.data.boardSide,
-        supply: this.data.boardSide.supply.filter(id => id !== cardId)
-      }
-    });
-  }
-
   addToHand(cardId: string, isRevealed: boolean) {
     return this.update({
       hand: [...this.data.hand, { cardId, isLocked: false, isRevealed }],

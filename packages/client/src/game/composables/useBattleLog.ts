@@ -187,25 +187,6 @@ export const useBattleLog = () => {
           });
         }
 
-        if (eventName === GAME_EVENTS.PLAYER_AFTER_ADD_SUPPLY) {
-          tokens.push({
-            kind: 'player',
-            player: state.value.entities[event.player] as PlayerViewModel
-          });
-          tokens.push({
-            kind: 'text',
-            text: `put`
-          });
-          tokens.push({
-            kind: 'card',
-            card: state.value.entities[event.card.id] as CardViewModel
-          });
-          tokens.push({
-            kind: 'text',
-            text: `in the Supply Zone.`
-          });
-        }
-
         if (eventName === GAME_EVENTS.CARD_AFTER_MOVE) {
           tokens.push({
             kind: 'card',
@@ -249,26 +230,6 @@ export const useBattleLog = () => {
               card: state.value.entities[event.card] as CardViewModel
             });
           }
-        }
-
-        if (
-          eventName === GAME_EVENTS.CARD_AFTER_CHANGE_LOCATION &&
-          event.from === CARD_LOCATIONS.SUPPLY &&
-          event.to === CARD_LOCATIONS.BANISH_PILE
-        ) {
-          const card = state.value.entities[event.card] as CardViewModel;
-          tokens.push({
-            kind: 'player',
-            player: card.player
-          });
-          tokens.push({
-            kind: 'text',
-            text: `banished from their supply`
-          });
-          tokens.push({
-            kind: 'card',
-            card
-          });
         }
 
         if (eventName === GAME_EVENTS.PLAYER_AFTER_GAIN_EXP) {

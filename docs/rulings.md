@@ -1,0 +1,28 @@
+# Rulings
+
+How rules questions are resolved. Where this file and `docs/RULEBOOK.md` disagree, this file wins (the rulebook is being rewritten).
+
+## Resources
+
+See [ADR 0001](adr/0001-hand-based-mana.md) for why mana works this way.
+
+- **Opening hand.** Each player starts with 5 cards and may mulligan up to 3 of them.
+- **Draw.** At the start of every turn, including the first, each player draws until they have 5 cards in hand. A player who already has 5 or more draws nothing. The hand is still capped at 10.
+- **Setting mana.** Right before the main phase, after the draw and every start-of-turn effect, each player's mana is set to the total Supply of the cards in their hand. Cards added to the hand by start-of-turn effects count.
+- **Mana is a snapshot.** Cards entering or leaving the hand later in the turn do not change mana. Playing a card does not remove its Supply from the mana already set.
+- **No mana cap.** Effects that give mana during the turn are not limited by the mana set at the start of the turn.
+- **End of turn.** Unspent mana is lost.
+- **Supply floor.** A card's Supply never goes below 0, whatever modifiers apply.
+- **First player.** There is no compensation for the player with initiative on the first turn: both players act in the same turn and alternate actions.
+
+## Deckbuilding and factions
+
+- **Off-faction cards.** A deck has one Deck Faction but may include cards from any faction. The usual size and copy limits still apply.
+- **Off-faction penalty.** A card is Off-faction when its faction is neither Neutral nor the Deck Faction of the player who has it, including cards generated into or taken into that player's possession. An Off-faction card has 1 less Supply (minimum 0).
+- **No Deck Faction.** When a player has no Deck Faction (missions, tutorial, sandbox, legacy decks), no card is Off-faction.
+- **Loyalty X.** The card costs X more while it is Off-faction.
+- **Cost checks.** Effects that check a card's cost ("costing 3 or less") read its current cost, including Loyalty and any other cost modifier.
+
+## Cards
+
+- **Soul Arbiter.** "Channel: cards in the opponent's hand cost 1 more." It applies to the cards in the opponent's hand when Channel triggers at end of turn, not to cards drawn later. The increase lasts until each card is played, even if Soul Arbiter dies, and stacks every turn Soul Arbiter channels.

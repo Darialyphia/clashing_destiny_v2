@@ -4,14 +4,13 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
-import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
 export const soulArbiter: MinionBlueprint = {
   id: 'soul-arbiter',
   name: 'Soul Arbiter',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Cards in the enemy Supply Zone cost <rt-mana>1</rt-mana> more.
+  <rt-keyword>Channel</rt-keyword>: Cards in your opponent's hand cost <rt-mana>1</rt-mana> more.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -34,13 +33,12 @@ export const soulArbiter: MinionBlueprint = {
     await card.modifiers.add(
       new ChannelModifier('soul-arbiter-channel', game, card, {
         async handler() {
-          const cardsInSupply = Array.from(card.player.opponent.cardManager.supply);
+          // one modifier type per Arbiter and turn, so each Channel stacks instead of refreshing
+          const modifierType = `soul-arbiter-mana-cost-debuff-${card.id}-${game.turnSystem.elapsedTurns}`;
 
-          for (const cardInSupply of cardsInSupply) {
-            await cardInSupply.modifiers.add(
-              new SimpleManacostModifier('soul-arbiter-mana-cost-debuff', game, card, {
-                amount: 1
-              })
+          for (const cardInHand of [...card.player.opponent.cardManager.hand]) {
+            await cardInHand.modifiers.add(
+              new SimpleManacostModifier(modifierType, game, card, { amount: 1 })
             );
           }
         }

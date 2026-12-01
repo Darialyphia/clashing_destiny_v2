@@ -7,15 +7,13 @@ import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import {
   useFxEvent,
   useGameClient,
-  useGameState,
   useGameUi
 } from './useGameClient';
 
 const DURATION = 0.45;
 const STAGGER = 0.08;
-const FADE_RATIO = 0.4;
 
-export type CardToHandSource = 'supply' | 'deck';
+export type CardToHandSource = 'deck';
 
 export type IncomingCard = {
   cardId: string;
@@ -38,7 +36,7 @@ const fitOnRect = (el: HTMLElement, rect: DOMRect) => ({
 });
 
 /**
- * Slides cards from a supply zone or the main deck to the hand of `playerId`.
+ * Slides cards from the main deck to the hand of `playerId`.
  * A ghost of the card is created on top of its source before it leaves it,
  * then flies to the card's slot in the hand, which stays hidden until the ghost lands on it.
  */
@@ -47,7 +45,6 @@ export const useCardToHandFx = (
   options: { isFaceDownInHand: (card: CardViewModel) => boolean }
 ) => {
   const { client } = useGameClient();
-  const state = useGameState();
   const ui = useGameUi();
 
   // each of these cards has a ghost flying to its slot in the hand
@@ -56,7 +53,7 @@ export const useCardToHandFx = (
     incomingCards.value.map(card => card.cardId)
   );
 
-  // cards moved during a batch (recollecting the supply, drawing several cards...)
+  // cards moved during a batch (drawing for the turn, drawing several cards...)
   // fly together once the outermost batch ends instead of one after the other
   let batchDepth = 0;
 
@@ -70,18 +67,7 @@ export const useCardToHandFx = (
     to: string;
   }): CardToHandSource | null => {
     if (event.to !== CARD_LOCATIONS.HAND) return null;
-    if (event.from === CARD_LOCATIONS.SUPPLY) return 'supply';
     if (event.from === CARD_LOCATIONS.MAIN_DECK) return 'deck';
-    return null;
-  };
-
-  const findSupplyCardElement = (cardId: string) => {
-    for (const id of state.value.players) {
-      const el = document.querySelector<HTMLElement>(
-        `${ui.value.DOMSelectors.supplyZone(id).selector} [id="${cardId}"]`
-      );
-      if (el) return el;
-    }
     return null;
   };
 
@@ -101,7 +87,6 @@ export const useCardToHandFx = (
     );
     if (!root) return null;
     return {
-      small: root.querySelector<HTMLElement>('.ghost-small'),
       big: root.querySelector<HTMLElement>('.ghost-big')!,
       faces: root.querySelector<HTMLElement>('.ghost-faces')!
     };
@@ -125,7 +110,7 @@ export const useCardToHandFx = (
     sound.value?.play();
     const tl = gsap.timeline();
     const ease = 'power2.inOut';
-    incomingCards.value.forEach(({ cardId, source }, index) => {
+    incomingCards.value.forEach(({ cardId }, index) => {
       const els = getGhostElements(cardId);
       const target = document.querySelector<HTMLElement>(
         handCardSelector(toValue(playerId), cardId)
@@ -150,40 +135,13 @@ export const useCardToHandFx = (
         at
       );
 
-      // the small supply card morphs into the full size hand card while sliding
-      if (source === 'supply' && els.small) {
-        tl.to(
-          els.small,
-          { ...fitOnRect(els.small, to), duration: DURATION, ease },
-          at
-        );
-        tl.to(
-          els.small,
-          {
-            autoAlpha: 0,
-            duration: DURATION * FADE_RATIO,
-            ease: 'power1.out'
-          },
-          at
-        );
-        tl.to(
-          els.big,
-          {
-            autoAlpha: 1,
-            duration: DURATION * FADE_RATIO,
-            ease: 'power1.out'
-          },
-          at
-        );
-      }
     });
 
     await tl;
     incomingCards.value = [];
   };
 
-  // the ghosts must cover their source before the cards leave it,
-  // as the remaining supply cards would move to fill the gaps
+  // the ghosts must cover their source before the cards leave it
   const createGhosts = async (
     cards: Array<{ cardId: string; playerId: string; source: CardToHandSource }>
   ) => {
@@ -192,35 +150,22 @@ export const useCardToHandFx = (
       if (card.playerId !== toValue(playerId)) continue;
       if (incomingCardIds.value.includes(cardId)) continue;
 
-      if (source === 'supply') {
-        const el = findSupplyCardElement(cardId);
-        if (!el) continue;
-        const from = el.getBoundingClientRect();
-        placements.push(() => {
-          const els = getGhostElements(cardId);
-          if (!els?.small) return;
-          gsap.set(els.small, { ...fitOnRect(els.small, from), autoAlpha: 1 });
-          gsap.set(els.big, { ...fitOnRect(els.big, from), autoAlpha: 0 });
-          gsap.set(els.faces, { rotationY: 0, transformPerspective: 800 });
+      const deck = findDeck();
+      if (!deck) continue;
+      const from = deck.topCard.getBoundingClientRect();
+      const width = deck.topCard.offsetWidth;
+      placements.push(() => {
+        const els = getGhostElements(cardId);
+        if (!els) return;
+        // the deck card is rotated, so its bounding rect can't give its size
+        gsap.set(els.big, {
+          ...fitOnRect(els.big, from),
+          scale: width / els.big.offsetWidth,
+          rotation: deck.rotation,
+          autoAlpha: 1
         });
-      } else {
-        const deck = findDeck();
-        if (!deck) continue;
-        const from = deck.topCard.getBoundingClientRect();
-        const width = deck.topCard.offsetWidth;
-        placements.push(() => {
-          const els = getGhostElements(cardId);
-          if (!els) return;
-          // the deck card is rotated, so its bounding rect can't give its size
-          gsap.set(els.big, {
-            ...fitOnRect(els.big, from),
-            scale: width / els.big.offsetWidth,
-            rotation: deck.rotation,
-            autoAlpha: 1
-          });
-          gsap.set(els.faces, { rotationY: 180, transformPerspective: 800 });
-        });
-      }
+        gsap.set(els.faces, { rotationY: 180, transformPerspective: 800 });
+      });
 
       incomingCards.value.push({
         cardId,
@@ -241,18 +186,6 @@ export const useCardToHandFx = (
     batchDepth = Math.max(0, batchDepth - 1);
     if (batchDepth === 0) await flush();
   };
-
-  useFxEvent(FX_EVENTS.BEFORE_RECOLLECT_SUPPLY, async event => {
-    startBatch();
-    await createGhosts(
-      event.cards.map(cardId => ({
-        cardId,
-        playerId: client.value.stateManager.getCard(cardId)?.player.id ?? '',
-        source: 'supply'
-      }))
-    );
-  });
-  useFxEvent(FX_EVENTS.AFTER_RECOLLECT_SUPPLY, endBatch);
 
   useFxEvent(FX_EVENTS.BEFORE_DRAW_FOR_TURN, startBatch);
   useFxEvent(FX_EVENTS.AFTER_DRAW_FOR_TURN, endBatch);

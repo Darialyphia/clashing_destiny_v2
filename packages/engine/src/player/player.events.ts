@@ -42,18 +42,6 @@ export class PlayerGainVictoryPointEvent extends TypedSerializableEvent<
   }
 }
 
-export class PlayerAddSupplyEvent extends TypedSerializableEvent<
-  { player: Player; card: AnyCard },
-  { player: string; card: SerializedCard }
-> {
-  serialize() {
-    return {
-      player: this.data.player.id,
-      card: this.data.card.serialize()
-    };
-  }
-}
-
 export class PlayerGainExpEvent extends TypedSerializableEvent<
   { player: Player; amount: number; total: number },
   { player: string; amount: number; total: number }
@@ -87,8 +75,6 @@ export type PlayerEventMap = {
   [PLAYER_EVENTS.PLAYER_AFTER_MANA_CHANGE]: PlayerManaChangeEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_GAIN_VICTORY_POINT]: PlayerGainVictoryPointEvent;
   [PLAYER_EVENTS.PLAYER_AFTER_GAIN_VICTORY_POINT]: PlayerGainVictoryPointEvent;
-  [PLAYER_EVENTS.PLAYER_BEFORE_ADD_SUPPLY]: PlayerAddSupplyEvent;
-  [PLAYER_EVENTS.PLAYER_AFTER_ADD_SUPPLY]: PlayerAddSupplyEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_GAIN_EXP]: PlayerGainExpEvent;
   [PLAYER_EVENTS.PLAYER_AFTER_GAIN_EXP]: PlayerGainExpEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_LEVEL_UP]: PlayerLevelUpEvent;

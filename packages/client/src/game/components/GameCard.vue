@@ -158,6 +158,7 @@ const onMouseLeave = () => {
           manaCost: overrides.manaCost ?? card.manaCost,
           baseManaCost: overrides.baseManaCost ?? card.baseManaCost,
           manaSupply: overrides.manaSupply ?? card.manaSupply,
+          baseManaSupply: overrides.baseManaSupply ?? card.baseManaSupply,
           level: overrides.level ?? card.level,
           exp: overrides.exp ?? card.exp,
           hp: overrides.hp ?? card.maxHp,

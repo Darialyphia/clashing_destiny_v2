@@ -49,7 +49,7 @@ const onRetry = async () => {
 
     <template #battlefield>
       <DoubleBattlefield v-if="options.boardType === 'double'" />
-      <SingleBattlefield v-else :has-supply="options.boardType === 'single'" />
+      <SingleBattlefield v-else />
     </template>
 
     <template #game-over="{ hasWon }">

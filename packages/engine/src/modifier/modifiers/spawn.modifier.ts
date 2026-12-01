@@ -29,7 +29,7 @@ export class SpawnModifier<T extends MinionCard> extends WhileOnBoardModifier<T>
           eventName: GAME_EVENTS.AFTER_CHANGE_PHASE,
           filter: event => {
             return (
-              event.data.from === GAME_PHASES.SUPPLY &&
+              event.data.from === GAME_PHASES.DRAW &&
               event.data.to.state === GAME_PHASES.MAIN &&
               this.target.player.boardSide.base.some(space => space.isEmpty)
             );

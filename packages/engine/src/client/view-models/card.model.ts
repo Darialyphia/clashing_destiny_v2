@@ -163,6 +163,10 @@ export class CardViewModel {
     return null;
   }
 
+  get baseManaSupply() {
+    return this.data.baseManaSupply;
+  }
+
   get baseManaCost() {
     if ('baseManaCost' in this.data) {
       return this.data.baseManaCost as number;

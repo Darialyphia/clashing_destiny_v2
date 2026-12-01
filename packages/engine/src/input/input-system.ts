@@ -37,7 +37,6 @@ import { SelectSpaceOnBoardInput } from './inputs/select-space-on-board.input';
 import { ChooseChainEffectsInput } from './inputs/choose-chain-effect';
 import { DeclareRetaliationInput } from './inputs/declare-retaliation.input';
 import { ScoreInput } from './inputs/score.input';
-import { SupplyCardInput } from './inputs/supply-card.input';
 import { CancelPlayingCardInput } from './inputs/cancel-playing-card.input';
 import { LevelUpInput } from './inputs/level-up.input';
 
@@ -72,7 +71,6 @@ const inputMap = validateinputMap({
   chooseChainEffects: ChooseChainEffectsInput,
   declareRetaliation: DeclareRetaliationInput,
   score: ScoreInput,
-  supplyCard: SupplyCardInput,
   levelUp: LevelUpInput,
   cancelPlayingCard: CancelPlayingCardInput
 });

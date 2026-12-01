@@ -59,7 +59,6 @@ const inputLabels: Record<SerializedInput['type'], string> = {
   selectCardOnBoard: 'Select Card On Board',
   selectSpaceOnBoard: 'Select Space On Board',
   surrender: 'Surrender',
-  supplyCard: 'Add card to supply',
   cancelPlayingCard: 'Cancel Playing Card',
   levelUp: 'Level Up'
 };

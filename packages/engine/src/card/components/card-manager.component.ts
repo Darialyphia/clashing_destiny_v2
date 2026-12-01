@@ -30,7 +30,6 @@ export class CardManagerComponent {
 
   readonly reserve = new Set<AnyCard>();
 
-  readonly supply = new Set<AnyCard>();
 
   constructor(
     game: Game,
@@ -71,7 +70,7 @@ export class CardManagerComponent {
     this.hand.push(...this.mainDeck.draw(this.game.config.INITIAL_HAND_SIZE));
 
     await this.game.on(GAME_EVENTS.BEFORE_CHANGE_PHASE, async event => {
-      if (event.data.to === GAME_PHASES.SUPPLY) {
+      if (event.data.from === GAME_PHASES.DRAW && event.data.to === GAME_PHASES.MAIN) {
         for (const card of this.reserve) {
           await card.addToHand();
         }
@@ -127,8 +126,6 @@ export class CardManagerComponent {
     const reserveCard = [...this.reserve].find(card => card.id === id);
     if (reserveCard) return { card: reserveCard, location: CARD_LOCATIONS.RESERVE };
 
-    const supplyCard = [...this.supply].find(card => card.id === id);
-    if (supplyCard) return { card: supplyCard, location: CARD_LOCATIONS.SUPPLY };
 
     return null;
   }
@@ -272,13 +269,5 @@ export class CardManagerComponent {
 
   removeFromReserve(card: AnyCard) {
     this.reserve.delete(card);
-  }
-
-  sendToSupply(card: AnyCard) {
-    this.supply.add(card);
-  }
-
-  removeFromSupply(card: AnyCard) {
-    this.supply.delete(card);
   }
 }

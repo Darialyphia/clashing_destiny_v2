@@ -19,7 +19,7 @@ import {
 export const basicsTutorial: TutorialMission = {
   id: 'basics',
   name: 'Mission 1: Basics',
-  nextMission: 'resources',
+  // restore nextMission: 'resources' once the Resources mission is rewritten for hand-based mana
   options: {
     gameOptions: {
       players: [
@@ -53,15 +53,13 @@ export const basicsTutorial: TutorialMission = {
           CARDS_DRAWN_PER_TURN: 1,
           CARDS_MULLIGANED_PER_TURN: 0,
           INITIAL_HAND_SIZE: 0,
-          PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN: 0,
-          PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN: 0,
           START_OF_GAME_MULLIGANED_CARDS: 0,
           VICTORY_POINTS_TO_WIN: 2,
           SHOULD_PAY_MANA: false
         }
       }
     },
-    boardType: 'single-no-supply',
+    boardType: 'single',
     meta: {},
     steps: [
       {
@@ -70,7 +68,6 @@ export const basicsTutorial: TutorialMission = {
         failedCondition: () => false,
         meta: {},
         async setup(ctx) {
-          ctx.client.ui.displayedElements.supplyZone = false;
           ctx.client.ui.displayedElements.passButton = false;
           ctx.client.ui.displayedElements.victoryPoints = false;
           ctx.client.ui.displayedElements.initiativeIndicator = false;

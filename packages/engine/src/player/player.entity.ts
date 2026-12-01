@@ -15,7 +15,7 @@ import { isMinion } from '../card/card-utils';
 import { match } from 'ts-pattern';
 import { BoardSide, type SerializedBoardSide } from '../board/board-side.entity';
 import { GAME_EVENTS } from '../game/game.events';
-import { PlayerAddSupplyEvent, PlayerGainVictoryPointEvent } from './player.events';
+import { PlayerGainVictoryPointEvent } from './player.events';
 
 export type PlayerOptions = {
   id: string;
@@ -124,17 +124,6 @@ export class Player
   }
 
   get cardsDrawnForTurn() {
-    const isFirstTurn = this.game.turnSystem.elapsedTurns === 0;
-
-    if (isFirstTurn) {
-      return this.interceptors.cardsDrawnForTurn.getValue(
-        this.game.interaction.isInteractive(this)
-          ? this.game.config.PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN
-          : this.game.config.PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN,
-        {}
-      );
-    }
-
     const base = match(this.game.config.CARD_DRAW_MODE)
       .with('fixed', () => this.game.config.CARDS_DRAWN_PER_TURN)
       .with('threshold', () =>
@@ -253,25 +242,6 @@ export class Player
     return this.mana >= amount;
   }
 
-  async supplyCard(card: AnyCard) {
-    await this.game.emit(
-      GAME_EVENTS.PLAYER_BEFORE_ADD_SUPPLY,
-      new PlayerAddSupplyEvent({ player: this, card })
-    );
-
-    await card.removeFromCurrentLocation();
-    if (this.game.config.SHOULD_REVEAL_SUPPLIED_CARDS) {
-      await card.reveal();
-    }
-    await this.cardManager.sendToSupply(card);
-    await this.manaManager.gain(card.manaSupply);
-
-    await this.game.emit(
-      GAME_EVENTS.PLAYER_AFTER_ADD_SUPPLY,
-      new PlayerAddSupplyEvent({ player: this, card })
-    );
-  }
-
   get level() {
     return this.levelManager.level;
   }
@@ -290,21 +260,6 @@ export class Player
 
   async levelUp() {
     await this.levelManager.levelUp();
-  }
-
-  // banishes a card from the supply to gain its experience
-  async banishFromSupplyForExp(card: AnyCard) {
-    const exp = card.exp;
-    await card.sendToBanishPile();
-    await this.gainExp(exp);
-  }
-
-  async recollectSupply() {
-    const supply = Array.from(this.cardManager.supply);
-    for (const card of supply) {
-      await card.addToHand();
-      await card.hide();
-    }
   }
 
   serialize() {

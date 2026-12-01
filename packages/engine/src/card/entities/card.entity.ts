@@ -55,7 +55,6 @@ export type CardInterceptors = {
   offFactionManaCostIncrease: Interceptable<number>;
   speed: Interceptable<CardSpeed>;
   shouldCreateChainWhenPlayed: Interceptable<boolean, AnyCard>;
-  canBeSupplied: Interceptable<boolean>;
   exp: Interceptable<number>;
 };
 
@@ -71,7 +70,6 @@ export const makeCardInterceptors = (): CardInterceptors => ({
   offFactionManaCostIncrease: new Interceptable(),
   speed: new Interceptable(),
   shouldCreateChainWhenPlayed: new Interceptable(),
-  canBeSupplied: new Interceptable(),
   exp: new Interceptable()
 });
 
@@ -90,6 +88,7 @@ export type SerializedCard = {
   modifiers: string[];
   manaCost: number | null;
   manaSupply: number | null;
+  baseManaSupply: number | null;
   keywords: string[];
   unplayableReason: string | null;
   level: number | null;
@@ -99,7 +98,6 @@ export type SerializedCard = {
   position: string | null;
   speed: CardSpeed;
   isFoil: boolean;
-  canBeSupplied: boolean;
   faction: FactionId | null;
 };
 
@@ -180,10 +178,6 @@ export abstract class Card<
 
   get isRevealed() {
     return this._isRevealed;
-  }
-
-  get canBeSupplied() {
-    return this.interceptors.canBeSupplied.getValue(true, {});
   }
 
   async reveal() {
@@ -413,21 +407,12 @@ export abstract class Card<
       .with(CARD_LOCATIONS.RESERVE, () => {
         this.player.cardManager.removeFromReserve(this);
       })
-      .with(CARD_LOCATIONS.SUPPLY, () => {
-        this.player.cardManager.removeFromSupply(this);
-      })
       .exhaustive();
   }
 
   async sendToDiscardPile() {
     await this.changeLocation(CARD_LOCATIONS.DISCARD_PILE, () =>
       this.originalPlayer.cardManager.sendToDiscardPile(this)
-    );
-  }
-
-  async sendToSupply() {
-    await this.changeLocation(CARD_LOCATIONS.SUPPLY, () =>
-      this.originalPlayer.cardManager.sendToSupply(this)
     );
   }
 
@@ -572,6 +557,7 @@ export abstract class Card<
         .map(modifier => modifier.id),
       manaCost: 'manaCost' in this.blueprint ? this.manaCost : null,
       manaSupply: 'manaSupply' in this.blueprint ? this.manaSupply : null,
+      baseManaSupply: 'manaSupply' in this.blueprint ? this.blueprint.manaSupply : null,
       keywords: this.keywords.map(keyword => keyword.id),
       unplayableReason: this.unplayableReason,
       level: 'level' in this.blueprint ? this.level : null,
@@ -580,7 +566,6 @@ export abstract class Card<
       isRevealed: this.isRevealed,
       position: this.position?.id ?? null,
       speed: this.speed,
-      canBeSupplied: this.canBeSupplied,
       faction: this.factionId
     };
   }

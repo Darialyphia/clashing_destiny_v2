@@ -657,7 +657,7 @@ export class MinionCard extends Card<
     return {
       ...this.serializeBase(),
       manaCost: this.manaCost,
-      baseManaCost: this.manaCost,
+      baseManaCost: this.blueprint.manaCost,
       potentialAttackTargets: this.potentialAttackTargets.map(target => target.id),
       potentialMoveTargets: this.potentialMoveTargets.map(space => space.id),
       atk: this.atk,

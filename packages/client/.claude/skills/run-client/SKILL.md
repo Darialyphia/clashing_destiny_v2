@@ -42,13 +42,12 @@ netstat -ano | grep -E ":3100 .*LISTENING" | awk '{print $5}' | sort -u | xargs 
 
 ```bash
 node .claude/skills/run-client/driver.mjs <<'EOF'
-nav /missions/artifacts-secrets
+nav /missions/basics
 wait-for .text-box
-boxes intro
-drag #hand-p1 [id="{{hand('tutorial-windblade-adept')}}"] -> #supply-zone-p1
 my-turn
 state
-screenshot after-supply
+hover #hand-p1 .game-card
+screenshot board
 errors
 EOF
 ```
@@ -64,7 +63,7 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 | `wait <ms>`                             | sleep                                                                                                                                                                  |
 | `screenshot [name]`                     | full page screenshot                                                                                                                                                   |
 | `click <selector>` / `hover <selector>` | real mouse click / hover on the first match                                                                                                                            |
-| `drag <from selector> -> <to selector>` | real mouse drag: a card from hand to a board space or the supply zone, a minion onto an enemy (attack), onto a space (move) or onto its battlefield's Location (score) |
+| `drag <from selector> -> <to selector>` | real mouse drag: a card from hand to a board space, a minion onto an enemy (attack), onto a space (move) or onto its battlefield's Location (score) |
 | `move <x> <y>`                          | move the mouse, e.g. to stop hovering a card                                                                                                                           |
 | `text <selector>`                       | print an element's text                                                                                                                                                |
 | `textbox`                               | print the tutorial text box                                                                                                                                            |
@@ -82,35 +81,31 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 
 Things you need to write scripts:
 
-- **Mission ids**: `basics`, `resources`, `artifacts-secrets`, `locations`, from `src/pages/missions/index.ts`.
+- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently only `basics`; `resources`, `artifacts-secrets` and `locations` are unlisted until they are rewritten for hand-based mana).
 - **Card ids** are deterministic, `<blueprintId>-<n>` (e.g. `bloodbound-shaman-7`). **Space ids** look like `p1-base-0`.
-- **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, supply zone `#supply-zone-p1`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
+- **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
 - **Engine state names**: phases `main_phase`, `play_card_phase`, `game_end`; interactions `idle`, `select_space_on_board`, `selecting_cards_on_board`, `choosing_cards`.
-- **Inputs**: playing a card is `declarePlayCard {id}`, then `supplyCard {}` (in `play_card_phase`) or `selectSpaceOnBoard {id}`, then `selectCardOnBoard {cardId}` for targets. Also `move {cardId, zone, index}` (zones `left_battlefield`, `right_battlefield`), `score {minionId}`, `pass {}`, `levelUp {}`, `chooseCards {indices}` (mulligan and other card choices), `declareUseCardAbility {cardId, abilityId}`.
+- **Inputs**: playing a card is `declarePlayCard {id}`, then `selectSpaceOnBoard {id}`, then `selectCardOnBoard {cardId}` for targets. Also `move {cardId, zone, index}` (zones `left_battlefield`, `right_battlefield`), `score {minionId}`, `pass {}`, `levelUp {}`, `chooseCards {indices}` (mulligan and other card choices), `declareUseCardAbility {cardId, abilityId}`.
 
-A real UI step, verified: supply by drag, play a minion by drag, pick its On Enter target by click.
+A real UI step: play a minion by drag, then pick its On Enter target by click (adapt the blueprint ids to the mission):
 
 ```bash
 node .claude/skills/run-client/driver.mjs <<'EOF'
-nav /missions/artifacts-secrets
+nav /missions/<id>
 wait-for .text-box
 boxes intro
-drag #hand-p1 [id="{{hand('tutorial-windblade-adept')}}"] -> #supply-zone-p1
 my-turn
-drag #hand-p1 [id="{{hand('tutorial-sunstone-templar')}}"] -> #board-space-{{p1().boardSide.base[0].id}}
+drag #hand-p1 [id="{{hand('<minion blueprint id>')}}"] -> #board-space-{{p1().boardSide.base[0].id}}
 wait-until game().interaction.getState() === 'selecting_cards_on_board'
 settled
-screenshot on-enter-target
-click #board [id="{{board('bloodbound-shaman', p2())}}"]
-wait-until ctx().currentStep.id === 1
-textbox
+click #board [id="{{board('<target blueprint id>', p2())}}"]
 errors
 EOF
 ```
 
 ## Simulate a mission in the engine (no browser)
 
-`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every mission reaches step 0 without errors, and has a scripted example step to copy. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
+`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors. Add scripted steps for the mission you are working on (the previous example scripted a supply step and was removed with hand-based mana). Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
 
 ```bash
 cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.spec.ts
@@ -118,7 +113,7 @@ cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.
 rm ../engine/__test__/mission-sim.spec.ts
 ```
 
-4 tests pass in about 3s. `--silent` hides the engine's log of every input.
+It runs in about 3s. `--silent` hides the engine's log of every input.
 
 ## Checks
 
@@ -128,7 +123,7 @@ npm run type-check                          # vue-tsc, ~45s
 (cd ../engine && npx vitest run --silent)   # engine tests
 ```
 
-On `dev`, 3 engine tests already fail (`test-session.spec.ts` x2, `tutorial.spec.ts` "resets to an authored checkpoint", with `Cannot read properties of undefined`). Anything beyond those is yours.
+On `dev`, 1 engine test already fails (`tutorial.spec.ts` "resets to an authored checkpoint"). Anything beyond those is yours.
 
 ## Run (human path)
 

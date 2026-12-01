@@ -50,7 +50,7 @@ export type UseTutorialOptions = Override<
         }
       >
     >;
-    boardType: 'single' | 'single-no-supply' | 'double';
+    boardType: 'single' | 'double';
   }
 >;
 

@@ -54,6 +54,7 @@ const {
     kind: CardKind;
     manaCost?: number | string | null;
     manaSupply?: number | string | null;
+    baseManaSupply?: number | string | null;
     baseManaCost?: number | string | null;
     level?: number | null;
     exp?: number | null;
@@ -157,10 +158,12 @@ const _animationSequence = computed(() => {
           :cost="card.manaCost"
           :baseCost="card.baseManaCost ?? card.manaCost"
           :mana-supply="card.manaSupply"
+          :base-mana-supply="card.baseManaSupply ?? card.manaSupply"
         />
         <!-- <CardSupplyExp
           v-if="isDefined(card.manaSupply) || isDefined(card.exp)"
           :mana-supply="card.manaSupply"
+          :base-mana-supply="card.baseManaSupply ?? card.manaSupply"
           :exp="card.exp"
         /> -->
         <FactionCrest v-if="isDefined(card.faction)" :faction="card.faction" />

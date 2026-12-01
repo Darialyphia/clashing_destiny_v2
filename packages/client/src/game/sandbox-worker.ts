@@ -148,7 +148,7 @@ self.addEventListener('message', ({ data }) => {
     })
     .with({ type: 'refillMana' }, async ({ payload }) => {
       const player = game.playerSystem.getPlayerById(payload.playerId)!;
-      player.manaManager.refill();
+      await player.gainMana(Math.max(0, player.manaRegen - player.mana));
       game.snapshotSystem.takeSnapshot();
     })
     .with({ type: 'draw' }, async ({ payload }) => {

@@ -24,9 +24,10 @@ export class ManaManagerComponent {
     this.game.on(GAME_EVENTS.AFTER_CHANGE_PHASE, async event => {
       if (
         event.data.to.state === GAME_PHASES.MAIN &&
-        event.data.from === GAME_PHASES.SUPPLY
+        event.data.from === GAME_PHASES.DRAW
       ) {
         this._maxMana = this.manaRegen;
+        this._mana = this._maxMana;
       }
     });
   }
@@ -43,22 +44,6 @@ export class ManaManagerComponent {
     return this.player.cardManager.hand
       .map(card => card.manaSupply)
       .reduce((a, b) => a + b, 0);
-  }
-
-  async refill() {
-    await this.game.emit(
-      PLAYER_EVENTS.PLAYER_BEFORE_MANA_CHANGE,
-      new PlayerManaChangeEvent({ player: this.player, amount: this.manaRegen })
-    );
-    this._mana = this.manaRegen;
-    await this.game.emit(
-      PLAYER_EVENTS.PLAYER_AFTER_MANA_CHANGE,
-      new PlayerManaChangeEvent({ player: this.player, amount: this.manaRegen })
-    );
-  }
-
-  empty() {
-    this._mana = 0;
   }
 
   async spend(amount: number) {
@@ -80,7 +65,7 @@ export class ManaManagerComponent {
       PLAYER_EVENTS.PLAYER_BEFORE_MANA_CHANGE,
       new PlayerManaChangeEvent({ player: this.player, amount })
     );
-    this._mana = Math.min(this._mana + amount, this.maxMana);
+    this._mana += amount;
     await this.game.emit(
       PLAYER_EVENTS.PLAYER_AFTER_MANA_CHANGE,
       new PlayerManaChangeEvent({ player: this.player, amount })

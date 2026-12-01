@@ -86,40 +86,6 @@ export const validatePlayingCard = (
   };
 };
 
-export const validateSupplyCard = (
-  cardToSupply: AnyCard,
-  input: SerializedInput,
-  ctx: TutorialContext
-): TutorialStepValidationResult => {
-  const gamePhaseState = ctx.game.gamePhaseSystem.getState();
-  if (gamePhaseState === GAME_PHASES.MAIN) {
-    if (input.type !== 'declarePlayCard') {
-      return {
-        isValid: false,
-        reason: `Put your ${cardToSupply.blueprint.name} in the Supply Zone.`
-      };
-    }
-    if (input.payload.id !== cardToSupply.id) {
-      return {
-        isValid: false,
-        reason: `Put your ${cardToSupply.blueprint.name} in the Supply Zone.`
-      };
-    }
-  } else if (
-    input.type !== 'supplyCard' &&
-    input.type !== 'cancelInteraction' &&
-    input.type !== 'cancelPlayingCard'
-  ) {
-    return {
-      isValid: false,
-      reason: `Put your ${cardToSupply.blueprint.name} in the Supply Zone.`
-    };
-  }
-  return {
-    isValid: true
-  };
-};
-
 export const validateMovingMinion = (
   minionToMove: AnyCard,
   input: SerializedInput,
@@ -339,10 +305,6 @@ export const emptyBaseSpaceElement = (ctx: TutorialContext) => {
   if (!space) return null;
   return ctx.client.ui.DOMSelectors.boardSpace(space.id).element;
 };
-
-export const supplyZoneElement = (ctx: TutorialContext) =>
-  ctx.client.ui.DOMSelectors.supplyZone(ctx.game.playerSystem.player1.id)
-    .element;
 
 export const validateScoring = (
   input: SerializedInput,

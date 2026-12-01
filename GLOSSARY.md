@@ -31,3 +31,27 @@ _Avoid_: Drop rates, odds
 **Reroll Rates**:
 The published chances of a reroll landing on each rarity, given the rarity of the card being rerolled; tuned independently of pull rates.
 _Avoid_: Upgrade odds, reroll odds
+
+### Resources
+
+**Mana**:
+The resource a player spends to play cards and use abilities; set once per turn to the total Supply of the cards in their hand after the turn's draw, and lost at end of turn.
+_Avoid_: Energy, gold, resources (alone)
+
+**Supply**:
+A card's mana contribution while it is in its owner's hand when Mana is set; never below 0.
+_Avoid_: Mana Supply (in player-facing text), yield, pitch value
+
+### Deckbuilding
+
+**Deck Faction**:
+The single faction a deck is built for; cards of other factions may still be included.
+_Avoid_: Main faction, deck color
+
+**Off-faction**:
+Describes a card whose faction is neither Neutral nor the Deck Faction of the player who has it; such a card has 1 less Supply.
+_Avoid_: Splash card, foreign card
+
+**Loyalty**:
+A keyword, Loyalty X, that makes a card cost X more while it is Off-faction.
+_Avoid_: Faction tax, allegiance

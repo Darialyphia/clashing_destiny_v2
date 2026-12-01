@@ -1,8 +1,5 @@
 import type { UseTutorialOptions } from '../client/tutorial/useTutorial';
 import { basicsTutorial } from './basics';
-import { resourcesTutorial } from './resources';
-import { artifactsSecretsTutorial } from './artifacts-secrets';
-import { locationsTutorial } from './locations';
 
 export type TutorialMission = {
   id: string;
@@ -12,9 +9,6 @@ export type TutorialMission = {
   nextMission?: string;
 };
 
-export const missions = [
-  basicsTutorial,
-  resourcesTutorial,
-  artifactsSecretsTutorial,
-  locationsTutorial
-];
+// Resources, Artifacts & Secrets and Locations are unlisted until they are rewritten
+// for hand-based mana (see docs/adr/0001-hand-based-mana.md)
+export const missions = [basicsTutorial];
