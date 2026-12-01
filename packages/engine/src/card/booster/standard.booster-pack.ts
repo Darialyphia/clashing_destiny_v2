@@ -26,7 +26,10 @@ export class StandardBoosterPack implements BoosterPack {
 
   private cardsByRarity: Map<Rarity, BlueprintPoolEntry[]> = new Map();
 
-  constructor(private blueprintPool: BlueprintPoolEntry[]) {
+  constructor(
+    private blueprintPool: BlueprintPoolEntry[],
+    private random: () => number = Math.random
+  ) {
     this.organizePool();
   }
 
@@ -64,7 +67,7 @@ export class StandardBoosterPack implements BoosterPack {
         pickedIds.add(card.id);
         result.unshift({
           blueprintId: card.id,
-          isFoil: Math.random() < options.foilChance
+          isFoil: this.random() < options.foilChance
         });
       }
     }
@@ -84,7 +87,7 @@ export class StandardBoosterPack implements BoosterPack {
       weightedRates[rarity] = w;
       totalWeight += w;
     }
-    let random = Math.random() * totalWeight;
+    let random = this.random() * totalWeight;
 
     for (const [rarity, weight] of Object.entries(weightedRates)) {
       random -= weight;
@@ -114,7 +117,7 @@ export class StandardBoosterPack implements BoosterPack {
 
     if (totalWeight <= 0) return null;
 
-    let random = Math.random() * totalWeight;
+    let random = this.random() * totalWeight;
     for (let i = 0; i < candidates.length; i++) {
       random -= weights[i];
       if (random <= 0) {
@@ -127,6 +130,6 @@ export class StandardBoosterPack implements BoosterPack {
 
   private pickFallbackCard(rarity: Rarity): BlueprintPoolEntry | null {
     const bucket = this.cardsByRarity.get(rarity) || [];
-    return bucket[Math.floor(Math.random() * bucket.length)];
+    return bucket[Math.floor(this.random() * bucket.length)];
   }
 }
