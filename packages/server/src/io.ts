@@ -14,11 +14,13 @@ type SocketData = {
   sessionId: string;
 };
 
+type FullGameState = {
+  snapshot: GameStateSnapshot<SerializedPlayerState | SerializedOmniscientState>;
+  history: SerializedInput[];
+};
+
 export type EmittedEvents = {
-  gameInitialState: (data: {
-    snapshot: GameStateSnapshot<SerializedPlayerState | SerializedOmniscientState>;
-    history: SerializedInput[];
-  }) => void;
+  gameInitialState: (data: FullGameState) => void;
   gameSnapshot: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void;
   clockUpdate: (clocks: ClockState) => void;
   error: (message: string) => void;
@@ -27,6 +29,8 @@ export type EmittedEvents = {
 export type ReceivedEvents = {
   join: (data: { gameId: string; type: 'spectator' | 'player' }) => void;
   gameInput: (input: SerializedInput) => void;
+  // the client lost track of the game state and needs the full current state
+  gameResync: (ack: (data: FullGameState) => void) => void;
 };
 
 export type Ioserver = Server<

@@ -37,6 +37,11 @@ export class PlayerViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedPlayer {
+    return this.data;
+  }
+
   clone() {
     return new PlayerViewModel(this.data, this.getEntities(), this.getClient());
   }

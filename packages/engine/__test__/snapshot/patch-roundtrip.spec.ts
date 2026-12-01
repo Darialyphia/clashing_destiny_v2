@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DeepDiffer } from '../../src/utils/deep-differ';
 import { PatchApplier } from '../../src/client/patch-applier';
+import { hashValue } from '../../src/utils/state-hash';
 
 const replay = <T extends Record<string, any>>(snapshots: T[]) => {
   const differ = new DeepDiffer();
@@ -27,5 +28,21 @@ describe('snapshot patch round-trip', () => {
 
   it('propagates reordering of the same ids', () => {
     replay([{ hand: ['a', 'b', 'c'] }, { hand: ['c', 'a', 'b'] }]);
+  });
+});
+
+describe('state hash', () => {
+  it('ignores key order', () => {
+    expect(hashValue({ a: 1, b: { c: [1, 2], d: 'x' } })).toBe(
+      hashValue({ b: { d: 'x', c: [1, 2] }, a: 1 })
+    );
+  });
+
+  it('distinguishes array order', () => {
+    expect(hashValue({ a: [1, 2] })).not.toBe(hashValue({ a: [2, 1] }));
+  });
+
+  it('can hash undefined', () => {
+    expect(hashValue(undefined)).not.toBe(hashValue({}));
   });
 });

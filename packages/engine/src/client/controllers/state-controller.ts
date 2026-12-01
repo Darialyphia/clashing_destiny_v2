@@ -21,6 +21,7 @@ import {
 import { AbilityViewModel } from '../view-models/ability.model';
 import { BoardSpaceViewModel } from '../view-models/board-space.model';
 import { CARD_LOCATIONS } from '../../card/card.enums';
+import { hashEntities } from '../../utils/state-hash';
 
 export type GameClientState = Override<
   SerializedOmniscientState | SerializedPlayerState,
@@ -231,6 +232,16 @@ export class ClientStateController {
   }) {
     this.state.phase = event.event.to;
     this.state = { ...this.state };
+  }
+
+  serializeEntities(): EntityDictionary {
+    return Object.fromEntries(
+      Object.entries(this.state.entities).map(([id, vm]) => [id, vm.serialize()])
+    );
+  }
+
+  get hash() {
+    return hashEntities(this.serializeEntities());
   }
 
   getCard(id: string): CardViewModel | null {

@@ -79,9 +79,16 @@ export const provideSandbox = (
         }
       });
     },
-    sync(lastSnapshotId) {
-      console.log('TODO: sync snapshots from sandbox worker', lastSnapshotId);
-      return Promise.resolve([]);
+    resync() {
+      return new Promise(resolve => {
+        const onMessage = (event: MessageEvent) => {
+          if (event.data.type !== 'resynced') return;
+          worker.removeEventListener('message', onMessage);
+          resolve(event.data.payload);
+        };
+        worker.addEventListener('message', onMessage);
+        worker.postMessage({ type: 'resync' });
+      });
     }
   };
 

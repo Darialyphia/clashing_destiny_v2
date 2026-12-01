@@ -169,6 +169,13 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     this.logger.log(this.ctx);
   }
 
+  getFullState() {
+    return {
+      snapshot: this.game.snapshotSystem.getLatestOmniscientSnapshot(),
+      history: this.game.inputSystem.serialize()
+    };
+  }
+
   onSnapshot(callback: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void) {
     this.snapshotCallbacks.push(callback);
   }

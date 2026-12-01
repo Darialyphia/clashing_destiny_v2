@@ -15,6 +15,7 @@ type SandboxWorkerEvent =
     }
   | { type: 'dispatch'; payload: { input: SerializedInput } }
   | { type: 'debug' }
+  | { type: 'resync' }
   | { type: 'rewind'; payload: { step: number } }
   | {
       type: 'addCardtoHand';
@@ -41,6 +42,15 @@ self.addEventListener('message', ({ data }) => {
   match(options)
     .with({ type: 'debug' }, () => {
       console.log(game);
+    })
+    .with({ type: 'resync' }, () => {
+      self.postMessage({
+        type: 'resynced',
+        payload: {
+          snapshot: game.snapshotSystem.getLatestOmniscientSnapshot(),
+          history: game.inputSystem.serialize()
+        }
+      });
     })
     .with({ type: 'init' }, async ({ payload }) => {
       game = new Game({

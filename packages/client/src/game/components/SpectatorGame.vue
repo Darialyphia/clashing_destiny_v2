@@ -16,9 +16,8 @@ const networkAdapter: NetworkAdapter = {
   subscribe(cb) {
     socket.value.on('gameSnapshot', cb);
   },
-  sync(lastSnapshotId) {
-    console.log('TODO: sync snapshots from sandbox worker', lastSnapshotId);
-    return Promise.resolve([]);
+  resync() {
+    return socket.value.emitWithAck('gameResync');
   }
 };
 

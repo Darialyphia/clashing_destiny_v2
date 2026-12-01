@@ -84,9 +84,8 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     subscribe(cb) {
       return tutorial.value.onSnapshot(cb);
     },
-    sync(lastSnapshotId) {
-      console.log('TODO: sync snapshots from sandbox', lastSnapshotId);
-      return Promise.resolve([]);
+    resync() {
+      return Promise.resolve(tutorial.value.getFullState());
     }
   };
 

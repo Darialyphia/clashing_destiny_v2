@@ -60,6 +60,11 @@ export class CardViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedCard {
+    return this.data;
+  }
+
   clone() {
     return new CardViewModel(this.data, this.getEntities(), this.getClient());
   }

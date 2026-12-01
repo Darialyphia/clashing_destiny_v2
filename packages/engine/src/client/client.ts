@@ -24,6 +24,7 @@ import { EFFECT_CHAIN_STATES } from '../game/effect-chain';
 import { OptimisticStateManager } from './controllers/optimistic-state.controller';
 import { GAME_PHASES } from '../game/game.enums';
 import { Logger } from '../utils/logger';
+import { hashValue } from '../utils/state-hash';
 
 export const GAME_TYPES = {
   LOCAL: 'local',
@@ -45,12 +46,16 @@ export type OnSnapshotUpdateCallback = (
   snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>
 ) => MaybePromise<void>;
 
+export type ResyncPayload = {
+  snapshot: GameStateSnapshot<SerializedOmniscientState | SerializedPlayerState>;
+  history: SerializedInput[];
+};
+
 export type NetworkAdapter = {
   dispatch: InputDispatcher;
   subscribe(cb: OnSnapshotUpdateCallback): void;
-  sync: (
-    lastSnapshotId: number
-  ) => Promise<Array<GameStateSnapshot<PatchBasedSnapshotDiff>>>;
+  // fetches the latest full state for this client, used when its patched state can't be trusted anymore
+  resync: () => Promise<ResyncPayload>;
 };
 
 export type FxAdapter = {
@@ -100,6 +105,9 @@ export class GameClient {
   // the client can be initialized several times (tutorial retries, sandbox resets...)
   // but must only subscribe to the network once, or it would receive every snapshot multiple times
   private isSubscribedToNetwork = false;
+
+  // while waiting for a full state, incoming snapshots are dropped: the full state will include them
+  private isResyncing = false;
 
   history: SerializedInput[] = [];
 
@@ -192,6 +200,7 @@ export class GameClient {
         });
       }
 
+      if (this.isResyncing) return;
       this.queue.push(snapshot);
       if (this._processingUpdate || !this.isReady) return;
       await this.processQueue();
@@ -225,9 +234,41 @@ export class GameClient {
     }
   }
 
-  async onInvalidSnapshot() {
+  private async resync(reason: string) {
+    if (this.isResyncing) return;
+    this.logger.warn(`Resyncing game state: ${reason}`);
+    this.isResyncing = true;
     this.queue = [];
-    await this.sync();
+
+    try {
+      const previousEntities = this.stateManager.serializeEntities();
+      const { snapshot, history } = await this.networkAdapter.resync();
+      if (snapshot.kind === 'state') {
+        this.logDivergedEntities(previousEntities, snapshot.state.entities);
+      }
+      await this.initialize(snapshot, history);
+      await this.emitter.emit('update', {});
+    } catch (err) {
+      this.logger.error('Failed to resync game state', err);
+    } finally {
+      this.isResyncing = false;
+    }
+  }
+
+  // helps tracking down what causes the client state to drift from the server's.
+  // the server state may be a few snapshots ahead, so some listed entities may just have changed since
+  private logDivergedEntities(
+    clientEntities: Record<string, unknown>,
+    serverEntities: Record<string, unknown>
+  ) {
+    const ids = new Set([...Object.keys(clientEntities), ...Object.keys(serverEntities)]);
+    const diverged = [...ids].filter(
+      id => hashValue(clientEntities[id]) !== hashValue(serverEntities[id])
+    );
+    this.logger.warn(
+      'Diverged entities',
+      diverged.map(id => ({ id, client: clientEntities[id], server: serverEntities[id] }))
+    );
   }
 
   triggerStateUpdate() {
@@ -246,7 +287,7 @@ export class GameClient {
       this.logger.warn(
         `Missing snapshots, latest is ${this.lastSnapshotId}, received is ${snapshot.id}`
       );
-      return await this.onInvalidSnapshot();
+      return await this.resync('missing snapshots');
     }
 
     this.lastSnapshotId = snapshot.id;
@@ -269,6 +310,9 @@ export class GameClient {
 
       if (isStateSnapshot) {
         this.stateManager.update(snapshot.state);
+        if (snapshot.hash && this.stateManager.hash !== snapshot.hash) {
+          return await this.resync(`state hash mismatch on snapshot ${snapshot.id}`);
+        }
         this.optimisticStateManager.onUpdate();
       }
 
@@ -310,11 +354,6 @@ export class GameClient {
       check();
       this.emitter.on('updateCompleted', check);
     });
-  }
-
-  private async sync() {
-    const snapshots = await this.networkAdapter.sync(this.lastSnapshotId);
-    this.queue.push(...snapshots);
   }
 
   dispatch(input: SerializedInput) {
