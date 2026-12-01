@@ -16,7 +16,7 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/inner_focus'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 1,
+  manaCost: 3,
   manaSupply: 2,
   level: 3,
   exp: 1,

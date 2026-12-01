@@ -22,7 +22,7 @@ export const portalGuardian: MinionBlueprint = {
   art: defaultCardArt('minions/portal-guardian'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 4,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,

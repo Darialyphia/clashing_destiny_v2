@@ -18,7 +18,7 @@ export const holyImmolation = defineSecretBlueprint({
   art: defaultCardArt('secrets/holy-immolation'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.EPIC,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

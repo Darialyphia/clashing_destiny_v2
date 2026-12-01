@@ -25,7 +25,7 @@ export const solarius: MinionBlueprint = {
   art: defaultCardArt('minions/solarius'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 3,
   exp: 1,

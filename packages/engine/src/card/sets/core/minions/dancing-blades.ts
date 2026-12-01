@@ -17,7 +17,7 @@ export const dancingBlades: MinionBlueprint = {
   art: defaultCardArt('minions/dancing-blades'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 6,
   manaSupply: 1,
   level: 1,
   exp: 1,

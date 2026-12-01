@@ -20,7 +20,7 @@ export const flamewreath: MinionBlueprint = {
   art: defaultCardArt('minions/flamewreath'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 6,
   manaSupply: 2,
   level: 2,
   exp: 1,

@@ -16,7 +16,7 @@ export const flutterCrane: MinionBlueprint = {
   art: defaultCardArt('minions/fluttercrane'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 2,
   exp: 1,

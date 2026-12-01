@@ -22,7 +22,7 @@ export const emberCenser: ArtifactBlueprint = {
   art: defaultCardArt('placeholder'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

@@ -21,7 +21,7 @@ export const keshraiFanblade: MinionBlueprint = {
   art: defaultCardArt('minions/keshrai-fanblade'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 4,
+  manaCost: 6,
   manaSupply: 2,
   level: 2,
   exp: 1,

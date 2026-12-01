@@ -17,7 +17,7 @@ export const suntideMaiden: MinionBlueprint = {
   art: defaultCardArt('minions/suntide-maiden'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 4,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,

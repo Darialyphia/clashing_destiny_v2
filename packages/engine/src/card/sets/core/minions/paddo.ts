@@ -25,7 +25,7 @@ export const paddo: MinionBlueprint = {
   art: defaultCardArt('minions/paddo'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 6,
+  manaCost: 7,
   manaSupply: 2,
   level: 1,
   exp: 1,

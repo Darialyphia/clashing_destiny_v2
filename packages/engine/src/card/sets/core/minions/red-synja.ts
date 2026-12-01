@@ -21,7 +21,7 @@ export const redSynja: MinionBlueprint = {
   art: defaultCardArt('minions/red-synja'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 6,
+  manaCost: 7,
   manaSupply: 2,
   level: 1,
   exp: 1,

@@ -18,7 +18,7 @@ export const ironcliffeGuardian: MinionBlueprint = {
   art: defaultCardArt('minions/ironcliffe-guardian'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 6,
+  manaCost: 8,
   manaSupply: 1,
   level: 2,
   exp: 1,

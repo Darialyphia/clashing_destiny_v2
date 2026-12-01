@@ -20,7 +20,7 @@ export const fourWindsMagi: MinionBlueprint = {
   art: defaultCardArt('minions/four-winds-magi'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 3,
   exp: 1,

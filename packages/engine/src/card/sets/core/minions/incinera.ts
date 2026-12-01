@@ -21,7 +21,7 @@ export const incinera: MinionBlueprint = {
   art: defaultCardArt('minions/incinera'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 7,
   manaSupply: 2,
   level: 2,
   exp: 1,

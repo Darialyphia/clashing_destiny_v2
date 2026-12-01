@@ -18,7 +18,7 @@ export const starsFury: SpellBlueprint = {
   art: defaultCardArt('spells/stars-fury'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 4,
+  manaCost: 6,
   manaSupply: 2,
   level: 3,
   exp: 1,

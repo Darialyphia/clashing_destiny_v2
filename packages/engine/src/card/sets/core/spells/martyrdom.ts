@@ -16,7 +16,7 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/martyrdom'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

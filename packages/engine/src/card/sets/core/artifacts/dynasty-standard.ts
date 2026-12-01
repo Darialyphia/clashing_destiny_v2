@@ -24,7 +24,7 @@ export const dynastyStandard: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/dynasty-standard'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

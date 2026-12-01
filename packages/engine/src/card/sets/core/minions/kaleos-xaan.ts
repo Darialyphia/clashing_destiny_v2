@@ -23,7 +23,7 @@ export const kaleosXaan: MinionBlueprint = {
   art: defaultCardArt('minions/kaleos-xaan'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 4,
+  manaCost: 7,
   manaSupply: 2,
   level: 4,
   exp: 1,

@@ -23,7 +23,7 @@ export const cycloneMask: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/cyclone-mask'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 1,
   level: 2,
   exp: 1,

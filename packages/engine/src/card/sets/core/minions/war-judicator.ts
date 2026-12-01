@@ -17,7 +17,7 @@ export const warJudicator: MinionBlueprint = {
   art: defaultCardArt('minions/war-judicator'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 6,
   manaSupply: 2,
   level: 1,
   exp: 1,

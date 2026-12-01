@@ -18,7 +18,7 @@ export const cinderIfrit: MinionBlueprint = {
   art: defaultCardArt('minions/cinder-ifrit'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 4,
+  manaCost: 6,
   manaSupply: 2,
   level: 3,
   exp: 1,

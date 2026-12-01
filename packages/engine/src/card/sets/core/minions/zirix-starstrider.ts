@@ -24,7 +24,7 @@ export const zirixStarstrider: MinionBlueprint = {
   art: defaultCardArt('minions/zirix-starstrider'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 5,
+  manaCost: 8,
   manaSupply: 2,
   level: 3,
   exp: 1,

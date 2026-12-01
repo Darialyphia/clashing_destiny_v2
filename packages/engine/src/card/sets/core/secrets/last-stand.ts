@@ -17,7 +17,7 @@ export const lastStand = defineSecretBlueprint({
   art: defaultCardArt('secrets/last-stand'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

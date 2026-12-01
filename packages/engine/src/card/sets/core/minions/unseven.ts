@@ -18,7 +18,7 @@ export const unseven: MinionBlueprint = {
   art: defaultCardArt('minions/unseven'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

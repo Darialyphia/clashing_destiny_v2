@@ -27,7 +27,7 @@ export const fireblazeObelysk: MinionBlueprint = {
   art: defaultCardArt('minions/fireblaze-obelysk'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 2,
   exp: 1,

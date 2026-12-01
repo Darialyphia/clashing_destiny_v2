@@ -16,7 +16,7 @@ export const primusShieldmaster: MinionBlueprint = {
   art: defaultCardArt('minions/primus-shieldmaster'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 5,
+  manaCost: 6,
   manaSupply: 2,
   level: 1,
   exp: 1,

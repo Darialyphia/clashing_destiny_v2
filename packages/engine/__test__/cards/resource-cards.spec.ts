@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAME_PHASES } from '../../src/game/game.enums';
-import { TEST_PLAYER_IDS, TestSession, type DeckCard } from '../helpers/test-session';
+import { TEST_PLAYER_IDS, TestSession } from '../helpers/test-session';
+import { deckOf, makeTestMinion } from '../helpers/test-cards';
 
-const deckOf = (blueprintId: string, count: number): DeckCard[] =>
-  Array.from({ length: count }, () => ({ blueprintId, isFoil: false }));
 
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
 
-// deck filler: these cards are only drawn, never put in play, so their effects never trigger
-const FILLER = 'flutter-crane';
+// deck filler with a fixed cost, so balance changes to real cards don't affect the expected costs
+const filler = makeTestMinion({ id: 'test-filler', manaSupply: 2, manaCost: 3 });
 
 describe('Resource-related cards', () => {
   const sessions: TestSession[] = [];
@@ -20,8 +19,9 @@ describe('Resource-related cards', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withPlayer1Deck(deckOf(FILLER, 10))
-      .withPlayer2Deck(deckOf(FILLER, 10))
+      .withBlueprints(filler)
+      .withPlayer1Deck(deckOf(filler.id, 10))
+      .withPlayer2Deck(deckOf(filler.id, 10))
       .build();
     sessions.push(session);
     await session.waitForSnapshot(isMainPhase);

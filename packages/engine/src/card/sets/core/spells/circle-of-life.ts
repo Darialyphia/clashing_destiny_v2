@@ -21,7 +21,7 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/circle-of-life'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 5,
+  manaCost: 8,
   manaSupply: 2,
   level: 4,
   exp: 1,

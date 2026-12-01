@@ -21,7 +21,7 @@ export const wither: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/wither'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 3,
   exp: 1,

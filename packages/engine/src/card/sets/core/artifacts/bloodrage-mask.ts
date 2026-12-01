@@ -26,7 +26,7 @@ export const bloodrageMask: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/bloodrage-mask'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

@@ -28,7 +28,7 @@ export const mistDragonSeal: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/mist-dragon-seal'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

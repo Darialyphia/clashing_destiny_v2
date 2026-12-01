@@ -21,7 +21,7 @@ export const saphireSeer: MinionBlueprint = {
   art: defaultCardArt('minions/sapphire-seer'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 1,
   level: 1,
   exp: 1,

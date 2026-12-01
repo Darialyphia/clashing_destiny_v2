@@ -27,7 +27,7 @@ export const windstormObelysk: MinionBlueprint = {
   art: defaultCardArt('minions/windstorm-obelysk'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,
