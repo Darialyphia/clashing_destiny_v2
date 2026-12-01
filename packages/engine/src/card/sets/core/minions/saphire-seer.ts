@@ -2,8 +2,6 @@ import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
@@ -24,7 +22,7 @@ export const saphireSeer: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.NEUTRAL,

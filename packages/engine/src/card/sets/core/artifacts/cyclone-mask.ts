@@ -24,7 +24,7 @@ export const cycloneMask: ArtifactBlueprint = {
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
   manaCost: 2,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 2,
   exp: 1,
   factionId: FACTION_IDS.SONGHAI,

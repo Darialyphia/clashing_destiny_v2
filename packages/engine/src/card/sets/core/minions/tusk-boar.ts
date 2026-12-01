@@ -50,7 +50,7 @@ export const tuskBoar: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 3,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.SONGHAI,

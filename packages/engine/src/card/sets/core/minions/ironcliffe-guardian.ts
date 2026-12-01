@@ -12,7 +12,6 @@ export const ironcliffeGuardian: MinionBlueprint = {
   name: 'Ironcliffe Guardian',
   description: dedent /*html*/ `
   <rt-keyword>Protector</rt-keyword>.
-  <rt-level-bonus level="4"></rt-level-bonus><rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -20,7 +19,7 @@ export const ironcliffeGuardian: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 6,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 2,
   exp: 1,
   factionId: FACTION_IDS.LYONAR,
@@ -32,11 +31,6 @@ export const ironcliffeGuardian: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(
-      new VigilantModifier(game, card, {
-        mixins: [new LevelTogglableModifierMixin(game, 4)]
-      })
-    );
     await card.modifiers.add(new ProtectorModifier(game, card));
   },
   async onPlay() {},
