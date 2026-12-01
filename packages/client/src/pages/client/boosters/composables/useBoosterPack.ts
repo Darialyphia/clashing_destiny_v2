@@ -13,11 +13,7 @@ import { useBoosterDealingState } from './useBoosterDealingState';
 import { useBoosterRevealState } from './useBoosterRevealState';
 import { useBoosterCardLayout } from './useBoosterCardLayout';
 import { useAuthedMutation, useAuthedQuery } from '@/auth/composables/useAuth';
-import {
-  api,
-  type OpenBoosterPackOutput,
-  type RerollBoosterPackCardOutput
-} from '@game/api';
+import { api, type OpenBoosterPackOutput } from '@game/api';
 import { useToast } from '@/ui/composables/useToast';
 
 export type DealingStatus = 'waiting' | 'dealing' | 'done';
@@ -31,6 +27,7 @@ export type BoosterPackContext = {
   cards: ComputedRef<BoosterPackCardEntry[]>;
   flippedCards: Ref<Set<number>>;
   isRevealed: (index: number) => boolean;
+  isCardRerolling: (index: number) => boolean;
   dealingStatus: Ref<DealingStatus>;
   isSweeping: Ref<boolean>;
   isShaking: Ref<boolean>;
@@ -40,6 +37,10 @@ export type BoosterPackContext = {
   endSweep: () => void;
   onCardHover: (index: number) => void;
   reveal: (index: number) => void;
+  playRerollAnimation: (
+    index: number,
+    replace: () => Promise<boolean>
+  ) => Promise<void>;
   wrapperRefs: Ref<Array<HTMLElement | null>>;
   containerRef: Ref<HTMLElement | null>;
   canvasContainerRef: Ref<HTMLElement | null>;
@@ -75,7 +76,9 @@ export const provideBoosterPack = ({
     isSweeping,
     boosterId,
     isRevealed,
+    isCardRerolling,
     reveal,
+    playRerollAnimation,
     onCardHover
   } = useBoosterRevealState(
     cards,
@@ -120,6 +123,7 @@ export const provideBoosterPack = ({
     cards,
     flippedCards,
     isRevealed,
+    isCardRerolling,
     dealingStatus,
     isSweeping,
     isShaking,
@@ -129,6 +133,7 @@ export const provideBoosterPack = ({
     endSweep,
     onCardHover,
     reveal,
+    playRerollAnimation,
     wrapperRefs,
     containerRef,
     canvasContainerRef,
@@ -154,13 +159,10 @@ export const useOpenBoosterPack = (
   });
 };
 
-export const useRerollBoosterPackCard = (
-  onSuccess?: (data: RerollBoosterPackCardOutput) => void
-) => {
+export const useRerollBoosterPackCard = () => {
   const { add: addToast } = useToast();
 
   return useAuthedMutation(api.cards.rerollPackCard, {
-    onSuccess,
     onError: error => {
       addToast({
         title: 'Could not reroll this card',

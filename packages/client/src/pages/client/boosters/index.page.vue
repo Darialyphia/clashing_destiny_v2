@@ -40,22 +40,31 @@ const { mutate: openPack, isLoading: isOpeningPack } = useOpenBoosterPack(
 const openedPackId = ref<BoosterPackId | null>(null);
 const isRerollUsed = ref(false);
 
-const { mutate: rerollPackCard, isLoading: isRerolling } =
-  useRerollBoosterPackCard(data => {
-    if (data.packId !== openedPackId.value) return;
-    // Replace the slot in place: swapping the whole array would restart the reveal.
-    latestPackOpened.value[data.slot] = {
-      blueprint: CARDS_DICTIONARY[data.card.blueprintId],
-      isFoil: data.card.isFoil
-    };
-  });
+const { mutate: rerollPackCard, isLoading: isRerollPending } =
+  useRerollBoosterPackCard();
 
 const onReroll = async (slot: number) => {
-  if (!openedPackId.value || isRerollUsed.value || isRerolling.value) return;
+  const packId = openedPackId.value;
+  if (!packId || isRerollUsed.value || isRerollPending.value) return;
   isRerollUsed.value = true;
-  const result = await rerollPackCard({ packId: openedPackId.value, slot });
-  // The mutation resolves to undefined on error: give the reroll back.
-  if (!result) isRerollUsed.value = false;
+  // Start the request now so it overlaps the flip down.
+  const request = rerollPackCard({ packId, slot });
+
+  await contentRef.value?.playRerollAnimation(slot, async () => {
+    const result = await request;
+    // The mutation resolves to undefined on error: give the reroll back.
+    if (!result) {
+      if (openedPackId.value === packId) isRerollUsed.value = false;
+      return false;
+    }
+    if (result.packId !== openedPackId.value) return false;
+    // Replace the slot in place: swapping the whole array would restart the reveal.
+    latestPackOpened.value[result.slot] = {
+      blueprint: CARDS_DICTIONARY[result.card.blueprintId],
+      isFoil: result.card.isFoil
+    };
+    return true;
+  });
 };
 const latestPackOpened = ref<
   Array<{

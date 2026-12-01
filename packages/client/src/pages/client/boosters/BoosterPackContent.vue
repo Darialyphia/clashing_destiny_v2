@@ -31,10 +31,10 @@ const isOverDropZone = (x: number, y: number) => {
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 };
 
-defineExpose({ isOverDropZone });
-
 const {
   isRevealed,
+  isCardRerolling,
+  playRerollAnimation,
   dealingStatus,
   isShaking,
   startSweep,
@@ -50,6 +50,8 @@ const {
 } = provideBoosterPack({
   cards: computed(() => props.cards)
 });
+
+defineExpose({ isOverDropZone, playRerollAnimation });
 
 const cardsWithParticles = computed(() => {
   return props.cards.map(card => {
@@ -106,6 +108,7 @@ const cardsWithParticles = computed(() => {
             :id="`booster-card-${index}`"
             :class="{
               revealed: isRevealed(index),
+              'is-rerolling': isCardRerolling(index),
               [`rarity-${card.blueprint.rarity.toLowerCase()}`]: true
             }"
           >
@@ -341,6 +344,9 @@ const cardsWithParticles = computed(() => {
   transform-style: preserve-3d;
   &:not(.revealed) .booster-card {
     transform: rotateY(180deg);
+  }
+  &.is-rerolling .booster-card {
+    transition: transform 0.4s var(--ease-in-2);
   }
   &.revealed {
     --space: 5%;
