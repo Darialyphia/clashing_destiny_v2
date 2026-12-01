@@ -1,3 +1,4 @@
+import type { DeckFactionId } from '@game/engine/src/card/factions/factions';
 import type { Nullable } from '@game/shared';
 import type { CardReadRepository } from '../../card/repositories/card.repository';
 import type { DeckReadRepository } from '../../deck/repositories/deck.repository';
@@ -27,6 +28,8 @@ export type GetGameInfosOutput = {
       username: string;
       deck: {
         cards: Array<{ blueprintId: string; isFoil: boolean }>;
+        // legacy decks may have none: no card is then Off-faction
+        factionId: DeckFactionId | null;
       };
     };
   }>;
@@ -95,7 +98,8 @@ export class GetGameInfosUseCase
         id: user._id,
         username: user.username,
         deck: {
-          cards
+          cards,
+          factionId: deck.factionId ?? null
         }
       }
     };

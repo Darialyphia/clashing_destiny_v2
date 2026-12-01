@@ -34,7 +34,7 @@ import { COMBAT_STEPS, EFFECT_TYPE, INTERACTION_STATES } from '../../game/game.e
 import { nanoid } from 'nanoid';
 import type { BoardSpace } from '../../board/board-space.entity';
 import { GAME_EVENTS } from '../../game/game.events';
-import type { FactionId } from '../factions/factions';
+import { isEligibleForDeckFaction, type FactionId } from '../factions/factions';
 
 export type CardOptions<T extends CardBlueprint = CardBlueprint> = {
   id: string;
@@ -224,7 +224,12 @@ export abstract class Card<
     if ('manaCost' in this.blueprint) {
       const base = this.blueprint.manaCost;
 
-      return Math.max(0, this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0);
+      const cost = this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0;
+      const offFactionIncrease = this.isOffFaction
+        ? this.interceptors.offFactionManaCostIncrease.getValue(0, {})
+        : 0;
+
+      return Math.max(0, cost + offFactionIncrease);
     }
     return 0;
   }
@@ -246,9 +251,23 @@ export abstract class Card<
     if ('manaSupply' in this.blueprint) {
       const base = this.blueprint.manaSupply;
 
-      return Math.max(0, this.interceptors.manaSupply.getValue(base ?? null, {}) ?? 0);
+      const supply = this.interceptors.manaSupply.getValue(base ?? null, {}) ?? 0;
+      const offFactionPenalty = this.isOffFaction ? 1 : 0;
+
+      return Math.max(0, supply - offFactionPenalty);
     }
     return 0;
+  }
+
+  /**
+   * Off-faction is measured against the Deck Faction of the player who has the card,
+   * so a card taken or generated into another player's possession can become Off-faction.
+   */
+  get isOffFaction(): boolean {
+    const deckFactionId = this.player.deckFactionId;
+    if (!deckFactionId) return false;
+
+    return !isEligibleForDeckFaction(this.blueprint, deckFactionId);
   }
 
   get factionId(): FactionId | null {

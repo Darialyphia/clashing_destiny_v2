@@ -1,47 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { MinionBlueprint } from '../../src/card/card-blueprint';
-import { defaultCardArt } from '../../src/card/card-utils';
-import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card.enums';
-import { FACTION_IDS } from '../../src/card/factions/factions';
 import { GAME_PHASES } from '../../src/game/game.enums';
 import { SimpleSupplyModifier } from '../../src/modifier/modifiers/simple-supply-modifier';
-import { TEST_PLAYER_IDS, TestSession, type DeckCard } from '../helpers/test-session';
+import { TEST_PLAYER_IDS, TestSession } from '../helpers/test-session';
+import { deckOf, makeTestMinion } from '../helpers/test-cards';
 
-const makeMinion = (id: string, manaSupply: number, manaCost = 1): MinionBlueprint => ({
-  id,
-  name: id,
-  description: '',
-  collectable: false,
-  setId: CARD_SETS.CORE,
-  art: defaultCardArt('minions/test'),
-  kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
-  manaCost,
-  manaSupply,
-  level: 1,
-  exp: 1,
-  factionId: FACTION_IDS.NEUTRAL,
-  speed: CARD_SPEED.SLOW,
-  tags: [],
-  atk: 1,
-  maxHp: 1,
-  commandment: 0,
-  canPlay: () => true,
-  abilities: [],
-  async onInit() {},
-  async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1,
-    shouldAttack: () => 1,
-    shouldMove: () => 1,
-    getThreatScore: () => 1
-  }
-});
-
-const supply3 = makeMinion('test-supply-3', 3, 2);
-
-const deckOf = (blueprintId: string, count: number): DeckCard[] =>
-  Array.from({ length: count }, () => ({ blueprintId, isFoil: false }));
+const supply3 = makeTestMinion({ id: 'test-supply-3', manaSupply: 3, manaCost: 2 });
 
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;

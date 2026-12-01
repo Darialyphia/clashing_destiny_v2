@@ -30,7 +30,7 @@ const { card } = defineProps<{
   };
 }>();
 
-const { removeCardFromDeck } = useCollectionPage();
+const { removeCardFromDeck, deckFactionId } = useCollectionPage();
 
 const root = useTemplateRef('root');
 const { pointerStyle, onMousemove, onMouseleave, onMouseEnter } = useCardTilt(
@@ -115,6 +115,7 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
       <HoverCardContent side="left" :side-offset="10">
         <BlueprintCard
           :blueprint="card.blueprint"
+          :deck-faction-id="deckFactionId"
           style="--pixel-scale: 2"
           :is-foil="card.meta.isFoil"
         />

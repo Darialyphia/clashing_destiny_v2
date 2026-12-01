@@ -135,6 +135,12 @@ export const KEYWORDS = {
     description: 'This minion cannot be attacked by minions with level X or less.',
     aliases: [/intimidate [0-9]+/]
   },
+  LOYALTY: {
+    id: 'loyalty',
+    name: 'Loyalty X',
+    description: 'This card costs X more while it is Off-faction.',
+    aliases: [/loyalty [0-9]+/]
+  },
   MILL: {
     id: 'mill',
     name: 'Mill (X)',

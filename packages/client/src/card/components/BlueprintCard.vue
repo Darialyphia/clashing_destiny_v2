@@ -5,6 +5,10 @@ import Card from './cardV3/index.vue';
 import { isFunction } from '@game/shared';
 import { provideRichTextContext } from '@/game/composables/useRichText';
 import { sprites } from '@/assets';
+import {
+  isEligibleForDeckFaction,
+  type FactionId
+} from '@game/engine/src/card/factions/factions';
 
 type MaskableCardField =
   | 'name'
@@ -19,7 +23,8 @@ const {
   foilOverrides = {},
   isTiltEnabled = true,
   masked = {},
-  isArtHidden = false
+  isArtHidden = false,
+  deckFactionId = null
 } = defineProps<{
   blueprint: CardBlueprint;
   foilOverrides?: Partial<CardBlueprint['art'][string]['foil']>;
@@ -27,7 +32,25 @@ const {
   // replaces the displayed value of some fields, e.g. with "?"
   masked?: Partial<Record<MaskableCardField, string>>;
   isArtHidden?: boolean;
+  // the faction of the deck the card is shown for: Off-faction cards show their reduced Supply
+  deckFactionId?: FactionId | null;
 }>();
+
+const baseManaSupply = computed<number | undefined>(
+  () => (blueprint as any).manaSupply
+);
+
+const manaSupply = computed(() => {
+  if (baseManaSupply.value === undefined || baseManaSupply.value === null) {
+    return baseManaSupply.value;
+  }
+  const isOffFaction =
+    !!deckFactionId && !isEligibleForDeckFaction(blueprint, deckFactionId);
+
+  return isOffFaction
+    ? Math.max(0, baseManaSupply.value - 1)
+    : baseManaSupply.value;
+});
 
 const mergedFoilOptions = computed(() => ({
   ...blueprint.art.default.foil,
@@ -62,7 +85,8 @@ const sprite = computed(() => {
       },
       kind: blueprint.kind,
       manaCost: masked.manaCost ?? (blueprint as any).manaCost,
-      manaSupply: masked.manaSupply ?? (blueprint as any).manaSupply,
+      manaSupply: masked.manaSupply ?? manaSupply,
+      baseManaSupply: masked.manaSupply ?? baseManaSupply,
       level: 'level' in blueprint ? blueprint.level : null,
       exp: 'exp' in blueprint ? blueprint.exp : null,
       rarity: (blueprint as any).rarity,

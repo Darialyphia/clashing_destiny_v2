@@ -15,7 +15,6 @@ import { useAuthedQuery } from '@/auth/composables/useAuth';
 import { useUrlSearchParams } from '@vueuse/core';
 import {
   FACTION_ORDER,
-  isEligibleForDeckFaction,
   type FactionId
 } from '@game/engine/src/card/factions/factions';
 
@@ -177,13 +176,6 @@ export const provideCardList = () => {
         };
       })
       .filter(({ card, isFoil }) => {
-        if (
-          deckFactionId.value &&
-          !isEligibleForDeckFaction(card, deckFactionId.value)
-        ) {
-          return false;
-        }
-
         if (kindFilter.value.size > 0 && !kindFilter.value.has(card.kind)) {
           return false;
         }

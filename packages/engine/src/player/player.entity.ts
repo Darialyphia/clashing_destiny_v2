@@ -1,3 +1,4 @@
+import type { DeckFactionId } from '../card/factions/factions';
 import { CardManagerComponent } from '../card/components/card-manager.component';
 import { type Game } from '../game/game';
 import { assert, isDefined, type MaybePromise, type Serializable } from '@game/shared';
@@ -20,7 +21,11 @@ import { PlayerGainVictoryPointEvent } from './player.events';
 export type PlayerOptions = {
   id: string;
   name: string;
-  deck: { cards: { blueprintId: string; isFoil: boolean }[] };
+  deck: {
+    cards: { blueprintId: string; isFoil: boolean }[];
+    // the faction the deck is built for; without one, no card is Off-faction
+    factionId?: DeckFactionId | null;
+  };
 };
 
 export type SerializedPlayer = {
@@ -240,6 +245,10 @@ export class Player
 
   canSpendMana(amount: number) {
     return this.mana >= amount;
+  }
+
+  get deckFactionId(): DeckFactionId | null {
+    return this.options.deck.factionId ?? null;
   }
 
   get level() {

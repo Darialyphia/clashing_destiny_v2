@@ -1,6 +1,7 @@
 import type { CardBlueprint, LocationBlueprint } from '../../src/card/card-blueprint';
 import { defaultCardArt, isMinion } from '../../src/card/card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card.enums';
+import type { DeckFactionId } from '../../src/card/factions/factions';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
 import type { BoardRow, BoardSpace } from '../../src/board/board-space.entity';
@@ -50,6 +51,11 @@ export class TestSessionBuilder {
     [TEST_PLAYER_IDS.player2]: []
   };
 
+  private readonly deckFactions: Record<TestPlayerId, DeckFactionId | null> = {
+    [TEST_PLAYER_IDS.player1]: null,
+    [TEST_PLAYER_IDS.player2]: null
+  };
+
   private readonly customBlueprints: Record<string, CardBlueprint> = {
     [testLocation.id]: testLocation
   };
@@ -66,6 +72,11 @@ export class TestSessionBuilder {
 
   withDeck(playerId: TestPlayerId, cards: DeckCard[]) {
     this.decks[playerId] = [...cards];
+    return this;
+  }
+
+  withDeckFaction(playerId: TestPlayerId, factionId: DeckFactionId | null) {
+    this.deckFactions[playerId] = factionId;
     return this;
   }
 
@@ -130,12 +141,18 @@ export class TestSessionBuilder {
         {
           id: TEST_PLAYER_IDS.player1,
           name: 'Player 1',
-          deck: { cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player1]) }
+          deck: {
+            cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player1]),
+            factionId: this.deckFactions[TEST_PLAYER_IDS.player1]
+          }
         },
         {
           id: TEST_PLAYER_IDS.player2,
           name: 'Player 2',
-          deck: { cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player2]) }
+          deck: {
+            cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player2]),
+            factionId: this.deckFactions[TEST_PLAYER_IDS.player2]
+          }
         }
       ],
       enableSnapshots: this.enableSnapshots
