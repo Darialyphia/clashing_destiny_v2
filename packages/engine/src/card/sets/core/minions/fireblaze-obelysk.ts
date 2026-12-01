@@ -29,7 +29,7 @@ export const fireblazeObelysk: MinionBlueprint = {
   rarity: RARITIES.RARE,
   manaCost: 3,
   manaSupply: 2,
-  level: 1,
+  level: 2,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,

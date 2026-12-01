@@ -21,7 +21,7 @@ export const zephyr: MinionBlueprint = {
   rarity: RARITIES.COMMON,
   manaCost: 3,
   manaSupply: 2,
-  level: 1,
+  level: 2,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,

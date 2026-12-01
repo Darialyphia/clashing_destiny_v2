@@ -2,8 +2,6 @@ import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { anywhereTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
-import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
 
 export const timeMaelstrom: SpellBlueprint = {
@@ -19,7 +17,7 @@ export const timeMaelstrom: SpellBlueprint = {
   rarity: RARITIES.LEGENDARY,
   manaCost: 4,
   manaSupply: 2,
-  level: 1,
+  level: 3,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.FAST,
