@@ -70,16 +70,22 @@ export class CardManagerComponent {
     this.hand.push(...this.mainDeck.draw(this.game.config.INITIAL_HAND_SIZE));
 
     await this.game.on(GAME_EVENTS.BEFORE_CHANGE_PHASE, async event => {
+      // after the draw, before mana is set from the hand
       if (event.data.from === GAME_PHASES.DRAW && event.data.to === GAME_PHASES.MAIN) {
-        for (const card of this.reserve) {
-          await card.addToHand();
+        // copied: moving a card out of the reserve mutates it
+        for (const card of [...this.reserve]) {
+          if (this.isHandFull) {
+            await card.sendToBanishPile();
+          } else {
+            await card.addToHand();
+          }
         }
       }
     });
   }
 
   get isHandFull() {
-    return this.hand.length === this.options.maxHandSize;
+    return this.hand.length >= this.options.maxHandSize;
   }
 
   get remainingCardsInMainDeck() {
@@ -206,6 +212,19 @@ export class CardManagerComponent {
       })
     );
 
+    return cards;
+  }
+
+  /**
+   * Reserves the top cards of the deck: they skip the hand, so they are not drawn cards
+   * and the hand cap only applies when they join the hand next turn.
+   */
+  async drawIntoReserve(amount: number) {
+    const cards = this.mainDeck.peek(Math.min(amount, this.mainDeck.remaining));
+    // addToReserve takes the card out of the deck itself, so that its location change is from the main deck
+    for (const card of cards) {
+      await card.addToReserve();
+    }
     return cards;
   }
 

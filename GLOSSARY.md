@@ -42,6 +42,10 @@ _Avoid_: Energy, gold, resources (alone)
 A card's mana contribution while it is in its owner's hand when Mana is set; never below 0.
 _Avoid_: Mana Supply (in player-facing text), yield, pitch value
 
+**Reserve**:
+A player's zone of face-down cards set aside to join their hand at the start of their next turn, after the draw and before Mana is set; to reserve a card is to put it there.
+_Avoid_: Supply zone, stash, banked cards
+
 ### Deckbuilding
 
 **Deck Faction**:

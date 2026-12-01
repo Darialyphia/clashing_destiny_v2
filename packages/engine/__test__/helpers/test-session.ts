@@ -257,6 +257,19 @@ export class TestSession {
     return card;
   }
 
+  async addCardToReserve<TCard extends AnyCard = AnyCard>(
+    playerId: TestPlayerId,
+    blueprintId: string
+  ) {
+    const card = await this.game.cardSystem.addCard<TCard>(
+      this.getPlayer(playerId),
+      blueprintId,
+      false
+    );
+    await card.addToReserve();
+    return card;
+  }
+
   /** Direct fixture setup: this does not run play, summon, or movement lifecycle effects. */
   async addMinionToBoard(
     playerId: TestPlayerId,

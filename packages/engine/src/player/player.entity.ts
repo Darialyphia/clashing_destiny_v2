@@ -34,6 +34,8 @@ export type SerializedPlayer = {
   name: string;
   hand: Array<{ cardId: string; isLocked: boolean; isRevealed: boolean }>;
   handSize: number;
+  // the opponent sees how many cards are in the Reserve, not which
+  reserveSize: number;
   discardPile: string[];
   banishPile: string[];
   remainingCardsInMainDeck: number;
@@ -282,6 +284,7 @@ export class Player
         isRevealed: card.isRevealed
       })),
       handSize: this.cardManager.hand.length,
+      reserveSize: this.cardManager.reserve.size,
       discardPile: [...this.cardManager.discardPile].map(card => card.id),
       banishPile: [...this.cardManager.banishPile].map(card => card.id),
       remainingCardsInMainDeck: this.cardManager.mainDeck.cards.length,

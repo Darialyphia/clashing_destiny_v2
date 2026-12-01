@@ -248,7 +248,7 @@ export class ClientStateController {
     return null;
   }
 
-  // cards going from the main deck to the hand are animated before the snapshot is done processing,
+  // cards going from the main deck or the reserve to the hand are animated before the snapshot is done processing,
   // so they need to already be in the hand for the animation to know where they land
   private async onCardAfterChangeLocation(event: {
     event: SerializedEvent<'CARD_AFTER_CHANGE_LOCATION'>;
@@ -258,6 +258,14 @@ export class ClientStateController {
     if (to === CARD_LOCATIONS.HAND && from === CARD_LOCATIONS.MAIN_DECK) {
       const player = this.state.entities[playerId] as PlayerViewModel;
       this.state.entities[playerId] = player.updateMainDeckSize(-1).clone();
+      this.addToHand(playerId, cardId);
+    }
+
+    if (to === CARD_LOCATIONS.HAND && from === CARD_LOCATIONS.RESERVE) {
+      const player = this.state.entities[playerId] as PlayerViewModel;
+      this.state.entities[playerId] = player
+        .update({ reserveSize: Math.max(0, player.reserveSize - 1) })
+        .clone();
       this.addToHand(playerId, cardId);
     }
 

@@ -15,6 +15,15 @@ See [ADR 0001](adr/0001-hand-based-mana.md) for why mana works this way.
 - **Supply floor.** A card's Supply never goes below 0, whatever modifiers apply.
 - **First player.** There is no compensation for the player with initiative on the first turn: both players act in the same turn and alternate actions.
 
+## Reserve
+
+- **Reserving.** To reserve a card is to put it face down in your Reserve, whether it is drawn or generated. A card drawn into the Reserve does not go through the hand first.
+- **Joining the hand.** At the start of the next turn, after the draw up to 5 and before mana is set, every card in the Reserve is added to the hand. These cards count for that turn's mana, so reserving is delayed ramp. They are not drawn cards.
+- **Hand cap.** Reserve cards that would take the hand above 10 are banished instead.
+- **Visibility.** The opponent sees how many cards are in your Reserve, but not what they are.
+- **Effects.** Cards may interact with a Reserve. A card in the Reserve is not in the hand, so effects on the hand (such as Soul Arbiter's Channel) don't apply to it.
+- **Off-faction.** A reserved Off-faction card has 1 less Supply once it is in the hand, like any other.
+
 ## Deckbuilding and factions
 
 - **Off-faction cards.** A deck has one Deck Faction but may include cards from any faction. The usual size and copy limits still apply.

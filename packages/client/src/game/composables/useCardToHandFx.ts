@@ -13,7 +13,7 @@ import {
 const DURATION = 0.45;
 const STAGGER = 0.08;
 
-export type CardToHandSource = 'deck';
+export type CardToHandSource = 'deck' | 'reserve';
 
 export type IncomingCard = {
   cardId: string;
@@ -36,7 +36,7 @@ const fitOnRect = (el: HTMLElement, rect: DOMRect) => ({
 });
 
 /**
- * Slides cards from the main deck to the hand of `playerId`.
+ * Slides cards from the main deck or the reserve to the hand of `playerId`.
  * A ghost of the card is created on top of its source before it leaves it,
  * then flies to the card's slot in the hand, which stays hidden until the ghost lands on it.
  */
@@ -68,7 +68,14 @@ export const useCardToHandFx = (
   }): CardToHandSource | null => {
     if (event.to !== CARD_LOCATIONS.HAND) return null;
     if (event.from === CARD_LOCATIONS.MAIN_DECK) return 'deck';
+    if (event.from === CARD_LOCATIONS.RESERVE) return 'reserve';
     return null;
+  };
+
+  // reserved cards are face down, the last one is on top of the stack
+  const findReserveCard = () => {
+    const zone = ui.value.DOMSelectors.reserveZone(toValue(playerId)).element;
+    return zone?.querySelector<HTMLElement>('.reserve-card:last-of-type') ?? null;
   };
 
   const findDeck = () => {
@@ -150,10 +157,12 @@ export const useCardToHandFx = (
       if (card.playerId !== toValue(playerId)) continue;
       if (incomingCardIds.value.includes(cardId)) continue;
 
-      const deck = findDeck();
-      if (!deck) continue;
-      const from = deck.topCard.getBoundingClientRect();
-      const width = deck.topCard.offsetWidth;
+      const deck = source === 'reserve' ? null : findDeck();
+      const startEl = source === 'reserve' ? findReserveCard() : deck?.topCard;
+      if (!startEl) continue;
+      const from = startEl.getBoundingClientRect();
+      const width = startEl.offsetWidth;
+      const rotation = deck?.rotation ?? 0;
       placements.push(() => {
         const els = getGhostElements(cardId);
         if (!els) return;
@@ -161,7 +170,7 @@ export const useCardToHandFx = (
         gsap.set(els.big, {
           ...fitOnRect(els.big, from),
           scale: width / els.big.offsetWidth,
-          rotation: deck.rotation,
+          rotation,
           autoAlpha: 1
         });
         gsap.set(els.faces, { rotationY: 180, transformPerspective: 800 });

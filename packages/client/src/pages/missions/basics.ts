@@ -68,6 +68,7 @@ export const basicsTutorial: TutorialMission = {
         failedCondition: () => false,
         meta: {},
         async setup(ctx) {
+          ctx.client.ui.displayedElements.reserveZone = false;
           ctx.client.ui.displayedElements.passButton = false;
           ctx.client.ui.displayedElements.victoryPoints = false;
           ctx.client.ui.displayedElements.initiativeIndicator = false;

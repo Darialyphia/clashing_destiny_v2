@@ -10,6 +10,7 @@ import BoardSpace from '../BoardSpace/index.vue';
 import BoardCard from '../BoardCard/index.vue';
 import PassButton from '../PassButton.vue';
 import Battlefield from '../Battlefield.vue';
+import ReserveZone from '../ReserveZone.vue';
 
 const ui = useGameUi();
 const state = useGameState();
@@ -34,6 +35,7 @@ const opponentHasInitiative = computed(() => {
   <div
     class="minions-zone"
     :id="ui.DOMSelectors.boardInner.id"
+    :class="{ 'has-reserve': ui.displayedElements.reserveZone }"
   >
     <div class="left-location">
       <Battlefield :battlefield="myPlayer.leftBattlefield" />
@@ -122,6 +124,13 @@ const opponentHasInitiative = computed(() => {
       </div>
     </div>
 
+    <div class="my-reserve-zone">
+      <ReserveZone :player="myPlayer" />
+    </div>
+
+    <div class="opponent-reserve-zone">
+      <ReserveZone :player="opponent" />
+    </div>
   </div>
 </template>
 
@@ -130,6 +139,9 @@ const opponentHasInitiative = computed(() => {
   width: calc(2 * 674px);
   height: 548px;
   background: url(@/assets/ui/board-tutorial-no-supply.png);
+  &.has-reserve {
+    background-image: url(@/assets/ui/board-tutorial.png);
+  }
   background-size: cover;
   margin-inline: auto;
   display: flex;
@@ -257,6 +269,17 @@ const opponentHasInitiative = computed(() => {
   &:not(.active) {
     opacity: 0;
   }
+}
+
+.my-reserve-zone {
+  position: absolute;
+  bottom: 10px;
+  left: -40px;
+}
+.opponent-reserve-zone {
+  position: absolute;
+  top: 25px;
+  left: -40px;
 }
 
 .secret-zone {

@@ -113,6 +113,10 @@ export class PlayerViewModel {
     return this.data.canLevelUp;
   }
 
+  get reserveSize() {
+    return this.data.reserveSize;
+  }
+
   get hasLeveledUpThisTurn() {
     return this.data.hasLeveledUpThisTurn;
   }

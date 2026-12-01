@@ -222,7 +222,8 @@ export const KEYWORDS = {
   RESERVE: {
     id: 'reserve',
     name: 'Reserve',
-    description: 'Draw a card at the start of next turn, before the Supply phase.',
+    description:
+      'Put a card face down in your Reserve. At the start of next turn, after drawing, it is added to your hand (banished if your hand is full).',
     aliases: []
   },
   REGENERATION: {
