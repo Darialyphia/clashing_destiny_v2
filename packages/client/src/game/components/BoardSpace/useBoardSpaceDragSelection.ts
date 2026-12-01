@@ -1,5 +1,9 @@
 import type { ComputedRef } from 'vue';
-import { useGameState, useGameUi } from '../../composables/useGameClient';
+import {
+  useGameClient,
+  useGameState,
+  useGameUi
+} from '../../composables/useGameClient';
 import type { BoardSpaceViewModel } from '@game/engine/src/client/view-models/board-space.model';
 import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 
@@ -13,6 +17,7 @@ export const useBoardCardDragSelection = (
 ) => {
   const ui = useGameUi();
   const state = useGameState();
+  const { playerId } = useGameClient();
 
   let startX = 0;
   let startY = 0;
@@ -51,11 +56,11 @@ export const useBoardCardDragSelection = (
   };
 
   const onMousedown = (e: MouseEvent) => {
-    if (cell.value.card && !canSelectUnit.value) {
-      triggerShake();
+    if (!canSelectUnit.value) {
+      const isOwnCard = cell.value.card?.player.id === playerId.value;
+      if (isOwnCard) triggerShake();
       return;
     }
-    if (!canSelectUnit.value) return;
     startX = e.clientX;
     startY = e.clientY;
 
