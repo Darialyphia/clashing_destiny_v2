@@ -42,13 +42,13 @@ export const zirixStarstrider: MinionBlueprint = {
         async handler() {
           const hasRoom = emptyBoardSpaceTargetRules.canPlay(
             game,
-            space => space.isInBase
+            space => space.isInBase && space.player.equals(card.player)
           );
           if (!hasRoom) return;
 
           const destination = emptyBoardSpaceTargetRules.defaultTimeoutFallback(
             game,
-            space => space.isInBase
+            space => space.isInBase && space.player.equals(card.player)
           );
           if (destination.length === 0) return;
 

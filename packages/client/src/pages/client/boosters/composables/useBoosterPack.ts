@@ -49,6 +49,7 @@ export type BoosterPackContext = {
   cardStyles: ComputedRef<Array<Record<string, string | number>>>;
   allRevealed: ComputedRef<boolean>;
   boosterId: Ref<number>;
+  isFinalLayout: Ref<boolean>;
 };
 
 export const BOOSTER_PACK_INJECTION_KEY = Symbol(
@@ -88,7 +89,7 @@ export const provideBoosterPack = ({
     triggerPixiExplosion
   );
 
-  const { cardStyles, allRevealed } = useBoosterCardLayout(
+  const { cardStyles, allRevealed, isFinalLayout } = useBoosterCardLayout(
     cards,
     dealingStatus,
     flippedCards
@@ -141,7 +142,8 @@ export const provideBoosterPack = ({
     triggerPixiExplosion,
     cardStyles,
     allRevealed,
-    boosterId
+    boosterId,
+    isFinalLayout
   };
 
   provide(BOOSTER_PACK_INJECTION_KEY, context);

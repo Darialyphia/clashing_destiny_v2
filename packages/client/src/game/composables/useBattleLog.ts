@@ -198,7 +198,7 @@ export const useBattleLog = () => {
           });
           tokens.push({
             kind: 'card',
-            card: state.value.entities[event.card] as CardViewModel
+            card: state.value.entities[event.card.id] as CardViewModel
           });
           tokens.push({
             kind: 'text',

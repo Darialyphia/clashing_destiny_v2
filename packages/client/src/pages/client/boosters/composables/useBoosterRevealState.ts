@@ -4,11 +4,10 @@ import { RARITIES } from '@game/engine/src/card/card.enums';
 import type { BoosterPackCardEntry, DealingStatus } from './useBoosterPack';
 import { unrefElement } from '@vueuse/core';
 
-// Matches the .booster-card flip transition in BoosterPackContent.vue.
-const REROLL_FLIP_DOWN_MS = 400;
+const REROLL_FLIP_DOWN_MS = 300;
 const REROLL_DEAL_OUT_MS = 200;
 const REROLL_DEAL_IN_MS = 300;
-const REROLL_REVEAL_BEAT_MS = 700;
+const REROLL_REVEAL_BEAT_MS = 450;
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -108,14 +107,6 @@ export function useBoosterRevealState(
     }
   };
 
-  /**
-   * Turns a face-up card face down and deals it out, lets `replace` swap the
-   * card while it is hidden (start any request before calling this to overlap
-   * the animation), deals it back in face down, then flips it up with the
-   * usual reveal effects.
-   * `replace` resolves to false when the reroll failed: the original card is
-   * dealt back and flips up without the reveal effects.
-   */
   const playRerollAnimation = async (
     index: number,
     replace: () => Promise<boolean>

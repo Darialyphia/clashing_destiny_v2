@@ -46,6 +46,7 @@ const {
   canvasContainerRef,
   cardStyles,
   allRevealed,
+  isFinalLayout,
   boosterId
 } = provideBoosterPack({
   cards: computed(() => props.cards)
@@ -85,7 +86,11 @@ const cardsWithParticles = computed(() => {
         class="booster-pack-content"
         :class="[
           dealingStatus,
-          { 'is-shaking': isShaking, 'is-awaiting-pack': isAwaitingPack }
+          {
+            'is-shaking': isShaking,
+            'is-awaiting-pack': isAwaitingPack,
+            'is-final': isFinalLayout
+          }
         ]"
         ref="containerRef"
         @mouseup="endSweep"
@@ -260,16 +265,6 @@ const cardsWithParticles = computed(() => {
   initial-value: 0deg;
 }
 
-@keyframes booster-border-gradient-rotate {
-  from {
-    --conic-gradient-angle: 0deg;
-    --conic-gradient-angle-2: 0deg;
-  }
-  to {
-    --conic-gradient-angle: 360deg;
-    --conic-gradient-angle-2: -360deg;
-  }
-}
 .card-slot {
   position: absolute;
   transform-style: preserve-3d;
@@ -386,28 +381,6 @@ const cardsWithParticles = computed(() => {
       transition: transform 0.4s var(--ease-out-2);
     }
   }
-  &:not(.revealed)::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    filter: blur(4px);
-    background:
-      conic-gradient(
-        from var(--conic-gradient-angle) at center,
-        cyan 0deg,
-        orange 20deg,
-        transparent 20deg
-      ),
-      conic-gradient(
-        from var(--conic-gradient-angle-2) at center,
-        magenta 0deg,
-        yellow 20deg,
-        transparent 20deg
-      );
-    animation: booster-border-gradient-rotate var(--shake-duration) linear
-      infinite;
-  }
 }
 
 @keyframes booster-rarity-shadow {
@@ -441,7 +414,7 @@ const cardsWithParticles = computed(() => {
 
 .reroll-button {
   position: absolute;
-  bottom: var(--size-3);
+  bottom: calc(-1 * var(--size-3));
   left: 50%;
   translate: -50% 0;
   z-index: 20;
@@ -450,16 +423,21 @@ const cardsWithParticles = computed(() => {
   background-color: hsl(0 0% 0% / 0.75);
   border: solid 1px hsl(0 0% 100% / 0.5);
   color: white;
+  font-size: var(--font-size-3);
   font-weight: var(--font-weight-6);
   opacity: 0;
   transition:
     opacity 0.2s,
     scale 0.2s var(--ease-bounce-2);
-  .card-slot:hover & {
-    opacity: 1;
-  }
+  transition-delay:
+    opacity 2.5s,
+    scale 0s;
   &:hover {
     scale: 1.1;
+  }
+
+  .is-final & {
+    opacity: 1;
   }
 }
 
