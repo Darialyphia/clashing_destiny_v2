@@ -12,15 +12,12 @@ export type Config = {
   START_OF_GAME_MULLIGANED_CARDS: number;
   CARDS_MULLIGANED_PER_TURN: number;
 
-
   SHUFFLE_DECK_ON_GAME_START: boolean;
 
   BATTLEFIELD_SLOTS: number;
   BASE_SLOTS: number;
 
-
   VICTORY_POINTS_TO_WIN: number;
-
 
   DEFINITIVE_PASSES: boolean;
 
@@ -38,6 +35,7 @@ export type Config = {
 
   SECRET_UPFRONT_COST: number;
 
+  NEED_LEVEL_TO_PLAY: boolean;
   STARTING_PLAYER_LEVEL: number;
   MAX_PLAYER_LEVEL: number;
   EXP_GAINED_PER_TURN: number;
@@ -59,13 +57,10 @@ export const defaultConfig: Config = {
   CARDS_MULLIGANED_PER_TURN: 0,
   START_OF_GAME_MULLIGANED_CARDS: 3,
 
-
   BATTLEFIELD_SLOTS: 3,
   BASE_SLOTS: 6,
 
-
   VICTORY_POINTS_TO_WIN: 7,
-
 
   DEFINITIVE_PASSES: false,
 
@@ -83,6 +78,7 @@ export const defaultConfig: Config = {
 
   SECRET_UPFRONT_COST: 1,
 
+  NEED_LEVEL_TO_PLAY: false,
   STARTING_PLAYER_LEVEL: 1,
   MAX_PLAYER_LEVEL: 5,
   EXP_GAINED_PER_TURN: 1,

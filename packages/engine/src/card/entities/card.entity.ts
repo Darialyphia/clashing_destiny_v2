@@ -285,6 +285,7 @@ export abstract class Card<
   }
 
   get meetsLevelRequirement() {
+    if (!this.game.config.NEED_LEVEL_TO_PLAY) return true;
     return this.player.level >= this.level;
   }
 

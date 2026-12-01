@@ -20,7 +20,7 @@ import FoilGoldenGlare from '../foil/FoilGoldenGlare.vue';
 import FoilGlitter from '../foil/FoilGlitter.vue';
 import FoilBrightShine from '../foil/FoilBrightShine.vue';
 import ManaCost from './ManaCost.vue';
-import CardLevel from './CardLevel.vue';
+// import CardLevel from './CardLevel.vue';
 import Stats from './Stats.vue';
 import CardName from './CardName.vue';
 import Description from './Description.vue';
@@ -191,7 +191,7 @@ const _animationSequence = computed(() => {
           <FoilCRT v-if="card.art.foil.crt" />
           <FoilBluespark v-if="card.art.foil.blueSpark" />
         </template>
-        <CardLevel v-if="isDefined(card.level)" :level="card.level" />
+        <!--<CardLevel v-if="isDefined(card.level)" :level="card.level" />-->
 
         <CardRarity :rarity="card.rarity" />
 

@@ -14,7 +14,7 @@ export class IntimidateModifier<T extends MinionCard> extends Modifier<T> {
     options: { level: number; mixins?: ModifierMixin<T>[] }
   ) {
     super(KEYWORDS.INTIMIDATE.id, game, source, {
-      name: KEYWORDS.INTIMIDATE.name,
+      name: () => KEYWORDS.INTIMIDATE.name.replace('X', options.level.toString()),
       description: () =>
         KEYWORDS.INTIMIDATE.description.replace('X', options.level.toString()),
       icon: 'icons/keyword-intimidate',
