@@ -18,7 +18,7 @@ export const silverGuardKnight: MinionBlueprint = {
   art: defaultCardArt('minions/silverguard-knight'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 1,
   exp: 1,

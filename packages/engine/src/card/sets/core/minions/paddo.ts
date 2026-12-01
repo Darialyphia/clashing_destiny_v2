@@ -17,7 +17,7 @@ export const paddo: MinionBlueprint = {
   id: 'paddo',
   name: 'Paddo',
   description: dedent /*html*/ `
-  <rt-keyword>Intimidate 2</rt-keyword>.
+  <rt-keyword>Intimidate 3</rt-keyword>.
   <rt-trigger>On Enter</rt-trigger> Deal 4 damage to an enemy minion in base.
   `,
   collectable: true,
@@ -38,7 +38,7 @@ export const paddo: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new IntimidateModifier(game, card, { level: 2 }));
+    await card.modifiers.add(new IntimidateModifier(game, card, { level: 3 }));
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {

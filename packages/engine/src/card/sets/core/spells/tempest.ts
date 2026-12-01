@@ -16,7 +16,7 @@ export const tempest: SpellBlueprint = {
   art: defaultCardArt('spells/tempest'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,
