@@ -207,7 +207,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-0",
+    "filename": "breathing-0",
     "frame": { "x": 2300, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -216,7 +216,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-1",
+    "filename": "breathing-1",
     "frame": { "x": 2400, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -225,7 +225,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-2",
+    "filename": "breathing-2",
     "frame": { "x": 2500, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -234,7 +234,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-3",
+    "filename": "breathing-3",
     "frame": { "x": 2600, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -243,7 +243,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-4",
+    "filename": "breathing-4",
     "frame": { "x": 2700, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -252,7 +252,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-5",
+    "filename": "breathing-5",
     "frame": { "x": 2800, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -261,7 +261,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-6",
+    "filename": "breathing-6",
     "frame": { "x": 2900, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -270,7 +270,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-7",
+    "filename": "breathing-7",
     "frame": { "x": 3000, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -279,7 +279,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-8",
+    "filename": "breathing-8",
     "frame": { "x": 3100, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -288,7 +288,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-9",
+    "filename": "breathing-9",
     "frame": { "x": 3200, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -297,7 +297,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-10",
+    "filename": "breathing-10",
     "frame": { "x": 3300, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -306,7 +306,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-11",
+    "filename": "breathing-11",
     "frame": { "x": 3400, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -315,7 +315,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-12",
+    "filename": "breathing-12",
     "frame": { "x": 3500, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -324,7 +324,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-13",
+    "filename": "breathing-13",
     "frame": { "x": 3600, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -333,7 +333,7 @@
     "duration": 64
    },
    {
-    "filename": "breathe-14",
+    "filename": "breathing-14",
     "frame": { "x": 3700, "y": 0, "w": 100, "h": 100 },
     "rotated": false,
     "trimmed": false,
@@ -729,7 +729,7 @@
   "scale": "1",
   "frameTags": [
    { "name": "attack", "from": 0, "to": 22, "direction": "forward", "color": "#000000ff" },
-   { "name": "breathe", "from": 23, "to": 37, "direction": "forward", "color": "#000000ff" },
+   { "name": "breathing", "from": 23, "to": 37, "direction": "forward", "color": "#000000ff" },
    { "name": "death", "from": 38, "to": 54, "direction": "forward", "color": "#000000ff" },
    { "name": "hit", "from": 55, "to": 57, "direction": "forward", "color": "#000000ff" },
    { "name": "idle", "from": 58, "to": 71, "direction": "forward", "color": "#000000ff" },

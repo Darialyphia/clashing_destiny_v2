@@ -5,11 +5,13 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { panddo } from '../minions/panddo';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   id: 'onyxBearSeal',
   name: 'Onyx Bear Seal',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 1</rt-keyword>.
   Transform an enemy minion into a <rt-card>Panddo</rt-card>.
   `,
   collectable: true,
@@ -35,7 +37,9 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
         shouldPick: () => 1
       }
     }),
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+  },
   async onPlay(game, card, targets) {
     const [target] = targets.cards;
     if (!target) return;

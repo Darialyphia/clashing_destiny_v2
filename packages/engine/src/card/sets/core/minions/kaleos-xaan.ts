@@ -10,11 +10,13 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const kaleosXaan: MinionBlueprint = {
   id: 'kaleos-xaan',
   name: 'Kaleos Xaan',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 2</rt-keyword>.
   <rt-keyword>Stealth</rt-keyword>, <rt-keyword>Flanking</rt-keyword>.
   <rt-timing>Once per turn</rt-timing>When you play a Spell, ready me.
   `,
@@ -38,6 +40,7 @@ export const kaleosXaan: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(new StealthModifier(game, card));
     await card.modifiers.add(new FlankingModifier(game, card));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 2 }));
 
     await card.modifiers.add(
       new WhileOnBoardModifier<MinionCard>('kaleos-spell-trigger', game, card, {

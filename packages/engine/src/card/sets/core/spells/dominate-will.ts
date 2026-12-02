@@ -7,6 +7,7 @@ import { Modifier } from '../../../../modifier/modifier.entity';
 import { CardInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { AnyCard } from '../../../entities/card.entity';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 const getFreeAllySpace = (card: AnyCard, minion: MinionCard) => {
   const battlefield = minion.battlefield;
@@ -26,6 +27,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   id: 'dominateWill',
   name: 'Dominate Will',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 1</rt-keyword>.
   Take control of an enemy minion at a battlefield and place it on your side of the same battlefield. You lose 1 influence here.
   `,
   collectable: true,
@@ -33,7 +35,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/dominate-will'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 6,
+  manaCost: 7,
   manaSupply: 2,
   level: 3,
   exp: 1,
@@ -57,7 +59,9 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
         shouldPick: () => 1
       }
     }),
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+  },
   async onPlay(game, card, targets) {
     const [target] = targets.cards;
     if (!target) return;

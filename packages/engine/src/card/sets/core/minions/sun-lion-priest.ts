@@ -8,11 +8,13 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const sunlionPriest: MinionBlueprint = {
   id: 'sun-lion-priest',
   name: 'Sunlion Priest',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 2</rt-keyword>.
   <rt-location locations="battlefield"></rt-location> When you win a round here by 3 or more influence, gain an additional Victory Point.
   `,
   collectable: true,
@@ -33,6 +35,7 @@ export const sunlionPriest: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 2 }));
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('sun-lion-priest', game, card, {
         mixins: [
