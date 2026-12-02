@@ -6,7 +6,6 @@ import {
   isMinion
 } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { SpawnModifier } from '../../../../modifier/modifiers/spawn.modifier';
 import { windDervish } from './wind-dervish';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';

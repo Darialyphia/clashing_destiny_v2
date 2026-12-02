@@ -9,7 +9,7 @@ export const augury: SpellBlueprint<LocationCard> = {
   id: 'augury',
   name: 'Augury',
   description: dedent /*html*/ `
-  Gain 1 influence at a battlefield, then if you have 3 or more influence here, draw a card and gain 1 mana.
+  Gain 1 influence at a battlefield, then if you have 3 or more influence here, <rt-keyword>Reserve</rt-keyword> a card and gain 1 mana.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -41,7 +41,7 @@ export const augury: SpellBlueprint<LocationCard> = {
 
     await target.battlefield!.gainScore(1);
     if (target.battlefield!.commandmentScore >= 3) {
-      await card.player.cardManager.draw(1);
+      await card.player.cardManager.drawIntoReserve(1);
       await card.player.manaManager.gain(1);
     }
   },

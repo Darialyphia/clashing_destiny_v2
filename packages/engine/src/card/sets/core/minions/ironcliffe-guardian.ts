@@ -3,9 +3,7 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
-import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { LevelTogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 
 export const ironcliffeGuardian: MinionBlueprint = {
   id: 'ironcliffe-guardian',
@@ -18,7 +16,7 @@ export const ironcliffeGuardian: MinionBlueprint = {
   art: defaultCardArt('minions/ironcliffe-guardian'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 8,
+  manaCost: 7,
   manaSupply: 1,
   level: 2,
   exp: 1,

@@ -8,7 +8,6 @@ import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/inte
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
-import { LevelTogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 
 export const fiz: MinionBlueprint = {
   id: 'fiz',

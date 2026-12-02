@@ -30,7 +30,6 @@ export class CardManagerComponent {
 
   readonly reserve = new Set<AnyCard>();
 
-
   constructor(
     game: Game,
     private player: Player,
@@ -55,9 +54,7 @@ export class CardManagerComponent {
 
   async init() {
     const cards = await this.buildCards<AnyCard>(this.options.deck);
-    this.mainDeck.populate(
-      cards.filter(c => c.kind !== CARD_KINDS.LOCATION)
-    );
+    this.mainDeck.populate(cards.filter(c => c.kind !== CARD_KINDS.LOCATION));
     this.locationDeck.populate(
       cards.filter(c => c.kind === CARD_KINDS.LOCATION) as LocationCard[]
     );
@@ -131,7 +128,6 @@ export class CardManagerComponent {
 
     const reserveCard = [...this.reserve].find(card => card.id === id);
     if (reserveCard) return { card: reserveCard, location: CARD_LOCATIONS.RESERVE };
-
 
     return null;
   }
@@ -215,10 +211,6 @@ export class CardManagerComponent {
     return cards;
   }
 
-  /**
-   * Reserves the top cards of the deck: they skip the hand, so they are not drawn cards
-   * and the hand cap only applies when they join the hand next turn.
-   */
   async drawIntoReserve(amount: number) {
     const cards = this.mainDeck.peek(Math.min(amount, this.mainDeck.remaining));
     // addToReserve takes the card out of the deck itself, so that its location change is from the main deck

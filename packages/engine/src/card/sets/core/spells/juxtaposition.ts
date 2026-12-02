@@ -21,7 +21,7 @@ export const juxtaposition: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/juxtaposition'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 2,
   level: 2,
   exp: 1,

@@ -11,7 +11,7 @@ export const unseven: MinionBlueprint = {
   id: 'unseven',
   name: 'Unseven',
   description: dedent /*html*/ `
-  While <rt-keyword>Empowered</rt-keyword>, I have <rt-keyword>Attacker X</rt-keyword> where X is equal to your influence here.
+  <rt-location locations="battlefield" ></rt-location>While <rt-keyword>Empowered</rt-keyword>, I have <rt-keyword>Attacker X</rt-keyword> where X is equal to your influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

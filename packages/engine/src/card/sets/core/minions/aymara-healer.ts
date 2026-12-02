@@ -30,7 +30,7 @@ export const aymaraHealer: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
-  maxHp: 6,
+  maxHp: 7,
   commandment: 1,
   canPlay: () => true,
   abilities: [],

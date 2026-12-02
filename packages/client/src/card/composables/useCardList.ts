@@ -8,7 +8,7 @@ import {
   type Rarity
 } from '@game/engine/src/card/card.enums';
 import { CARD_SET_DICTIONARY } from '@game/engine/src/card/sets';
-import { isFunction, isString } from '@game/shared';
+import { isDefined, isFunction, isString } from '@game/shared';
 import type { Ref, ComputedRef, InjectionKey } from 'vue';
 import { api, type CardId } from '@game/api';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
@@ -112,6 +112,7 @@ export const provideCardList = () => {
         ? { min, max }
         : null;
     includeUnowned.value = urlParams.includeUnowned === 'true';
+    foilFilter.value = !isDefined(urlParams.foil) || urlParams.foil === 'true';
   };
 
   const syncFiltersToUrl = () => {
@@ -123,18 +124,12 @@ export const provideCardList = () => {
         ? undefined
         : manaCostFilter.value?.max.toString();
     urlParams.includeUnowned = includeUnowned.value ? 'true' : undefined;
-    urlParams.foil = foilFilter.value ? 'true' : undefined;
+    urlParams.foil = foilFilter.value ? 'true' : 'false';
   };
 
   restoreFiltersFromUrl();
   watch(
-    [
-      kindFilter,
-      rarityFilter,
-      manaCostFilter,
-      includeUnowned,
-      foilFilter
-    ],
+    [kindFilter, rarityFilter, manaCostFilter, includeUnowned, foilFilter],
     syncFiltersToUrl,
     { deep: true }
   );
