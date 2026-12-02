@@ -118,6 +118,11 @@ export const cards = {
 "peacekeeper": "peacekeeper",
 "sunriser": "sunriser",
 "windcliffe-alarmist": "windcliffe-alarmist",
+"eternity-painter": "eternity-painter",
+"calligrapher": "calligrapher",
+"geomancer": "geomancer",
+"god-palm-black-tiger": "god-palm-black-tiger",
+"heartseeker": "heartseeker",
 "bloodbound-invader": "bloodbound-invader",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
@@ -248,7 +253,12 @@ export const collectableCards = {
 "grandmaster-zir": "grandmaster-zir",
 "peacekeeper": "peacekeeper",
 "sunriser": "sunriser",
-"windcliffe-alarmist": "windcliffe-alarmist"
+"windcliffe-alarmist": "windcliffe-alarmist",
+"eternity-painter": "eternity-painter",
+"calligrapher": "calligrapher",
+"geomancer": "geomancer",
+"god-palm-black-tiger": "god-palm-black-tiger",
+"heartseeker": "heartseeker"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1030,6 +1040,41 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "MINION",
     "factionId": "LYONAR"
+  },
+  {
+    "id": "eternity-painter",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "calligrapher",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "geomancer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "god-palm-black-tiger",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "heartseeker",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   }
 ],
 "TUTORIAL": [
@@ -1274,6 +1319,11 @@ export const cardShortIds: Record<string, number> = {
 "peacekeeper": 133,
 "sunriser": 134,
 "windcliffe-alarmist": 135,
+"eternity-painter": 136,
+"calligrapher": 137,
+"geomancer": 138,
+"god-palm-black-tiger": 139,
+"heartseeker": 140,
 "bloodbound-invader": 92,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-outpost": 94,
@@ -1423,5 +1473,10 @@ export const cardIdByShortId: Record<number, string> = {
 "132": "grandmaster-zir",
 "133": "peacekeeper",
 "134": "sunriser",
-"135": "windcliffe-alarmist"
+"135": "windcliffe-alarmist",
+"136": "eternity-painter",
+"137": "calligrapher",
+"138": "geomancer",
+"139": "god-palm-black-tiger",
+"140": "heartseeker"
 } as const;

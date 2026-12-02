@@ -111,6 +111,11 @@ import { grandmasterZir } from './core/minions/grandmaster-zir';
 import { peacekeeper } from './core/minions/peacekeeper';
 import { sunriser } from './core/minions/sunriser';
 import { windcliffeAlarmist } from './core/minions/windcliffe-alarmist';
+import { eternityPainter } from './core/minions/eternity-painter';
+import { calligrapher } from './core/minions/calligrapher';
+import { geomancer } from './core/minions/geomancer';
+import { godPalmBlackTiger } from './core/minions/god-palm-black-tiger';
+import { heartseeker } from './core/minions/heartseeker';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -226,6 +231,11 @@ export const coreSet: CardSet = {
     grandmasterZir,
     peacekeeper,
     sunriser,
-    windcliffeAlarmist
+    windcliffeAlarmist,
+    eternityPainter,
+    calligrapher,
+    geomancer,
+    godPalmBlackTiger,
+    heartseeker
   ]
 };

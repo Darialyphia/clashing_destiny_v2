@@ -30,8 +30,6 @@ export const windcliffeAlarmist: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new RushModifier(game, card, { cost: 1 }));
-
     await card.modifiers.add(
       new OnMoveModifier(game, card, {
         location: 'battlefield',

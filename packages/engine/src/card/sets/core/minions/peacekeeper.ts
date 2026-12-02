@@ -44,7 +44,8 @@ export const peacekeeper: MinionBlueprint = {
                 candidate.isOnBattlefield &&
                 card.isOnBattlefield &&
                 candidate.location === card.location &&
-                !!card.battlefield?.isWinning
+                !!card.battlefield?.isWinning &&
+                !card.isExhausted
               );
             },
             getModifiers() {
