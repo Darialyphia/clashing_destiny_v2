@@ -32,13 +32,12 @@ export const paddo: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 3,
-  maxHp: 5,
+  atk: 5,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new IntimidateModifier(game, card, { level: 3 }));
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {

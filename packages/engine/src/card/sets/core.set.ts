@@ -131,6 +131,18 @@ import { entropicDecay } from './core/spells/entropic-decay';
 import { scionsFirstWish } from './core/spells/scions-first-wish';
 import { scionsSecondWish } from './core/spells/scions-second-wish';
 import { scionsThirdWish } from './core/spells/scions-third-wish';
+import { jaxTruesight } from './core/minions/jax-truesight';
+import { jaxi } from './core/minions/jaxi';
+import { miniJax } from './core/minions/mini-jax';
+import { saberspineTiger } from './core/minions/saberspine-tiger';
+import { wingsOfParadise } from './core/minions/wings-of-paradise';
+import { manaForger } from './core/minions/mana-forger';
+import { swordOfAkrane } from './core/minions/sword-of-akrane';
+import { thunderhorn } from './core/minions/thunderhorn';
+import { mirkbloodDevourer } from './core/minions/mirkblood-devourer';
+import { trinityWing } from './core/minions/trinity-wing';
+import { zuraelTheLifegiver } from './core/minions/zurael-the-lifegiver';
+import { purgatos } from './core/minions/purgatos';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -266,6 +278,18 @@ export const coreSet: CardSet = {
     entropicDecay,
     scionsFirstWish,
     scionsSecondWish,
-    scionsThirdWish
+    scionsThirdWish,
+    jaxTruesight,
+    jaxi,
+    miniJax,
+    saberspineTiger,
+    wingsOfParadise,
+    manaForger,
+    swordOfAkrane,
+    thunderhorn,
+    mirkbloodDevourer,
+    trinityWing,
+    zuraelTheLifegiver,
+    purgatos
   ]
 };

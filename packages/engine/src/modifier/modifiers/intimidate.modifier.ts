@@ -8,15 +8,10 @@ import type { ModifierMixin } from '../modifier-mixin';
 import { Modifier } from '../modifier.entity';
 
 export class IntimidateModifier<T extends MinionCard> extends Modifier<T> {
-  constructor(
-    game: Game,
-    source: AnyCard,
-    options: { level: number; mixins?: ModifierMixin<T>[] }
-  ) {
+  constructor(game: Game, source: AnyCard, options?: { mixins?: ModifierMixin<T>[] }) {
     super(KEYWORDS.INTIMIDATE.id, game, source, {
-      name: () => KEYWORDS.INTIMIDATE.name.replace('X', options.level.toString()),
-      description: () =>
-        KEYWORDS.INTIMIDATE.description.replace('X', options.level.toString()),
+      name: KEYWORDS.INTIMIDATE.name,
+      description: () => KEYWORDS.INTIMIDATE.description,
       icon: 'icons/keyword-intimidate',
       isUnique: false,
       mixins: [
@@ -26,10 +21,10 @@ export class IntimidateModifier<T extends MinionCard> extends Modifier<T> {
           interceptor: (value, { attacker }) => {
             if (!value) return value;
 
-            return attacker.manaCost > options.level;
+            return attacker.manaCost >= this.target.manaCost;
           }
         }),
-        ...(options.mixins ?? [])
+        ...(options?.mixins ?? [])
       ]
     });
   }

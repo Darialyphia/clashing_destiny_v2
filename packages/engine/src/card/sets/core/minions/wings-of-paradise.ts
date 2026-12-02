@@ -1,0 +1,43 @@
+import dedent from 'dedent';
+import type { MinionBlueprint } from '../../../card-blueprint';
+import { defaultCardArt } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { FACTION_IDS } from '../../../factions/factions';
+import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
+import { InstantMoveModifier } from '../../../../modifier/modifiers/instant-move.modifier';
+
+export const wingsOfParadise: MinionBlueprint = {
+  id: 'wings-of-paradise',
+  name: 'Wings of Paradise',
+  description: dedent /*html*/ `
+  <rt-keyword>Flanking</rt-keyword>, <rt-keyword>Instant Move</rt-keyword>.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('minions/wings-of-paradise'),
+  kind: CARD_KINDS.MINION,
+  rarity: RARITIES.RARE,
+  manaCost: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  atk: 2,
+  maxHp: 2,
+  commandment: 1,
+  canPlay: () => true,
+  abilities: [],
+  async onInit(game, card) {
+    await card.modifiers.add(new FlankingModifier(game, card));
+    await card.modifiers.add(new InstantMoveModifier(game, card));
+  },
+  async onPlay() {},
+  aiHints: {
+    shouldPlay: () => 1,
+    shouldAttack: () => 1,
+    shouldMove: () => 1,
+    getThreatScore: () => 1
+  }
+};

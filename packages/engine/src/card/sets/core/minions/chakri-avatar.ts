@@ -18,14 +18,14 @@ export const chakriAvatar: MinionBlueprint = {
   name: 'Chakri Avatar',
   description: dedent /*html*/ `
   When I see you play 2 spells in a turn, <rt-keyword>Empower</rt-keyword> me.
-  While <rt-keyword>Empowered</rt-keyword>, I have +2/+2/+1, and <rt-keyword>Intimidate 1</rt-keyword>.
+  While <rt-keyword>Empowered</rt-keyword>, I have +2/+2/+1, and <rt-keyword>Intimidate</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/chakri_avatar'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -81,7 +81,6 @@ export const chakriAvatar: MinionBlueprint = {
 
     await card.modifiers.add(
       new IntimidateModifier(game, card, {
-        level: 1,
         mixins: [
           new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]

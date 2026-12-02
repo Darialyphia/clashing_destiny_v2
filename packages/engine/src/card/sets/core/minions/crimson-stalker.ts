@@ -84,26 +84,6 @@ export const crimsonStalker: MinionBlueprint = {
         ]
       })
     );
-
-    await card.modifiers.add(
-      new SimpleStatsBuffModifier('chakri-avatar-empowered-buff', game, card, {
-        atk: 2,
-        hp: 1,
-        cmd: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
-      })
-    );
-
-    await card.modifiers.add(
-      new IntimidateModifier(game, card, {
-        level: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
-      })
-    );
   },
   async onPlay() {},
   aiHints: {

@@ -131,10 +131,9 @@ export const KEYWORDS = {
   },
   INTIMIDATE: {
     id: 'intimidate',
-    name: 'Intimidate X',
-    description:
-      'This minion cannot be attacked by minions with a mana cost of X or less.',
-    aliases: [/intimidate [0-9]+/]
+    name: 'Intimidate',
+    description: 'This minion cannot be attacked by minions with a lower mana cost.',
+    aliases: []
   },
   LOYALTY: {
     id: 'loyalty',

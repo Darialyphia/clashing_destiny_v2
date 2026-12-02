@@ -12,7 +12,7 @@ export const pantheran: MinionBlueprint = {
   id: 'pantheran',
   name: 'Pantheran',
   description: dedent /*html*/ `
-  <rt-keyword>Cleave 3</rt-keyword>, <rt-keyword>Vigilant</rt-keyword>, <rt-keyword>Intimidate 4</rt-keyword>.
+  <rt-keyword>Cleave 3</rt-keyword>, <rt-keyword>Vigilant</rt-keyword>, <rt-keyword>Intimidate</rt-keyword>.
   <rt-trigger>On Enter</rt-trigger>: Exhaust me.
   `,
   collectable: true,
@@ -35,7 +35,7 @@ export const pantheran: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(new CleaveModifier(game, card, { amount: 3 }));
     await card.modifiers.add(new VigilantModifier(game, card));
-    await card.modifiers.add(new IntimidateModifier(game, card, { level: 4 }));
+    await card.modifiers.add(new IntimidateModifier(game, card));
 
     await card.modifiers.add(
       new OnEnterModifier(game, card, {

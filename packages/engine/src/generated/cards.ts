@@ -138,6 +138,18 @@ export const cards = {
 "scionsFirstWish": "scionsFirstWish",
 "scionsSecondWish": "scionsSecondWish",
 "scionsThirdWish": "scionsThirdWish",
+"jax-truesight": "jax-truesight",
+"jaxi": "jaxi",
+"mini-jax": "mini-jax",
+"saberspine-tiger": "saberspine-tiger",
+"wings-of-paradise": "wings-of-paradise",
+"mana-forger": "mana-forger",
+"sword-of-akrane": "sword-of-akrane",
+"thunderhorn": "thunderhorn",
+"mirkblood-devourer": "mirkblood-devourer",
+"trinity-wing": "trinity-wing",
+"zurael-the-lifegiver": "zurael-the-lifegiver",
+"purgatos": "purgatos",
 "bloodbound-invader": "bloodbound-invader",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
@@ -287,7 +299,18 @@ export const collectableCards = {
 "entropicDecay": "entropicDecay",
 "scionsFirstWish": "scionsFirstWish",
 "scionsSecondWish": "scionsSecondWish",
-"scionsThirdWish": "scionsThirdWish"
+"scionsThirdWish": "scionsThirdWish",
+"jax-truesight": "jax-truesight",
+"jaxi": "jaxi",
+"saberspine-tiger": "saberspine-tiger",
+"wings-of-paradise": "wings-of-paradise",
+"mana-forger": "mana-forger",
+"sword-of-akrane": "sword-of-akrane",
+"thunderhorn": "thunderhorn",
+"mirkblood-devourer": "mirkblood-devourer",
+"trinity-wing": "trinity-wing",
+"zurael-the-lifegiver": "zurael-the-lifegiver",
+"purgatos": "purgatos"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1209,6 +1232,90 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "epic",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "jax-truesight",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "jaxi",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "mini-jax",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "saberspine-tiger",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "wings-of-paradise",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "mana-forger",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "sword-of-akrane",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "thunderhorn",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "mirkblood-devourer",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "trinity-wing",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "zurael-the-lifegiver",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "purgatos",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   }
 ],
 "TUTORIAL": [
@@ -1473,6 +1580,18 @@ export const cardShortIds: Record<string, number> = {
 "scionsFirstWish": 153,
 "scionsSecondWish": 154,
 "scionsThirdWish": 155,
+"jax-truesight": 156,
+"jaxi": 157,
+"mini-jax": 158,
+"saberspine-tiger": 159,
+"wings-of-paradise": 160,
+"mana-forger": 161,
+"sword-of-akrane": 162,
+"thunderhorn": 163,
+"mirkblood-devourer": 164,
+"trinity-wing": 165,
+"zurael-the-lifegiver": 166,
+"purgatos": 167,
 "bloodbound-invader": 92,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-outpost": 94,
@@ -1642,5 +1761,17 @@ export const cardIdByShortId: Record<number, string> = {
 "152": "entropicDecay",
 "153": "scionsFirstWish",
 "154": "scionsSecondWish",
-"155": "scionsThirdWish"
+"155": "scionsThirdWish",
+"156": "jax-truesight",
+"157": "jaxi",
+"158": "mini-jax",
+"159": "saberspine-tiger",
+"160": "wings-of-paradise",
+"161": "mana-forger",
+"162": "sword-of-akrane",
+"163": "thunderhorn",
+"164": "mirkblood-devourer",
+"165": "trinity-wing",
+"166": "zurael-the-lifegiver",
+"167": "purgatos"
 } as const;
