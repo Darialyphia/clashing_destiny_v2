@@ -113,6 +113,11 @@ export const cards = {
 "cinder-ifrit": "cinder-ifrit",
 "dominion-obelysk": "dominion-obelysk",
 "borrowed-time": "borrowed-time",
+"arclyte-sentinel": "arclyte-sentinel",
+"grandmaster-zir": "grandmaster-zir",
+"peacekeeper": "peacekeeper",
+"sunriser": "sunriser",
+"windcliffe-alarmist": "windcliffe-alarmist",
 "bloodbound-invader": "bloodbound-invader",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
@@ -238,7 +243,12 @@ export const collectableCards = {
 "ember-censer": "ember-censer",
 "cinder-ifrit": "cinder-ifrit",
 "dominion-obelysk": "dominion-obelysk",
-"borrowed-time": "borrowed-time"
+"borrowed-time": "borrowed-time",
+"arclyte-sentinel": "arclyte-sentinel",
+"grandmaster-zir": "grandmaster-zir",
+"peacekeeper": "peacekeeper",
+"sunriser": "sunriser",
+"windcliffe-alarmist": "windcliffe-alarmist"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -985,6 +995,41 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "arclyte-sentinel",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "grandmaster-zir",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "peacekeeper",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "sunriser",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "windcliffe-alarmist",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "LYONAR"
   }
 ],
 "TUTORIAL": [
@@ -1224,6 +1269,11 @@ export const cardShortIds: Record<string, number> = {
 "cinder-ifrit": 128,
 "dominion-obelysk": 129,
 "borrowed-time": 130,
+"arclyte-sentinel": 131,
+"grandmaster-zir": 132,
+"peacekeeper": 133,
+"sunriser": 134,
+"windcliffe-alarmist": 135,
 "bloodbound-invader": 92,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-outpost": 94,
@@ -1368,5 +1418,10 @@ export const cardIdByShortId: Record<number, string> = {
 "127": "ember-censer",
 "128": "cinder-ifrit",
 "129": "dominion-obelysk",
-"130": "borrowed-time"
+"130": "borrowed-time",
+"131": "arclyte-sentinel",
+"132": "grandmaster-zir",
+"133": "peacekeeper",
+"134": "sunriser",
+"135": "windcliffe-alarmist"
 } as const;

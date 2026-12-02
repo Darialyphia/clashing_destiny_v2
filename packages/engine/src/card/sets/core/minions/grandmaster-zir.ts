@@ -1,0 +1,71 @@
+import dedent from 'dedent';
+import type { MinionBlueprint } from '../../../card-blueprint';
+import { defaultCardArt, isMinion } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
+import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import type { MinionCard } from '../../../entities/minion.entity';
+import { FACTION_IDS } from '../../../factions/factions';
+
+export const grandmasterZir: MinionBlueprint = {
+  id: 'grandmaster-zir',
+  name: 'Grandmaster Zir',
+  description: dedent /*html*/ `
+  <rt-keyword>Protector</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location> My allies here have +1/+0/+2.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('minions/grandmaster-zir'),
+  kind: CARD_KINDS.MINION,
+  rarity: RARITIES.LEGENDARY,
+  manaCost: 7,
+  manaSupply: 1,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  atk: 3,
+  maxHp: 6,
+  commandment: 2,
+  canPlay: () => true,
+  abilities: [],
+  async onInit(game, card) {
+    await card.modifiers.add(new ProtectorModifier(game, card));
+    await card.modifiers.add(
+      new WhileOnBattlefieldModifier<MinionCard>('grandmaster-zir-aura', game, card, {
+        mixins: [
+          new CardAuraModifierMixin(game, card, {
+            isElligible(candidate) {
+              return (
+                isMinion(candidate) &&
+                candidate.isAlly(card) &&
+                !candidate.equals(card) &&
+                candidate.location === card.location
+              );
+            },
+            getModifiers() {
+              return [
+                new SimpleStatsBuffModifier('grandmaster-zir-buff', game, card, {
+                  cmd: 1,
+                  atk: 0,
+                  hp: 1
+                })
+              ];
+            }
+          })
+        ]
+      })
+    );
+  },
+  async onPlay() {},
+  aiHints: {
+    shouldPlay: () => 1,
+    shouldAttack: () => 1,
+    shouldMove: () => 1,
+    getThreatScore: () => 1
+  }
+};

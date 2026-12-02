@@ -18,7 +18,7 @@ export const lionheartBlessing: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/lionheart-blessing'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,

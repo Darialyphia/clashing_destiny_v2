@@ -37,7 +37,7 @@ export const cycloneMask: ArtifactBlueprint = {
       id: 'cyclone-mask-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+1/+0 and "<rt-trigger>On Move</rt-trigger> You may move a minion."
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+1/+0 and "<rt-trigger>On Move</rt-trigger> You may move a minion and this loses 1 durability."
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -119,6 +119,8 @@ export const cycloneMask: ArtifactBlueprint = {
 
                   if (destination.cancelled) return;
                   await minionToMove.moveToSpace(destination.result.spaces[0]);
+
+                  await card.loseDurability(1);
                 }
               })
             ]

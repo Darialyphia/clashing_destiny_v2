@@ -106,6 +106,11 @@ import { emberCenser } from './core/artifacts/ember-censer';
 import { cinderIfrit } from './core/minions/cinder-ifrit';
 import { dominionObelysk } from './core/minions/dominion-obelysk';
 import { borrowedTime } from './core/spells/borrowed-time';
+import { arclyteSentinel } from './core/minions/arclyte-sentinel';
+import { grandmasterZir } from './core/minions/grandmaster-zir';
+import { peacekeeper } from './core/minions/peacekeeper';
+import { sunriser } from './core/minions/sunriser';
+import { windcliffeAlarmist } from './core/minions/windcliffe-alarmist';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -216,6 +221,11 @@ export const coreSet: CardSet = {
     emberCenser,
     cinderIfrit,
     dominionObelysk,
-    borrowedTime
+    borrowedTime,
+    arclyteSentinel,
+    grandmasterZir,
+    peacekeeper,
+    sunriser,
+    windcliffeAlarmist
   ]
 };

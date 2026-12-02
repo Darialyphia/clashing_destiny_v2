@@ -11,7 +11,7 @@ export const holyImmolation = defineSecretBlueprint({
   id: 'holy-immolation',
   name: 'Holy Immolation',
   description: dedent /*html*/ `
-  When an ally minion is attacked and you have 2 or more influence here, heal all allies here for 3 and deal 3 damage to the attacker.
+  When an exhausted ally minion is attacked, heal all allies here for 3 and deal 3 damage to the attacker.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -35,7 +35,7 @@ export const holyImmolation = defineSecretBlueprint({
       return (
         event.data.target.isAlly(card) &&
         event.data.target.location === card.location &&
-        card.battlefield!.commandmentScore >= 2
+        event.data.target.isExhausted
       );
     }
   },

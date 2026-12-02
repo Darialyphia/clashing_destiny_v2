@@ -40,7 +40,7 @@ export const dynastyStandard: ArtifactBlueprint = {
       description: dedent /*html*/ `
       This turn, allies at a battlefield have +0/+2/+0. This loses 1 durability."
       `,
-      manaCost: 1,
+      manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
       shouldExhaust: true,
       getTargets: (game, card) =>

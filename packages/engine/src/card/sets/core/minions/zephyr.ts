@@ -61,6 +61,8 @@ export const zephyr: MinionBlueprint = {
 
         await card.modifiers.remove(EmpoweredModifier);
 
+        await card.player.boardSide.swapMinionPositions(card, target);
+
         const enemies = card.player.enemyMinions.filter(
           minion => minion.location === card.location
         );
