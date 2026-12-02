@@ -116,6 +116,11 @@ import { calligrapher } from './core/minions/calligrapher';
 import { geomancer } from './core/minions/geomancer';
 import { godPalmBlackTiger } from './core/minions/god-palm-black-tiger';
 import { heartseeker } from './core/minions/heartseeker';
+import { starfireScarab } from './core/minions/starfire-scarab';
+import { cursedDervish } from './core/minions/cursed-dervish';
+import { fateWatcher } from './core/minions/fate-watcher';
+import { grapnelParadigm } from './core/minions/grapnel-paradigm';
+import { pantheran } from './core/minions/pantheran';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -236,6 +241,11 @@ export const coreSet: CardSet = {
     calligrapher,
     geomancer,
     godPalmBlackTiger,
-    heartseeker
+    heartseeker,
+    starfireScarab,
+    cursedDervish,
+    fateWatcher,
+    grapnelParadigm,
+    pantheran
   ]
 };
