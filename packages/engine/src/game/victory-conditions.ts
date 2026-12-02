@@ -11,11 +11,15 @@ const firstToNPoints: WinConditionChecker = (game: Game) => {
       winners.push(player);
     }
   }
+  if (!winners.length && game.turnSystem.elapsedTurns >= game.config.MAX_TURNS) {
+    return highestVPAfterNTurns(game);
+  }
+
   return winners;
 };
 
 const highestVPAfterNTurns: WinConditionChecker = (game: Game) => {
-  if (game.turnSystem.elapsedTurns < game.config.MAX_TURNS - 1) return [];
+  if (game.turnSystem.elapsedTurns < game.config.MAX_TURNS) return [];
   const winners: Player[] = [];
   let highestVP = -1;
   for (const player of game.playerSystem.players) {
