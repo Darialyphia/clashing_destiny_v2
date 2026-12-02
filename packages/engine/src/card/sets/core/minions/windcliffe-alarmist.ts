@@ -9,15 +9,15 @@ export const windcliffeAlarmist: MinionBlueprint = {
   id: 'windcliffe-alarmist',
   name: 'Windcliffe Alarmist',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger>: If you are losing here, gain 1 influence here.
+  <rt-trigger>On Engage</rt-trigger>: If you have less influence than your opponent here, gain 1 influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/windcliffe-alarmist'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
-  manaSupply: 1,
+  manaCost: 2,
+  manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.LYONAR,

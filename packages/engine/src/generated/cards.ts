@@ -914,7 +914,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "red-synja",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },
