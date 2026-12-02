@@ -23,7 +23,7 @@ export const starfireScarab: MinionBlueprint = {
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/starfire-scarab'),
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.RARE,
   manaCost: 6,
   manaSupply: 1,
   level: 1,

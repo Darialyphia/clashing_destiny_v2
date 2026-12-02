@@ -1089,7 +1089,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "starfire-scarab",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },

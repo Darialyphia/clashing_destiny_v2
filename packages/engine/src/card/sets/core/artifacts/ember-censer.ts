@@ -1,28 +1,26 @@
 import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  isMinion,
-  singleAllyMinionTargetRules
-} from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { MinionCard } from '../../../entities/minion.entity';
-import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
-import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
+import type { ArtifactCard } from '../../../entities/artifact.entity';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
-import { isDefined } from '@game/shared';
+import { Modifier } from '../../../../modifier/modifier.entity';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
 export const emberCenser: ArtifactBlueprint = {
   id: 'ember-censer',
-  name: 'Ember Censer',
-  description: '',
+  name: 'Wildfire-ankh',
+  description: dedent /*html*/ `
+  <rt-timing>End of turn</rt-timing>: inflict <rt-keyword>Burn 1</rt-keyword> to all enemy minions. This loses 1 durability.
+  `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('placeholder'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -31,64 +29,28 @@ export const emberCenser: ArtifactBlueprint = {
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,
-  abilities: [
-    {
-      id: 'ember-censer-equip',
-      label: 'Equip',
-      description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion "<rt-location locations="battlefield"></rt-location> <rt-keyword>Channel</rt-keyword>: Inflict <rt-keyword>Burn 1</rt-keyword> to all enemy minions here."
-      `,
-      manaCost: 1,
-      canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
-      getTargets: (game, card) =>
-        singleAllyMinionTargetRules.getTargets({
-          game,
-          card,
-          canCancel: true,
-          timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
-          aiHints: {
-            shouldPick: () => 1
-          }
-        }),
-      async onResolve(game, card, targets) {
-        const target = targets.cards[0] as MinionCard;
-        if (!target) return;
-
-        if (card.modifiers.has(EquippedModifier)) {
-          await card.modifiers.remove(EquippedModifier);
-        }
-
-        await card.modifiers.add(
-          new EquippedModifier(game, card, {
-            attachedTo: target,
-            modifiersToAdd: [
-              new ChannelModifier('ember-censer-channel', game, card, {
-                async handler() {
-                  if (!target.battlefield) return;
-
-                  const enemies = target.battlefield.opponentSpaces
-                    .map(space => space.card)
-                    .filter(isDefined)
-                    .filter(isMinion);
-
-                  for (const enemy of enemies) {
-                    await enemy.modifiers.add(
-                      new BurnModifier(game, card, { stacks: 1 })
-                    );
-                  }
-                }
-              })
-            ]
-          })
-        );
-      },
-      aiHints: {
-        shouldUse: () => 1
-      }
-    }
-  ],
+  abilities: [],
   canPlay: () => true,
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(
+      new Modifier<ArtifactCard>('ember-censer-end-of-turn-burn', game, card, {
+        mixins: [
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.TURN_END,
+            async handler() {
+              if (!card.isOnBoard) return;
+
+              for (const enemy of [...card.player.enemyMinions]) {
+                await enemy.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+              }
+
+              await card.loseDurability(1);
+            }
+          })
+        ]
+      })
+    );
+  },
   async onPlay() {},
   aiHints: {
     shouldPlay: () => 1
