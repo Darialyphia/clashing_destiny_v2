@@ -121,6 +121,10 @@ import { cursedDervish } from './core/minions/cursed-dervish';
 import { fateWatcher } from './core/minions/fate-watcher';
 import { grapnelParadigm } from './core/minions/grapnel-paradigm';
 import { pantheran } from './core/minions/pantheran';
+import { drainingWave } from './core/spells/draining-wave';
+import { enthrall } from './core/spells/enthrall';
+import { onyxBearSeal } from './core/spells/onyx-bear-seal';
+import { panddo } from './core/minions/panddo';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -246,6 +250,10 @@ export const coreSet: CardSet = {
     cursedDervish,
     fateWatcher,
     grapnelParadigm,
-    pantheran
+    pantheran,
+    drainingWave,
+    enthrall,
+    onyxBearSeal,
+    panddo
   ]
 };

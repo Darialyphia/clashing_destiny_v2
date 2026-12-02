@@ -128,6 +128,10 @@ export const cards = {
 "fate-watcher": "fate-watcher",
 "grapnel-paradigm": "grapnel-paradigm",
 "pantheran": "pantheran",
+"drainingWave": "drainingWave",
+"enthrall": "enthrall",
+"onyxBearSeal": "onyxBearSeal",
+"panddo": "panddo",
 "bloodbound-invader": "bloodbound-invader",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
@@ -268,7 +272,10 @@ export const collectableCards = {
 "cursed-dervish": "cursed-dervish",
 "fate-watcher": "fate-watcher",
 "grapnel-paradigm": "grapnel-paradigm",
-"pantheran": "pantheran"
+"pantheran": "pantheran",
+"drainingWave": "drainingWave",
+"enthrall": "enthrall",
+"onyxBearSeal": "onyxBearSeal"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1120,6 +1127,34 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "epic",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "drainingWave",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "enthrall",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "onyxBearSeal",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "panddo",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   }
 ],
 "TUTORIAL": [
@@ -1374,6 +1409,10 @@ export const cardShortIds: Record<string, number> = {
 "fate-watcher": 143,
 "grapnel-paradigm": 144,
 "pantheran": 145,
+"drainingWave": 146,
+"enthrall": 147,
+"onyxBearSeal": 148,
+"panddo": 149,
 "bloodbound-invader": 92,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-outpost": 94,
@@ -1533,5 +1572,9 @@ export const cardIdByShortId: Record<number, string> = {
 "142": "cursed-dervish",
 "143": "fate-watcher",
 "144": "grapnel-paradigm",
-"145": "pantheran"
+"145": "pantheran",
+"146": "drainingWave",
+"147": "enthrall",
+"148": "onyxBearSeal",
+"149": "panddo"
 } as const;
