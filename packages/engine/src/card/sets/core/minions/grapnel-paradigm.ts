@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion, singleEnemyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  isMinion,
+  singleEnemyMinionTargetRules
+} from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
@@ -17,7 +21,7 @@ export const grapnelParadigm: MinionBlueprint = {
   art: defaultCardArt('minions/grapnel-paradigm'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 5,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -25,7 +29,7 @@ export const grapnelParadigm: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 3,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

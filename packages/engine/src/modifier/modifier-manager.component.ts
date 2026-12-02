@@ -67,6 +67,12 @@ export class ModifierManager<T extends ModifierTarget> {
       return modifier;
     }
   }
+  async addIfMissing(modifier: Modifier<T>) {
+    if (!this.has(modifier) || !modifier.isUnique) {
+      this._modifiers.push(modifier);
+      await modifier.applyTo(this.target);
+    }
+  }
 
   async addMany(...modifiers: Modifier<T>[]) {
     for (const modifier of modifiers) {

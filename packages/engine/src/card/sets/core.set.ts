@@ -125,6 +125,12 @@ import { drainingWave } from './core/spells/draining-wave';
 import { enthrall } from './core/spells/enthrall';
 import { onyxBearSeal } from './core/spells/onyx-bear-seal';
 import { panddo } from './core/minions/panddo';
+import { aurorasTear } from './core/spells/auroras-tear';
+import { dominateWill } from './core/spells/dominate-will';
+import { entropicDecay } from './core/spells/entropic-decay';
+import { scionsFirstWish } from './core/spells/scions-first-wish';
+import { scionsSecondWish } from './core/spells/scions-second-wish';
+import { scionsThirdWish } from './core/spells/scions-third-wish';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -254,6 +260,12 @@ export const coreSet: CardSet = {
     drainingWave,
     enthrall,
     onyxBearSeal,
-    panddo
+    panddo,
+    aurorasTear,
+    dominateWill,
+    entropicDecay,
+    scionsFirstWish,
+    scionsSecondWish,
+    scionsThirdWish
   ]
 };

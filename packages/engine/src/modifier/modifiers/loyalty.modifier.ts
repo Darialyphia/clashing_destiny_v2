@@ -14,18 +14,18 @@ export class LoyaltyModifier<T extends AnyCard> extends Modifier<T> {
   constructor(
     game: Game,
     source: AnyCard,
-    options: { level: number; mixins?: ModifierMixin<T>[] }
+    options: { amount: number; mixins?: ModifierMixin<T>[] }
   ) {
     super(KEYWORDS.LOYALTY.id, game, source, {
-      name: () => KEYWORDS.LOYALTY.name.replace('X', options.level.toString()),
+      name: () => KEYWORDS.LOYALTY.name.replace('X', options.amount.toString()),
       description: () =>
-        KEYWORDS.LOYALTY.description.replace('X', options.level.toString()),
+        KEYWORDS.LOYALTY.description.replace('X', options.amount.toString()),
       isUnique: false,
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.LOYALTY),
         new CardInterceptorModifierMixin(game, {
           key: 'offFactionManaCostIncrease',
-          interceptor: value => value + options.level
+          interceptor: value => value + options.amount
         }),
         ...(options.mixins ?? [])
       ]

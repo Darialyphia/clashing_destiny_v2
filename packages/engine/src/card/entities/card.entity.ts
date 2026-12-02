@@ -396,36 +396,41 @@ export abstract class Card<
   }
 
   removeFromCurrentLocation() {
-    if (!this.location) {
+    // resolve location and controller before clearing the player interceptor:
+    // a card controlled by another player (ex: Dominate Will) is located in
+    // that player's zones, not its original owner's
+    const location = this.location;
+    if (!location) {
       return;
     }
+    const player = this.player;
     this.interceptors.player.clear();
-    match(this.location)
+    match(location)
       .with(CARD_LOCATIONS.HAND, () => {
-        this.player.cardManager.removeFromHand(this);
+        player.cardManager.removeFromHand(this);
       })
       .with(CARD_LOCATIONS.DISCARD_PILE, () => {
-        this.player.cardManager.removeFromDiscardPile(this);
+        player.cardManager.removeFromDiscardPile(this);
       })
       .with(CARD_LOCATIONS.BANISH_PILE, () => {
-        this.player.cardManager.removeFromBanishPile(this);
+        player.cardManager.removeFromBanishPile(this);
       })
       .with(CARD_LOCATIONS.MAIN_DECK, () => {
-        this.player.cardManager.mainDeck.pluck(this);
+        player.cardManager.mainDeck.pluck(this);
       })
       .with(CARD_LOCATIONS.LOCATION_DECK, () => {
-        this.player.cardManager.locationDeck.pluck(this as any);
+        player.cardManager.locationDeck.pluck(this as any);
       })
       .with(
         CARD_LOCATIONS.BASE,
         CARD_LOCATIONS.LEFT_BATTLEFIELD,
         CARD_LOCATIONS.RIGHT_BATTLEFIELD,
         () => {
-          this.player.boardSide.remove(this);
+          player.boardSide.remove(this);
         }
       )
       .with(CARD_LOCATIONS.RESERVE, () => {
-        this.player.cardManager.removeFromReserve(this);
+        player.cardManager.removeFromReserve(this);
       })
       .exhaustive();
   }

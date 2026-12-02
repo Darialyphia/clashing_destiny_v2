@@ -1,0 +1,69 @@
+import dedent from 'dedent';
+import type { SpellBlueprint } from '../../../card-blueprint';
+import { battlefieldTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { FACTION_IDS } from '../../../factions/factions';
+
+export const scionsThirdWish: SpellBlueprint = {
+  id: 'scionsThirdWish',
+  name: "Scion's Third Wish",
+  description: dedent /*html*/ `
+  Give ally minions at a battlefield +0/+3/+3, and <rt-keyword>Flanking</rt-keyword> this turn.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('spells/scions-third-wish'),
+  kind: CARD_KINDS.SPELL,
+  rarity: RARITIES.EPIC,
+  manaCost: 5,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
+  speed: CARD_SPEED.FAST,
+  tags: [],
+  shouldHideTargetArrows: true,
+  canPlay: game => battlefieldTargetRules.canPlay(game),
+  getTargets: (game, card) =>
+    battlefieldTargetRules.getTargets({
+      game,
+      card,
+      label: 'Select a battlefield',
+      canCancel: true
+    }),
+  async onInit() {},
+  async onPlay(game, card, targets) {
+    const [space] = targets.spaces;
+    if (!space) return;
+
+    const zone = space.position.zone;
+    const allies = card.player.boardSide.allSpaces
+      .filter(s => s.position.zone === zone)
+      .map(s => s.card)
+      .filter((c): c is NonNullable<typeof c> => !!c)
+      .filter(isMinion);
+
+    for (const ally of allies) {
+      await ally.modifiers.add(
+        new SimpleStatsBuffModifier('scions-third-wish', game, card, {
+          cmd: 0,
+          atk: 3,
+          hp: 3
+        })
+      );
+
+      await ally.modifiers.addIfMissing(
+        new FlankingModifier(game, card, {
+          amount: 1,
+          mixins: [new UntilEndOfTurnModifierMixin(game)]
+        })
+      );
+    }
+  },
+  aiHints: {
+    shouldPlay: () => 1
+  }
+};

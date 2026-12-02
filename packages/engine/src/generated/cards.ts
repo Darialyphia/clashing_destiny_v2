@@ -132,6 +132,12 @@ export const cards = {
 "enthrall": "enthrall",
 "onyxBearSeal": "onyxBearSeal",
 "panddo": "panddo",
+"aurorasTear": "aurorasTear",
+"dominateWill": "dominateWill",
+"entropicDecay": "entropicDecay",
+"scionsFirstWish": "scionsFirstWish",
+"scionsSecondWish": "scionsSecondWish",
+"scionsThirdWish": "scionsThirdWish",
 "bloodbound-invader": "bloodbound-invader",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
@@ -275,7 +281,13 @@ export const collectableCards = {
 "pantheran": "pantheran",
 "drainingWave": "drainingWave",
 "enthrall": "enthrall",
-"onyxBearSeal": "onyxBearSeal"
+"onyxBearSeal": "onyxBearSeal",
+"aurorasTear": "aurorasTear",
+"dominateWill": "dominateWill",
+"entropicDecay": "entropicDecay",
+"scionsFirstWish": "scionsFirstWish",
+"scionsSecondWish": "scionsSecondWish",
+"scionsThirdWish": "scionsThirdWish"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1155,6 +1167,48 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "token",
     "kind": "MINION",
     "factionId": "NEUTRAL"
+  },
+  {
+    "id": "aurorasTear",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "dominateWill",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "entropicDecay",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "scionsFirstWish",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "scionsSecondWish",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "scionsThirdWish",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   }
 ],
 "TUTORIAL": [
@@ -1413,6 +1467,12 @@ export const cardShortIds: Record<string, number> = {
 "enthrall": 147,
 "onyxBearSeal": 148,
 "panddo": 149,
+"aurorasTear": 150,
+"dominateWill": 151,
+"entropicDecay": 152,
+"scionsFirstWish": 153,
+"scionsSecondWish": 154,
+"scionsThirdWish": 155,
 "bloodbound-invader": 92,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-outpost": 94,
@@ -1576,5 +1636,11 @@ export const cardIdByShortId: Record<number, string> = {
 "146": "drainingWave",
 "147": "enthrall",
 "148": "onyxBearSeal",
-"149": "panddo"
+"149": "panddo",
+"150": "aurorasTear",
+"151": "dominateWill",
+"152": "entropicDecay",
+"153": "scionsFirstWish",
+"154": "scionsSecondWish",
+"155": "scionsThirdWish"
 } as const;

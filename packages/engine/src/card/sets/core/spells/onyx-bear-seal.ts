@@ -10,7 +10,7 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   id: 'onyxBearSeal',
   name: 'Onyx Bear Seal',
   description: dedent /*html*/ `
-  Transform an enemy minion into a 0/2/1 <rt-card>Panddo</rt-card>.
+  Transform an enemy minion into a <rt-card>Panddo</rt-card>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

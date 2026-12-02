@@ -3,11 +3,13 @@ import type { SpellBlueprint } from '../../../card-blueprint';
 import { anywhereTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const timeMaelstrom: SpellBlueprint = {
   id: 'time-maelstrom',
   name: 'Time Maelstrom',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 2</rt-keyword>
   End the turn.
   `,
   collectable: true,
@@ -26,7 +28,13 @@ export const timeMaelstrom: SpellBlueprint = {
   canPlay: () => true,
   getTargets: (game, card) =>
     anywhereTargetRules.getTargets({ game, card, canCancel: true }),
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(
+      new LoyaltyModifier(game, card, {
+        amount: 2
+      })
+    );
+  },
   async onPlay(game) {
     await game.gamePhaseSystem.endTurn();
   },

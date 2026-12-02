@@ -11,7 +11,7 @@ export const cursedDervish: MinionBlueprint = {
   id: 'cursed-dervish',
   name: 'Cursed Dervish',
   description: dedent /*html*/ `
-  <rt-trigger>On Destroyed</rt-trigger> Inflict <rt-keyword>Ephemeral</rt-keyword> to an enemy minion.
+  <rt-trigger>On Destroyed</rt-trigger> Give <rt-keyword>Ephemeral</rt-keyword> to an enemy minion.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
