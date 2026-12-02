@@ -26,7 +26,7 @@ export const heartseeker: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 2,
+  maxHp: 1,
   commandment: 1,
   canPlay: () => true,
   abilities: [],

@@ -26,7 +26,7 @@ export const rythmweaver: MinionBlueprint = {
   tags: [],
   atk: 2,
   maxHp: 1,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

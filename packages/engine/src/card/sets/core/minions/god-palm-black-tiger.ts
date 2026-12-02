@@ -5,12 +5,13 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { InstantAttackModifier } from '../../../../modifier/modifiers/instant-attack.modifier';
 
 export const godPalmBlackTiger: MinionBlueprint = {
   id: 'god-palm-black-tiger',
   name: 'God Palm Black Tiger',
   description: dedent /*html*/ `
-  <rt-keyword>Backstab 2</rt-keyword>.
+  <rt-keyword>Backstab 2</rt-keyword>, <rt-keyword>Instant Attack</rt-keyword>.
   <rt-trigger>On Kill</rt-trigger> Ready me.
   `,
   collectable: true,
@@ -32,6 +33,7 @@ export const godPalmBlackTiger: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new BackstabModifier(game, card, { amount: 2 }));
+    await card.modifiers.add(new InstantAttackModifier(game, card));
 
     await card.modifiers.add(
       new OnKillModifier(game, card, {
