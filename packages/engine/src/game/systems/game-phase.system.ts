@@ -1,10 +1,4 @@
-import {
-  assert,
-  StateMachine,
-  stateTransition,
-  waitFor,
-  type BetterExtract
-} from '@game/shared';
+import { assert, StateMachine, stateTransition, type BetterExtract } from '@game/shared';
 import type { Player } from '../../player/player.entity';
 import type { Game } from '../game';
 import { TypedSerializableEvent } from '../../utils/typed-emitter';
@@ -18,7 +12,6 @@ import {
 import { DrawPhase } from '../phases/draw.phase';
 import { MainPhase } from '../phases/main.phase';
 import { GameEndPhase } from '../phases/game-end.phase';
-import { GAME_EVENTS } from '../game.events';
 import { CorruptedGamephaseContextError, WrongGamePhaseError } from '../game-error';
 import { PlayCardPhase } from '../phases/play-card.phase';
 import { IllegalCardPlayedError } from '../../input/input-errors';
@@ -148,15 +141,7 @@ export class GamePhaseSystem extends StateMachine<GamePhase, GamePhaseTransition
   async initialize() {}
 
   private async checkWinners() {
-    const winners: Player[] = [];
-    for (const player of this.game.playerSystem.players) {
-      if (this.game.winCondition(this.game, player)) {
-        winners.push(player);
-      }
-    }
-    if (!winners.length) return;
-
-    return winners;
+    return this.game.winCondition(this.game);
   }
 
   async startGame() {

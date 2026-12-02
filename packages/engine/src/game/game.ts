@@ -32,6 +32,7 @@ import { CombatSystem } from './systems/combat.system';
 import { EffectChainSystem } from './systems/effect-chain.system';
 import { ScoringSystem } from './systems/scoring.system';
 import { Logger } from '../utils/logger';
+import { WinConditionsDictionary, type WinConditionKey } from './victory-conditions';
 
 export type GameOptions = {
   id: string;
@@ -40,7 +41,7 @@ export type GameOptions = {
   overrides: Partial<{
     cardPool: IndexedRecord<CardBlueprint, 'id'>;
     config: Partial<Config>;
-    winCondition: (game: Game, player: Player) => boolean;
+    winConditionKey: WinConditionKey;
   }>;
   isSimulation?: boolean;
   players: [PlayerOptions, PlayerOptions];
@@ -107,12 +108,9 @@ export class Game implements Serializable<SerializedGame> {
   }
 
   get winCondition() {
-    return (
-      this.options.overrides.winCondition ??
-      ((game, player) => {
-        return player.victoryPoints >= this.config.VICTORY_POINTS_TO_WIN;
-      })
-    );
+    const key =
+      this.options.overrides.winConditionKey ?? this.config.DEFAULT_WIN_CONDITION_KEY;
+    return WinConditionsDictionary[key];
   }
 
   async initialize() {

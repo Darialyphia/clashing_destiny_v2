@@ -1,3 +1,5 @@
+import { WIN_CONDITION_KEYS, type WinConditionKey } from './game/victory-conditions';
+
 export type Config = {
   MAX_MAIN_DECK_SIZE: number;
   MAX_LOCATION_CARDS: number;
@@ -17,7 +19,9 @@ export type Config = {
   BATTLEFIELD_SLOTS: number;
   BASE_SLOTS: number;
 
+  DEFAULT_WIN_CONDITION_KEY: WinConditionKey;
   VICTORY_POINTS_TO_WIN: number;
+  MAX_TURNS: number;
 
   DEFINITIVE_PASSES: boolean;
 
@@ -60,7 +64,9 @@ export const defaultConfig: Config = {
   BATTLEFIELD_SLOTS: 3,
   BASE_SLOTS: 6,
 
+  DEFAULT_WIN_CONDITION_KEY: WIN_CONDITION_KEYS.HIGHEST_VP_AT_N_TURNS,
   VICTORY_POINTS_TO_WIN: 7,
+  MAX_TURNS: 7,
 
   DEFINITIVE_PASSES: false,
 
