@@ -103,6 +103,8 @@ import { obsidianWoods } from './core/locations/obsidian-woods';
 import { celandineEmbassy } from './core/locations/celandine-embassy';
 import { quicksand } from './core/secrets/quicksand';
 import { emberCenser } from './core/artifacts/ember-censer';
+import { staffOfYkir } from './core/artifacts/staff-of-ykir';
+import { lostInTheDesert } from './core/secrets/lost-in-the-desert';
 import { cinderIfrit } from './core/minions/cinder-ifrit';
 import { dominionObelysk } from './core/minions/dominion-obelysk';
 import { borrowedTime } from './core/spells/borrowed-time';
@@ -143,6 +145,8 @@ import { mirkbloodDevourer } from './core/minions/mirkblood-devourer';
 import { trinityWing } from './core/minions/trinity-wing';
 import { zuraelTheLifegiver } from './core/minions/zurael-the-lifegiver';
 import { purgatos } from './core/minions/purgatos';
+import { eonboundRecruit } from './core/minions/eonbound-recruit';
+import { lanternFox } from './core/minions/lantern-fox';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -251,6 +255,8 @@ export const coreSet: CardSet = {
     celandineEmbassy,
     quicksand,
     emberCenser,
+    staffOfYkir,
+    lostInTheDesert,
     cinderIfrit,
     dominionObelysk,
     borrowedTime,
@@ -290,6 +296,8 @@ export const coreSet: CardSet = {
     mirkbloodDevourer,
     trinityWing,
     zuraelTheLifegiver,
-    purgatos
+    purgatos,
+    eonboundRecruit,
+    lanternFox
   ]
 };

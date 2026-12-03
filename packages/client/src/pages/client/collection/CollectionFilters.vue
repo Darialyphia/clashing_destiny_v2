@@ -21,6 +21,10 @@ import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui';
 import { Icon } from '@iconify/vue';
 import UiTextInput from '@/ui/components/UiTextInput.vue';
 import BackButton from '@/shared/components/BackButton.vue';
+import {
+  FACTIONS,
+  type FactionId
+} from '@game/engine/src/card/factions/factions';
 
 const {
   textFilter,
@@ -33,7 +37,10 @@ const {
   cardScale,
   hasRarityFilter,
   toggleRarityFilter,
-  clearRarityFilter
+  clearRarityFilter,
+  hasFactionFilter,
+  toggleFactionFilter,
+  clearFactionFilter
 } = useCollectionPage();
 
 const activeFilterCount = computed(() => {
@@ -51,12 +58,14 @@ const activeFilterCount = computed(() => {
       break;
     }
   }
+  if (factions.some(faction => hasFactionFilter(faction.id))) count++;
   return count;
 });
 
 const clearAllFilters = () => {
   clearKindFilter();
   clearRarityFilter();
+  clearFactionFilter();
   manaCostFilter.value = null;
 };
 const isFiltersOpen = ref(false);
@@ -83,6 +92,13 @@ const rarities: Array<{ id: Rarity; img: string; label: string }> =
         label: uppercaseFirstLetter(rarity.toLocaleLowerCase())
       };
     });
+
+const factions: Array<{ id: FactionId; img: string; label: string }> =
+  Object.values(FACTIONS).map(faction => ({
+    id: faction.id,
+    img: assets[`ui/faction-crest-${faction.id.toLowerCase()}`]?.path,
+    label: faction.name
+  }));
 
 const toggleManaFilter = (cost: number) => {
   if (manaCostFilter.value?.min === cost) {
@@ -156,6 +172,29 @@ const toggleMinManaCostFilter = (cost: number) => {
               Include Unowned
               <UiSwitch v-model="foilFilter" />
               Include Foils
+            </div>
+          </section>
+
+          <section class="filter-section">
+            <h4 class="filter-title">Faction</h4>
+            <div class="faction-filter">
+              <UiSimpleTooltip
+                v-for="faction in factions"
+                :key="faction.id"
+                side="top"
+                use-portal
+              >
+                <template #trigger>
+                  <button
+                    :class="{ active: hasFactionFilter(faction.id) }"
+                    :aria-label="faction.label"
+                    @click="toggleFactionFilter(faction.id)"
+                  >
+                    <img :src="faction.img" :alt="faction.label" />
+                  </button>
+                </template>
+                {{ faction.label }}
+              </UiSimpleTooltip>
             </div>
           </section>
 
@@ -341,7 +380,8 @@ const toggleMinManaCostFilter = (cost: number) => {
 }
 
 .kind-filter,
-.rarity-filter {
+.rarity-filter,
+.faction-filter {
   display: flex;
   flex-wrap: wrap;
   gap: var(--size-2);
@@ -379,6 +419,14 @@ const toggleMinManaCostFilter = (cost: number) => {
   & > img {
     width: 32px;
     height: 32px;
+  }
+}
+
+.faction-filter button {
+  & > img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
   }
 }
 

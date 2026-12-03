@@ -110,6 +110,8 @@ export const cards = {
 "celandine-embassy": "celandine-embassy",
 "quicksand": "quicksand",
 "ember-censer": "ember-censer",
+"staff-of-ykir": "staff-of-ykir",
+"lost-in-the-desert": "lost-in-the-desert",
 "cinder-ifrit": "cinder-ifrit",
 "dominion-obelysk": "dominion-obelysk",
 "borrowed-time": "borrowed-time",
@@ -150,6 +152,8 @@ export const cards = {
 "trinity-wing": "trinity-wing",
 "zurael-the-lifegiver": "zurael-the-lifegiver",
 "purgatos": "purgatos",
+"eonbound-recruit": "eonbound-recruit",
+"lantern-fox": "lantern-fox",
 "bloodbound-invader": "bloodbound-invader",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
@@ -273,6 +277,8 @@ export const collectableCards = {
 "celandine-embassy": "celandine-embassy",
 "quicksand": "quicksand",
 "ember-censer": "ember-censer",
+"staff-of-ykir": "staff-of-ykir",
+"lost-in-the-desert": "lost-in-the-desert",
 "cinder-ifrit": "cinder-ifrit",
 "dominion-obelysk": "dominion-obelysk",
 "borrowed-time": "borrowed-time",
@@ -310,7 +316,9 @@ export const collectableCards = {
 "mirkblood-devourer": "mirkblood-devourer",
 "trinity-wing": "trinity-wing",
 "zurael-the-lifegiver": "zurael-the-lifegiver",
-"purgatos": "purgatos"
+"purgatos": "purgatos",
+"eonbound-recruit": "eonbound-recruit",
+"lantern-fox": "lantern-fox"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1038,6 +1046,20 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "VETRUVIAN"
   },
   {
+    "id": "staff-of-ykir",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "lost-in-the-desert",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "VETRUVIAN"
+  },
+  {
     "id": "cinder-ifrit",
     "collectable": true,
     "rarity": "epic",
@@ -1316,6 +1338,20 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "legendary",
     "kind": "MINION",
     "factionId": "NEUTRAL"
+  },
+  {
+    "id": "eonbound-recruit",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "lantern-fox",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   }
 ],
 "TUTORIAL": [
@@ -1552,6 +1588,8 @@ export const cardShortIds: Record<string, number> = {
 "celandine-embassy": 125,
 "quicksand": 126,
 "ember-censer": 127,
+"staff-of-ykir": 168,
+"lost-in-the-desert": 169,
 "cinder-ifrit": 128,
 "dominion-obelysk": 129,
 "borrowed-time": 130,
@@ -1592,6 +1630,8 @@ export const cardShortIds: Record<string, number> = {
 "trinity-wing": 165,
 "zurael-the-lifegiver": 166,
 "purgatos": 167,
+"eonbound-recruit": 170,
+"lantern-fox": 171,
 "bloodbound-invader": 92,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-outpost": 94,
@@ -1773,5 +1813,9 @@ export const cardIdByShortId: Record<number, string> = {
 "164": "mirkblood-devourer",
 "165": "trinity-wing",
 "166": "zurael-the-lifegiver",
-"167": "purgatos"
+"167": "purgatos",
+"168": "staff-of-ykir",
+"169": "lost-in-the-desert",
+"170": "eonbound-recruit",
+"171": "lantern-fox"
 } as const;

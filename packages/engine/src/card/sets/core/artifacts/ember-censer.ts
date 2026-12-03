@@ -17,7 +17,7 @@ export const emberCenser: ArtifactBlueprint = {
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('artifacts/wildfire-ankh'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
   manaCost: 5,
