@@ -142,6 +142,366 @@ const startMission = async (missionId: string) => {
   };
 };
 
+type Mission = Awaited<ReturnType<typeof startMission>>;
+type Player = ReturnType<Mission['p1']>;
+
+// the player's inputs, dispatched through the step's validation. Moves go to the left battlefield
+const playerActions = (m: Mission) => {
+  const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
+  const p1Id = () => m.p1().id;
+  const onBoard = (player: Player, blueprintId: string) =>
+    player.minions.find(minion => minion.blueprintId === blueprintId)!;
+  const emptyLeftIndex = () =>
+    m.p1().boardSide.leftBattlefield.spaces.find(space => space.isEmpty)!.index;
+  const emptyBaseId = () =>
+    m.p1().boardSide.base.find(space => space.isEmpty)!.id;
+  return {
+    onBoard,
+    influence: () => [
+      m.p1().boardSide.leftBattlefield.commandmentScore,
+      m.p2().boardSide.leftBattlefield.commandmentScore
+    ],
+    vp: () => [m.p1().victoryPoints, m.p2().victoryPoints],
+    move: (cardId: string) =>
+      m.act({
+        type: 'move',
+        payload: {
+          playerId: p1Id(),
+          cardId,
+          zone: LEFT,
+          index: emptyLeftIndex()
+        }
+      }),
+    retreat: (cardId: string) => {
+      const space = m.p1().boardSide.base.find(space => space.isEmpty)!;
+      return m.act({
+        type: 'move',
+        payload: {
+          playerId: p1Id(),
+          cardId,
+          zone: CARD_LOCATIONS.BASE,
+          index: space.index
+        }
+      });
+    },
+    score: (minionId: string) =>
+      m.act({ type: 'score', payload: { playerId: p1Id(), minionId } }),
+    pass: () => m.act({ type: 'pass', payload: { playerId: p1Id() } }),
+    attack: (attackerId: string, targetId: string) =>
+      m.act({
+        type: 'declareAttack',
+        payload: { playerId: p1Id(), attackerId, targetId }
+      }),
+    // a minion to the first empty space of the Base, then its On Enter target if it has one
+    play: async (cardId: string, targetId?: string) => {
+      m.dispatch({
+        type: 'declarePlayCard',
+        payload: { playerId: p1Id(), id: cardId }
+      });
+      await m.waitForState(INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      if (!targetId) {
+        await m.act({
+          type: 'selectSpaceOnBoard',
+          payload: { playerId: p1Id(), id: emptyBaseId() }
+        });
+        return;
+      }
+      m.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1Id(), id: emptyBaseId() }
+      });
+      await m.waitForState(INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await m.act({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1Id(), cardId: targetId }
+      });
+    },
+    playSpell: async (cardId: string, targetId: string) => {
+      m.dispatch({
+        type: 'declarePlayCard',
+        payload: { playerId: p1Id(), id: cardId }
+      });
+      await m.waitForState(INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await m.act({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1Id(), cardId: targetId }
+      });
+    }
+  };
+};
+
+type PuzzleAction = { when?: () => boolean; run: () => Promise<void> };
+
+const isGameOver = (m: Mission) =>
+  m.game().gamePhaseSystem.getState() === GAME_PHASES.GAME_END;
+
+// waits until player 1 can act or the game is over: true when player 1 can act
+const waitForP1TurnOrGameOver = async (m: Mission) => {
+  await waitUntil(
+    'player 1 turn or game over',
+    () =>
+      isGameOver(m) ||
+      (m.game().turnSystem.initiativePlayer.equals(m.p1()) &&
+        m.game().interaction.getState() === INTERACTION_STATES.IDLE &&
+        m.game().gamePhaseSystem.getState() === GAME_PHASES.MAIN)
+  );
+  return !isGameOver(m);
+};
+
+/**
+ * Free play against the tutorial AI: plays the player's actions in order, then passes until `until` is true
+ * (the game is over by default). An action waits for its condition, if any, passing meanwhile.
+ */
+const playFreePlay = async (
+  m: Mission,
+  actions: PuzzleAction[],
+  until: () => boolean = () => isGameOver(m)
+) => {
+  const pass = () => m.act({ type: 'pass', payload: { playerId: m.p1().id } });
+  for (const action of actions) {
+    await m.waitForP1Turn();
+    while (action.when && !action.when()) {
+      await pass();
+      await m.waitForP1Turn();
+    }
+    await action.run();
+  }
+  while (!until()) {
+    if (await waitForP1TurnOrGameOver(m)) {
+      if (until()) break;
+      await pass();
+    }
+  }
+};
+
+// Steel and Shadow: the nth copy of a card, wherever it is, counting from 0 in the order the copies were created
+const nthCard = (player: Player, blueprintId: string, n = 0) =>
+  player.game.cardSystem.cards.filter(
+    card => card.blueprintId === blueprintId && card.player.equals(player)
+  )[n] as any;
+
+const describeBoard = (m: Mission) => {
+  const minions = (player: Player) =>
+    player.minions
+      .map(
+        (c: any) =>
+          `${c.id}@${c.location}:${c.remainingHp}hp${c.isExhausted ? '(x)' : ''}`
+      )
+      .join(', ');
+  const { influence, vp } = playerActions(m);
+  return `${minions(m.p1())} | ${minions(m.p2())} | influence ${influence()} | vp ${vp()}`;
+};
+
+// plays Steel and Shadow's guided turns, up to the puzzle
+const playSteelAndShadowToPuzzle = async (m: Mission) => {
+  const { retreat, score, pass, attack, play, playSpell, influence, vp } =
+    playerActions(m);
+  const adept = () => nthCard(m.p1(), 'tutorial-windblade-adept');
+  const knight = () => nthCard(m.p1(), 'tutorial-silverguard-knight');
+  const sentry = () => nthCard(m.p2(), 'tutorial-xaan-sentry');
+
+  // turn 1: a ready Adept faces a ready Sentry. 0: attack it, both drop to 1 health
+  await m.waitForP1Turn();
+  await attack(adept().id, sentry().id);
+  await m.waitForStep(1);
+  expect([adept().remainingHp, sentry().remainingHp]).toEqual([1, 1]);
+  // 1: the Sentry scores while the Adept is exhausted, pass
+  await m.enterBox(1);
+  await m.enterBox(2);
+  await m.waitForP1Turn();
+  expect(influence()).toEqual([0, 1]);
+  await m.enterBox(3);
+  await pass();
+
+  // 2, turn 2, Kaleos acts first: he won turn 1, a Knight arrives, Kaleos plays an Executioner. Score with the Knight
+  await m.waitForStep(2);
+  await waitUntil('turn 2', () => m.game().turnSystem.elapsedTurns === 1);
+  expect(vp()).toEqual([0, 1]);
+  expect(adept().remainingHp).toBe(1);
+  await m.waitForP1Turn();
+  expect(m.p2().minionsInBase.map(c => c.blueprintId)).toEqual([
+    'tutorial-executioner'
+  ]);
+  await score(knight().id);
+  // 3: the Executioner moves in. The exhausted Knight can't move, the Adept retreats to the Base
+  await m.waitForStep(3);
+  await m.waitForP1Turn();
+  expect(m.p2().minionsInLeftBattlefield).toHaveLength(2);
+  expect(knight().canMoveManually).toBe(false);
+  await retreat(adept().id);
+  // 4: the Executioner kills the exhausted Knight, whose influence stays. True Strike kills the Executioner
+  await m.waitForStep(4);
+  await m.waitForP1Turn();
+  expect(knight().isOnBoard).toBe(false);
+  expect(influence()).toEqual([3, 0]);
+  const executioner = nthCard(m.p2(), 'tutorial-executioner');
+  await playSpell(nthCard(m.p1(), 'tutorial-true-strike').id, executioner.id);
+  // 5: the Sentry scores, pass: the player wins turn 2
+  await m.waitForStep(5);
+  expect(executioner.isOnBoard).toBe(false);
+  await m.waitForP1Turn();
+  expect(influence()).toEqual([3, 1]);
+  await pass();
+
+  // 6, turn 3, the player acts first: Kaleos's reserves arrive, the Templar's On Enter finishes the Sentry
+  await m.waitForStep(6);
+  await waitUntil('turn 3', () => m.game().turnSystem.elapsedTurns === 2);
+  expect(vp()).toEqual([1, 1]);
+  await m.waitForP1Turn();
+  await play(m.findInHand('tutorial-sunstone-templar').id, sentry().id);
+  expect(sentry().isOnBoard).toBe(false);
+
+  // 7: the puzzle. The Keeper scores, a second Sentry, a second Adept and a True Strike arrive
+  await m.waitForStep(7);
+  await m.waitForP1Turn();
+};
+
+const steelAndShadowPuzzle = (m: Mission) => {
+  const { move, score, attack, playSpell } = playerActions(m);
+  const adeptA = () => nthCard(m.p1(), 'tutorial-windblade-adept');
+  const adeptB = () => nthCard(m.p1(), 'tutorial-windblade-adept', 1);
+  const templar = () => nthCard(m.p1(), 'tutorial-sunstone-templar');
+  const trueStrike = () => nthCard(m.p1(), 'tutorial-true-strike', 1);
+  const keeper = () => nthCard(m.p2(), 'tutorial-shrine-keeper');
+  const executioner = () => nthCard(m.p2(), 'tutorial-executioner', 1);
+  const sentry = () => nthCard(m.p2(), 'tutorial-xaan-sentry', 1);
+  const lines: Record<string, Array<() => Promise<void>>> = {
+    // the spell on the Executioner, the free kill, then both soldiers of the Base finish the Sentry
+    careful: [
+      () => playSpell(trueStrike().id, executioner().id),
+      () => attack(adeptB().id, keeper().id),
+      () => move(templar().id),
+      () => attack(templar().id, sentry().id),
+      () => move(adeptA().id),
+      () => attack(adeptA().id, sentry().id)
+    ],
+    // scoring spends the Adept: the Sentry survives with 1 health
+    scoring: [
+      () => score(adeptB().id),
+      () => playSpell(trueStrike().id, executioner().id),
+      () => move(templar().id),
+      () => attack(templar().id, keeper().id),
+      () => move(adeptA().id),
+      () => attack(adeptA().id, sentry().id)
+    ],
+    // the wounded Adept stays in the Base: the Sentry survives with 1 health
+    forgetBase: [
+      () => playSpell(trueStrike().id, executioner().id),
+      () => attack(adeptB().id, sentry().id),
+      () => move(templar().id),
+      () => attack(templar().id, keeper().id)
+    ],
+    // the Adept trades itself for the Executioner: the puzzle is won, but with a single soldier left
+    trade: [
+      () => attack(adeptB().id, executioner().id),
+      () => playSpell(trueStrike().id, keeper().id),
+      () => move(templar().id),
+      () => attack(templar().id, sentry().id),
+      () => move(adeptA().id),
+      () => attack(adeptA().id, sentry().id)
+    ]
+  };
+  const isOver = () => m.step() !== 7 || m.tutorial.status === 'failed';
+  return {
+    trueStrike,
+    play: async (line: keyof typeof lines) => {
+      await playFreePlay(
+        m,
+        lines[line].map(run => ({ run })),
+        isOver
+      );
+      await waitUntil('puzzle over', isOver);
+    }
+  };
+};
+
+// from the end of the puzzle to the start of the skirmish: pass, Kaleos's Keeper wins turn 3
+const playSteelAndShadowToSkirmish = async (m: Mission) => {
+  await m.waitForStep(8);
+  await m.waitForP1Turn();
+  await playerActions(m).pass();
+  await m.waitForStep(9);
+  await waitUntil('turn 4', () => m.game().turnSystem.elapsedTurns === 3);
+};
+
+/**
+ * The player's skirmish habits. A strategy picks the next input, or null to pass.
+ * careless scores as soon as it can. careful kills what can't strike back (exhausted or without attack) when it can,
+ * and only scores once no ready Executioner can punish it.
+ */
+const steelAndShadowSkirmish = (m: Mission) => {
+  const { move, score, attack, play } = playerActions(m);
+  type Strategy = () => (() => Promise<void>) | null;
+  const enemies = () => m.p2().minionsInLeftBattlefield as any[];
+  const ready = (list: any[]) => list.filter(c => !c.isExhausted);
+  const playOrMove = () => {
+    const minion = m.p1().cardManager.hand.find(c => c.kind === 'MINION');
+    if (minion && m.p1().boardSide.base.some(space => space.isEmpty)) {
+      return () => play(minion.id);
+    }
+    const inBase = (m.p1().minionsInBase as any[]).find(c => c.canMoveManually);
+    const hasRoom = m
+      .p1()
+      .boardSide.leftBattlefield.spaces.some(space => space.isEmpty);
+    if (inBase && hasRoom) return () => move(inBase.id);
+    return null;
+  };
+  const strategies: Record<string, Strategy> = {
+    careless: () => {
+      const scorer = ready(m.p1().minionsInLeftBattlefield).find(
+        c => c.canScore
+      );
+      if (scorer) return () => score(scorer.id);
+      return playOrMove();
+    },
+    careful: () => {
+      const attackers = ready(m.p1().minionsInLeftBattlefield).sort(
+        (a, b) => a.commandment - b.commandment
+      );
+      // a kill that costs nothing: the target can't strike back
+      for (const target of enemies().filter(
+        e => e.isExhausted || e.atk === 0
+      )) {
+        const attacker = attackers.find(a => a.atk >= target.remainingHp);
+        if (attacker) return () => attack(attacker.id, target.id);
+      }
+      const isHunting = m
+        .p2()
+        .minions.some(
+          (c: any) => c.blueprintId === 'tutorial-executioner' && !c.isExhausted
+        );
+      const isKaleosDone =
+        m.p2().minionsInBase.length === 0 &&
+        m.p2().cardManager.hand.length === 0 &&
+        ready(enemies()).every(e => e.blueprintId === 'tutorial-executioner');
+      if (!isHunting || isKaleosDone) {
+        const scorer = attackers.find(c => c.canScore);
+        if (scorer) return () => score(scorer.id);
+      }
+      return playOrMove();
+    }
+  };
+  return {
+    play: async (strategy: keyof typeof strategies) => {
+      const isOver = () => isGameOver(m) || m.tutorial.status === 'failed';
+      while (!isOver()) {
+        if (!(await waitForP1TurnOrGameOver(m)) || isOver()) break;
+        const action = strategies[strategy]();
+        if (action) {
+          await action();
+        } else {
+          await playerActions(m).pass();
+        }
+      }
+      return {
+        status: m.tutorial.status,
+        winners: m.game().gamePhaseSystem.winners.map(p => p.id),
+        board: describeBoard(m)
+      };
+    }
+  };
+};
+
 describe('tutorial missions', () => {
   it.each(missions.map(m => m.id))(
     '%s starts on step 0 without errors',
@@ -155,46 +515,9 @@ describe('tutorial missions', () => {
 
   it('basics (The Outpost): plays to the puzzle, every step can be rebuilt by a retry, and a retried puzzle can be won', async () => {
     const m = await startMission('basics');
-    const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
-    const p1Id = () => m.p1().id;
-    const onBoard = (player: ReturnType<typeof m.p1>, blueprintId: string) =>
-      player.minions.find(minion => minion.blueprintId === blueprintId)!;
+    const { move, score, pass, attack, play, onBoard, influence, vp } =
+      playerActions(m);
     const lieutenant = () => onBoard(m.p1(), 'tutorial-lieutenant');
-    const influence = () => [
-      m.p1().boardSide.leftBattlefield.commandmentScore,
-      m.p2().boardSide.leftBattlefield.commandmentScore
-    ];
-    const vp = () => [m.p1().victoryPoints, m.p2().victoryPoints];
-    const emptyLeftIndex = () =>
-      m.p1().boardSide.leftBattlefield.spaces.find(space => space.isEmpty)!
-        .index;
-    const move = (cardId: string) =>
-      m.act({
-        type: 'move',
-        payload: { playerId: p1Id(), cardId, zone: LEFT, index: emptyLeftIndex() }
-      });
-    const score = (minionId: string) =>
-      m.act({ type: 'score', payload: { playerId: p1Id(), minionId } });
-    const pass = () => m.act({ type: 'pass', payload: { playerId: p1Id() } });
-    const attack = (attackerId: string, targetId: string) =>
-      m.act({
-        type: 'declareAttack',
-        payload: { playerId: p1Id(), attackerId, targetId }
-      });
-    const play = async (cardId: string) => {
-      m.dispatch({
-        type: 'declarePlayCard',
-        payload: { playerId: p1Id(), id: cardId }
-      });
-      await m.waitForState(INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
-      await m.act({
-        type: 'selectSpaceOnBoard',
-        payload: {
-          playerId: p1Id(),
-          id: m.p1().boardSide.base.find(space => space.isEmpty)!.id
-        }
-      });
-    };
 
     // turn 1: the Lieutenant in the Base, an Xaan Initiate on the battlefield
     await m.waitForP1Turn();
@@ -291,32 +614,7 @@ describe('tutorial missions', () => {
     await waitUntil('every replay check', () => m.replayChecks.length === 12);
     expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
 
-    // plays the player's actions in order, then passes until the game ends.
-    // An action waits for its condition, if any, passing meanwhile
-    const isGameOver = () =>
-      m.game().gamePhaseSystem.getState() === GAME_PHASES.GAME_END;
-    const playPuzzle = async (
-      actions: Array<{ when?: () => boolean; run: () => Promise<void> }>
-    ) => {
-      for (const action of actions) {
-        await m.waitForP1Turn();
-        while (action.when && !action.when()) {
-          await pass();
-          await m.waitForP1Turn();
-        }
-        await action.run();
-      }
-      while (!isGameOver()) {
-        await waitUntil(
-          'player 1 turn or game over',
-          () =>
-            isGameOver() ||
-            (m.game().turnSystem.initiativePlayer.equals(m.p1()) &&
-              m.game().gamePhaseSystem.getState() === GAME_PHASES.MAIN)
-        );
-        if (!isGameOver()) await pass();
-      }
-    };
+    const playPuzzle = (actions: PuzzleAction[]) => playFreePlay(m, actions);
     const knightId = () => knightInHand()?.id;
     const knightOnBoard = () => onBoard(m.p1(), 'tutorial-silverguard-knight');
     const puzzleKeeper = () =>
@@ -362,4 +660,81 @@ describe('tutorial missions', () => {
     expect(m.game().gamePhaseSystem.winners.map(p => p.id)).toEqual(['p1']);
     expect(m.errors).toEqual([]);
   }, 60_000);
+
+  it('steel-and-shadow (Steel and Shadow): plays the guided turns, a retried puzzle and a retried skirmish to a win', async () => {
+    const m = await startMission('steel-and-shadow');
+    await playSteelAndShadowToPuzzle(m);
+    const puzzle = steelAndShadowPuzzle(m);
+    const boardWithHand = () =>
+      `${describeBoard(m)} | hand ${m.p1().cardManager.hand.map(c => c.id)}`;
+    await waitUntil(
+      'puzzle board',
+      () => puzzle.trueStrike()?.location === 'hand'
+    );
+    const puzzleBoard = boardWithHand();
+    expect(m.tutorial.objective).toBe('Destroy every enemy minion this turn');
+    await waitUntil('every replay check', () => m.replayChecks.length === 8);
+
+    // careless puzzles: an Adept scores, or the wounded Adept stays in the Base. The Sentry survives the turn
+    for (const line of ['scoring', 'forgetBase'] as const) {
+      await puzzle.play(line);
+      expect(m.tutorial.status).toBe('failed');
+      expect(m.p2().minions.map(c => c.blueprintId)).toEqual([
+        'tutorial-xaan-sentry'
+      ]);
+      const checkCount = m.replayChecks.length;
+      await m.tutorial.retry();
+      await waitUntil(
+        'puzzle board after retry',
+        () => boardWithHand() === puzzleBoard
+      );
+      await m.waitForP1Turn();
+      expect(m.tutorial.objective).toContain('bring back the Adept');
+      await waitUntil(
+        'replay check after retry',
+        () => m.replayChecks.length === checkCount + 1
+      );
+    }
+    // careful: every enemy falls, and Kaleos's Keeper still wins turn 3
+    await puzzle.play('careful');
+    expect(m.step()).toBe(8);
+    await playSteelAndShadowToSkirmish(m);
+    expect(playerActions(m).vp()).toEqual([1, 2]);
+    expect(m.tutorial.objective).toBe('Win 2 more Victory Points');
+
+    // careless skirmish: scoring right away lets both Keepers score
+    const skirmish = steelAndShadowSkirmish(m);
+    const skirmishBoard = boardWithHand();
+    expect((await skirmish.play('careless')).status).toBe('failed');
+    const checkCount = m.replayChecks.length;
+    await m.tutorial.retry();
+    await waitUntil(
+      'skirmish board after retry',
+      () => boardWithHand() === skirmishBoard
+    );
+    expect(m.tutorial.objective).toContain('Shrine Keepers');
+    await waitUntil(
+      'replay check after retry',
+      () => m.replayChecks.length === checkCount + 1
+    );
+    // careful: kill the Keepers as they arrive, score once the Executioner can't punish it
+    const result = await skirmish.play('careful');
+    expect(result.winners).toEqual(['p1']);
+    expect(playerActions(m).vp()).toEqual([3, 2]);
+    expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
+    expect(m.errors).toEqual([]);
+  }, 180_000);
+
+  it('steel-and-shadow: the skirmish can still be won with the fewest survivors of the puzzle', async () => {
+    const m = await startMission('steel-and-shadow');
+    await playSteelAndShadowToPuzzle(m);
+    // the Adept trades itself for the Executioner, and the Sentry kills the exhausted Templar
+    await steelAndShadowPuzzle(m).play('trade');
+    expect(m.step()).toBe(8);
+    expect(m.p1().minions).toHaveLength(1);
+    await playSteelAndShadowToSkirmish(m);
+    const skirmish = steelAndShadowSkirmish(m);
+    expect((await skirmish.play('careful')).winners).toEqual(['p1']);
+    expect(m.errors).toEqual([]);
+  }, 120_000);
 });

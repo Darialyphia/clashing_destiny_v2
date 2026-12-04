@@ -1,5 +1,6 @@
 import type { UseTutorialOptions } from '../client/tutorial/useTutorial';
 import { basicsTutorial } from './basics';
+import { steelAndShadowTutorial } from './steel-and-shadow';
 
 export type TutorialMission = {
   id: string;
@@ -9,5 +10,5 @@ export type TutorialMission = {
   nextMission?: string;
 };
 
-// the missions of docs/tutorial-plan.md, in order. Missions 2 to 5 are not written yet
-export const missions = [basicsTutorial];
+// the missions of docs/tutorial-plan.md, in order. Missions 3 to 5 are not written yet
+export const missions = [basicsTutorial, steelAndShadowTutorial];

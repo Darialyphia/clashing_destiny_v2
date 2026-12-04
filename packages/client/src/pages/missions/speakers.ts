@@ -6,5 +6,6 @@ export const SPEAKERS = {
   lieutenant: { name: 'Lieutenant', portrait: 'arclyte-sentinel' },
   kaleos: { name: 'Kaleos Xaan', portrait: 'kaleos-xaan' },
   // minions on the board speak through a bubble on their own card, without a portrait
-  windbladeAdept: { name: 'Windblade Adept' }
+  windbladeAdept: { name: 'Windblade Adept' },
+  silverguardKnight: { name: 'Silverguard Knight' }
 } satisfies Record<string, TutorialSpeaker>;

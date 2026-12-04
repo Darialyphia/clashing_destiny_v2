@@ -4,25 +4,27 @@ import { makeTutorialDeck } from './utils';
 import { SPEAKERS } from './speakers';
 import { waitFor } from '@game/shared';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
-import type {
-  TutorialContext,
-  TutorialStepValidationResult
-} from '@game/engine/src/tutorial/v2/tutorial';
-import type { SerializedInput } from '@game/engine/src/input/input-system';
-import { GAME_PHASES } from '@game/engine/src/game/game.enums';
+import type { TutorialContext } from '@game/engine/src/tutorial/v2/tutorial';
 import {
   cardInHandElement,
   emptyBaseSpaceElement,
+  findCardOf,
+  findMinionOf,
   getEmptyBaseSpaces,
-  getLocationCard,
   hasRunOutOfTurns,
+  hasTurnStarted,
+  highlight,
+  locationElement,
   minionSpaceElement,
+  passButtonElement,
   startGoal,
   startTutorialAi,
   suggestedBattlefieldSpaceElement,
   TUTORIAL_AI_PROFILES,
   validateMovingMinion,
-  validatePlayingCard
+  validatePassing,
+  validatePlayingCard,
+  validateScoringWith
 } from '../../tutorial/tutorial-utils';
 
 const SCORE_WITH_LIEUTENANT = 'Drag the Lieutenant onto the Outpost to score.';
@@ -38,78 +40,29 @@ const PUZZLE_OBJECTIVE = 'Have more influence than Kaleos when the turn ends';
 
 const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
 
-// cards are looked up again every time: after a retry, the cards of the previous game are stale
-const findMinion = (
-  ctx: TutorialContext,
-  player: 'player1' | 'player2',
-  blueprintId: string
-) =>
-  ctx.game.playerSystem[player].minions.find(
-    minion => minion.blueprintId === blueprintId
-  ) as MinionCard | undefined;
-
-// wherever the card is: in hand, being played or on the board. Only for cards a side has one of
-const findCard = (
-  ctx: TutorialContext,
-  player: 'player1' | 'player2',
-  blueprintId: string
-) =>
-  ctx.game.cardSystem.cards.find(
-    card =>
-      card.blueprintId === blueprintId &&
-      card.player.equals(ctx.game.playerSystem[player])
-  );
-
 const lieutenant = (ctx: TutorialContext) =>
-  findMinion(ctx, 'player1', 'tutorial-lieutenant')!;
+  findMinionOf(ctx, 'player1', 'tutorial-lieutenant')!;
 
 // drawn on turn 2
 const adept = (ctx: TutorialContext) =>
-  findCard(ctx, 'player1', 'tutorial-windblade-adept') as
+  findCardOf(ctx, 'player1', 'tutorial-windblade-adept') as
     | MinionCard
     | undefined;
 
 // the Initiate that holds the Outpost from the start. The puzzle brings a second one
 const firstInitiate = (ctx: TutorialContext) =>
-  findCard(ctx, 'player2', 'tutorial-xaan-initiate') as MinionCard;
+  findCardOf(ctx, 'player2', 'tutorial-xaan-initiate') as MinionCard;
 
 // the Shrine Keeper of turn 2. The puzzle brings a second one
 const firstKeeper = (ctx: TutorialContext) =>
-  findCard(ctx, 'player2', 'tutorial-shrine-keeper') as MinionCard;
+  findCardOf(ctx, 'player2', 'tutorial-shrine-keeper') as MinionCard;
 
-// the main phase of a turn has started. Turns count from 1
-const hasTurnStarted = (turn: number) => (ctx: TutorialContext) =>
-  ctx.game.turnSystem.elapsedTurns === turn - 1 &&
-  ctx.game.gamePhaseSystem.getState() === GAME_PHASES.MAIN;
-
-const outpostElement = (ctx: TutorialContext) =>
-  ctx.client.ui.DOMSelectors.cardOnBoard(getLocationCard(ctx, LEFT).id).element;
-
-const validateScoringWith = (
-  minion: MinionCard,
-  input: SerializedInput,
-  reason: string
-): TutorialStepValidationResult =>
-  input.type === 'score' && input.payload.minionId === minion.id
-    ? { isValid: true }
-    : { isValid: false, reason };
-
-const validatePassing = (
-  input: SerializedInput,
-  reason = 'Pass to end the turn.'
-): TutorialStepValidationResult =>
-  input.type === 'pass' ? { isValid: true } : { isValid: false, reason };
-
-const highlight = (ctx: TutorialContext, element: HTMLElement | null) => {
-  ctx.client.ui.highlightedElement = element;
-};
-
-const passButtonElement = (ctx: TutorialContext) =>
-  ctx.client.ui.DOMSelectors.passButton.element;
+const outpostElement = (ctx: TutorialContext) => locationElement(ctx, LEFT);
 
 export const basicsTutorial: TutorialMission = {
   id: 'basics',
   name: 'Mission 1: The Outpost',
+  nextMission: 'steel-and-shadow',
   options: {
     gameOptions: {
       players: [

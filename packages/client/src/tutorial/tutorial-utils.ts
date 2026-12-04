@@ -300,6 +300,104 @@ export const emptyBaseSpaceElement = (ctx: TutorialContext) => {
   return ctx.client.ui.DOMSelectors.boardSpace(space.id).element;
 };
 
+// cards are looked up again every time: after a retry, the cards of the previous game are stale
+export const findMinionOf = (
+  ctx: TutorialContext,
+  player: 'player1' | 'player2',
+  blueprintId: string
+) =>
+  ctx.game.playerSystem[player].minions.find(
+    minion => minion.blueprintId === blueprintId
+  ) as MinionCard | undefined;
+
+// wherever the card is: in hand, being played or on the board. Only for cards a side has one of
+export const findCardOf = (
+  ctx: TutorialContext,
+  player: 'player1' | 'player2',
+  blueprintId: string
+) =>
+  ctx.game.cardSystem.cards.find(
+    card =>
+      card.blueprintId === blueprintId &&
+      card.player.equals(ctx.game.playerSystem[player])
+  );
+
+// the main phase of a turn has started. Turns count from 1
+export const hasTurnStarted = (turn: number) => (ctx: TutorialContext) =>
+  ctx.game.turnSystem.elapsedTurns === turn - 1 &&
+  ctx.game.gamePhaseSystem.getState() === GAME_PHASES.MAIN;
+
+export const highlight = (
+  ctx: TutorialContext,
+  element: HTMLElement | null
+) => {
+  ctx.client.ui.highlightedElement = element;
+};
+
+export const passButtonElement = (ctx: TutorialContext) =>
+  ctx.client.ui.DOMSelectors.passButton.element;
+
+// scoring is dragging a minion onto the Location of its battlefield
+export const locationElement = (ctx: TutorialContext, zone: BattlefieldZone) =>
+  ctx.client.ui.DOMSelectors.cardOnBoard(getLocationCard(ctx, zone).id).element;
+
+export const validateScoringWith = (
+  minion: MinionCard,
+  input: SerializedInput,
+  reason: string
+): TutorialStepValidationResult =>
+  input.type === 'score' && input.payload.minionId === minion.id
+    ? { isValid: true }
+    : { isValid: false, reason };
+
+export const validatePassing = (
+  input: SerializedInput,
+  reason = 'Pass to end the turn.'
+): TutorialStepValidationResult =>
+  input.type === 'pass' ? { isValid: true } : { isValid: false, reason };
+
+// any empty space of the Base is accepted
+export const validateMovingMinionToBase = (
+  minionToMove: AnyCard,
+  input: SerializedInput,
+  ctx: TutorialContext
+): TutorialStepValidationResult => {
+  const reason = `Move your ${minionToMove.blueprint.name} back to your Base.`;
+  if (input.type !== 'move' || input.payload.cardId !== minionToMove.id) {
+    return { isValid: false, reason };
+  }
+  const isEmptyBaseSpace = getEmptyBaseSpaces(ctx).some(
+    space =>
+      space.position.zone === input.payload.zone &&
+      space.index === input.payload.index
+  );
+  return isEmptyBaseSpace ? { isValid: true } : { isValid: false, reason };
+};
+
+/**
+ * A minion whose On Enter targets an enemy: playing it, its space in the Base, then its target.
+ */
+export const validatePlayingMinionWithTarget = (
+  minion: AnyCard,
+  input: SerializedInput,
+  ctx: TutorialContext,
+  allowedTargets: AnyCard[]
+): TutorialStepValidationResult => {
+  if (input.type === 'selectCardOnBoard') {
+    const targetNames = [
+      ...new Set(allowedTargets.map(target => target.blueprint.name))
+    ].join(' or ');
+    return allowedTargets.some(target => target.id === input.payload.cardId)
+      ? { isValid: true }
+      : {
+          isValid: false,
+          reason: `Target the ${targetNames} with your ${minion.blueprint.name}.`
+        };
+  }
+  if (input.type === 'commitCardSelection') return { isValid: true };
+  return validatePlayingCard(minion, input, ctx, getEmptyBaseSpaces(ctx));
+};
+
 export const validateScoring = (
   input: SerializedInput,
   allowedMinions: MinionCard[]
