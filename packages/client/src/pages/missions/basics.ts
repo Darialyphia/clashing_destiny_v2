@@ -150,7 +150,7 @@ export const basicsTutorial: TutorialMission = {
           {
             text: 'Not while I stand! Send me in, Commander: <b>MOVE</b> me to the battlefield.',
             speaker: SPEAKERS.lieutenant,
-            anchor: { type: 'card', card: lieutenant, placement: 'right' },
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             gesture: {
@@ -242,15 +242,17 @@ export const basicsTutorial: TutorialMission = {
               highlight(ctx, null);
               ctx.client.ui.displayedElements.initiativeIndicator = true;
               await waitFor(800);
-              await ctx.opponent.score(
-                firstInitiate(ctx).id
-              );
+              await ctx.opponent.score(firstInitiate(ctx).id);
             }
           },
           {
             text: 'Nothing left to do, so <b>PASS</b>. When both sides pass in a row, the turn ends.',
             speaker: SPEAKERS.lieutenant,
-            anchor: { type: 'element', element: passButtonElement, placement: 'top' },
+            anchor: {
+              type: 'element',
+              element: passButtonElement,
+              placement: 'top'
+            },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             async onEnter(ctx) {
@@ -399,7 +401,7 @@ export const basicsTutorial: TutorialMission = {
           {
             text: 'Reporting for duty! <b>MOVE</b> me to the battlefield, Commander.',
             speaker: SPEAKERS.windbladeAdept,
-            anchor: { type: 'card', card: adept, placement: 'top' },
+            anchor: { type: 'card', card: adept, placement: 'left' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
@@ -438,14 +440,15 @@ export const basicsTutorial: TutorialMission = {
           }
           return {
             isValid: false,
-            reason: 'Drag the Windblade Adept onto the Shrine Keeper to attack it.'
+            reason:
+              'Drag the Windblade Adept onto the Shrine Keeper to attack it.'
           };
         },
         textBoxes: [
           {
             text: 'It has spent itself scoring: exhausted, it cannot fight back. <b>ATTACK</b> it with our Adept!',
             speaker: SPEAKERS.lieutenant,
-            anchor: { type: 'card', card: lieutenant, placement: 'left' },
+            anchor: { type: 'card', card: lieutenant, placement: 'right' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
@@ -505,7 +508,11 @@ export const basicsTutorial: TutorialMission = {
           {
             text: 'We cannot catch up this turn. Kaleos has passed: <b>PASS</b> too and the turn ends.',
             speaker: SPEAKERS.lieutenant,
-            anchor: { type: 'element', element: passButtonElement, placement: 'top' },
+            anchor: {
+              type: 'element',
+              element: passButtonElement,
+              placement: 'top'
+            },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -617,7 +624,11 @@ export const basicsTutorial: TutorialMission = {
           {
             text: '4 against 2, and Kaleos has passed. <b>PASS</b> to end the turn and claim the Victory Point.',
             speaker: SPEAKERS.lieutenant,
-            anchor: { type: 'element', element: passButtonElement, placement: 'top' },
+            anchor: {
+              type: 'element',
+              element: passButtonElement,
+              placement: 'top'
+            },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
