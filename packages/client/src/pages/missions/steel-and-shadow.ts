@@ -445,7 +445,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'It hunts the weary: exhausted from scoring, the Knight could not strike back. But his 3 influence still counts.',
+            text: 'Exhausted from scoring, the Knight could not strike back. But his 3 influence still counts.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,
