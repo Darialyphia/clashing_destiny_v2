@@ -50,6 +50,7 @@ export const fourWindsMagi: MinionBlueprint = {
                 })
               );
               await card.battlefield?.gainScore(1);
+              await card.battlefield?.opponentBattlefield?.loseScore(1);
             }
           })
         ]

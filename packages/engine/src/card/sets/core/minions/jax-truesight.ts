@@ -6,11 +6,13 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { SpawnModifier } from '../../../../modifier/modifiers/spawn.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { miniJax } from './mini-jax';
+import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 
 export const jaxTruesight: MinionBlueprint = {
   id: 'jax-truesight',
   name: 'Jax Truesight',
   description: dedent /*html*/ `
+  <rt-trigger>On Enter</rt-trigger> Spawn a <rt-card>Mini-Jax</rt-card> in your base.
   <rt-keyword>Spawn</rt-keyword>: <rt-card>Mini-Jax</rt-card>.
   `,
   collectable: true,
@@ -31,6 +33,20 @@ export const jaxTruesight: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(
+      new OnEnterModifier(game, card, {
+        async handler() {
+          const space = card.player.boardSide.base.find(space => space.isEmpty);
+          const generated = await card.player.generateCard<MinionCard>(
+            miniJax.id,
+            card.isFoil
+          );
+          if (space) {
+            await generated.playImmediatelyAt(space, { shouldExhaust: false });
+          }
+        }
+      })
+    );
     await card.modifiers.add(
       new SpawnModifier<MinionCard>(game, card, { blueprint: () => miniJax })
     );
