@@ -277,7 +277,7 @@ export const twoFrontsTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'Two outposts, Highmane. You cannot hold both.',
+            text: 'Two outposts, Argeon. You cannot hold both.',
             speaker: SPEAKERS.kaleos,
             anchor: KALEOS_CORNER,
             canManuallyAdvance: true
@@ -501,7 +501,7 @@ export const twoFrontsTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'A trick… how very Songhai of you.',
+            text: 'What ?! A Secret ?',
             speaker: SPEAKERS.kaleos,
             anchor: KALEOS_CORNER,
             canManuallyAdvance: true,
@@ -551,7 +551,7 @@ export const twoFrontsTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'Two can play at shadows, Highmane.',
+            text: 'Two can play this game. I got tricks of my own',
             speaker: SPEAKERS.kaleos,
             anchor: KALEOS_CORNER,
             canManuallyAdvance: true,

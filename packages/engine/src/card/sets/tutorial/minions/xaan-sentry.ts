@@ -9,7 +9,7 @@ export const tutorialXaanSentry: MinionBlueprint = {
   description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/lantern-fox'),
+  art: defaultCardArt('minions/kaido-assasin'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 3,
