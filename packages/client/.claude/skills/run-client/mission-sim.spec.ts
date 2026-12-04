@@ -343,16 +343,24 @@ const playSteelAndShadowToPuzzle = async (m: Mission) => {
   expect(influence()).toEqual([3, 1]);
   await pass();
 
-  // 6, turn 3, the player acts first: Kaleos's reserves arrive, the Templar's On Enter finishes the Sentry
+  // 6, turn 3, the player acts first: Kaleos's reserves arrive, the player reads the Templar.
+  // Reading it is a hover, which completes the step: there is no DOM here, so complete it directly
   await m.waitForStep(6);
   await waitUntil('turn 3', () => m.game().turnSystem.elapsedTurns === 2);
   expect(vp()).toEqual([1, 1]);
   await m.waitForP1Turn();
+  expect(
+    m.dispatch({ type: 'pass', payload: { playerId: m.p1().id } })
+  ).toMatchObject({ isValid: false });
+  await m.tutorial.next();
+
+  // 7: the Templar's On Enter finishes the Sentry
+  await m.waitForStep(7);
   await play(m.findInHand('tutorial-sunstone-templar').id, sentry().id);
   expect(sentry().isOnBoard).toBe(false);
 
-  // 7: the puzzle. The Keeper scores, a second Sentry, a second Adept and a True Strike arrive
-  await m.waitForStep(7);
+  // 8: the puzzle. The Keeper scores, a second Sentry, a second Adept and a True Strike arrive
+  await m.waitForStep(8);
   await m.waitForP1Turn();
 };
 
@@ -401,7 +409,7 @@ const steelAndShadowPuzzle = (m: Mission) => {
       () => attack(adeptA().id, sentry().id)
     ]
   };
-  const isOver = () => m.step() !== 7 || m.tutorial.status === 'failed';
+  const isOver = () => m.step() !== 8 || m.tutorial.status === 'failed';
   return {
     trueStrike,
     play: async (line: keyof typeof lines) => {
@@ -417,10 +425,10 @@ const steelAndShadowPuzzle = (m: Mission) => {
 
 // from the end of the puzzle to the start of the skirmish: pass, Kaleos's Keeper wins turn 3
 const playSteelAndShadowToSkirmish = async (m: Mission) => {
-  await m.waitForStep(8);
+  await m.waitForStep(9);
   await m.waitForP1Turn();
   await playerActions(m).pass();
-  await m.waitForStep(9);
+  await m.waitForStep(10);
   await waitUntil('turn 4', () => m.game().turnSystem.elapsedTurns === 3);
 };
 
@@ -697,7 +705,7 @@ describe('tutorial missions', () => {
     }
     // careful: every enemy falls, and Kaleos's Keeper still wins turn 3
     await puzzle.play('careful');
-    expect(m.step()).toBe(8);
+    expect(m.step()).toBe(9);
     await playSteelAndShadowToSkirmish(m);
     expect(playerActions(m).vp()).toEqual([1, 2]);
     expect(m.tutorial.objective).toBe('Win 2 more Victory Points');
@@ -730,7 +738,7 @@ describe('tutorial missions', () => {
     await playSteelAndShadowToPuzzle(m);
     // the Adept trades itself for the Executioner, and the Sentry kills the exhausted Templar
     await steelAndShadowPuzzle(m).play('trade');
-    expect(m.step()).toBe(8);
+    expect(m.step()).toBe(9);
     expect(m.p1().minions).toHaveLength(1);
     await playSteelAndShadowToSkirmish(m);
     const skirmish = steelAndShadowSkirmish(m);

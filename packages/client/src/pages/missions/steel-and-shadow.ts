@@ -22,6 +22,7 @@ import {
   validateMovingMinionToBase,
   validatePassing,
   validatePlayingMinionWithTarget,
+  onCardInHandRead,
   validatePlayingSpell,
   validateScoringWith
 } from '../../tutorial/tutorial-utils';
@@ -513,17 +514,16 @@ export const steelAndShadowTutorial: TutorialMission = {
         failedCondition: () => false,
         meta: {},
         async setup() {},
-        teardown() {},
-        solveCondition(ctx) {
-          return !firstSentry(ctx).isOnBoard;
+        teardown(ctx) {
+          ctx.meta.stopWaitingForRead?.();
         },
-        validateInput(input, ctx) {
-          const card = templar(ctx);
-          // it is drawn once Kaleos has ended the turn
-          if (!card) return { isValid: false, reason: 'Wait for Kaleos.' };
-          return validatePlayingMinionWithTarget(card, input, ctx, [
-            firstSentry(ctx)
-          ]);
+        // reading a card is no input: the hover listener of the second box completes the step
+        solveCondition: () => false,
+        validateInput() {
+          return {
+            isValid: false,
+            reason: 'Hover the Sunstone Templar to read what it does.'
+          };
         },
         textBoxes: [
           {
@@ -555,14 +555,40 @@ export const steelAndShadowTutorial: TutorialMission = {
             }
           },
           {
-            text: 'A Sunstone Templar joins us. <b>HOVER</b> any card to read what it does.',
+            text: 'A Sunstone Templar joins us. <b>HOVER</b> it to read what it does.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
-            canManuallyAdvance: true,
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
             onEnter(ctx) {
               highlight(ctx, templarInHandElement(ctx));
+              ctx.meta.stopWaitingForRead = onCardInHandRead(
+                ctx,
+                templar,
+                () => {
+                  void ctx.next();
+                }
+              );
             }
-          },
+          }
+        ]
+      },
+      {
+        id: 7,
+        canRetry: () => false,
+        failedCondition: () => false,
+        meta: {},
+        async setup() {},
+        teardown() {},
+        solveCondition(ctx) {
+          return !firstSentry(ctx).isOnBoard;
+        },
+        validateInput(input, ctx) {
+          return validatePlayingMinionWithTarget(templar(ctx)!, input, ctx, [
+            firstSentry(ctx)
+          ]);
+        },
+        textBoxes: [
           {
             text: 'Its <b>ON ENTER</b> can finish that wounded Sentry. <b>PLAY</b> the Templar, then pick the Sentry.',
             speaker: SPEAKERS.lieutenant,
@@ -581,7 +607,7 @@ export const steelAndShadowTutorial: TutorialMission = {
       },
       // the puzzle, against the tutorial AI
       {
-        id: 7,
+        id: 8,
         canRetry: () => true,
         meta: {},
         setup(ctx) {
@@ -650,7 +676,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         ]
       },
       {
-        id: 8,
+        id: 9,
         canRetry: () => false,
         failedCondition: () => false,
         meta: {},
@@ -685,7 +711,7 @@ export const steelAndShadowTutorial: TutorialMission = {
       },
       // Turns 4 and 5: the skirmish, against the tutorial AI
       {
-        id: 9,
+        id: 10,
         canRetry: () => true,
         meta: {},
         setup(ctx) {

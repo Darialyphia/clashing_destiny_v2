@@ -5,7 +5,7 @@ import type {
   TutorialContext,
   TutorialStepValidationResult
 } from '@game/engine/src/tutorial/v2/tutorial';
-import { waitFor } from '@game/shared';
+import { waitFor, type Nullable } from '@game/shared';
 import { GAME_PHASES } from '@game/engine/src/game/game.enums';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
@@ -289,6 +289,46 @@ export const cardInHandElement = (ctx: TutorialContext, card: AnyCard) => {
     card.id,
     ctx.game.playerSystem.player1.id
   ).element;
+};
+
+/**
+ * Calls onRead once the player has kept the mouse on a card of their hand for delayMs, long enough to read it.
+ * Listens on the document, as the hand redraws its cards. The card is looked up on each hover, so it may reach
+ * the hand after this is called. Returns a function that stops listening.
+ */
+export const onCardInHandRead = (
+  ctx: TutorialContext,
+  card: (ctx: TutorialContext) => Nullable<AnyCard>,
+  onRead: () => void,
+  delayMs = 1500
+) => {
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+  const isOnCard = (target: EventTarget | null) => {
+    const current = card(ctx);
+    if (!current || !(target instanceof Element)) return false;
+    const { selector } = ctx.client.ui.DOMSelectors.cardInHand(
+      current.id,
+      ctx.game.playerSystem.player1.id
+    );
+    return target.closest(selector) !== null;
+  };
+  const onMouseOver = (event: MouseEvent) => {
+    if (timeout || !isOnCard(event.target)) return;
+    timeout = setTimeout(onRead, delayMs);
+  };
+  // moving between the card's own elements is not leaving it
+  const onMouseOut = (event: MouseEvent) => {
+    if (!timeout || isOnCard(event.relatedTarget)) return;
+    clearTimeout(timeout);
+    timeout = null;
+  };
+  document.addEventListener('mouseover', onMouseOver);
+  document.addEventListener('mouseout', onMouseOut);
+  return () => {
+    document.removeEventListener('mouseover', onMouseOver);
+    document.removeEventListener('mouseout', onMouseOut);
+    if (timeout) clearTimeout(timeout);
+  };
 };
 
 export const cardOnBoardElement = (ctx: TutorialContext, card: AnyCard) =>
