@@ -21,7 +21,7 @@ export const tutorialTrueStrike: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/true-strike'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.TOKEN,
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,

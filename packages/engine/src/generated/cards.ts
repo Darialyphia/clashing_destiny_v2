@@ -154,24 +154,40 @@ export const cards = {
 "purgatos": "purgatos",
 "eonbound-recruit": "eonbound-recruit",
 "lantern-fox": "lantern-fox",
-"bloodbound-invader": "bloodbound-invader",
+"tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
-"tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
+"tutorial-sunstone-templar": "tutorial-sunstone-templar",
+"tutorial-true-strike": "tutorial-true-strike",
+"tutorial-xaan-deserter": "tutorial-xaan-deserter",
+"tutorial-quartermaster": "tutorial-quartermaster",
+"tutorial-sunforge-ballista": "tutorial-sunforge-ballista",
+"tutorial-sunforge-colossus": "tutorial-sunforge-colossus",
+"tutorial-azurite-lion": "tutorial-azurite-lion",
+"tutorial-holy-immolation": "tutorial-holy-immolation",
+"tutorial-arclyte-regalia": "tutorial-arclyte-regalia",
+"tutorial-argeon-highmane": "tutorial-argeon-highmane",
+"tutorial-xaan-initiate": "tutorial-xaan-initiate",
+"tutorial-shrine-keeper": "tutorial-shrine-keeper",
+"tutorial-xaan-sentry": "tutorial-xaan-sentry",
+"tutorial-executioner": "tutorial-executioner",
+"tutorial-kaleos-warden": "tutorial-kaleos-warden",
+"tutorial-veiled-snare": "tutorial-veiled-snare",
+"tutorial-kaleos-xaan": "tutorial-kaleos-xaan",
+"tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
+"tutorial-windcliffe-watch": "tutorial-windcliffe-watch",
+"tutorial-moonlit-pass": "tutorial-moonlit-pass",
+"tutorial-sunforge-arena": "tutorial-sunforge-arena",
+"tutorial-xaan-gardens": "tutorial-xaan-gardens",
+"tutorial-mistveil-marsh": "tutorial-mistveil-marsh",
+"bloodbound-invader": "bloodbound-invader",
 "bloodbound-executor": "bloodbound-executor",
 "bloodbound-shaman": "bloodbound-shaman",
 "tutorial-suntide-maiden": "tutorial-suntide-maiden",
 "tutorial-lionheart-blessing": "tutorial-lionheart-blessing",
-"tutorial-true-strike": "tutorial-true-strike",
-"tutorial-sunstone-templar": "tutorial-sunstone-templar",
-"tutorial-arclyte-regalia": "tutorial-arclyte-regalia",
-"tutorial-holy-immolation": "tutorial-holy-immolation",
-"tutorial-azurite-lion": "tutorial-azurite-lion",
 "tutorial-ironcliffe-guardian": "tutorial-ironcliffe-guardian",
 "tutorial-sunbreaker": "tutorial-sunbreaker",
-"tutorial-bloodsun-arena": "tutorial-bloodsun-arena",
-"tutorial-mistveil-marsh": "tutorial-mistveil-marsh",
-"tutorial-moonlit-pass": "tutorial-moonlit-pass"
+"tutorial-bloodsun-arena": "tutorial-bloodsun-arena"
 } as const;
 
 export const collectableCards = {
@@ -1356,11 +1372,11 @@ export const cardsBySet: Record<string, CardSet> = {
 ],
 "TUTORIAL": [
   {
-    "id": "bloodbound-invader",
+    "id": "tutorial-lieutenant",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
-    "factionId": "NEUTRAL"
+    "factionId": "LYONAR"
   },
   {
     "id": "tutorial-windblade-adept",
@@ -1370,18 +1386,179 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-silverguard-outpost",
-    "collectable": false,
-    "rarity": "rare",
-    "kind": "LOCATION",
-    "factionId": null
-  },
-  {
     "id": "tutorial-silverguard-knight",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-sunstone-templar",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-true-strike",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-xaan-deserter",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-quartermaster",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-sunforge-ballista",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-sunforge-colossus",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-azurite-lion",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-holy-immolation",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SECRET",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-arclyte-regalia",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "ARTIFACT",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-argeon-highmane",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-xaan-initiate",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-shrine-keeper",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-xaan-sentry",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-executioner",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-kaleos-warden",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-veiled-snare",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SECRET",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-kaleos-xaan",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-silverguard-outpost",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-windcliffe-watch",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-moonlit-pass",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-sunforge-arena",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-xaan-gardens",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-mistveil-marsh",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "bloodbound-invader",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "bloodbound-executor",
@@ -1412,41 +1589,6 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-true-strike",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SPELL",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-sunstone-templar",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-arclyte-regalia",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "ARTIFACT",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-holy-immolation",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SECRET",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-azurite-lion",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
     "id": "tutorial-ironcliffe-guardian",
     "collectable": false,
     "rarity": "token",
@@ -1462,20 +1604,6 @@ export const cardsBySet: Record<string, CardSet> = {
   },
   {
     "id": "tutorial-bloodsun-arena",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "LOCATION",
-    "factionId": null
-  },
-  {
-    "id": "tutorial-mistveil-marsh",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "LOCATION",
-    "factionId": null
-  },
-  {
-    "id": "tutorial-moonlit-pass",
     "collectable": false,
     "rarity": "token",
     "kind": "LOCATION",
@@ -1632,24 +1760,40 @@ export const cardShortIds: Record<string, number> = {
 "purgatos": 167,
 "eonbound-recruit": 170,
 "lantern-fox": 171,
-"bloodbound-invader": 92,
+"tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
-"tutorial-silverguard-outpost": 94,
 "tutorial-silverguard-knight": 95,
+"tutorial-sunstone-templar": 107,
+"tutorial-true-strike": 106,
+"tutorial-xaan-deserter": 178,
+"tutorial-quartermaster": 181,
+"tutorial-sunforge-ballista": 176,
+"tutorial-sunforge-colossus": 177,
+"tutorial-azurite-lion": 110,
+"tutorial-holy-immolation": 109,
+"tutorial-arclyte-regalia": 108,
+"tutorial-argeon-highmane": 182,
+"tutorial-xaan-initiate": 179,
+"tutorial-shrine-keeper": 175,
+"tutorial-xaan-sentry": 180,
+"tutorial-executioner": 172,
+"tutorial-kaleos-warden": 173,
+"tutorial-veiled-snare": 183,
+"tutorial-kaleos-xaan": 184,
+"tutorial-silverguard-outpost": 94,
+"tutorial-windcliffe-watch": 186,
+"tutorial-moonlit-pass": 115,
+"tutorial-sunforge-arena": 185,
+"tutorial-xaan-gardens": 187,
+"tutorial-mistveil-marsh": 114,
+"bloodbound-invader": 92,
 "bloodbound-executor": 96,
 "bloodbound-shaman": 97,
 "tutorial-suntide-maiden": 98,
 "tutorial-lionheart-blessing": 105,
-"tutorial-true-strike": 106,
-"tutorial-sunstone-templar": 107,
-"tutorial-arclyte-regalia": 108,
-"tutorial-holy-immolation": 109,
-"tutorial-azurite-lion": 110,
 "tutorial-ironcliffe-guardian": 111,
 "tutorial-sunbreaker": 112,
-"tutorial-bloodsun-arena": 113,
-"tutorial-mistveil-marsh": 114,
-"tutorial-moonlit-pass": 115
+"tutorial-bloodsun-arena": 113
 } as const;
 
 export const cardIdByShortId: Record<number, string> = {
@@ -1817,5 +1961,21 @@ export const cardIdByShortId: Record<number, string> = {
 "168": "staff-of-ykir",
 "169": "lost-in-the-desert",
 "170": "eonbound-recruit",
-"171": "lantern-fox"
+"171": "lantern-fox",
+"172": "tutorial-executioner",
+"173": "tutorial-kaleos-warden",
+"174": "tutorial-lieutenant",
+"175": "tutorial-shrine-keeper",
+"176": "tutorial-sunforge-ballista",
+"177": "tutorial-sunforge-colossus",
+"178": "tutorial-xaan-deserter",
+"179": "tutorial-xaan-initiate",
+"180": "tutorial-xaan-sentry",
+"181": "tutorial-quartermaster",
+"182": "tutorial-argeon-highmane",
+"183": "tutorial-veiled-snare",
+"184": "tutorial-kaleos-xaan",
+"185": "tutorial-sunforge-arena",
+"186": "tutorial-windcliffe-watch",
+"187": "tutorial-xaan-gardens"
 } as const;

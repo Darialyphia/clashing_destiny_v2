@@ -286,12 +286,12 @@ Stats are given as **cost / Supply** and **influence / attack / health**.
 | True Strike | Spell | 2 / 2 | — | Deal 2 damage to an enemy minion. | M2–M5 | `true-strike` |
 | Xaan Deserter | Minion (Songhai) | 2 / 2 | 2 / 3 / 2 | — (Off-faction in a Lyonar deck: Supply 1) | M3 | `kaido-assasin` |
 | Quartermaster | Minion | 3 / 2 | 1 / 1 / 3 | On Enter: Reserve a card. | M3–M5 | `mana-forger` |
-| Sunforge Ballista | Minion | 15 / 2 | 3 / 5 / 8 | — (the card to replace) | M3 | `sun-lion-priest` |
+| Sunforge Ballista | Minion | 15 / 2 | 3 / 5 / 8 | — (the card to replace) | M3 | `war-exorcist` (what core's Sun Lion Priest uses) |
 | Sunforge Colossus | Minion | 12 / 2 | 5 / 6 / 9 | — | M3, M5 | `ironcliffe-guardian` |
 | Azurite Lion | Minion | 4 / 2 | 2 / 2 / 4 | Flanking. | M4–M5 | `azurite-lion` |
 | Holy Immolation | Secret | 3 / 2 | — | When an enemy minion attacks at this battlefield, deal 3 damage to it. | M4–M5 | `holy-immolation` |
 | Arclyte Regalia | Artifact | 3 / 2 | — | Equip. Equipped minion has `+1/+1/+0`. Durability 2. | M5 | `arclyte-regalia` |
-| Argeon Highmane | Minion | 8 / 2 | 3 / 4 / 6 | On Enter: other allies at this battlefield have `+1/+0/+0` this turn. | M5 | `argeon-highmane` |
+| Argeon Highmane | Minion | 8 / 2 | 3 / 4 / 6 | On Enter: your other minions have `+1/+0/+0` this turn. (Minions enter in the Base, so the buff can't be limited to one battlefield.) | M5 | `argeon-highmane` |
 
 ### Enemy (Songhai)
 

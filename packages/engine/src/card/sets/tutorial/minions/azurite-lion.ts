@@ -16,7 +16,7 @@ export const tutorialAzuriteLion: MinionBlueprint = {
   art: defaultCardArt('minions/azurite-lion'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,

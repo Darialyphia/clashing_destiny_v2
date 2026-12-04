@@ -1,4 +1,3 @@
-import dedent from 'dedent';
 import type { LocationBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
@@ -8,10 +7,9 @@ export const tutorialSilverguardOutpost: LocationBlueprint = {
   kind: CARD_KINDS.LOCATION,
   collectable: false,
   name: 'Silverguard Outpost',
-  description: dedent /*html*/ `
-  `,
-  setId: CARD_SETS.CORE,
-  rarity: RARITIES.RARE,
+  description: '',
+  setId: CARD_SETS.TUTORIAL,
+  rarity: RARITIES.TOKEN,
   art: defaultCardArt('locations/silverguard-outpost'),
   speed: CARD_SPEED.SLOW,
   tags: [],
