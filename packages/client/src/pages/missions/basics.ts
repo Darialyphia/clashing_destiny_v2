@@ -4,6 +4,7 @@ import { makeTutorialDeck } from './utils';
 import { isDefined, waitFor } from '@game/shared';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
+import type { TutorialContext } from '@game/engine/src/tutorial/v2/tutorial';
 import { GAME_PHASES } from '@game/engine/src/game/game.enums';
 import { match } from 'ts-pattern';
 import {
@@ -15,6 +16,12 @@ import {
   suggestedBattlefieldSpaceElement,
   validateMovingMinion
 } from '../../tutorial/tutorial-utils';
+
+// meta holds card ids, not cards: after a retry, cards of the previous game are stale
+const firstMinion = (ctx: TutorialContext) =>
+  ctx.game.cardSystem.getCardById<MinionCard>(ctx.meta.firstMinionId)!;
+const secondMinion = (ctx: TutorialContext) =>
+  ctx.game.cardSystem.getCardById<MinionCard>(ctx.meta.secondMinionId)!;
 
 export const basicsTutorial: TutorialMission = {
   id: 'basics',
@@ -75,29 +82,30 @@ export const basicsTutorial: TutorialMission = {
           ctx.client.ui.displayedElements.battleLog = false;
           ctx.client.ui.displayedElements.mana = false;
 
-          const [allyUnit] =
-            ctx.game.playerSystem.player1.cardManager.mainDeck.draw(1);
-          const [enemyUnit] =
-            ctx.game.playerSystem.player2.cardManager.mainDeck.draw(1);
-          await (allyUnit as MinionCard).playImmediatelyAt(
-            ctx.game.playerSystem.player1.boardSide.base[2],
-            { shouldExhaust: false }
-          );
-          await (enemyUnit as MinionCard).playImmediatelyAt(
-            ctx.game.playerSystem.player2.boardSide.base[2],
-            { shouldExhaust: false }
-          );
-          // the player can move it to any space of the battlefield, so later steps find it here rather than by position
-          ctx.meta.firstMinion = allyUnit;
-          await ctx.game.snapshotSystem.takeSnapshot();
+          const { player1, player2 } = ctx.game.playerSystem;
+          await ctx.script('summonMinion', {
+            playerId: player1.id,
+            blueprintId: 'tutorial-windblade-adept',
+            spaceId: player1.boardSide.base[2].id,
+            exhausted: false
+          });
+          await ctx.script('summonMinion', {
+            playerId: player2.id,
+            blueprintId: 'bloodbound-invader',
+            spaceId: player2.boardSide.base[2].id,
+            exhausted: false
+          });
+          // the player can move it to any space of the battlefield, so later steps find it by id rather than by position.
+          // The first step starts outside of any input, so the scripts above have already run.
+          ctx.meta.firstMinionId = player1.boardSide.base[2].card!.id;
         },
         teardown() {},
         solveCondition(ctx) {
-          return (ctx.meta.firstMinion as MinionCard).isOnBattlefield;
+          return firstMinion(ctx).isOnBattlefield;
         },
         validateInput(input, ctx) {
           return validateMovingMinion(
-            ctx.meta.firstMinion,
+            firstMinion(ctx),
             input,
             ctx,
             CARD_LOCATIONS.LEFT_BATTLEFIELD
@@ -119,7 +127,7 @@ export const basicsTutorial: TutorialMission = {
               return false;
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.firstMinion),
+              from: ctx => minionSpaceElement(ctx, firstMinion(ctx)),
               // the space facing the enemy's
               to: ctx =>
                 suggestedBattlefieldSpaceElement(
@@ -168,15 +176,14 @@ export const basicsTutorial: TutorialMission = {
             hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
               await waitFor(1500);
-              const enemyMinion = ctx.game.playerSystem.player2.boardSide
-                .base[2].card as MinionCard;
-              await enemyMinion.moveManually(
+              await ctx.opponent.move(
+                ctx.game.playerSystem.player2.boardSide.base[2].card!.id,
                 CARD_LOCATIONS.LEFT_BATTLEFIELD,
                 1
               );
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.firstMinion),
+              from: ctx => minionSpaceElement(ctx, firstMinion(ctx)),
               to: ctx =>
                 ctx.client.ui.DOMSelectors.cardOnBoard(
                   ctx.game.playerSystem.player1.boardSide.leftBattlefield
@@ -230,9 +237,10 @@ export const basicsTutorial: TutorialMission = {
             bottom: '45%',
             canManuallyAdvance: true,
             onEnter(ctx) {
-              const card = ctx.meta.firstMinion as MinionCard;
               ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardCommandment(card.id).element;
+                ctx.client.ui.DOMSelectors.cardCommandment(
+                  ctx.meta.firstMinionId
+                ).element;
             }
           },
           {
@@ -261,15 +269,10 @@ export const basicsTutorial: TutorialMission = {
             async onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
               await waitFor(1000);
-              ctx.game.dispatch({
-                type: 'score',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  minionId:
-                    ctx.game.playerSystem.player2.boardSide.leftBattlefield
-                      .spaces[1].card!.id
-                }
-              });
+              void ctx.opponent.score(
+                ctx.game.playerSystem.player2.boardSide.leftBattlefield
+                  .spaces[1].card!.id
+              );
             }
           },
           {
@@ -339,12 +342,7 @@ export const basicsTutorial: TutorialMission = {
                   ctx.game.playerSystem.player1.boardSide.leftBattlefield
                     .locationCard!.id
                 ).element!;
-              ctx.game.dispatch({
-                type: 'pass',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id
-                }
-              });
+              void ctx.opponent.pass();
             }
           },
           {
@@ -357,8 +355,7 @@ export const basicsTutorial: TutorialMission = {
             },
             async onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
-              await ctx.game.turnSystem.pass(ctx.game.playerSystem.player2);
-              await ctx.game.snapshotSystem.takeSnapshot();
+              await ctx.opponent.pass();
             },
             gesture: {
               from(ctx) {
@@ -381,16 +378,16 @@ export const basicsTutorial: TutorialMission = {
         failedCondition: () => false,
         meta: {},
         async setup(ctx) {
-          ctx.meta.secondMinion =
-            ctx.game.playerSystem.player1.minionsInBase[0];
+          ctx.meta.secondMinionId =
+            ctx.game.playerSystem.player1.minionsInBase[0].id;
         },
         teardown() {},
         solveCondition(ctx) {
-          return (ctx.meta.secondMinion as MinionCard).isOnBattlefield;
+          return secondMinion(ctx).isOnBattlefield;
         },
         validateInput(input, ctx) {
           return validateMovingMinion(
-            ctx.meta.secondMinion,
+            secondMinion(ctx),
             input,
             ctx,
             CARD_LOCATIONS.LEFT_BATTLEFIELD
@@ -407,25 +404,15 @@ export const basicsTutorial: TutorialMission = {
             },
             hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
+              const { player2 } = ctx.game.playerSystem;
               await waitFor(500);
-              ctx.game.dispatch({
-                type: 'declarePlayCard',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  id: ctx.game.playerSystem.player2.cardManager.hand[0].id
-                }
-              });
+              // not awaited: playing the card waits for its space to be selected
+              void ctx.opponent.playCard(player2.cardManager.hand[0].id);
               await waitFor(500);
-              ctx.game.dispatch({
-                type: 'selectSpaceOnBoard',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  id: ctx.game.playerSystem.player2.boardSide.base[2].id
-                }
-              });
+              void ctx.opponent.selectSpace(player2.boardSide.base[2].id);
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.secondMinion),
+              from: ctx => minionSpaceElement(ctx, secondMinion(ctx)),
               to: ctx =>
                 suggestedBattlefieldSpaceElement(
                   ctx,
@@ -443,7 +430,7 @@ export const basicsTutorial: TutorialMission = {
         async setup() {},
         teardown() {},
         solveCondition(ctx) {
-          return (ctx.meta.firstMinion as MinionCard).isExhausted;
+          return firstMinion(ctx).isExhausted;
         },
         validateInput(input, ctx) {
           if (input.type !== 'declareAttack') {
@@ -452,7 +439,7 @@ export const basicsTutorial: TutorialMission = {
               reason: 'Attack the enemy Bloodbound Invader.'
             };
           }
-          if (input.payload.attackerId !== ctx.meta.firstMinion.id) {
+          if (input.payload.attackerId !== ctx.meta.firstMinionId) {
             return {
               isValid: false,
               reason: 'Attack with the minion the pointer starts from.'
@@ -474,18 +461,13 @@ export const basicsTutorial: TutorialMission = {
             hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
               await waitFor(1000);
-              ctx.game.dispatch({
-                type: 'score',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  minionId:
-                    ctx.game.playerSystem.player2.boardSide.leftBattlefield
-                      .spaces[1].card!.id
-                }
-              });
+              void ctx.opponent.score(
+                ctx.game.playerSystem.player2.boardSide.leftBattlefield
+                  .spaces[1].card!.id
+              );
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.firstMinion),
+              from: ctx => minionSpaceElement(ctx, firstMinion(ctx)),
               to: ctx =>
                 ctx.client.ui.DOMSelectors.boardSpace('p2-left_battlefield-1')
                   .element!
@@ -513,7 +495,7 @@ export const basicsTutorial: TutorialMission = {
               reason: 'Attack the enemy Bloodbound Invader.'
             };
           }
-          if (input.payload.attackerId !== ctx.meta.secondMinion.id) {
+          if (input.payload.attackerId !== ctx.meta.secondMinionId) {
             return {
               isValid: false,
               reason: 'Attack with the minion the pointer starts from.'
@@ -531,9 +513,10 @@ export const basicsTutorial: TutorialMission = {
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(2000);
-              const card = ctx.meta.firstMinion as MinionCard;
               ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardAttack(card.id).element;
+                ctx.client.ui.DOMSelectors.cardAttack(
+                  ctx.meta.firstMinionId
+                ).element;
             }
           },
           {
@@ -542,9 +525,10 @@ export const basicsTutorial: TutorialMission = {
             bottom: '45%',
             canManuallyAdvance: true,
             onEnter(ctx) {
-              const card = ctx.meta.firstMinion as MinionCard;
               ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardHp(card.id).element;
+                ctx.client.ui.DOMSelectors.cardHp(
+                  ctx.meta.firstMinionId
+                ).element;
             }
           },
           {
@@ -560,16 +544,14 @@ export const basicsTutorial: TutorialMission = {
             async onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
               await waitFor(500);
-              const enemyMinion = ctx.game.playerSystem.player2.boardSide
-                .base[2].card as MinionCard;
-              await enemyMinion.moveManually(
+              await ctx.opponent.move(
+                ctx.game.playerSystem.player2.boardSide.base[2].card!.id,
                 CARD_LOCATIONS.LEFT_BATTLEFIELD,
                 1
               );
-              await ctx.game.snapshotSystem.takeSnapshot();
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.secondMinion),
+              from: ctx => minionSpaceElement(ctx, secondMinion(ctx)),
               to: ctx =>
                 ctx.client.ui.DOMSelectors.boardSpace('p2-left_battlefield-1')
                   .element!
@@ -619,10 +601,10 @@ export const basicsTutorial: TutorialMission = {
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(2000);
-              // only its id is used: after a retry, this is the card of the game before the retry
-              const card = ctx.meta.secondMinion as MinionCard;
               ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardHp(card.id).element;
+                ctx.client.ui.DOMSelectors.cardHp(
+                  ctx.meta.secondMinionId
+                ).element;
             }
           },
           {
@@ -635,16 +617,11 @@ export const basicsTutorial: TutorialMission = {
             },
             async onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
-              const card = await ctx.game.playerSystem.player1.generateCard(
-                'tutorial-silverguard-knight',
-                false
-              );
-              await card.addToHand();
-              await ctx.game.snapshotSystem.takeSnapshot();
-              await ctx.game.dispatch({
-                type: 'pass',
-                payload: { playerId: ctx.game.playerSystem.player2.id }
+              await ctx.script('addCardToHand', {
+                playerId: ctx.game.playerSystem.player1.id,
+                blueprintId: 'tutorial-silverguard-knight'
               });
+              await ctx.opponent.pass();
 
               const unsub = ctx.game.on(
                 GAME_EVENTS.TURN_INITATIVE_CHANGE,
@@ -654,10 +631,7 @@ export const basicsTutorial: TutorialMission = {
                     ctx.game.playerSystem.player2
                   ) {
                     await waitFor(300);
-                    ctx.game.dispatch({
-                      type: 'pass',
-                      payload: { playerId: ctx.game.playerSystem.player2.id }
-                    });
+                    void ctx.opponent.pass();
                   }
                 }
               );
@@ -715,7 +689,9 @@ export const basicsTutorial: TutorialMission = {
         async setup(ctx) {
           startFreePlay(ctx);
         },
-        teardown() {},
+        teardown(ctx) {
+          ctx.meta.stopOpponentAI?.();
+        },
         solveCondition() {
           return false;
         },
@@ -740,163 +716,90 @@ export const basicsTutorial: TutorialMission = {
               // setup opponent hand
               const p2 = ctx.game.playerSystem.player2;
 
-              const executor = await p2.generateCard<MinionCard>(
-                'bloodbound-executor',
-                false
-              );
-              const shaman = await p2.generateCard<MinionCard>(
-                'bloodbound-shaman',
-                false
-              );
-              await executor.playImmediatelyAt(p2.boardSide.base[0], {
-                shouldExhaust: false
+              await ctx.script('summonMinion', {
+                playerId: p2.id,
+                blueprintId: 'bloodbound-executor',
+                spaceId: p2.boardSide.base[0].id,
+                exhausted: false
               });
-              await shaman.playImmediatelyAt(p2.boardSide.base[1], {
-                shouldExhaust: false
+              await ctx.script('summonMinion', {
+                playerId: p2.id,
+                blueprintId: 'bloodbound-shaman',
+                spaceId: p2.boardSide.base[1].id,
+                exhausted: false
               });
 
               // setup player hand
-              const silverGuardKnight = await p1.generateCard(
-                'tutorial-silverguard-knight',
-                false
-              );
+              await ctx.script('addCardToHand', {
+                playerId: p1.id,
+                blueprintId: 'tutorial-silverguard-knight'
+              });
 
-              await silverGuardKnight.addToHand();
-
-              await ctx.game.snapshotSystem.takeSnapshot();
-
-              ctx.client.onUpdateCompleted(async () => {
-                const shouldPlay = ctx.game.activePlayers
-                  .map(p => p.id)
-                  .includes(p2.id);
-                if (!shouldPlay) {
-                  return;
-                }
-                await waitFor(500);
-                match(ctx.game.interaction.getContext())
-                  // AI is playing a card, just pick whatever empty base slot available
-                  .with({ state: 'select_space_on_board' }, async () => {
-                    await waitFor(1000);
-                    const emptySpace = p2.boardSide.base.find(
-                      space => space.isEmpty
-                    )!;
-                    return ctx.game.dispatch({
-                      type: 'selectSpaceOnBoard',
-                      payload: {
-                        playerId: p2.id,
-                        id: emptySpace.id
+              // stopped by the teardown: a retry would otherwise leave it acting on top of the new one
+              ctx.meta.stopOpponentAI = ctx.client.onUpdateCompleted(
+                async () => {
+                  const shouldPlay = ctx.game.activePlayers
+                    .map(p => p.id)
+                    .includes(p2.id);
+                  if (!shouldPlay) {
+                    return;
+                  }
+                  await waitFor(500);
+                  match(ctx.game.interaction.getContext())
+                    // AI is playing a card, just pick whatever empty base slot available
+                    .with({ state: 'select_space_on_board' }, async () => {
+                      await waitFor(1000);
+                      const emptySpace = p2.boardSide.base.find(
+                        space => space.isEmpty
+                      )!;
+                      return ctx.opponent.selectSpace(emptySpace.id);
+                    })
+                    .with({ state: 'idle' }, () => {
+                      // first play all cards in hand. This gives the player clear information of what they are facing
+                      if (p2.cardManager.hand.length > 0) {
+                        const card = p2.cardManager.hand[0];
+                        return ctx.opponent.playCard(card.id);
                       }
-                    });
-                  })
-                  .with({ state: 'idle' }, () => {
-                    // first play all cards in hand. This gives the player clear information of what they are facing
-                    if (p2.cardManager.hand.length > 0) {
-                      const card = p2.cardManager.hand[0];
-                      return ctx.game.dispatch({
-                        type: 'declarePlayCard',
-                        payload: {
-                          playerId: p2.id,
-                          id: card.id
-                        }
-                      });
-                    }
-                    // then move all minions to the battlefield
-                    const [minionInBase] = p2.boardSide.base
-                      .map(space => space.card)
-                      .filter(isDefined);
-                    if (minionInBase) {
-                      const emptySpace =
-                        p2.boardSide.leftBattlefield.spaces.find(
-                          space => space.isEmpty
-                        );
-                      if (emptySpace) {
-                        console.log('AI dispatch move', minionInBase.id);
-                        return ctx.game.dispatch({
-                          type: 'move',
-                          payload: {
-                            playerId: p2.id,
-                            cardId: minionInBase.id,
-                            index: emptySpace.index,
-                            zone: emptySpace.position.zone
-                          }
-                        });
-                      }
-                    }
-                    const availableMinionsInBatlefield =
-                      p2.boardSide.leftBattlefield.spaces
+                      // then move all minions to the battlefield
+                      const [minionInBase] = p2.boardSide.base
                         .map(space => space.card)
-                        .filter(isDefined)
-                        .filter(minion => !minion.isExhausted);
+                        .filter(isDefined);
+                      if (minionInBase) {
+                        const emptySpace =
+                          p2.boardSide.leftBattlefield.spaces.find(
+                            space => space.isEmpty
+                          );
+                        if (emptySpace) {
+                          console.log('AI dispatch move', minionInBase.id);
+                          return ctx.opponent.move(
+                            minionInBase.id,
+                            emptySpace.position.zone,
+                            emptySpace.index
+                          );
+                        }
+                      }
+                      const availableMinionsInBatlefield =
+                        p2.boardSide.leftBattlefield.spaces
+                          .map(space => space.card)
+                          .filter(isDefined)
+                          .filter(minion => !minion.isExhausted);
 
-                    const executor = availableMinionsInBatlefield.find(
-                      minion => minion.blueprintId === 'bloodbound-executor'
-                    ) as MinionCard;
-                    if (executor) {
-                      /*
+                      const executor = availableMinionsInBatlefield.find(
+                        minion => minion.blueprintId === 'bloodbound-executor'
+                      ) as MinionCard;
+                      if (executor) {
+                        /*
                       executor always attacks:
                       - prioritizing a minion it can kill
                       - exhausted minions
                       */
-                      const availableTargets =
-                        p1.boardSide.leftBattlefield.spaces
-                          .map(space => space.card)
-                          .filter(isDefined) as MinionCard[];
-                      const attackTarget = availableTargets.sort((a, b) => {
-                        const canKillA = a.remainingHp <= executor.atk;
-                        const canKillB = b.remainingHp <= executor.atk;
-                        if (canKillA && !canKillB) return -1;
-                        if (!canKillA && canKillB) return 1;
-                        if (a.isExhausted && !b.isExhausted) return -1;
-                        if (!a.isExhausted && b.isExhausted) return 1;
-                        return 0;
-                      })[0];
-                      if (attackTarget) {
-                        return ctx.game.dispatch({
-                          type: 'declareAttack',
-                          payload: {
-                            playerId: p2.id,
-                            attackerId: executor.id,
-                            targetId: attackTarget.id
-                          }
-                        });
-                      }
-                    }
-                    const shaman = availableMinionsInBatlefield.find(
-                      minion => minion.blueprintId === 'bloodbound-shaman'
-                    ) as MinionCard;
-                    if (shaman) {
-                      // shaman always scores
-                      return ctx.game.dispatch({
-                        type: 'score',
-                        payload: {
-                          playerId: p2.id,
-                          minionId: shaman.id
-                        }
-                      });
-                    }
-                    const invader = availableMinionsInBatlefield.find(
-                      minion => minion.blueprintId === 'bloodbound-invader'
-                    ) as MinionCard;
-                    if (invader) {
-                      console.log('AI found invader', invader.id);
-                      // invader always scores if AI has lower influence, otherwise attacks with same rules as executor
-                      const isLosing = p2.boardSide.leftBattlefield.isLosing;
-                      if (isLosing) {
-                        return ctx.game.dispatch({
-                          type: 'score',
-                          payload: {
-                            playerId: p2.id,
-                            minionId: invader.id
-                          }
-                        });
-                      } else {
                         const availableTargets =
                           p1.boardSide.leftBattlefield.spaces
                             .map(space => space.card)
                             .filter(isDefined) as MinionCard[];
                         const attackTarget = availableTargets.sort((a, b) => {
-                          const canKillA = a.remainingHp <= invader.atk;
-                          const canKillB = b.remainingHp <= invader.atk;
+                          const canKillA = a.remainingHp <= executor.atk;
+                          const canKillB = b.remainingHp <= executor.atk;
                           if (canKillA && !canKillB) return -1;
                           if (!canKillA && canKillB) return 1;
                           if (a.isExhausted && !b.isExhausted) return -1;
@@ -904,34 +807,58 @@ export const basicsTutorial: TutorialMission = {
                           return 0;
                         })[0];
                         if (attackTarget) {
-                          return ctx.game.dispatch({
-                            type: 'declareAttack',
-                            payload: {
-                              playerId: p2.id,
-                              attackerId: invader.id,
-                              targetId: attackTarget.id
-                            }
-                          });
+                          return ctx.opponent.attack(
+                            executor.id,
+                            attackTarget.id
+                          );
                         }
                       }
-                    }
-                    console.log('AI dispatch pass');
-                    return ctx.game.dispatch({
-                      type: 'pass',
-                      payload: {
-                        playerId: p2.id
+                      const shaman = availableMinionsInBatlefield.find(
+                        minion => minion.blueprintId === 'bloodbound-shaman'
+                      ) as MinionCard;
+                      if (shaman) {
+                        // shaman always scores
+                        return ctx.opponent.score(shaman.id);
                       }
-                    });
-                  })
-                  .otherwise(() => {
-                    ctx.game.dispatch({
-                      type: 'pass',
-                      payload: {
-                        playerId: p2.id
+                      const invader = availableMinionsInBatlefield.find(
+                        minion => minion.blueprintId === 'bloodbound-invader'
+                      ) as MinionCard;
+                      if (invader) {
+                        console.log('AI found invader', invader.id);
+                        // invader always scores if AI has lower influence, otherwise attacks with same rules as executor
+                        const isLosing = p2.boardSide.leftBattlefield.isLosing;
+                        if (isLosing) {
+                          return ctx.opponent.score(invader.id);
+                        } else {
+                          const availableTargets =
+                            p1.boardSide.leftBattlefield.spaces
+                              .map(space => space.card)
+                              .filter(isDefined) as MinionCard[];
+                          const attackTarget = availableTargets.sort((a, b) => {
+                            const canKillA = a.remainingHp <= invader.atk;
+                            const canKillB = b.remainingHp <= invader.atk;
+                            if (canKillA && !canKillB) return -1;
+                            if (!canKillA && canKillB) return 1;
+                            if (a.isExhausted && !b.isExhausted) return -1;
+                            if (!a.isExhausted && b.isExhausted) return 1;
+                            return 0;
+                          })[0];
+                          if (attackTarget) {
+                            return ctx.opponent.attack(
+                              invader.id,
+                              attackTarget.id
+                            );
+                          }
+                        }
                       }
+                      console.log('AI dispatch pass');
+                      return ctx.opponent.pass();
+                    })
+                    .otherwise(() => {
+                      void ctx.opponent.pass();
                     });
-                  });
-              });
+                }
+              );
             }
           },
           {

@@ -1,6 +1,8 @@
 import {
   assert,
+  waitFor,
   type AnyObject,
+  type JSONObject,
   type MaybePromise,
   type Nullable,
   type Values
@@ -15,6 +17,8 @@ import type {
 } from '../../game/systems/game-snapshot.system';
 import { GAME_EVENTS } from '../../game/game.events';
 import { consoleLogger, Logger } from '../../utils/logger';
+import type { BoardRow } from '../../board/board-space.entity';
+import type { BUILT_IN_SCRIPTS } from '../../game/scripts/built-in-scripts';
 
 export const TUTORIAL_STATUSES = {
   NOT_STARTED: 'not_started',
@@ -25,6 +29,25 @@ export const TUTORIAL_STATUSES = {
 
 export type TutorialStatus = Values<typeof TUTORIAL_STATUSES>;
 
+// eslint-disable-next-line @typescript-eslint/ban-types
+export type TutorialScriptId = keyof typeof BUILT_IN_SCRIPTS | (string & {});
+
+/**
+ * Inputs dispatched for player 2, the opponent the mission scripts.
+ * Like ctx.script, they skip the step's input validation.
+ * Playing a card waits for its position and targets: don't await playCard before selecting them.
+ */
+export type TutorialOpponentActions = {
+  playCard(cardId: string): Promise<void>;
+  selectSpace(spaceId: string): Promise<void>;
+  selectCard(cardId: string): Promise<void>;
+  chooseCards(indices: number[]): Promise<void>;
+  move(cardId: string, zone: BoardRow, index: number): Promise<void>;
+  score(minionId: string): Promise<void>;
+  attack(attackerId: string, targetId: string): Promise<void>;
+  pass(): Promise<void>;
+};
+
 export type TutorialContext<T extends AnyObject = AnyObject> = {
   game: Game;
   client: GameClient;
@@ -33,6 +56,14 @@ export type TutorialContext<T extends AnyObject = AnyObject> = {
   currentStep: TutorialStep<T>;
   meta: T;
   next: () => Promise<void>;
+  /**
+   * Mission code changes the game only through ctx.script and ctx.opponent: they dispatch inputs,
+   * which are recorded, so retrying a step replays them. Changing the game any other way breaks retries.
+   * Called while another input resolves (in a step's setup, for instance), the input runs right after it:
+   * awaiting it doesn't mean it has run yet.
+   */
+  script: (scriptId: TutorialScriptId, args?: JSONObject) => Promise<void>;
+  opponent: TutorialOpponentActions;
 };
 
 export type TutorialTextBox<T extends AnyObject = AnyObject> = {
@@ -87,10 +118,59 @@ export type Tutorial<T extends AnyObject = AnyObject> = {
   retry(): Promise<MaybePromise<GameStateSnapshot<SerializedOmniscientState>>>;
 };
 
+export type TutorialReplayCheckResult = {
+  stepId: TutorialStepId;
+  matches: boolean;
+  // what differs between the live game and the game a retry would rebuild
+  differences: string[];
+};
+
 export type TutorialOptions<T extends AnyObject = AnyObject> = {
   gameOptions: GameOptions;
   steps: TutorialStep<T>[]; // the first step is the root, default order is the array order
   meta: T;
+  /**
+   * Dev only. When a step starts, rebuilds the game from the step's history in a hidden copy, like a retry does,
+   * and compares it with the live game. A mismatch means mission code changed the game without an input.
+   * Without onResult, a mismatch is logged as an error.
+   */
+  replayCheck?: {
+    onResult?: (result: TutorialReplayCheckResult) => void;
+    // how long the hidden copy has to catch up with the live game
+    timeoutMs?: number;
+  };
+};
+
+const diffStates = (
+  live: SerializedOmniscientState,
+  replayed: SerializedOmniscientState
+): string[] => {
+  const differences: string[] = [];
+  const keys = new Set([...Object.keys(live), ...Object.keys(replayed)]) as Set<
+    keyof SerializedOmniscientState
+  >;
+  for (const key of keys) {
+    if (key === 'entities') continue;
+    if (JSON.stringify(live[key]) !== JSON.stringify(replayed[key])) {
+      differences.push(`${key} differs`);
+    }
+  }
+  const entityIds = new Set([
+    ...Object.keys(live.entities),
+    ...Object.keys(replayed.entities)
+  ]);
+  for (const id of entityIds) {
+    const liveEntity = live.entities[id];
+    const replayedEntity = replayed.entities[id];
+    if (!replayedEntity) {
+      differences.push(`${id} exists in the live game only`);
+    } else if (!liveEntity) {
+      differences.push(`${id} exists in the replay only`);
+    } else if (JSON.stringify(liveEntity) !== JSON.stringify(replayedEntity)) {
+      differences.push(`${id} differs`);
+    }
+  }
+  return differences;
 };
 
 export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> {
@@ -114,6 +194,8 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
 
   private historyForCurrentStep: SerializedInput[] = [];
 
+  private readonly replayCheck: TutorialOptions['replayCheck'];
+
   private snapshotCallbacks: Array<
     (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void
   > = [];
@@ -126,12 +208,20 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     if (!options.steps.length) {
       throw new Error('Tutorial needs at least one step');
     }
-    this.gameOptions = options.gameOptions;
+    this.gameOptions = {
+      ...options.gameOptions,
+      overrides: {
+        ...options.gameOptions.overrides,
+        config: { ...options.gameOptions.overrides.config, ALLOW_SCRIPTED_INPUTS: true }
+      }
+    };
     // retrying the first step must replay the initial history, not start from an empty game
     this.historyForCurrentStep = options.gameOptions.history ?? [];
-    this.game = this.createGame(options.gameOptions);
+    this.game = this.createGame(this.gameOptions);
     this.steps = options.steps;
     this.meta = options.meta;
+    this.replayCheck = options.replayCheck;
+    this.logger.addLogger(consoleLogger);
     this.next = this.next.bind(this);
   }
 
@@ -149,9 +239,65 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
       meta: this.meta,
       retryCount: this._retryCount,
       currentStep: this.currentStep,
-      next: this.next
+      next: this.next,
+      script: this.script,
+      opponent: this.opponent
     };
   }
+
+  private async dispatchInput(input: SerializedInput) {
+    await this.game.dispatch(input);
+  }
+
+  private readonly script = (scriptId: TutorialScriptId, args: JSONObject = {}) =>
+    this.dispatchInput({
+      type: 'runScript',
+      payload: { playerId: this.game.playerSystem.player1.id, scriptId, args }
+    });
+
+  private get opponentId() {
+    return this.game.playerSystem.player2.id;
+  }
+
+  private readonly opponent: TutorialOpponentActions = {
+    playCard: id =>
+      this.dispatchInput({
+        type: 'declarePlayCard',
+        payload: { playerId: this.opponentId, id }
+      }),
+    selectSpace: id =>
+      this.dispatchInput({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: this.opponentId, id }
+      }),
+    selectCard: cardId =>
+      this.dispatchInput({
+        type: 'selectCardOnBoard',
+        payload: { playerId: this.opponentId, cardId }
+      }),
+    chooseCards: indices =>
+      this.dispatchInput({
+        type: 'chooseCards',
+        payload: { playerId: this.opponentId, indices }
+      }),
+    move: (cardId, zone, index) =>
+      this.dispatchInput({
+        type: 'move',
+        payload: { playerId: this.opponentId, cardId, zone, index }
+      }),
+    score: minionId =>
+      this.dispatchInput({
+        type: 'score',
+        payload: { playerId: this.opponentId, minionId }
+      }),
+    attack: (attackerId, targetId) =>
+      this.dispatchInput({
+        type: 'declareAttack',
+        payload: { playerId: this.opponentId, attackerId, targetId }
+      }),
+    pass: () =>
+      this.dispatchInput({ type: 'pass', payload: { playerId: this.opponentId } })
+  };
 
   get currentStep(): TutorialStep<T> {
     return this.steps[this.stepIndex];
@@ -217,7 +363,9 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
   }
 
   private watchStepConditions() {
-    this.game.on(GAME_EVENTS.INPUT_END, async () => {
+    this.game.on(GAME_EVENTS.INPUT_END, async event => {
+      // scripts only set the step up: the mission dispatches them, they are not the player's progress
+      if (event.data.input.name === 'runScript') return;
       await this.game.inputSystem.schedule(async () => {
         const successful = this.currentStep.solveCondition(this.ctx);
         if (successful) {
@@ -233,11 +381,59 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
   }
 
   private async enterStep() {
+    if (this.replayCheck) {
+      // the live state is read before the step's setup changes it
+      void this.checkReplay(
+        this.currentStep.id,
+        [...this.historyForCurrentStep],
+        this.game.snapshotSystem.serializeCurrentState()
+      );
+    }
     await this.currentStep.setup(this.ctx);
     for (const callback of this.enterStepCallbacks) {
       await callback(this.ctx);
     }
     await this.game.snapshotSystem.takeSnapshot();
+  }
+
+  private async checkReplay(
+    stepId: TutorialStepId,
+    history: SerializedInput[],
+    liveState: SerializedOmniscientState
+  ) {
+    const { onResult, timeoutMs = 3000 } = this.replayCheck!;
+    const replay = new Game({
+      ...this.gameOptions,
+      id: `${this.gameOptions.id}-replay-check`,
+      history,
+      enableSnapshots: false
+    });
+    let differences: string[] = [];
+    try {
+      await replay.initialize();
+      // the replay dispatches its history without waiting for each input to resolve
+      const deadline = performance.now() + timeoutMs;
+      do {
+        differences = diffStates(
+          liveState,
+          replay.snapshotSystem.serializeCurrentState()
+        );
+        if (!differences.length) break;
+        await waitFor(50);
+      } while (performance.now() < deadline);
+    } finally {
+      replay.shutdown();
+    }
+
+    const result = { stepId, matches: differences.length === 0, differences };
+    if (onResult) {
+      onResult(result);
+    } else if (!result.matches) {
+      this.logger.error(
+        `[Tutorial] Step ${stepId}: a retry would not rebuild the same game. Some mission code changed the game without dispatching an input (use ctx.script or ctx.opponent).`,
+        differences
+      );
+    }
   }
 
   private async leaveStep() {

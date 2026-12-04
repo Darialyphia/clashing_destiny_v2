@@ -105,7 +105,7 @@ EOF
 
 ## Simulate a mission in the engine (no browser)
 
-`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors. Add scripted steps for the mission you are working on (the previous example scripted a supply step and was removed with hand-based mana). Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
+`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays Basics to its free play: every step's replay check must match (a retry rebuilds the same game), and retrying the free play must restore the same board. Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
 
 ```bash
 cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.spec.ts
@@ -113,7 +113,7 @@ cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.
 rm ../engine/__test__/mission-sim.spec.ts
 ```
 
-It runs in about 3s. `--silent` hides the engine's log of every input.
+It runs in about 15s. `--silent` hides the engine's log of every input.
 
 ## Checks
 
@@ -136,7 +136,7 @@ On `dev`, 1 engine test already fails (`tutorial.spec.ts` "resets to an authored
 - **The screen lags the engine.** `state` and `wait-until` read the engine. The screen shows the client, which replays snapshots with animations, so it can show the previous state for 1 to 3s. **A drag or click made while the client is still animating is silently dropped**: the engine already says it's your turn, nothing happens, and the next `wait-until` times out. `my-turn` also waits for the client (`isClientSettled()`: no animation, empty snapshot queue, same initiative as the engine), so put it before every UI action. During an interaction (picking a target after playing a card) use `settled` instead: the click on the target is dropped just the same.
 - **Card previews get in the way.** After a drag or hover the mouse rests on a card, and its preview can cover the text box's Next button or swallow the next drag. `drag`, `next` and `boxes` move the mouse to the corner first; after `hover`, use `move 5 5` before clicking anything else.
 - **Scoring by drag**: drag the minion onto the Location card of its battlefield (`#board [id="<locationId>"]`). Location ids are on `p1().boardSide.leftBattlefield.locationCard` or the same field of `p2()`, depending on who brought it.
-- **Only the first text box's `onEnter` runs when a step starts**, the others run when Next is clicked. Missions often trigger scripted opponent moves from those, so click through with `boxes` (it waits up to 30s for a box, since boxes can hide during the opponent's turn). The engine simulation only runs the first one, call the others yourself if a step needs them.
+- **Only the first text box's `onEnter` runs when a step starts**, the others run when Next is clicked. Missions often trigger scripted opponent moves from those, so click through with `boxes` (it waits up to 30s for a box, since boxes can hide during the opponent's turn). The engine simulation only runs the first one (on a retry, every box up to the first one that asks for an action, like the client), call the others with `enterBox(index)` if a step needs them.
 - **Artifact abilities** are a hover-only button under the board card with no DOM id. `hover` the card to screenshot it, `dispatch` `declareUseCardAbility` to use it.
 - **Cold start**: the first page on a fresh Vite server takes about 30s (on-demand compile). `wait-for` allows 60s.
 - **`npm run lint` lints this folder too** (`eslint . --fix`). Keep `driver.mjs` and `mission-sim.spec.ts` lint-clean.

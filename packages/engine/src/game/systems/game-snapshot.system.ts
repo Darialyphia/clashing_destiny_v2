@@ -381,6 +381,11 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
     };
   }
 
+  // the full current state, without recording a snapshot or notifying anyone
+  serializeCurrentState(): SerializedOmniscientState {
+    return this.serializer.serializeOmniscientState();
+  }
+
   async takeSnapshot() {
     try {
       if (!this.isEnabled) return;

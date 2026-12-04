@@ -115,7 +115,9 @@ export const provideTutorial = (options: UseTutorialOptions) => {
       id: 'tutorial'
     },
     steps: options.steps,
-    meta: {}
+    meta: {},
+    // warns when mission code changed the game without an input, which breaks retries
+    replayCheck: import.meta.env.DEV ? {} : undefined
   });
 
   // On a retry the player has already read the step's explanations: skip to its first box that asks for an action.
