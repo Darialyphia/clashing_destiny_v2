@@ -19,8 +19,8 @@ import {
   validatePlayingCard,
   validatePlayingSpell,
   validateSupplyCard,
-  startFreePlay,
-  isFreePlayFailed
+  startGoal,
+  hasRunOutOfTurns
 } from '../../tutorial/tutorial-utils';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
@@ -1033,10 +1033,10 @@ export const resourcesTutorial: TutorialMission = {
       {
         id: 11,
         canRetry: () => false,
-        failedCondition: isFreePlayFailed,
+        failedCondition: ctx => hasRunOutOfTurns(ctx),
         meta: {},
         async setup(ctx) {
-          startFreePlay(ctx);
+          startGoal(ctx);
           ctx.meta.shaman = ctx.game.playerSystem.player2.minions.find(
             minion => minion.blueprintId === 'bloodbound-shaman'
           );

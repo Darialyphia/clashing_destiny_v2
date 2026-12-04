@@ -11,9 +11,9 @@ import { match } from 'ts-pattern';
 import {
   emptyBaseSpaceElement,
   getEmptyBaseSpaces,
-  isFreePlayFailed,
+  hasRunOutOfTurns,
   minionSpaceElement,
-  startFreePlay,
+  startGoal,
   suggestedBattlefieldSpaceElement,
   validateMovingMinion
 } from '../../tutorial/tutorial-utils';
@@ -690,7 +690,7 @@ export const basicsTutorial: TutorialMission = {
         canRetry: () => false,
         meta: {},
         async setup(ctx) {
-          startFreePlay(ctx);
+          startGoal(ctx);
           ctx.objective.show('Get <b>1 more Victory Point</b> to win');
         },
         teardown(ctx) {
@@ -699,7 +699,7 @@ export const basicsTutorial: TutorialMission = {
         solveCondition() {
           return false;
         },
-        failedCondition: isFreePlayFailed,
+        failedCondition: ctx => hasRunOutOfTurns(ctx),
         validateInput() {
           return {
             isValid: true

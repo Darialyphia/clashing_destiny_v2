@@ -23,8 +23,8 @@ import {
   validatePlayingSpell,
   validateScoring,
   validateSupplyCard,
-  startFreePlay,
-  isFreePlayFailed,
+  startGoal,
+  hasRunOutOfTurns,
   type BattlefieldZone
 } from '../../tutorial/tutorial-utils';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
@@ -757,10 +757,10 @@ export const artifactsSecretsTutorial: TutorialMission = {
       {
         id: 6,
         canRetry: () => false,
-        failedCondition: isFreePlayFailed,
+        failedCondition: ctx => hasRunOutOfTurns(ctx),
         meta: {},
         async setup(ctx) {
-          startFreePlay(ctx);
+          startGoal(ctx);
           startOpponentAI(ctx);
         },
         teardown() {},

@@ -20,8 +20,8 @@ import {
   validatePlayingCard,
   validateScoring,
   validateSupplyCard,
-  startFreePlay,
-  isFreePlayFailed,
+  startGoal,
+  hasRunOutOfTurns,
   type BattlefieldZone
 } from '../../tutorial/tutorial-utils';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
@@ -885,12 +885,12 @@ export const locationsTutorial: TutorialMission = {
       {
         id: 9,
         canRetry: () => false,
-        failedCondition: isFreePlayFailed,
+        failedCondition: ctx => hasRunOutOfTurns(ctx),
         meta: {},
         async setup(ctx) {
           // the AI answers its own choices from now on
           ctx.meta.stopOpponentChoices();
-          startFreePlay(ctx);
+          startGoal(ctx);
           startOpponentAI(ctx);
         },
         teardown() {},

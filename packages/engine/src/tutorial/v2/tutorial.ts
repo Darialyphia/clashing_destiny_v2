@@ -20,6 +20,7 @@ import { consoleLogger, Logger } from '../../utils/logger';
 import type { BoardRow } from '../../board/board-space.entity';
 import type { AnyCard } from '../../card/entities/card.entity';
 import type { BUILT_IN_SCRIPTS } from '../../game/scripts/built-in-scripts';
+import { watchGoals } from './tutorial-goals';
 
 export const TUTORIAL_STATUSES = {
   NOT_STARTED: 'not_started',
@@ -286,6 +287,7 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
   private createGame(options: GameOptions) {
     const game = new Game(options);
     game.logger.addLogger(consoleLogger);
+    watchGoals(game);
     return game;
   }
 

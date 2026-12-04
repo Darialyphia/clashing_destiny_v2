@@ -14,6 +14,19 @@ import { GAME_EVENTS } from '@game/engine/src/game/game.events';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
+import type { BattlefieldZone } from '@game/engine/src/tutorial/v2/tutorial-goals';
+
+// the goal checks for solveCondition and failedCondition live in the engine, next to the tutorial
+export {
+  startGoal,
+  hasMoreInfluenceWhenTurnEnded,
+  isCardDestroyed,
+  hasVictoryPoints,
+  hasWonGame,
+  hasLostGame,
+  hasRunOutOfTurns,
+  type BattlefieldZone
+} from '@game/engine/src/tutorial/v2/tutorial-goals';
 
 export const dispatchSequence = async (
   ctx: TutorialContext,
@@ -188,10 +201,6 @@ export const makeOpponentChooseAffinity = (ctx: TutorialContext) => {
     });
   });
 };
-
-export type BattlefieldZone =
-  | typeof CARD_LOCATIONS.LEFT_BATTLEFIELD
-  | typeof CARD_LOCATIONS.RIGHT_BATTLEFIELD;
 
 /**
  * Goes to the next step when the subscribed event first happens. Use it with `solveCondition: () => false`.
@@ -444,21 +453,4 @@ export const startOpponentAI = (ctx: TutorialContext) => {
 
   const stop = ctx.client.onUpdateCompleted(run);
   void run();
-};
-
-/**
- * The free play portion at the end of a mission must be won before the turn ends.
- * Call in the step setup, then use isFreePlayFailed as its failedCondition.
- */
-export const startFreePlay = (ctx: TutorialContext) => {
-  ctx.meta.freePlayTurn = ctx.game.turnSystem.elapsedTurns;
-};
-
-export const isFreePlayFailed = (ctx: TutorialContext) => {
-  if (ctx.game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END) {
-    return !ctx.game.gamePhaseSystem.winners.some(player =>
-      player.equals(ctx.game.playerSystem.player1)
-    );
-  }
-  return ctx.game.turnSystem.elapsedTurns > ctx.meta.freePlayTurn;
 };
