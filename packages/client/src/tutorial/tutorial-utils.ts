@@ -6,7 +6,10 @@ import type {
   TutorialStepValidationResult
 } from '@game/engine/src/tutorial/v2/tutorial';
 import { waitFor, type Nullable } from '@game/shared';
-import { GAME_PHASES } from '@game/engine/src/game/game.enums';
+import {
+  GAME_PHASES,
+  INTERACTION_STATES
+} from '@game/engine/src/game/game.enums';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
@@ -362,6 +365,77 @@ export const findCardOf = (
       card.player.equals(ctx.game.playerSystem[player])
   );
 
+// The nth copy of a card, wherever it is, counting from 0 in the order the copies were created.
+// Card ids come out the same on replay, so this finds the same card after a retry
+export const nthCardOf = <T extends AnyCard = MinionCard>(
+  ctx: TutorialContext,
+  player: 'player1' | 'player2',
+  blueprintId: string,
+  n = 0
+) =>
+  ctx.game.cardSystem.cards.filter(
+    card =>
+      card.blueprintId === blueprintId &&
+      card.player.equals(ctx.game.playerSystem[player])
+  )[n] as T | undefined;
+
+// step conditions are checked after each input: this one is true right after the player passes
+export const hasPlayerPassed = (ctx: TutorialContext) => {
+  const lastInput = ctx.game.inputSystem.serialize().at(-1);
+  return (
+    lastInput?.type === 'pass' &&
+    lastInput.payload.playerId === ctx.game.playerSystem.player1.id
+  );
+};
+
+export const isOpponentActing = (ctx: TutorialContext) =>
+  ctx.game.turnSystem.initiativePlayer.equals(ctx.game.playerSystem.player2);
+
+/**
+ * Goes to the next step when the game asks the players to choose cards, like the per-turn replace
+ * at the start of a turn. Call it in the step's setup, with `solveCondition: () => false`.
+ */
+export const goToNextStepOnCardChoice = (ctx: TutorialContext) => {
+  goToNextStepOn(ctx, callback =>
+    ctx.game.on(GAME_EVENTS.INTERACTION_AFTER_CHANGE_STATE, async event => {
+      if (event.data.to.state === INTERACTION_STATES.CHOOSING_CARDS) {
+        callback();
+      }
+    })
+  );
+};
+
+// the cards player 1 is asked to choose from, in the order of the choice's indices
+const getCardChoicesOfPlayer1 = (ctx: TutorialContext) => {
+  if (ctx.game.interaction.getState() !== INTERACTION_STATES.CHOOSING_CARDS) {
+    return [];
+  }
+  return ctx.game.interaction
+    .getContext<'choosing_cards'>()
+    .ctx.getChoices(ctx.game.playerSystem.player1)
+    .map(choice => choice.card);
+};
+
+/**
+ * The per-turn replace: the player must send exactly these cards to the bottom of the deck.
+ */
+export const validateReplacing = (
+  input: SerializedInput,
+  ctx: TutorialContext,
+  cardsToReplace: AnyCard[],
+  reason: string
+): TutorialStepValidationResult => {
+  if (input.type !== 'chooseCards') return { isValid: false, reason };
+  const choices = getCardChoicesOfPlayer1(ctx);
+  const chosenIds = input.payload.indices
+    .map(index => choices[index]?.id)
+    .sort();
+  const expectedIds = cardsToReplace.map(card => card.id).sort();
+  return JSON.stringify(chosenIds) === JSON.stringify(expectedIds)
+    ? { isValid: true }
+    : { isValid: false, reason };
+};
+
 // the main phase of a turn has started. Turns count from 1
 export const hasTurnStarted = (turn: number) => (ctx: TutorialContext) =>
   ctx.game.turnSystem.elapsedTurns === turn - 1 &&
@@ -449,4 +523,28 @@ export const validateScoring = (
     return { isValid: true as const };
   }
   return null;
+};
+
+// the spaces of the left battlefield, the only one on a single board
+export const enemySpaceId = (ctx: TutorialContext, index: number) =>
+  ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces[index].id;
+
+export const playerSpaceId = (ctx: TutorialContext, index: number) =>
+  ctx.game.playerSystem.player1.boardSide.leftBattlefield.spaces[index].id;
+
+export const emptyEnemyBattlefieldIndex = (ctx: TutorialContext) =>
+  ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces.find(
+    space => space.isEmpty
+  )!.index;
+
+// the objective of a skirmish: the Victory Points still missing, with a hint once the player has failed it
+export const skirmishObjective = (ctx: TutorialContext, hint: string) => {
+  const missing =
+    ctx.game.config.VICTORY_POINTS_TO_WIN -
+    ctx.game.playerSystem.player1.victoryPoints;
+  const objective =
+    missing === 1
+      ? 'Win 1 more Victory Point'
+      : `Win ${missing} more Victory Points`;
+  return ctx.retryCount > 0 ? `${objective}. Hint: ${hint}` : objective;
 };

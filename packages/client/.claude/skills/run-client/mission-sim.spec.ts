@@ -80,6 +80,21 @@ const startMission = async (missionId: string) => {
   const game = () => tutorial.ctx.game;
   const p1 = () => game().playerSystem.player1;
   const step = () => tutorial.currentStep.id;
+  // player 1's turn, or a choice like a mulligan waiting for player 1
+  const canP1Act = () => {
+    const interaction = game().interaction;
+    if (interaction.getState() === INTERACTION_STATES.CHOOSING_CARDS) {
+      return interaction
+        .getContext<'choosing_cards'>()
+        .ctx.serialize()
+        .players.includes(p1().id);
+    }
+    return (
+      game().turnSystem.initiativePlayer.equals(p1()) &&
+      interaction.getState() === INTERACTION_STATES.IDLE &&
+      game().gamePhaseSystem.getState() === GAME_PHASES.MAIN
+    );
+  };
   return {
     tutorial,
     errors,
@@ -121,22 +136,9 @@ const startMission = async (missionId: string) => {
           game().interaction.getState() === INTERACTION_STATES.IDLE &&
           game().gamePhaseSystem.getState() === GAME_PHASES.MAIN
       ),
+    canP1Act,
     // player 1's turn, or a choice like a mulligan waiting for player 1
-    waitForP1Action: () =>
-      waitUntil('player 1 to be able to act', () => {
-        const interaction = game().interaction;
-        if (interaction.getState() === INTERACTION_STATES.CHOOSING_CARDS) {
-          return interaction
-            .getContext<'choosing_cards'>()
-            .ctx.serialize()
-            .players.includes(p1().id);
-        }
-        return (
-          game().turnSystem.initiativePlayer.equals(p1()) &&
-          interaction.getState() === INTERACTION_STATES.IDLE &&
-          game().gamePhaseSystem.getState() === GAME_PHASES.MAIN
-        );
-      }),
+    waitForP1Action: () => waitUntil('player 1 to be able to act', canP1Act),
     findInHand: (blueprintId: string) =>
       p1().cardManager.hand.find(c => c.blueprintId === blueprintId)!
   };
@@ -510,6 +512,317 @@ const steelAndShadowSkirmish = (m: Mission) => {
   };
 };
 
+// Supply Lines: player 1's answer to the per-turn replace, by blueprint id
+const replaceCards = async (m: Mission, blueprintIds: string[]) => {
+  await m.waitForP1Action();
+  const choices = m
+    .game()
+    .interaction.getContext<'choosing_cards'>()
+    .ctx.getChoices(m.p1())
+    .map(choice => choice.card);
+  const indices = choices
+    .map((card, index) =>
+      blueprintIds.includes(card.blueprintId) ? index : -1
+    )
+    .filter(index => index >= 0);
+  await m.act({
+    type: 'chooseCards',
+    payload: { playerId: m.p1().id, indices }
+  });
+};
+
+/**
+ * Plays any card from player 1's hand: a minion to the first empty space of the Base, a spell straight away,
+ * then picks a target if the game asks for one (the first of `targets` it accepts, else the first it offers).
+ */
+const playAnyCard = async (
+  m: Mission,
+  cardId: string,
+  targets: string[] = []
+) => {
+  const p1Id = m.p1().id;
+  await m.act({
+    type: 'declarePlayCard',
+    payload: { playerId: p1Id, id: cardId }
+  });
+  if (
+    m.game().interaction.getState() ===
+    INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+  ) {
+    const space = m.p1().boardSide.base.find(space => space.isEmpty)!;
+    await m.act({
+      type: 'selectSpaceOnBoard',
+      payload: { playerId: p1Id, id: space.id }
+    });
+  }
+  // an On Enter target is asked once the minion has entered
+  await waitUntil(
+    'the card to resolve or ask for a target',
+    () =>
+      m.game().interaction.getState() ===
+        INTERACTION_STATES.SELECTING_CARDS_ON_BOARD ||
+      (m.game().interaction.getState() === INTERACTION_STATES.IDLE &&
+        m.game().gamePhaseSystem.getState() === GAME_PHASES.MAIN)
+  );
+  if (
+    m.game().interaction.getState() ===
+    INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
+  ) {
+    const { elligibleCards } = m
+      .game()
+      .interaction.getContext<'selecting_cards_on_board'>()
+      .ctx.serialize();
+    const target =
+      targets.find(id => elligibleCards.includes(id)) ?? elligibleCards[0];
+    await m.act({
+      type: 'selectCardOnBoard',
+      payload: { playerId: p1Id, cardId: target }
+    });
+  }
+};
+
+// plays Supply Lines' guided turns, up to the skirmish. turn2Plays: what the player spends the end of turn 2 on
+const playSupplyLinesToSkirmish = async (
+  m: Mission,
+  turn2Plays: string[] = [
+    'tutorial-silverguard-knight',
+    'tutorial-sunstone-templar'
+  ]
+) => {
+  const { score, pass, play, playSpell, influence, vp } = playerActions(m);
+  const startingInitiate = () =>
+    m
+      .p2()
+      .minionsInLeftBattlefield.find(
+        c => c.blueprintId === 'tutorial-xaan-initiate'
+      ) as any;
+  const startingKnight = () =>
+    m
+      .p1()
+      .minionsInLeftBattlefield.find(
+        c => c.blueprintId === 'tutorial-silverguard-knight'
+      ) as any;
+
+  // turn 1: 5 cards in hand, the Off-faction Deserter gives 1 less Supply: 9 mana. 0: play the Adept
+  await m.waitForP1Turn();
+  expect(m.p1().cardManager.hand.map(c => c.blueprintId)).toEqual([
+    'tutorial-windblade-adept',
+    'tutorial-xaan-deserter',
+    'tutorial-true-strike',
+    'tutorial-sunstone-templar',
+    'tutorial-sunforge-ballista'
+  ]);
+  expect(nthCard(m.p1(), 'tutorial-xaan-deserter').manaSupply).toBe(1);
+  expect(m.p1().mana).toBe(9);
+  expect(
+    m.dispatch({ type: 'pass', payload: { playerId: m.p1().id } })
+  ).toMatchObject({ isValid: false });
+  await play(nthCard(m.p1(), 'tutorial-windblade-adept').id);
+  // 1: mana is a snapshot: 6 left, though the Adept's Supply left the hand. The Initiate scores, play the Deserter
+  await m.waitForStep(1);
+  expect(m.p1().mana).toBe(6);
+  await m.waitForP1Turn();
+  expect(influence()).toEqual([0, 2]);
+  await play(nthCard(m.p1(), 'tutorial-xaan-deserter').id);
+  // 2: Kaleos plays a Warden, True Strike kills the exhausted Initiate
+  await m.waitForStep(2);
+  expect(m.p1().mana).toBe(4);
+  await m.waitForP1Turn();
+  expect(m.p2().minionsInBase.map(c => c.blueprintId)).toEqual([
+    'tutorial-kaleos-warden'
+  ]);
+  await playSpell(
+    nthCard(m.p1(), 'tutorial-true-strike').id,
+    startingInitiate().id
+  );
+  // 3: the Warden moves in, the Knight scores
+  await m.waitForStep(3);
+  await m.waitForP1Turn();
+  await score(startingKnight().id);
+  // 4: Kaleos passes, pass with 2 mana left
+  await m.waitForStep(4);
+  await m.waitForP1Turn();
+  expect(m.p1().mana).toBe(2);
+  expect(influence()).toEqual([3, 2]);
+  await pass();
+
+  // 5, turn 2 starts with the per-turn replace: only the Ballista is accepted
+  await m.waitForStep(5);
+  await m.waitForP1Action();
+  expect(vp()).toEqual([1, 0]);
+  expect(
+    m.dispatch({
+      type: 'chooseCards',
+      payload: { playerId: m.p1().id, indices: [] }
+    })
+  ).toMatchObject({ isValid: false });
+  await replaceCards(m, ['tutorial-sunforge-ballista']);
+  // 6: drawn back up to 5, 10 mana, the 2 left over are lost. Kaleos's Warden scores, play the Quartermaster
+  await m.waitForStep(6);
+  await m.waitForP1Turn();
+  expect(m.p1().cardManager.hand.map(c => c.blueprintId)).toEqual([
+    'tutorial-sunstone-templar',
+    'tutorial-quartermaster',
+    'tutorial-sunforge-colossus',
+    'tutorial-silverguard-knight',
+    'tutorial-windblade-adept'
+  ]);
+  expect(m.p1().mana).toBe(10);
+  expect(nthCard(m.p1(), 'tutorial-sunforge-ballista').location).toBe(
+    'mainDeck'
+  );
+  await play(nthCard(m.p1(), 'tutorial-quartermaster').id);
+  // 7: a card is Reserved. Kaleos plays a Keeper, then passes: spend the rest of the mana, pass
+  await m.waitForStep(7);
+  await m.waitForP1Turn();
+  expect(m.p1().cardManager.reserve.size).toBe(1);
+  expect(
+    m.dispatch({
+      type: 'score',
+      payload: { playerId: m.p1().id, minionId: startingKnight().id }
+    })
+  ).toMatchObject({ isValid: false });
+  for (const blueprintId of turn2Plays) {
+    await m.waitForP1Turn();
+    await playAnyCard(m, m.findInHand(blueprintId).id);
+  }
+  await m.waitForP1Turn();
+  await pass();
+
+  // 8, turn 3: the skirmish starts with the per-turn replace
+  await m.waitForStep(8);
+  await m.waitForP1Action();
+  expect(vp()).toEqual([1, 1]);
+};
+
+/**
+ * The player's Supply Lines skirmish habits. A strategy picks the next input, or null to pass.
+ * careless replaces the Colossus (it looks as unaffordable as the Ballista was), plays its cheapest cards first
+ * and scores as soon as it can. careful keeps the Colossus and plays it first, fells a Warden with it, kills what
+ * can't strike back, and only scores with minions a Warden can't kill.
+ */
+const supplyLinesSkirmish = (m: Mission) => {
+  const { move, score, attack } = playerActions(m);
+  type Strategy = {
+    replace: string[];
+    next: () => (() => Promise<void>) | null;
+  };
+  const enemies = () => m.p2().minionsInLeftBattlefield as any[];
+  const mine = () => m.p1().minionsInLeftBattlefield as any[];
+  const ready = (list: any[]) => list.filter(c => !c.isExhausted);
+  const hasBattlefieldRoom = () =>
+    m.p1().boardSide.leftBattlefield.spaces.some(space => space.isEmpty);
+  const hasBaseRoom = () => m.p1().boardSide.base.some(space => space.isEmpty);
+  const affordable = () =>
+    (m.p1().cardManager.hand as any[]).filter(
+      c =>
+        c.manaCost <= m.p1().mana &&
+        (c.kind !== 'SPELL' || enemies().length > 0) &&
+        (c.kind !== 'MINION' || hasBaseRoom())
+    );
+  // spells and On Enter damage: the enemy that dies to it, the most influence first
+  const spellTargets = () =>
+    [...(m.p2().minions as any[])]
+      .sort((a, b) => b.commandment - a.commandment)
+      .map(c => c.id);
+  const playCard = (c: any) => () => playAnyCard(m, c.id, spellTargets());
+  const moveIn = (strongestFirst: boolean) => {
+    const inBase = (m.p1().minionsInBase as any[])
+      .filter(c => c.canMoveManually)
+      .sort((a, b) => (strongestFirst ? b.commandment - a.commandment : 0));
+    if (inBase[0] && hasBattlefieldRoom()) return () => move(inBase[0].id);
+    return null;
+  };
+  // the Colossus first, a Keeper dies before it scores, the strongest minions hold the battlefield
+  const carefulNext = ({ killsKeepers }: { killsKeepers: boolean }) => {
+    const hand = affordable();
+    const colossus = hand.find(
+      c => c.blueprintId === 'tutorial-sunforge-colossus'
+    );
+    if (colossus) return playCard(colossus);
+    const keeper = enemies().find(
+      e => e.blueprintId === 'tutorial-shrine-keeper' && !e.isExhausted
+    );
+    if (keeper && killsKeepers) {
+      // a minion worth less than the Keeper: the attack spends its score
+      const attacker = ready(mine())
+        .sort((a, b) => a.commandment - b.commandment)
+        .find(
+          a => a.atk >= keeper.remainingHp && a.commandment < keeper.commandment
+        );
+      if (attacker) return () => attack(attacker.id, keeper.id);
+      const spell = hand.find(c => c.blueprintId === 'tutorial-true-strike');
+      if (spell) return () => playAnyCard(m, spell.id, [keeper.id]);
+    }
+    const moving = moveIn(true);
+    if (moving) return moving;
+    const [scorer] = ready(mine())
+      .filter(c => c.canScore)
+      .sort((a, b) => b.commandment - a.commandment);
+    if (scorer) return () => score(scorer.id);
+    const [priciest] = hand.sort((a, b) => b.manaCost - a.manaCost);
+    if (priciest) return playCard(priciest);
+    return null;
+  };
+  const strategies: Record<string, Strategy> = {
+    careless: {
+      replace: ['tutorial-sunforge-colossus'],
+      next: () => {
+        const [cheapest] = affordable().sort((a, b) => a.manaCost - b.manaCost);
+        // its spells hit whatever comes first
+        if (cheapest) return () => playAnyCard(m, cheapest.id);
+        const scorer = ready(mine()).find(c => c.canScore);
+        if (scorer) return () => score(scorer.id);
+        return moveIn(false);
+      }
+    },
+    careful: {
+      replace: [],
+      next: () => carefulNext({ killsKeepers: true })
+    },
+    // careful, but the Colossus looks as unaffordable as the Ballista was
+    carefulWithoutColossus: {
+      replace: ['tutorial-sunforge-colossus'],
+      next: () => carefulNext({ killsKeepers: true })
+    },
+    // carefulWithoutColossus, but lets the Keepers score
+    ignoresKeepersWithoutColossus: {
+      replace: ['tutorial-sunforge-colossus'],
+      next: () => carefulNext({ killsKeepers: false })
+    }
+  };
+  return {
+    play: async (strategy: keyof typeof strategies) => {
+      const { replace, next } = strategies[strategy];
+      const isOver = () => isGameOver(m) || m.tutorial.status === 'failed';
+      while (!isOver()) {
+        await waitUntil(
+          'player 1 to act, or the game to end',
+          () => isOver() || m.canP1Act()
+        );
+        if (isOver()) break;
+        if (
+          m.game().interaction.getState() === INTERACTION_STATES.CHOOSING_CARDS
+        ) {
+          await replaceCards(m, replace);
+          continue;
+        }
+        const action = next();
+        if (action) {
+          await action();
+        } else {
+          await playerActions(m).pass();
+        }
+      }
+      return {
+        status: m.tutorial.status,
+        winners: m.game().gamePhaseSystem.winners.map(p => p.id),
+        board: describeBoard(m)
+      };
+    }
+  };
+};
+
 describe('tutorial missions', () => {
   it.each(missions.map(m => m.id))(
     '%s starts on step 0 without errors',
@@ -745,4 +1058,55 @@ describe('tutorial missions', () => {
     expect((await skirmish.play('careful')).winners).toEqual(['p1']);
     expect(m.errors).toEqual([]);
   }, 120_000);
+  it('supply-lines (Supply Lines): plays the guided turns, a retried skirmish and wins it with the Colossus', async () => {
+    const m = await startMission('supply-lines');
+    await playSupplyLinesToSkirmish(m);
+    const boardWithHand = () =>
+      `${describeBoard(m)} | hand ${m.p1().cardManager.hand.map(c => c.id)} | reserve ${m.p1().cardManager.reserve.size}`;
+    // the skirmish starts with the replace of turn 3: the Reserved card is not in the hand yet
+    const skirmishBoard = boardWithHand();
+    expect(m.tutorial.objective).toBe('Win 2 more Victory Points');
+    await waitUntil('every replay check', () => m.replayChecks.length === 9);
+    expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
+
+    // careless: replaces the Colossus, spends on its cheapest cards, scores right away. Kaleos's Keeper wins him turns
+    const skirmish = supplyLinesSkirmish(m);
+    const careless = await skirmish.play('careless');
+    expect(careless.status).toBe('failed');
+    expect(careless.winners).toEqual(['p2']);
+
+    await m.tutorial.retry();
+    await waitUntil(
+      'skirmish board after retry',
+      () => boardWithHand() === skirmishBoard
+    );
+    expect(m.tutorial.objective).toContain('The Colossus needs 12 mana');
+    await waitUntil(
+      'replay check after retry',
+      () => m.replayChecks.length === 10
+    );
+
+    // careful: the Colossus on turn 3, with the 6 cards the Reserve gives
+    const result = await skirmish.play('careful');
+    expect(result.winners).toEqual(['p1']);
+    expect(playerActions(m).vp()).toEqual([3, 1]);
+    expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
+    expect(m.errors).toEqual([]);
+  }, 180_000);
+
+  it('supply-lines: without the Colossus, the skirmish is only won by killing the Keepers before they score', async () => {
+    const m = await startMission('supply-lines');
+    // the end of turn 2 spent differently: the guided turns don't depend on it
+    await playSupplyLinesToSkirmish(m, ['tutorial-windblade-adept']);
+    const skirmish = supplyLinesSkirmish(m);
+    expect((await skirmish.play('ignoresKeepersWithoutColossus')).status).toBe(
+      'failed'
+    );
+    await m.tutorial.retry();
+    await m.waitForP1Action();
+    expect((await skirmish.play('carefulWithoutColossus')).winners).toEqual([
+      'p1'
+    ]);
+    expect(m.errors).toEqual([]);
+  }, 180_000);
 });

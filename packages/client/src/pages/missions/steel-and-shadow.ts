@@ -1,8 +1,7 @@
-import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
 import type { AnyCard } from '@game/engine/src/card/entities/card.entity';
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
-import { SPEAKERS } from './speakers';
+import { LIEUTENANT_CORNER, SPEAKERS } from './speakers';
 import { waitFor } from '@game/shared';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import type { TutorialContext } from '@game/engine/src/tutorial/v2/tutorial';
@@ -24,7 +23,14 @@ import {
   validatePlayingMinionWithTarget,
   onCardInHandRead,
   validatePlayingSpell,
-  validateScoringWith
+  validateScoringWith,
+  nthCardOf,
+  hasPlayerPassed,
+  isOpponentActing,
+  emptyEnemyBattlefieldIndex,
+  enemySpaceId,
+  playerSpaceId,
+  skirmishObjective
 } from '../../tutorial/tutorial-utils';
 
 /**
@@ -41,23 +47,10 @@ const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
 
 const PUZZLE_OBJECTIVE = 'Destroy every enemy minion this turn';
 
-// where the Lieutenant speaks from: a corner, off the board
-const LIEUTENANT_CORNER = { type: 'screen', left: '2%', bottom: '8%' } as const;
+const SKIRMISH_HINT =
+  'strike the Shrine Keepers before they score, they cannot hit back.';
 
-// cards are looked up again every time: after a retry, the cards of the previous game are stale.
-// The nth copy of a card, wherever it is, counting from 0 in the order the copies were created
-const nthCardOf = <T extends AnyCard = MinionCard>(
-  ctx: TutorialContext,
-  player: 'player1' | 'player2',
-  blueprintId: string,
-  n = 0
-) =>
-  ctx.game.cardSystem.cards.filter(
-    card =>
-      card.blueprintId === blueprintId &&
-      card.player.equals(ctx.game.playerSystem[player])
-  )[n] as T | undefined;
-
+// cards are looked up again every time: after a retry, the cards of the previous game are stale
 // the Adept of the opening, wounded on turn 1. The puzzle brings a second one
 const adept = (ctx: TutorialContext) =>
   nthCardOf(ctx, 'player1', 'tutorial-windblade-adept')!;
@@ -100,45 +93,10 @@ const influenceElement = (
   ctx.client.ui.DOMSelectors.influence(ctx.game.playerSystem[player].id, LEFT)
     .element;
 
-const enemySpaceId = (ctx: TutorialContext, index: number) =>
-  ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces[index].id;
-
-const playerSpaceId = (ctx: TutorialContext, index: number) =>
-  ctx.game.playerSystem.player1.boardSide.leftBattlefield.spaces[index].id;
-
-const emptyEnemyBattlefieldIndex = (ctx: TutorialContext) =>
-  ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces.find(
-    space => space.isEmpty
-  )!.index;
-
-// step conditions are checked after each input: this one is true right after the player passes
-const hasPlayerPassed = (ctx: TutorialContext) => {
-  const lastInput = ctx.game.inputSystem.serialize().at(-1);
-  return (
-    lastInput?.type === 'pass' &&
-    lastInput.payload.playerId === ctx.game.playerSystem.player1.id
-  );
-};
-
-const isKaleosActing = (ctx: TutorialContext) =>
-  ctx.game.turnSystem.initiativePlayer.equals(ctx.game.playerSystem.player2);
-
-const skirmishObjective = (ctx: TutorialContext) => {
-  const missing =
-    ctx.game.config.VICTORY_POINTS_TO_WIN -
-    ctx.game.playerSystem.player1.victoryPoints;
-  const objective =
-    missing === 1
-      ? 'Win 1 more Victory Point'
-      : `Win ${missing} more Victory Points`;
-  return ctx.retryCount > 0
-    ? `${objective}. Hint: strike the Shrine Keepers before they score, they cannot hit back.`
-    : objective;
-};
-
 export const steelAndShadowTutorial: TutorialMission = {
   id: 'steel-and-shadow',
   name: 'Mission 2: Steel and Shadow',
+  nextMission: 'supply-lines',
   options: {
     gameOptions: {
       players: [
@@ -700,7 +658,7 @@ export const steelAndShadowTutorial: TutorialMission = {
             canManuallyAdvance: false,
             advanceCondition: () => false,
             async onEnter(ctx) {
-              if (isKaleosActing(ctx)) {
+              if (isOpponentActing(ctx)) {
                 await waitFor(800);
                 await ctx.opponent.pass();
               }
@@ -716,7 +674,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         meta: {},
         setup(ctx) {
           startGoal(ctx);
-          ctx.objective.show(skirmishObjective(ctx));
+          ctx.objective.show(skirmishObjective(ctx, SKIRMISH_HINT));
         },
         teardown(ctx) {
           ctx.meta.stopOpponentAi?.();

@@ -81,7 +81,7 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 
 Things you need to write scripts:
 
-- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently `basics`, Mission 1: The Outpost, and `steel-and-shadow`, Mission 2: Steel and Shadow).
+- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently `basics`, Mission 1: The Outpost, `steel-and-shadow`, Mission 2: Steel and Shadow, and `supply-lines`, Mission 3: Supply Lines).
 - **Card ids** are deterministic, `<blueprintId>-<n>` (e.g. `bloodbound-shaman-7`). **Space ids** look like `p1-base-0`.
 - **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
 - **Engine state names**: phases `main_phase`, `play_card_phase`, `game_end`; interactions `idle`, `select_space_on_board`, `selecting_cards_on_board`, `choosing_cards`.
@@ -105,7 +105,7 @@ EOF
 
 ## Simulate a mission in the engine (no browser)
 
-`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays The Outpost (`basics`) to the end: every step's replay check must match (a retry rebuilds the same game), a careless puzzle attempt must lose to the tutorial AI, the retry must restore the same board with a hint in the objective, and the careful attempt must win. It plays Steel and Shadow (`steel-and-shadow`) the same way, through its puzzle and its 2-turn skirmish, with a careless and a careful player. `playFreePlay(m, actions, until)` plays free play against the AI: each action waits for player 1's turn (and for its `when`, passing meanwhile), then it passes until `until` holds, by default the end of the game. `playerActions(m)` gives short actions on a mission (`move`, `retreat`, `score`, `attack`, `play`, `playSpell`, `pass`). Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
+`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays The Outpost (`basics`) to the end: every step's replay check must match (a retry rebuilds the same game), a careless puzzle attempt must lose to the tutorial AI, the retry must restore the same board with a hint in the objective, and the careful attempt must win. It plays Steel and Shadow (`steel-and-shadow`) the same way, through its puzzle and its 2-turn skirmish, with a careless and a careful player. It plays Supply Lines (`supply-lines`) through its guided turns (mana, Off-faction, the per-turn replace, the Reserve) and its 3-turn skirmish: a careless player loses, the retry restores the skirmish, and a careful one wins with the Colossus; without the Colossus, only a player who kills the Keepers before they score wins. `replaceCards(m, blueprintIds)` answers the per-turn replace, `playAnyCard(m, cardId, targets)` plays any card with its position and target. `playFreePlay(m, actions, until)` plays free play against the AI: each action waits for player 1's turn (and for its `when`, passing meanwhile), then it passes until `until` holds, by default the end of the game. `playerActions(m)` gives short actions on a mission (`move`, `retreat`, `score`, `attack`, `play`, `playSpell`, `pass`). Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
 
 ```bash
 cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.spec.ts
@@ -113,7 +113,7 @@ cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.
 rm ../engine/__test__/mission-sim.spec.ts
 ```
 
-It runs in about 25s. `--silent` hides the engine's log of every input.
+It runs in about 4 minutes (the tutorial AI waits 700ms before each move, and the skirmishes are long); add `-t supply-lines` (or another mission id) to run one mission's tests. `--silent` hides the engine's log of every input.
 
 ## Checks
 

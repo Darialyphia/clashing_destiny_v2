@@ -9,3 +9,10 @@ export const SPEAKERS = {
   windbladeAdept: { name: 'Windblade Adept' },
   silverguardKnight: { name: 'Silverguard Knight' }
 } satisfies Record<string, TutorialSpeaker>;
+
+// where the Lieutenant speaks from: a corner, off the board
+export const LIEUTENANT_CORNER = {
+  type: 'screen',
+  left: '2%',
+  bottom: '8%'
+} as const;
