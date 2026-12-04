@@ -1,5 +1,6 @@
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
+import { SPEAKERS } from './speakers';
 import {
   cardInHandElement,
   cardOnBoardElement,
@@ -251,14 +252,14 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Bloodbound clan is back! Before the battle starts, you can put back up to 2 cards of your starting hand and draw new ones: this is a <b>mulligan</b>.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true
           },
           {
             text: 'Your two <b>Decimates</b> cost 7 mana each, far more than you will have in this battle. Select both of them, then confirm.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false
           }
@@ -286,8 +287,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'You drew an <b>Ironcliffe Guardian</b> and a <b>Silverguard Knight</b> instead, much better! Now choose your affinity for this turn.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false
           }
@@ -314,8 +315,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: "Each battlefield has a <b>Location</b> that changes the rules for every minion fighting there, yours and your enemy's. On the left, the <b>Moonlit Pass</b> gives +1 influence to every minion.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = getLocationElement(
@@ -326,8 +327,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'On the right battlefield, the <b>Bloodsun Arena</b> gives +1 attack to every minion. Hover a Location at any time to read its effect.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = getLocationElement(
@@ -338,8 +339,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Your Sunbreaker is fighting in the Arena. It has <b>Overwhelm</b>: when it destroys a minion, the extra damage becomes influence on its battlefield.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -351,8 +352,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Attack the Bloodbound Shaman with your Sunbreaker.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -398,8 +399,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Sunbreaker dealt 4 damage to a Shaman with 1 health: the 3 extra damage became 3 influence!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -442,8 +443,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'The enemy summoned a <b>Bloodbound Executor</b>, and your Sunbreaker is wounded and exhausted. We need to protect it!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               const executor = findOpponentMinion(ctx, 'bloodbound-executor');
@@ -456,8 +457,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Your Ironcliffe Guardian has <b>Protector</b>: enemies on its battlefield can only attack it.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -469,8 +470,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Supply your Windblade Adept, then play the Ironcliffe Guardian.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -521,8 +522,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Move your Ironcliffe Guardian before the enemy attacks to protect your Sunbreaker.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
@@ -624,8 +625,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: "With a Protector in the way, the Executor had to attack your Guardian. Thanks to the Arena's +1 attack, your Guardian struck back hard enough to destroy the Executor!",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -644,8 +645,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Score with your Guardian and your Azurite Lion to secure the right battlefield, then pass to end the turn.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             // hides it once the turn ends, so it does not show over the affinity choice
@@ -707,8 +708,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: "Every turn starts with a mulligan: put back up to 2 cards, and you'll draw back up to 4. You need both of your cards this turn, so confirm without selecting any, then choose your affinity.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false
           }
@@ -740,8 +741,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Every turn, the Locations shift: the one on the right leaves, the one on the left slides to the right, and a new one arrives on the left.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             // the opponent has the initiative on even turns: the box shows once its move gives it back
             hideDuringOpponentInitiative: true,
@@ -767,8 +768,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: "This one comes from your opponent's Location deck: the <b>Mistveil Marsh</b> gives minions on the left battlefield +2 influence.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = getLocationElement(
@@ -779,8 +780,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Meanwhile, a Bloodbound Shaman moved to the left battlefield. Thanks to the Marsh, it would score 6 influence!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = cardOnBoardElement(
@@ -791,8 +792,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Minions normally have to go back to the base to switch battlefields, but your Azurite Lion has <b>Flanking</b>: it can move straight to the other one.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -804,8 +805,8 @@ export const locationsTutorial: TutorialMission = {
           },
           {
             text: 'Move your Azurite Lion to the left battlefield.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -839,8 +840,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The enemy summoned an Invader instead of scoring. Attack the Shaman with your Lion before it gets another chance!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
@@ -902,8 +903,8 @@ export const locationsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: "Nice! You're on your own now: win both battlefields this turn to claim your last 2 Victory Points. Your Silverguard Knight could make the difference on the left.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true

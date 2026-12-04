@@ -18,6 +18,7 @@ import type {
 import { GAME_EVENTS } from '../../game/game.events';
 import { consoleLogger, Logger } from '../../utils/logger';
 import type { BoardRow } from '../../board/board-space.entity';
+import type { AnyCard } from '../../card/entities/card.entity';
 import type { BUILT_IN_SCRIPTS } from '../../game/scripts/built-in-scripts';
 
 export const TUTORIAL_STATUSES = {
@@ -66,10 +67,50 @@ export type TutorialContext<T extends AnyObject = AnyObject> = {
   opponent: TutorialOpponentActions;
 };
 
+export type TutorialSpeaker = {
+  name: string;
+  // blueprint id: its card sprite is shown next to the text
+  portrait?: string;
+};
+
+// where the box sits around its anchor, as floating-ui names it
+export type TutorialAnchorPlacement =
+  | 'top'
+  | 'top-start'
+  | 'top-end'
+  | 'right'
+  | 'right-start'
+  | 'right-end'
+  | 'bottom'
+  | 'bottom-start'
+  | 'bottom-end'
+  | 'left'
+  | 'left-start'
+  | 'left-end';
+
+export type TutorialTextBoxAnchor<T extends AnyObject = AnyObject> =
+  // a point on the screen, the box sits above it. Values are px, or % of the viewport
+  | { type: 'screen'; left?: string; right?: string; top?: string; bottom?: string }
+  // a speech bubble pointing at a card on the board, that follows it when it moves.
+  // The card is resolved again by id each time the box is drawn, so returning a card of a previous game (before a retry) is fine
+  | {
+      type: 'card';
+      card: (ctx: TutorialContext<T>) => Nullable<AnyCard>;
+      placement?: TutorialAnchorPlacement;
+    }
+  // a speech bubble pointing at any element of the page
+  | {
+      type: 'element';
+      element: (ctx: TutorialContext<T>) => Nullable<HTMLElement>;
+      placement?: TutorialAnchorPlacement;
+    };
+
+// every text box is dialogue: someone says it
 export type TutorialTextBox<T extends AnyObject = AnyObject> = {
   onEnter?: (ctx: TutorialContext<T>) => MaybePromise<void>;
   text: string;
-  anchor?: (ctx: TutorialContext<T>) => Nullable<HTMLElement>;
+  speaker: TutorialSpeaker;
+  anchor: TutorialTextBoxAnchor<T>;
 } & (
   | {
       canManuallyAdvance: true; // wether or not the player can click "next" to show the next text box

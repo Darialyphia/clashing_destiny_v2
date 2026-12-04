@@ -1,5 +1,6 @@
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
+import { SPEAKERS } from './speakers';
 import { waitFor } from '@game/shared';
 import {
   cardInHandElement,
@@ -210,14 +211,14 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Bloodbound clan is attacking on <b>two battlefields</b>! Each one has its own influence, and minions can only fight enemies on their own battlefield.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true
           },
           {
             text: 'At the end of each turn, every battlefield gives a <b>Victory Point</b> to the player with the most influence there. Win 4 to win the battle.',
-            left: '10%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '10%', bottom: '35%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -228,8 +229,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: "The Bloodbound Shaman on the right battlefield has 4 influence. Let's get rid of it before it scores!",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = cardOnBoardElement(
@@ -240,8 +241,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: 'Your Sunstone Templar has an <b>On Enter</b> effect: it triggers when you play it from your hand.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -253,8 +254,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: 'Supply a Windblade Adept, then play the Sunstone Templar and target the Shaman with its effect.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -318,8 +319,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Shaman is destroyed! But the enemy just summoned a <b>Bloodbound Executor</b>.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -357,8 +358,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: 'With 4 attack, it can destroy your Silverguard Knight on the left battlefield.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               const executor = findOpponentMinion(ctx, 'bloodbound-executor');
@@ -371,8 +372,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: "Luckily, you drew a <b>Secret</b>! Secrets are played face down at a battlefield, so your opponent can't see them coming.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -384,8 +385,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: 'Supply your other Windblade Adept, then drag Holy Immolation onto the left battlefield.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -437,8 +438,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Executor is about to attack your Knight, but your secret is waiting! Minions in your base can move to either battlefield: move your Templar to the right one, which is now empty.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             // shows once the Executor has moved
@@ -513,8 +514,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Executor attacked your Knight and walked right into your trap!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -533,8 +534,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: 'Score with your Knight and your Templar to win both battlefields, then pass to end the turn.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             // hides it once the turn ends, so it does not show over the affinity choice
@@ -602,8 +603,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'You won both battlefields and gained 2 <b>Victory Points</b>. Halfway there!',
-            left: '10%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '10%', bottom: '35%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -642,8 +643,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: "You drew an <b>Artifact</b>: the Arclyte Regalia. Artifacts stay in your base. They don't fight, but you can use their abilities.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -655,8 +656,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: 'Supply a Windblade Adept, then play the Arclyte Regalia in your base.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -718,8 +719,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The new Shaman joined the left battlefield. With the Invader, the enemy could reach 6 influence there!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -740,8 +741,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           {
             // no gesture: the ability is used with a click, not a drag
             text: "Your Regalia's <b>Equip</b> ability gives a minion +2 influence. Hover the Regalia, click the ability button below it, then select your Silverguard Knight.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -772,8 +773,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Your Silverguard Knight now has 5 influence!',
-            left: '50%',
-            top: '25%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '50%', top: '25%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -785,8 +786,8 @@ export const artifactsSecretsTutorial: TutorialMission = {
           },
           {
             text: "You're on your own now! Win both battlefields to claim your last 2 Victory Points. Your other Silverguard Knight could make the difference on the left.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {

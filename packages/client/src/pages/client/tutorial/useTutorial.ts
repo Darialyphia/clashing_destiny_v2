@@ -23,11 +23,6 @@ import type { Nullable, Override } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 
 type ClientTutorialTextBox = TutorialTextBox & {
-  top?: string;
-  left?: string;
-  right?: string;
-  bottom?: string;
-  centered?: { x?: boolean; y?: boolean };
   gesture?: {
     from: (ctx: TutorialContext) => Nullable<HTMLElement>;
     to: (ctx: TutorialContext) => Nullable<HTMLElement>;

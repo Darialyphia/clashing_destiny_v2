@@ -1,5 +1,6 @@
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
+import { SPEAKERS } from './speakers';
 import { waitFor } from '@game/shared';
 import type { PlayerViewModel } from '@game/engine/src/client/view-models/player.model';
 import {
@@ -234,14 +235,14 @@ export const resourcesTutorial: TutorialMission = {
           {
             // no onEnter: the first box of the mission is entered before the client has a state to highlight things from
             text: 'The Bloodbound clan is back! We must establish a strong defense.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true
           },
           {
             text: 'This time, your cards cost <b>Mana</b> to play.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               const p1Id = ctx.client.state.players[0];
@@ -255,8 +256,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'To get mana, you <b>SUPPLY</b> cards instead of playing them. This is how much mana a card gives.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -265,8 +266,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: "Drag your Windblade Adept to the <b>Supply Zone</b>. Don't worry, supplied cards come back to your hand next turn!",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -322,8 +323,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'This is your mana: the Windblade Adept gave you 2.',
-            left: '10%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '10%', bottom: '35%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -334,8 +335,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: "Supplying doesn't pass the initiative, so you can play your other Windblade Adept right away.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -385,8 +386,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Your opponent put 2 cards in the Supply Zone and played a minion of their own.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               const p2 = ctx.game.playerSystem.player2;
@@ -437,8 +438,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'Your <b>Suntide Maiden</b> could deal with it, but she needs two Lyonar <b>Affinities</b> to be played.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               const p1Id = ctx.client.state.players[0];
@@ -452,8 +453,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'You only have one Lyonar affinity for now.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -461,8 +462,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'Supply the Suntide Maiden for now, then play the Silverguard Knight.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -519,8 +520,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The enemy played another minion. Move your Windblade Adept to the battlefield.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -589,8 +590,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Bloodbound Executor is joining the fight! Score with your Windblade Adept: moving, attacking and scoring never cost mana.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
@@ -658,8 +659,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Ouch! The Executor destroyed your exhausted Windblade Adept. But the influence a minion scores stays on the battlefield even if it is destroyed, so you are still ahead.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -678,8 +679,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: "You are out of mana, so let's <b>PASS</b> to end the turn.",
-            left: '0%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '0%', bottom: '35%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             // hides it once the turn ends, so it does not show over the affinity choice
@@ -718,8 +719,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Each turn, you pick a new <b>Affinity</b> to add to your Affinity Zone. Mixing affinities lets you play cards from several factions, but for now they are all Lyonar: pick either one.',
-            left: '15%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '15%', bottom: '35%' },
             canManuallyAdvance: false,
             advanceCondition: () => false
           }
@@ -756,8 +757,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'A new turn begins! You won the last turn and gained a <b>Victory Point</b>.',
-            left: '-5%',
-            bottom: '25%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '-5%', bottom: '25%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -779,8 +780,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: "Your supplied cards came back to your hand, but mana doesn't carry over between turns.",
-            left: '10%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '10%', bottom: '35%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -791,8 +792,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'You drew a <b>Spell</b>: True Strike! Spells have an immediate effect, and this one can destroy the Executor.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement = null;
@@ -804,8 +805,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'Supply your Windblade Adept to get mana for it.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -848,8 +849,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'You now have enough mana. Drag True Strike onto the Bloodbound Executor to cast it!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             gesture: {
@@ -903,8 +904,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Executor is destroyed! Meanwhile, the enemy Invader scored.',
-            left: '50%',
-            top: '25%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '50%', top: '25%' },
             canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
@@ -930,8 +931,8 @@ export const resourcesTutorial: TutorialMission = {
           },
           {
             text: 'You now have two Lyonar affinities, so you can play the Suntide Maiden! She costs 3 mana: supply your Silverguard Knight, then play her.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
@@ -1021,8 +1022,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The enemy is calling for reinforcements...',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             hideDuringOpponentInitiative: true
@@ -1051,8 +1052,8 @@ export const resourcesTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The enemy summoned a <b>Bloodbound Shaman</b>, with 4 influence! If it scores, your opponent will have 6 influence.',
-            left: '35%',
-            top: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '35%', top: '35%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(500);
@@ -1065,8 +1066,8 @@ export const resourcesTutorial: TutorialMission = {
           {
             // shown right away after a retry, so it holds the hint
             text: "You're on your own now! Win the battlefield to claim your second Victory Point. Your <b>Lionheart Blessing</b> gives a minion +2 influence: cast it before scoring!",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {

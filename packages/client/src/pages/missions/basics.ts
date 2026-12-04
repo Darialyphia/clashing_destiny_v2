@@ -1,6 +1,7 @@
 import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
+import { SPEAKERS } from './speakers';
 import { isDefined, waitFor } from '@game/shared';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
@@ -114,14 +115,15 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'The Bloodbound invaders are trying to take over our outpost!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true
           },
           {
             text: 'Drag your minion to the battlefield to defend it!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            // points at the minion, and follows it to the battlefield
+            anchor: { type: 'card', card: firstMinion, placement: 'right' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -166,8 +168,9 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Your opponent moved in too! <b>SCORE</b> to strengthen your position: drag your minion onto the outpost.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            // on the left: the influence counters are on the right of the battlefield
+            anchor: { type: 'card', card: firstMinion, placement: 'left' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -219,8 +222,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Scoring gave you <b>INFLUENCE</b> on the battlefield...',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(500);
@@ -233,8 +236,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: "...equal to your minion's influence. Scoring also <b>EXHAUSTS</b> the minion: it can't act again this turn.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -245,8 +248,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: 'At the end of the turn, the player with the most influence gains a <b>VICTORY POINT</b>. Fill up your gauge to win!',
-            left: '-5%',
-            bottom: '25%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '-5%', bottom: '25%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               ctx.client.ui.displayedElements.victoryPoints = true;
@@ -262,8 +265,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: 'Your opponent scored too: you are tied. Players take turns, one action at a time: each action gives the <b>INITIATIVE</b> to the other player.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             hideDuringOpponentInitiative: true,
             canManuallyAdvance: true,
             async onEnter(ctx) {
@@ -277,8 +280,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: "You have nothing else to do, so let's <b>PASS</b>. When both players pass in a row, the turn ends.",
-            left: '0%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '0%', bottom: '35%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -333,8 +336,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Your opponent passed too, so the turn is over. You were tied, so no one gained a Victory Point. Influence resets every turn.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -347,8 +350,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: 'You drew a new minion! Drag it onto your <b>Base</b> to play it: minions always enter play there.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -396,8 +399,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Your opponent played a minion of their own. Move yours to the battlefield to prepare for the assault.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -452,8 +455,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Your opponent scored again, so its minion is now exhausted. Drag your first minion onto it to <b>ATTACK</b>!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -508,8 +511,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: "Attacking deals damage equal to your minion's <b>ATTACK</b>...",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(2000);
@@ -521,8 +524,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: '...and a minion is destroyed once its damage reaches its <b>HEALTH</b>.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -533,8 +536,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: "Attacking exhausts a minion, but moving doesn't. Your opponent sent another minion: attack it with your other one!",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -596,8 +599,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Ouch, your minion took damage this time! The enemy was <b>READY</b> (not exhausted), so it struck back. Keep that in mind!',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(2000);
@@ -609,8 +612,8 @@ export const basicsTutorial: TutorialMission = {
           },
           {
             text: 'Your opponent is still ahead in influence, but here comes a <b>Silverguard Knight</b> with 3 influence! Play it, move it to the battlefield and score with it.',
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -669,8 +672,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'Good job, you have more influence! <b>PASS</b> to end the turn and gain a Victory Point.',
-            left: '0%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '0%', bottom: '35%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
@@ -704,8 +707,8 @@ export const basicsTutorial: TutorialMission = {
         textBoxes: [
           {
             text: 'One more Victory Point and you win! But the enemy called for reinforcements...',
-            left: '0%',
-            bottom: '35%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', left: '0%', bottom: '35%' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               ctx.client.ui.highlightedElement =
@@ -864,8 +867,8 @@ export const basicsTutorial: TutorialMission = {
           {
             // shown right away after a retry, so it holds the hint
             text: "You're on your own now! Have more influence than the enemy when the turn ends. Choose wisely which minions attack and which score.",
-            right: '22%',
-            bottom: '45%',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'screen', right: '22%', bottom: '45%' },
             canManuallyAdvance: false,
             advanceCondition() {
               return false;
