@@ -105,7 +105,7 @@ EOF
 
 ## Simulate a mission in the engine (no browser)
 
-`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays Basics to its free play: every step's replay check must match (a retry rebuilds the same game), and retrying the free play must restore the same board and objective. Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
+`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays Basics to its free play: every step's replay check must match (a retry rebuilds the same game), retrying the free play must restore the same board and objective, and the opponent's AI must then bring its reinforcements to the battlefield. Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
 
 ```bash
 cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.spec.ts

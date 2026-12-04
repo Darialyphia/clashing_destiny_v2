@@ -153,7 +153,7 @@ describe('tutorial missions', () => {
     }
   );
 
-  it('basics: plays to free play, every step can be rebuilt by a retry, and retrying free play restores the board', async () => {
+  it('basics: plays to free play, every step can be rebuilt by a retry, retrying free play restores the board, and its AI plays', async () => {
     const m = await startMission('basics');
     const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
     const p1Id = () => m.p1().id;
@@ -330,6 +330,23 @@ describe('tutorial missions', () => {
       () => m.replayChecks.length === 11
     );
     expect(m.replayChecks.at(-1)).toMatchObject({ stepId: 9, matches: true });
+
+    // the opponent's AI, started again by the retry, plays the Invader it drew and brings its minions
+    // to the battlefield: each of its actions gives the initiative back, and the player passes
+    while (m.p2().minionsInLeftBattlefield.length < 3) {
+      await m.waitForP1Turn();
+      await m.act({ type: 'pass', payload: { playerId: p1Id() } });
+    }
+    expect(
+      m
+        .p2()
+        .minionsInLeftBattlefield.map(card => card.blueprintId)
+        .sort()
+    ).toEqual([
+      'bloodbound-executor',
+      'bloodbound-invader',
+      'bloodbound-shaman'
+    ]);
     expect(m.errors).toEqual([]);
   }, 60_000);
 });

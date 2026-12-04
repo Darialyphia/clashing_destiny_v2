@@ -16,7 +16,7 @@ export type BattlefieldZone =
   | typeof CARD_LOCATIONS.LEFT_BATTLEFIELD
   | typeof CARD_LOCATIONS.RIGHT_BATTLEFIELD;
 
-const BATTLEFIELD_ZONES: BattlefieldZone[] = [
+export const BATTLEFIELD_ZONES: BattlefieldZone[] = [
   CARD_LOCATIONS.LEFT_BATTLEFIELD,
   CARD_LOCATIONS.RIGHT_BATTLEFIELD
 ];

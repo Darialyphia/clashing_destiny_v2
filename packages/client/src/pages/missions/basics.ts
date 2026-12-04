@@ -7,13 +7,14 @@ import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
 import type { TutorialContext } from '@game/engine/src/tutorial/v2/tutorial';
 import { GAME_PHASES } from '@game/engine/src/game/game.enums';
-import { match } from 'ts-pattern';
 import {
   emptyBaseSpaceElement,
   getEmptyBaseSpaces,
   hasRunOutOfTurns,
   minionSpaceElement,
   startGoal,
+  startTutorialAi,
+  TUTORIAL_AI_PROFILES,
   suggestedBattlefieldSpaceElement,
   validateMovingMinion
 } from '../../tutorial/tutorial-utils';
@@ -740,129 +741,14 @@ export const basicsTutorial: TutorialMission = {
               });
 
               // stopped by the teardown: a retry would otherwise leave it acting on top of the new one
-              ctx.meta.stopOpponentAI = ctx.client.onUpdateCompleted(
-                async () => {
-                  const shouldPlay = ctx.game.activePlayers
-                    .map(p => p.id)
-                    .includes(p2.id);
-                  if (!shouldPlay) {
-                    return;
-                  }
-                  await waitFor(500);
-                  match(ctx.game.interaction.getContext())
-                    // AI is playing a card, just pick whatever empty base slot available
-                    .with({ state: 'select_space_on_board' }, async () => {
-                      await waitFor(1000);
-                      const emptySpace = p2.boardSide.base.find(
-                        space => space.isEmpty
-                      )!;
-                      return ctx.opponent.selectSpace(emptySpace.id);
-                    })
-                    .with({ state: 'idle' }, () => {
-                      // first play all cards in hand. This gives the player clear information of what they are facing
-                      if (p2.cardManager.hand.length > 0) {
-                        const card = p2.cardManager.hand[0];
-                        return ctx.opponent.playCard(card.id);
-                      }
-                      // then move all minions to the battlefield
-                      const [minionInBase] = p2.boardSide.base
-                        .map(space => space.card)
-                        .filter(isDefined);
-                      if (minionInBase) {
-                        const emptySpace =
-                          p2.boardSide.leftBattlefield.spaces.find(
-                            space => space.isEmpty
-                          );
-                        if (emptySpace) {
-                          console.log('AI dispatch move', minionInBase.id);
-                          return ctx.opponent.move(
-                            minionInBase.id,
-                            emptySpace.position.zone,
-                            emptySpace.index
-                          );
-                        }
-                      }
-                      const availableMinionsInBatlefield =
-                        p2.boardSide.leftBattlefield.spaces
-                          .map(space => space.card)
-                          .filter(isDefined)
-                          .filter(minion => !minion.isExhausted);
-
-                      const executor = availableMinionsInBatlefield.find(
-                        minion => minion.blueprintId === 'bloodbound-executor'
-                      ) as MinionCard;
-                      if (executor) {
-                        /*
-                      executor always attacks:
-                      - prioritizing a minion it can kill
-                      - exhausted minions
-                      */
-                        const availableTargets =
-                          p1.boardSide.leftBattlefield.spaces
-                            .map(space => space.card)
-                            .filter(isDefined) as MinionCard[];
-                        const attackTarget = availableTargets.sort((a, b) => {
-                          const canKillA = a.remainingHp <= executor.atk;
-                          const canKillB = b.remainingHp <= executor.atk;
-                          if (canKillA && !canKillB) return -1;
-                          if (!canKillA && canKillB) return 1;
-                          if (a.isExhausted && !b.isExhausted) return -1;
-                          if (!a.isExhausted && b.isExhausted) return 1;
-                          return 0;
-                        })[0];
-                        if (attackTarget) {
-                          return ctx.opponent.attack(
-                            executor.id,
-                            attackTarget.id
-                          );
-                        }
-                      }
-                      const shaman = availableMinionsInBatlefield.find(
-                        minion => minion.blueprintId === 'bloodbound-shaman'
-                      ) as MinionCard;
-                      if (shaman) {
-                        // shaman always scores
-                        return ctx.opponent.score(shaman.id);
-                      }
-                      const invader = availableMinionsInBatlefield.find(
-                        minion => minion.blueprintId === 'bloodbound-invader'
-                      ) as MinionCard;
-                      if (invader) {
-                        console.log('AI found invader', invader.id);
-                        // invader always scores if AI has lower influence, otherwise attacks with same rules as executor
-                        const isLosing = p2.boardSide.leftBattlefield.isLosing;
-                        if (isLosing) {
-                          return ctx.opponent.score(invader.id);
-                        } else {
-                          const availableTargets =
-                            p1.boardSide.leftBattlefield.spaces
-                              .map(space => space.card)
-                              .filter(isDefined) as MinionCard[];
-                          const attackTarget = availableTargets.sort((a, b) => {
-                            const canKillA = a.remainingHp <= invader.atk;
-                            const canKillB = b.remainingHp <= invader.atk;
-                            if (canKillA && !canKillB) return -1;
-                            if (!canKillA && canKillB) return 1;
-                            if (a.isExhausted && !b.isExhausted) return -1;
-                            if (!a.isExhausted && b.isExhausted) return 1;
-                            return 0;
-                          })[0];
-                          if (attackTarget) {
-                            return ctx.opponent.attack(
-                              invader.id,
-                              attackTarget.id
-                            );
-                          }
-                        }
-                      }
-                      console.log('AI dispatch pass');
-                      return ctx.opponent.pass();
-                    })
-                    .otherwise(() => {
-                      void ctx.opponent.pass();
-                    });
+              ctx.meta.stopOpponentAI = startTutorialAi(ctx, {
+                battlefields: [CARD_LOCATIONS.LEFT_BATTLEFIELD],
+                profiles: {
+                  'bloodbound-executor': TUTORIAL_AI_PROFILES.hunter,
+                  'bloodbound-shaman': TUTORIAL_AI_PROFILES.scorer,
+                  'bloodbound-invader': TUTORIAL_AI_PROFILES.skirmisher
                 }
-              );
+              });
             }
           },
           {

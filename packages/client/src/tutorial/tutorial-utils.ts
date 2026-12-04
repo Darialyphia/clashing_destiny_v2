@@ -15,6 +15,12 @@ import type { CardViewModel } from '@game/engine/src/client/view-models/card.mod
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
 import type { BattlefieldZone } from '@game/engine/src/tutorial/v2/tutorial-goals';
+// the rule-based opponent of the skirmishes
+export {
+  startTutorialAi,
+  TUTORIAL_AI_PROFILES,
+  type TutorialAiProfile
+} from '@game/engine/src/tutorial/v2/tutorial-ai';
 
 // the goal checks for solveCondition and failedCondition live in the engine, next to the tutorial
 export {
