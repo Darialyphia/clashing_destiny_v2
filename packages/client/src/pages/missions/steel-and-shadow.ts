@@ -183,7 +183,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'Steel against shadow, Highmane. Let us see who bleeds first.',
+            text: 'Steel against shadow, Argeon. Let us see who bleeds first.',
             speaker: SPEAKERS.kaleos,
             anchor: { type: 'screen', right: '22%', top: '35%' },
             canManuallyAdvance: true
@@ -485,7 +485,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'One Victory Point each, Highmane. Now meet my reserves.',
+            text: 'One Victory Point each. But my army grows stronger.',
             speaker: SPEAKERS.kaleos,
             anchor: { type: 'screen', right: '22%', top: '35%' },
             canManuallyAdvance: true,
@@ -685,7 +685,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         validateInput: () => ({ isValid: true }),
         textBoxes: [
           {
-            text: 'Two turns left, Highmane. Take them both, if you can.',
+            text: 'Two turns left, Argeon. Take them both, if you can.',
             speaker: SPEAKERS.kaleos,
             anchor: { type: 'screen', right: '22%', top: '35%' },
             canManuallyAdvance: true,
