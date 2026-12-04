@@ -1,6 +1,16 @@
-import type { MinionBlueprint } from '../../src/card/card-blueprint';
+import type {
+  ArtifactBlueprint,
+  MinionBlueprint,
+  SecretBlueprint
+} from '../../src/card/card-blueprint';
 import { defaultCardArt } from '../../src/card/card-utils';
-import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card.enums';
+import {
+  CARD_EVENTS,
+  CARD_KINDS,
+  CARD_SETS,
+  CARD_SPEED,
+  RARITIES
+} from '../../src/card/card.enums';
 import { FACTION_IDS, type FactionId } from '../../src/card/factions/factions';
 import type { DeckCard } from './test-session';
 
@@ -10,12 +20,14 @@ export const makeTestMinion = ({
   manaSupply,
   manaCost = 1,
   factionId = FACTION_IDS.NEUTRAL,
+  maxHp = 1,
   onInit = async () => {}
 }: {
   id: string;
   manaSupply: number;
   manaCost?: number;
   factionId?: FactionId;
+  maxHp?: number;
   onInit?: MinionBlueprint['onInit'];
 }): MinionBlueprint => ({
   id,
@@ -34,7 +46,7 @@ export const makeTestMinion = ({
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
-  maxHp: 1,
+  maxHp,
   commandment: 0,
   canPlay: () => true,
   abilities: [],
@@ -50,3 +62,49 @@ export const makeTestMinion = ({
 
 export const deckOf = (blueprintId: string, count: number): DeckCard[] =>
   Array.from({ length: count }, () => ({ blueprintId, isFoil: false }));
+
+const testCardBase = (id: string) => ({
+  id,
+  name: id,
+  description: '',
+  collectable: false,
+  setId: CARD_SETS.CORE,
+  rarity: RARITIES.COMMON,
+  manaCost: 1,
+  manaSupply: 1,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
+  speed: CARD_SPEED.SLOW,
+  tags: []
+});
+
+/** A Secret that never triggers. */
+export const makeTestSecret = (
+  id: string
+): SecretBlueprint<typeof CARD_EVENTS.CARD_AFTER_DESTROY> => ({
+  ...testCardBase(id),
+  art: defaultCardArt('secrets/test'),
+  kind: CARD_KINDS.SECRET,
+  canPlay: () => true,
+  async onInit() {},
+  async onTrigger() {},
+  async getTargets() {
+    return { cancelled: false, result: { cards: [], spaces: [], effect: null } };
+  },
+  trigger: { eventName: CARD_EVENTS.CARD_AFTER_DESTROY, filter: () => false },
+  aiHints: { shouldPlay: () => 1 }
+});
+
+/** An Artifact with no effect. */
+export const makeTestArtifact = (id: string): ArtifactBlueprint => ({
+  ...testCardBase(id),
+  art: defaultCardArt('artifacts/test'),
+  kind: CARD_KINDS.ARTIFACT,
+  durability: 2,
+  abilities: [],
+  canPlay: () => true,
+  async onInit() {},
+  async onPlay() {},
+  aiHints: { shouldPlay: () => 1 }
+});

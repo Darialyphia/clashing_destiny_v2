@@ -46,6 +46,11 @@ export class ManaManagerComponent {
       .reduce((a, b) => a + b, 0);
   }
 
+  // sets the current mana without mana change events, for scripted setups
+  set(amount: number) {
+    this._mana = amount;
+  }
+
   async spend(amount: number) {
     if (amount === 0) return;
     await this.game.emit(

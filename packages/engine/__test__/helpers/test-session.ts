@@ -4,9 +4,11 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card
 import type { DeckFactionId } from '../../src/card/factions/factions';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
+import type { JSONValue } from '@game/shared';
 import type { BoardRow, BoardSpace } from '../../src/board/board-space.entity';
 import type { Config } from '../../src/config';
 import { Game, type GameOptions } from '../../src/game/game';
+import type { GameScriptRegistry } from '../../src/game/scripts/game-script';
 import type {
   GameStateSnapshot,
   SerializedOmniscientState
@@ -64,6 +66,8 @@ export class TestSessionBuilder {
 
   private enableSnapshots = true;
 
+  private scripts: GameScriptRegistry = {};
+
   private config: Partial<Config> = {
     INITIAL_HAND_SIZE: 0,
     SHUFFLE_DECK_ON_GAME_START: false,
@@ -100,6 +104,11 @@ export class TestSessionBuilder {
 
   withSnapshots(enabled: boolean) {
     this.enableSnapshots = enabled;
+    return this;
+  }
+
+  withScripts(scripts: GameScriptRegistry) {
+    this.scripts = { ...this.scripts, ...scripts };
     return this;
   }
 
@@ -155,7 +164,8 @@ export class TestSessionBuilder {
           }
         }
       ],
-      enableSnapshots: this.enableSnapshots
+      enableSnapshots: this.enableSnapshots,
+      scripts: this.scripts
     };
     const game = new Game(options);
     game.logger.addLogger(consoleLogger);
@@ -375,6 +385,13 @@ export class TestSession {
 
   async pass(playerId: TestPlayerId) {
     await this.dispatch({ type: 'pass', payload: { playerId } });
+  }
+
+  async runScript(scriptId: string, args: Record<string, JSONValue> = {}) {
+    await this.dispatch({
+      type: 'runScript',
+      payload: { playerId: TEST_PLAYER_IDS.player1, scriptId, args }
+    });
   }
 
   async useAbility(playerId: TestPlayerId, cardId: string, abilityId: string) {

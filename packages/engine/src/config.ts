@@ -45,6 +45,9 @@ export type Config = {
   EXP_GAINED_PER_TURN: number;
   EXP_TO_REACH_LEVEL: Record<number, number>;
   AUTO_LEVEL_UP: boolean;
+
+  // lets the runScript input change the game: tutorials, puzzles and the sandbox only, never matchmade games
+  ALLOW_SCRIPTED_INPUTS: boolean;
 };
 
 export const defaultConfig: Config = {
@@ -94,5 +97,7 @@ export const defaultConfig: Config = {
     4: 1,
     5: 1
   },
-  AUTO_LEVEL_UP: true
+  AUTO_LEVEL_UP: true,
+
+  ALLOW_SCRIPTED_INPUTS: false
 };

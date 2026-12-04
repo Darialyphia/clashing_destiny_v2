@@ -39,6 +39,7 @@ import { DeclareRetaliationInput } from './inputs/declare-retaliation.input';
 import { ScoreInput } from './inputs/score.input';
 import { CancelPlayingCardInput } from './inputs/cancel-playing-card.input';
 import { LevelUpInput } from './inputs/level-up.input';
+import { RunScriptInput } from './inputs/run-script.input';
 
 type GenericInputMap = Record<string, Constructor<Input<DefaultSchema>>>;
 
@@ -72,7 +73,8 @@ const inputMap = validateinputMap({
   declareRetaliation: DeclareRetaliationInput,
   score: ScoreInput,
   levelUp: LevelUpInput,
-  cancelPlayingCard: CancelPlayingCardInput
+  cancelPlayingCard: CancelPlayingCardInput,
+  runScript: RunScriptInput
 });
 
 type InputMap = typeof inputMap;

@@ -33,6 +33,8 @@ import { EffectChainSystem } from './systems/effect-chain.system';
 import { ScoringSystem } from './systems/scoring.system';
 import { Logger } from '../utils/logger';
 import { WinConditionsDictionary, type WinConditionKey } from './victory-conditions';
+import type { GameScript, GameScriptRegistry } from './scripts/game-script';
+import { BUILT_IN_SCRIPTS } from './scripts/built-in-scripts';
 
 export type GameOptions = {
   id: string;
@@ -46,10 +48,12 @@ export type GameOptions = {
   isSimulation?: boolean;
   players: [PlayerOptions, PlayerOptions];
   enableSnapshots?: boolean;
+  // extra scripts for the runScript input, on top of the built-in ones. A replay must be given the same scripts.
+  scripts?: GameScriptRegistry;
 };
 
 export type SerializedGame = {
-  initialState: BetterOmit<GameOptions, 'overrides'>;
+  initialState: BetterOmit<GameOptions, 'overrides' | 'scripts'>;
   history: SerializedInput[];
 };
 
@@ -96,6 +100,8 @@ export class Game implements Serializable<SerializedGame> {
 
   readonly cardPool: IndexedRecord<CardBlueprint, 'id'>;
 
+  private readonly scripts: GameScriptRegistry;
+
   isInitialized = false;
 
   isInitializing = false;
@@ -105,6 +111,21 @@ export class Game implements Serializable<SerializedGame> {
     this.config = Object.assign({}, defaultConfig, options.overrides.config);
     this.isSimulation = options.isSimulation ?? false;
     this.cardPool = options.overrides.cardPool ?? CARDS_DICTIONARY;
+    this.scripts = this.buildScriptRegistry(options.scripts ?? {});
+  }
+
+  private buildScriptRegistry(customScripts: GameScriptRegistry): GameScriptRegistry {
+    const duplicate = Object.keys(customScripts).find(id =>
+      Object.hasOwn(BUILT_IN_SCRIPTS, id)
+    );
+    if (duplicate) {
+      throw new Error(`Script "${duplicate}" would replace a built-in script`);
+    }
+    return { ...BUILT_IN_SCRIPTS, ...customScripts };
+  }
+
+  getScript(scriptId: string): GameScript | undefined {
+    return Object.hasOwn(this.scripts, scriptId) ? this.scripts[scriptId] : undefined;
   }
 
   get winCondition() {
@@ -204,7 +225,7 @@ export class Game implements Serializable<SerializedGame> {
 
   serialize() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { overrides, ...options } = this.options;
+    const { overrides, scripts, ...options } = this.options;
     return {
       initialState: options,
       history: this.inputSystem.serialize()

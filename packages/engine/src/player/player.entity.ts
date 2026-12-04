@@ -110,6 +110,11 @@ export class Player
     return this._victoryPoints;
   }
 
+  // sets the total without gain events, for scripted setups
+  setVictoryPoints(total: number) {
+    this._victoryPoints = total;
+  }
+
   async gainVictoryPoints(amount: number) {
     await this.game.emit(
       GAME_EVENTS.PLAYER_BEFORE_GAIN_VICTORY_POINT,

@@ -18,6 +18,7 @@ import {
   type SerializedCard
 } from './card.entity';
 import type { LocationCard } from './location.entity';
+import type { Battlefield } from '../../board/battlefield';
 import { type GameEventMap } from '../../game/game.events';
 
 export type SerializedSecretCard = SerializedCard;
@@ -164,16 +165,28 @@ export class SecretCard extends Card<
   async playWithTargets(position: LocationCard, targets: Targets) {
     this.targets = targets;
     await this.resolve(async () => {
-      await this.removeFromCurrentLocation();
       const battlefield = position.isAlly(this)
         ? position.battlefield!
         : position.battlefield!.opponentBattlefield!;
-      battlefield.secretCard = this;
-      this.game.on(this.blueprint.trigger.eventName, this.wrappedHandler as any);
-      this.game.on(CARD_EVENTS.CARD_AFTER_CHANGE_LOCATION, this.onLeaveBoard);
+      await this.placeAt(battlefield);
     });
 
     this.targets = null;
+  }
+
+  // immediately sets the secret at the battlefield regardless of current chain or interaction state
+  // doesn't trigger BEFORE_PLAY or AFTER_PLAY events
+  async playImmediatelyAt(battlefield: Battlefield, targets: Targets) {
+    this.targets = targets;
+    await this.placeAt(battlefield);
+    this.updatePlayedAt();
+  }
+
+  private async placeAt(battlefield: Battlefield) {
+    await this.removeFromCurrentLocation();
+    battlefield.secretCard = this;
+    this.game.on(this.blueprint.trigger.eventName, this.wrappedHandler as any);
+    this.game.on(CARD_EVENTS.CARD_AFTER_CHANGE_LOCATION, this.onLeaveBoard);
   }
 
   async play() {
