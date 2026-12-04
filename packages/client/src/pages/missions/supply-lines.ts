@@ -1,7 +1,7 @@
 import type { AnyCard } from '@game/engine/src/card/entities/card.entity';
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
-import { SPEAKERS } from './speakers';
+import { KALEOS_CORNER, LIEUTENANT_ABOVE_DECK, SPEAKERS } from './speakers';
 import { waitFor } from '@game/shared';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import { FACTION_IDS } from '@game/engine/src/card/factions/factions';
@@ -48,14 +48,8 @@ import {
 
 const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
 
-// where the Lieutenant speaks from: off the board, above our deck. Not the usual bottom-left corner,
-// where the box grows over the mana as it gets taller
-const LIEUTENANT_CORNER = {
-  type: 'screen',
-  right: '2%',
-  bottom: '24%'
-} as const;
-const KALEOS_CORNER = { type: 'screen', right: '22%', top: '35%' } as const;
+// where the Lieutenant speaks from: off the board, above our deck
+const LIEUTENANT_CORNER = LIEUTENANT_ABOVE_DECK;
 
 const COLOSSUS_HINT = 'The Colossus needs 12 mana.';
 
@@ -154,6 +148,7 @@ const CARD_PLAY_INPUTS: SerializedInput['type'][] = [
 export const supplyLinesTutorial: TutorialMission = {
   id: 'supply-lines',
   name: 'Mission 3: Supply Lines',
+  nextMission: 'two-fronts',
   options: {
     gameOptions: {
       players: [

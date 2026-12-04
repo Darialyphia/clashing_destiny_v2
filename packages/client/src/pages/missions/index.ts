@@ -2,6 +2,7 @@ import type { UseTutorialOptions } from '../client/tutorial/useTutorial';
 import { basicsTutorial } from './basics';
 import { steelAndShadowTutorial } from './steel-and-shadow';
 import { supplyLinesTutorial } from './supply-lines';
+import { twoFrontsTutorial } from './two-fronts';
 
 export type TutorialMission = {
   id: string;
@@ -11,9 +12,10 @@ export type TutorialMission = {
   nextMission?: string;
 };
 
-// the missions of docs/tutorial-plan.md, in order. Missions 4 and 5 are not written yet
+// the missions of docs/tutorial-plan.md, in order. Mission 5 is not written yet
 export const missions = [
   basicsTutorial,
   steelAndShadowTutorial,
-  supplyLinesTutorial
+  supplyLinesTutorial,
+  twoFrontsTutorial
 ];

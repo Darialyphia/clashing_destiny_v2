@@ -240,11 +240,11 @@ Lines marked **L** are the Lieutenant's; lines marked **K** are Kaleos's. Dialog
 1. **K:** "Two outposts, Highmane. You cannot hold both." **L:** "Each battlefield gives a **Victory Point** to whoever has more influence there at the end of the turn. Minions only fight on their own battlefield."
 2. Kaleos stacks the left battlefield. **L:** "We won't win the left this turn. Take the right cheaply." The player moves and scores on the right. The turn ends 1 VP each.
 3. **Switching battlefields.** **L:** "To change battlefields, a soldier goes back to the Base first. That takes two turns. But our Azurite Lion has **Flanking**: it goes straight across." The player moves the Lion across.
-4. **Your Secret.** **L:** "The Executioner is about to strike on the left. Place Holy Immolation there, face down." The enemy attacks and the trap fires. **K:** "A trick… how very Songhai of you."
-5. **His Secret.** Kaleos places a Secret on the right battlefield. **L:** "Kaleos hid something on the right. We only know it's there." This beat leads straight into the puzzle.
+4. **Your Secret.** An Executioner comes for the Knight on the right. **L:** "It is about to strike. Place Holy Immolation there, face down." The enemy attacks and the trap fires. **K:** "A trick… how very Songhai of you."
+5. **His Secret.** Kaleos places a Secret on the right battlefield. **L:** "Kaleos hid something on the right. We only know it's there." Nobody scores on the right, so the turn ends 0–1: winning both battlefields in the puzzle must not reach 4 VP before the skirmish. This beat leads straight into the puzzle.
 
 **Free play A (puzzle).** Objective: *Win both battlefields this turn.*
-- Kaleos's Secret on the right is Veiled Snare: "When an enemy minion scores here, deal 3 damage to it."
+- Kaleos's Secret on the right is Veiled Snare: "When an enemy minion scores here, deal 4 damage to it before its influence counts." It kills any of the player's minions in this mission, so the first scorer adds nothing.
 - The player doesn't have enough minions to be safe on both sides. The answer is to spring the trap with a cheap minion before scoring with the valuable one.
 
 **Free play B (skirmish, 2 turns).** Objective: *Reach 4 Victory Points.*
@@ -302,7 +302,7 @@ Stats are given as **cost / Supply** and **influence / attack / health**.
 | Xaan Sentry | Minion | 3 / 2 | 1 / 2 / 3 | — | M2–M5 | `lantern-fox` |
 | Executioner | Minion | 4 / 2 | 1 / 4 / 2 | — | M2–M5 | `dagger-kiri` |
 | Kaleos's Warden | Minion | 5 / 2 | 2 / 3 / 6 | — | M3–M5 | `keshrai-fanblade` |
-| Veiled Snare | Secret | 3 / 2 | — | When an enemy minion scores here, deal 3 damage to it. | M4–M5 | `counterstrike` |
+| Veiled Snare | Secret | 3 / 2 | — | When an enemy minion scores here, deal 4 damage to it before its influence counts. | M4–M5 | `counterstrike` |
 | Kaleos Xaan | Minion | 7 / 2 | 2 / 5 / 5 | On Enter: deal 2 damage to an exhausted enemy minion. | M5 | `kaleos-xaan` |
 
 ### Locations

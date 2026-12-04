@@ -81,7 +81,7 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 
 Things you need to write scripts:
 
-- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently `basics`, Mission 1: The Outpost, `steel-and-shadow`, Mission 2: Steel and Shadow, and `supply-lines`, Mission 3: Supply Lines).
+- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently `basics`, Mission 1: The Outpost, `steel-and-shadow`, Mission 2: Steel and Shadow, `supply-lines`, Mission 3: Supply Lines, and `two-fronts`, Mission 4: Two Fronts).
 - **Card ids** are deterministic, `<blueprintId>-<n>` (e.g. `bloodbound-shaman-7`). **Space ids** look like `p1-base-0`.
 - **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
 - **Engine state names**: phases `main_phase`, `play_card_phase`, `game_end`; interactions `idle`, `select_space_on_board`, `selecting_cards_on_board`, `choosing_cards`.

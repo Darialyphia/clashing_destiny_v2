@@ -10,7 +10,7 @@ export const tutorialVeiledSnare = defineSecretBlueprint({
   id: 'tutorial-veiled-snare',
   name: 'Veiled Snare',
   description: dedent /*html*/ `
-  When an enemy minion scores at this battlefield, deal 3 damage to it.
+  When an enemy minion scores at this battlefield, deal 4 damage to it before its influence counts.
   `,
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
@@ -29,8 +29,8 @@ export const tutorialVeiledSnare = defineSecretBlueprint({
   getTargets: noTargets,
   async onInit() {},
   trigger: {
-    // after the score resolves: the minion's influence still counts
-    eventName: GAME_EVENTS.AFTER_SCORE,
+    // before the score resolves: a minion it destroys adds no influence
+    eventName: GAME_EVENTS.BEFORE_SCORE,
     filter(game, card, event) {
       return (
         isMinion(event.data.card) &&
@@ -43,7 +43,7 @@ export const tutorialVeiledSnare = defineSecretBlueprint({
   async onTrigger(game, card, event) {
     // the filter already checked it: this only narrows the type
     if (!isMinion(event.data.card)) return;
-    await event.data.card.takeDamage(card, new SpellDamage(3, card));
+    await event.data.card.takeDamage(card, new SpellDamage(4, card));
   },
   aiHints: {
     shouldPlay: () => 1

@@ -16,6 +16,7 @@ import type {
   SerializedOmniscientState
 } from '../../game/systems/game-snapshot.system';
 import { GAME_EVENTS } from '../../game/game.events';
+import { INTERACTION_STATES } from '../../game/game.enums';
 import { consoleLogger, Logger } from '../../utils/logger';
 import type { BoardRow } from '../../board/board-space.entity';
 import type { AnyCard } from '../../card/entities/card.entity';
@@ -452,13 +453,26 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
         if (successful) {
           return this.next();
         }
-        const unsuccessful = this.currentStep.failedCondition?.(this.ctx);
-        if (unsuccessful) {
-          this._retryCount++;
-          this._status = TUTORIAL_STATUSES.FAILED;
-        }
+        this.checkFailure();
       });
     });
+    // the input that ends a turn only ends once both players have answered the next turn's replace:
+    // a step failed by the end of the turn is reported as the choice starts, not after a choice for a turn the step won't play.
+    // It runs on every card choice, mid-turn ones included: a step that has already failed is failed there too
+    this.game.on(GAME_EVENTS.INTERACTION_AFTER_CHANGE_STATE, async event => {
+      if (event.data.to.state !== INTERACTION_STATES.CHOOSING_CARDS) return;
+      // a solved step moves on when the input ends, like after any input
+      if (this.currentStep.solveCondition(this.ctx)) return;
+      this.checkFailure();
+    });
+  }
+
+  private checkFailure() {
+    if (this._status === TUTORIAL_STATUSES.FAILED) return;
+    if (this.currentStep.failedCondition?.(this.ctx)) {
+      this._retryCount++;
+      this._status = TUTORIAL_STATUSES.FAILED;
+    }
   }
 
   private async enterStep() {

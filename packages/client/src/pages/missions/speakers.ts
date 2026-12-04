@@ -16,3 +16,17 @@ export const LIEUTENANT_CORNER = {
   left: '2%',
   bottom: '8%'
 } as const;
+
+// the Lieutenant above our deck, from Mission 3 on: in the bottom-left corner,
+// the box grows over the mana as it gets taller
+export const LIEUTENANT_ABOVE_DECK = {
+  type: 'screen',
+  right: '2%',
+  bottom: '24%'
+} as const;
+
+export const KALEOS_CORNER = {
+  type: 'screen',
+  right: '22%',
+  top: '35%'
+} as const;

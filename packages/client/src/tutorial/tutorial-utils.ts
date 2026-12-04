@@ -172,6 +172,35 @@ export const validatePlayingSpell = (
   return { isValid: true };
 };
 
+/**
+ * A Secret placed on a battlefield: playing it, then picking the Location of that battlefield.
+ */
+export const validatePlayingSecret = (
+  secret: AnyCard,
+  input: SerializedInput,
+  ctx: TutorialContext,
+  zone: BattlefieldZone
+): TutorialStepValidationResult => {
+  const gamePhaseState = ctx.game.gamePhaseSystem.getState();
+  const reason = `Drag your ${secret.blueprint.name} onto the Location of the ${BATTLEFIELD_NAMES[zone]}.`;
+  if (gamePhaseState === GAME_PHASES.MAIN) {
+    return input.type === 'declarePlayCard' && input.payload.id === secret.id
+      ? { isValid: true }
+      : { isValid: false, reason };
+  }
+  if (
+    input.type === 'cancelInteraction' ||
+    input.type === 'cancelPlayingCard' ||
+    input.type === 'commitCardSelection'
+  ) {
+    return { isValid: true };
+  }
+  return input.type === 'selectCardOnBoard' &&
+    input.payload.cardId === getLocationCard(ctx, zone).id
+    ? { isValid: true }
+    : { isValid: false, reason };
+};
+
 export const getCardViewModel = (ctx: TutorialContext, card: AnyCard) =>
   ctx.client.state.entities[card.id] as CardViewModel;
 

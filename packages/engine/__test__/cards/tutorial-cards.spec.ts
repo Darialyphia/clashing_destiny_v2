@@ -194,7 +194,28 @@ describe('Tutorial cards', () => {
     expect(adept.commandment).toBe(2);
   });
 
-  it('Veiled Snare deals 3 damage to an enemy minion that scores at its battlefield, after its influence counts', async () => {
+  it('Veiled Snare deals 4 damage to an enemy minion that scores at its battlefield, before its influence counts', async () => {
+    const session = await start();
+    await session.runScript('placeSecret', {
+      playerId: p2,
+      blueprintId: 'tutorial-veiled-snare',
+      zone: LEFT
+    });
+    const knight = await session.addMinionToBoard(
+      p1,
+      'tutorial-silverguard-knight',
+      LEFT,
+      0
+    );
+
+    await score(session, knight);
+
+    expect(knight.isAlive).toBe(false);
+    expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
+    expect(session.player2.boardSide.leftBattlefield.secretCard).toBeFalsy();
+  });
+
+  it('Veiled Snare only springs once: the next minion that scores there adds its influence', async () => {
     const session = await start();
     await session.runScript('placeSecret', {
       playerId: p2,
@@ -202,11 +223,19 @@ describe('Tutorial cards', () => {
       zone: LEFT
     });
     const adept = await session.addMinionToBoard(p1, 'tutorial-windblade-adept', LEFT, 0);
-
+    const knight = await session.addMinionToBoard(
+      p1,
+      'tutorial-silverguard-knight',
+      LEFT,
+      1
+    );
     await score(session, adept);
+    await session.pass(p2);
 
-    expect(adept.isAlive).toBe(false);
-    expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(2);
+    await score(session, knight);
+
+    expect(knight.isAlive).toBe(true);
+    expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(3);
   });
 
   describe('Kaleos Xaan', () => {

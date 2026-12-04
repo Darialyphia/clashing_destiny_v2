@@ -206,6 +206,9 @@ export const provideTutorial = (options: UseTutorialOptions) => {
       const snapshot = await tutorial.value.retry();
       await client.value.initialize(snapshot);
       gameKey.value++;
+      // the status is read through the tutorial ref, which only client updates trigger:
+      // a retried step where the player acts first sends none until they act, so the failed overlay would stay
+      triggerRef(tutorial);
     },
     gameKey,
     isGameOver: computed(
