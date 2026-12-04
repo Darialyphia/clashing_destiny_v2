@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
@@ -42,7 +42,12 @@ export const argeonHighmane: MinionBlueprint = {
         mixins: [
           new CardAuraModifierMixin(game, card, {
             isElligible(candidate) {
-              return candidate.isAlly(card) && candidate.location === card.location;
+              // the Location and Secret here are allies too: only minions can have Intimidate
+              return (
+                isMinion(candidate) &&
+                candidate.isAlly(card) &&
+                candidate.location === card.location
+              );
             },
             getModifiers() {
               return [new IntimidateModifier(game, card)];

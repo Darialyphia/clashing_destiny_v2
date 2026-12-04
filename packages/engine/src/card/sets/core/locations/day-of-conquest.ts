@@ -27,6 +27,8 @@ export const dayOfConquest: LocationBlueprint = {
         mixins: [
           new CardAuraModifierMixin(game, card, {
             isElligible(candidate) {
+              // a Location rotating out has no battlefield: it affects no one
+              if (!card.battlefield) return false;
               return card
                 .battlefield!.allSpaces.map(space => space.card)
                 .filter(isDefined)

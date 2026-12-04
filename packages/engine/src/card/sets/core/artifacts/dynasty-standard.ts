@@ -3,6 +3,7 @@ import type { ArtifactBlueprint } from '../../../card-blueprint';
 import {
   battlefieldTargetingRules,
   defaultCardArt,
+  isMinion,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
@@ -61,7 +62,12 @@ export const dynastyStandard: ArtifactBlueprint = {
               new UntilEndOfTurnModifierMixin(game),
               new CardAuraModifierMixin(game, card, {
                 isElligible(candidate) {
-                  return candidate.isAlly(card) && candidate.location === target.location;
+                  // the Location and Secret there are allies too: only minions get the buff
+                  return (
+                    isMinion(candidate) &&
+                    candidate.isAlly(card) &&
+                    candidate.location === target.location
+                  );
                 },
                 getModifiers() {
                   return [
