@@ -9,10 +9,7 @@
     "./types.d.ts"
   ],
   "exclude": [
-    "src/**/__tests__/*",
-    "src/pages/missions/resources.ts",
-    "src/pages/missions/artifacts-secrets.ts",
-    "src/pages/missions/locations.ts"
+    "src/**/__tests__/*"
   ],
   "compilerOptions": {
     "composite": true,

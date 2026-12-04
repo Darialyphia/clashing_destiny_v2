@@ -1,6 +1,6 @@
 # Tutorial plan
 
-The rules have changed a lot since the tutorial missions were written: hand-based mana, Reserve, Off-faction, rotating Locations, no levels. Only *Basics* is still listed. *Resources*, *Artifacts & Secrets* and *Locations* are unlisted because they teach the old supply/affinity system. This plan rebuilds the tutorial from scratch: 5 mandatory missions, the foundations they need, and the hooks for "win this turn" puzzles.
+The rules have changed a lot since the tutorial missions were written: hand-based mana, Reserve, Off-faction, rotating Locations, no levels. The old *Resources*, *Artifacts & Secrets* and *Locations* missions taught the old supply/affinity system and are deleted; *Basics* is rewritten as Mission 1. This plan rebuilds the tutorial from scratch: 5 mandatory missions, the foundations they need, and the hooks for "win this turn" puzzles.
 
 Where this plan and `docs/RULEBOOK.md` disagree, the engine and `docs/rulings.md` win (the rulebook is being rewritten).
 

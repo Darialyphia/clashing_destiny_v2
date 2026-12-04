@@ -81,7 +81,7 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 
 Things you need to write scripts:
 
-- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently only `basics`; `resources`, `artifacts-secrets` and `locations` are unlisted until they are rewritten for hand-based mana).
+- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently only `basics`, Mission 1: The Outpost).
 - **Card ids** are deterministic, `<blueprintId>-<n>` (e.g. `bloodbound-shaman-7`). **Space ids** look like `p1-base-0`.
 - **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
 - **Engine state names**: phases `main_phase`, `play_card_phase`, `game_end`; interactions `idle`, `select_space_on_board`, `selecting_cards_on_board`, `choosing_cards`.
@@ -105,7 +105,7 @@ EOF
 
 ## Simulate a mission in the engine (no browser)
 
-`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays Basics to its free play: every step's replay check must match (a retry rebuilds the same game), retrying the free play must restore the same board and objective, and the opponent's AI must then bring its reinforcements to the battlefield. Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
+`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays The Outpost (`basics`) to the end: every step's replay check must match (a retry rebuilds the same game), a careless puzzle attempt must lose to the tutorial AI, the retry must restore the same board with a hint in the objective, and the careful attempt must win. `playPuzzle(actions)` plays free play against the AI: each action waits for player 1's turn, then it passes until the game ends. Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
 
 ```bash
 cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.spec.ts
@@ -113,7 +113,7 @@ cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.
 rm ../engine/__test__/mission-sim.spec.ts
 ```
 
-It runs in about 15s. `--silent` hides the engine's log of every input.
+It runs in about 25s. `--silent` hides the engine's log of every input.
 
 ## Checks
 
@@ -144,7 +144,7 @@ On `dev`, 1 engine test already fails (`tutorial.spec.ts` "resets to an authored
 
 ## Troubleshooting
 
-- **`!! pageerror: Cannot read properties of null (reading 'id') at cardOnBoardElement` when a turn ends**: a mission's gesture or highlight looked up a Location while they rotate. At the start of each turn a battlefield briefly has no Location, so return `null` instead (see `getLocationElement` in `src/pages/missions/locations.ts`).
+- **`!! pageerror: Cannot read properties of null (reading 'id') at cardOnBoardElement` when a turn ends**: a mission's gesture or highlight looked up a Location while they rotate. At the start of each turn a battlefield briefly has no Location, so return `null` when `locationCard` is missing instead of reading its id.
 - **`npm install --prefix .claude/skills/run-client` adds `"client": "file:../../.."` to the skill's `package.json`** and links `packages/client` into its `node_modules`: run from `packages/client`, npm also installs the current package. Restore `package.json` (only `playwright-core`), delete `node_modules` and `package-lock.json` in the skill folder, and reinstall from inside it.
 - **`FAILED: no tutorial on this page (window.__debug.tutorial is missing)`**: a helper ran before the mission mounted, or on a non-mission page. `wait-for .text-box` first.
 - **`FAILED: timed out waiting for ...`**: open the `failure` screenshot and add a `state` before the wait. Usual causes: a wrong state name (it's `select_space_on_board`, not `selecting_space_on_board`), or the tutorial step rejected the input (its validation only accepts the scripted action).

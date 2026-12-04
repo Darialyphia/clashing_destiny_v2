@@ -153,200 +153,213 @@ describe('tutorial missions', () => {
     }
   );
 
-  it('basics: plays to free play, every step can be rebuilt by a retry, retrying free play restores the board, and its AI plays', async () => {
+  it('basics (The Outpost): plays to the puzzle, every step can be rebuilt by a retry, and a retried puzzle can be won', async () => {
     const m = await startMission('basics');
     const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
     const p1Id = () => m.p1().id;
-    const firstMinionId = () => m.meta().firstMinionId as string;
-    const secondMinionId = () => m.meta().secondMinionId as string;
-    const enemyOnLeft = () =>
-      m.p2().boardSide.leftBattlefield.spaces[1].card!.id;
+    const onBoard = (player: ReturnType<typeof m.p1>, blueprintId: string) =>
+      player.minions.find(minion => minion.blueprintId === blueprintId)!;
+    const lieutenant = () => onBoard(m.p1(), 'tutorial-lieutenant');
+    const influence = () => [
+      m.p1().boardSide.leftBattlefield.commandmentScore,
+      m.p2().boardSide.leftBattlefield.commandmentScore
+    ];
+    const vp = () => [m.p1().victoryPoints, m.p2().victoryPoints];
     const emptyLeftIndex = () =>
       m.p1().boardSide.leftBattlefield.spaces.find(space => space.isEmpty)!
         .index;
+    const move = (cardId: string) =>
+      m.act({
+        type: 'move',
+        payload: { playerId: p1Id(), cardId, zone: LEFT, index: emptyLeftIndex() }
+      });
+    const score = (minionId: string) =>
+      m.act({ type: 'score', payload: { playerId: p1Id(), minionId } });
+    const pass = () => m.act({ type: 'pass', payload: { playerId: p1Id() } });
+    const attack = (attackerId: string, targetId: string) =>
+      m.act({
+        type: 'declareAttack',
+        payload: { playerId: p1Id(), attackerId, targetId }
+      });
     const play = async (cardId: string) => {
       m.dispatch({
         type: 'declarePlayCard',
         payload: { playerId: p1Id(), id: cardId }
       });
       await m.waitForState(INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
-      const space = m.p1().boardSide.base.find(space => space.isEmpty)!;
-      m.dispatch({
+      await m.act({
         type: 'selectSpaceOnBoard',
-        payload: { playerId: p1Id(), id: space.id }
+        payload: {
+          playerId: p1Id(),
+          id: m.p1().boardSide.base.find(space => space.isEmpty)!.id
+        }
       });
     };
 
-    // 0: move the first minion
+    // turn 1: the Lieutenant in the Base, an Xaan Initiate on the battlefield
     await m.waitForP1Turn();
-    await m.act({
-      type: 'move',
-      payload: {
-        playerId: p1Id(),
-        cardId: firstMinionId(),
-        zone: LEFT,
-        index: 1
-      }
-    });
-    // 1: the opponent moves in, score
+    expect(m.p1().minionsInBase.map(c => c.blueprintId)).toEqual([
+      'tutorial-lieutenant'
+    ]);
+    expect(m.p2().minionsInLeftBattlefield.map(c => c.blueprintId)).toEqual([
+      'tutorial-xaan-initiate'
+    ]);
+    // 0: move the Lieutenant to the battlefield
+    await move(lieutenant().id);
+    // 1: Kaleos waits, score
     await m.waitForStep(1);
     await m.waitForP1Turn();
-    m.dispatch({
-      type: 'score',
-      payload: { playerId: p1Id(), minionId: firstMinionId() }
-    });
-    // 2: the opponent scores, pass
+    await score(lieutenant().id);
+    // 2: the Initiate scores too: a tie. Pass
     await m.waitForStep(2);
-    for (const index of [1, 2, 3]) await m.enterBox(index);
-    await m.waitForP1Turn();
-    m.dispatch({ type: 'pass', payload: { playerId: p1Id() } });
-    // 3: the turn ends, play the drawn minion
-    await m.waitForStep(3);
     await m.enterBox(1);
     await m.waitForP1Turn();
-    await play(m.p1().cardManager.hand[0].id);
+    expect(influence()).toEqual([2, 2]);
+    await m.enterBox(2);
+    await pass();
+    // 3: Kaleos passes, the turn ends without a Victory Point
+    await m.waitForStep(3);
+    await waitUntil('turn 2', () => m.game().turnSystem.elapsedTurns === 1);
+    expect(vp()).toEqual([0, 0]);
+
+    // turn 2, Kaleos acts first: his Initiate scores, and an Adept is drawn. Play it to the Base
     await m.waitForP1Turn();
-    // 4: the opponent plays a minion, move the second minion
+    expect(influence()).toEqual([0, 2]);
+    const adeptId = m.findInHand('tutorial-windblade-adept').id;
+    await play(adeptId);
+    // 4: Kaleos plays a Shrine Keeper, score with the Lieutenant
     await m.waitForStep(4);
+    await waitUntil('keeper in base', () => m.p2().minionsInBase.length === 1);
     await m.waitForP1Turn();
-    await waitUntil(
-      'enemy minion in base',
-      () => !!m.p2().boardSide.base[2].card
-    );
-    m.dispatch({
-      type: 'move',
-      payload: {
-        playerId: p1Id(),
-        cardId: secondMinionId(),
-        zone: LEFT,
-        index: emptyLeftIndex()
-      }
-    });
-    // 5: the opponent scores, attack it with the first minion
+    await score(lieutenant().id);
+    // 5: the Keeper moves in, move the Adept in
     await m.waitForStep(5);
     await waitUntil(
-      'enemy exhausted',
-      () => !!m.p2().boardSide.leftBattlefield.spaces[1].card?.isExhausted
+      'keeper on the battlefield',
+      () => m.p2().minionsInLeftBattlefield.length === 2
     );
     await m.waitForP1Turn();
-    m.dispatch({
-      type: 'declareAttack',
-      payload: {
-        playerId: p1Id(),
-        attackerId: firstMinionId(),
-        targetId: enemyOnLeft()
-      }
-    });
-    // 6: the opponent moves in again, attack it with the second minion
+    await move(adeptId);
+    // 6: the Keeper scores, attack it while it's exhausted
     await m.waitForStep(6);
-    await m.enterBox(2);
-    await waitUntil(
-      'enemy moved in',
-      () => !!m.p2().boardSide.leftBattlefield.spaces[1].card
-    );
+    await waitUntil('keeper scored', () => influence()[1] === 6);
     await m.waitForP1Turn();
-    m.dispatch({
-      type: 'declareAttack',
-      payload: {
-        playerId: p1Id(),
-        attackerId: secondMinionId(),
-        targetId: enemyOnLeft()
-      }
-    });
-    // 7: play the Silverguard Knight, move it and score
+    await attack(adeptId, onBoard(m.p2(), 'tutorial-shrine-keeper').id);
+    // 7: the Keeper is destroyed but its influence stays. Kaleos passes, pass: he wins the turn
     await m.waitForStep(7);
-    await m.enterBox(1);
-    await waitUntil(
-      'knight in hand',
-      () => !!m.findInHand('tutorial-silverguard-knight')
-    );
+    expect(m.p2().minions.map(c => c.blueprintId)).toEqual([
+      'tutorial-xaan-initiate'
+    ]);
+    expect(influence()).toEqual([2, 6]);
     await m.waitForP1Turn();
-    const knightId = m.findInHand('tutorial-silverguard-knight').id;
-    await play(knightId);
-    await m.waitForP1Turn();
-    await m.act({
-      type: 'move',
-      payload: {
-        playerId: p1Id(),
-        cardId: knightId,
-        zone: LEFT,
-        index: emptyLeftIndex()
-      }
-    });
-    await m.waitForP1Turn();
-    await m.act({
-      type: 'score',
-      payload: { playerId: p1Id(), minionId: knightId }
-    });
-    // 8: pass to end the turn
+    await m.enterBox(2);
+    await pass();
     await m.waitForStep(8);
+    expect(vp()).toEqual([0, 1]);
+
+    // turn 3, the player acts first: score with both, 4 against 2, and pass
     await m.waitForP1Turn();
-    m.dispatch({ type: 'pass', payload: { playerId: p1Id() } });
-    // 9: free play, the opponent gets reinforcements
+    await score(lieutenant().id);
+    // 9: the Initiate scores, score with the Adept
     await m.waitForStep(9);
-    const boardAtFreePlay = () => ({
-      p1Hand: m
-        .p1()
-        .cardManager.hand.map(card => card.blueprintId)
-        .sort(),
+    await m.waitForP1Turn();
+    await score(adeptId);
+    // 10: Kaleos passes, pass: the player wins the turn
+    await m.waitForStep(10);
+    await m.waitForP1Turn();
+    expect(influence()).toEqual([4, 2]);
+    await pass();
+    await m.waitForStep(11);
+    expect(vp()).toEqual([1, 1]);
+
+    // 11, turn 4, Kaleos acts first: the puzzle. Kaleos's AI brings an Initiate and a Shrine Keeper
+    const boardAtPuzzle = () => ({
+      p1Hand: m.p1().cardManager.hand.map(card => card.blueprintId),
       p1Board: m
         .p1()
         .minions.map(card => `${card.blueprintId}@${card.position?.id}`)
         .sort(),
-      p2Board: m
-        .p2()
-        .minions.map(card => `${card.blueprintId}@${card.position?.id}`)
-        .sort(),
-      vp: [m.p1().victoryPoints, m.p2().victoryPoints]
+      vp: vp()
     });
-    await waitUntil('reinforcements', () => m.p2().minions.length === 2);
-    await waitUntil(
-      'knight in hand',
-      () => !!m.findInHand('tutorial-silverguard-knight')
+    const knightInHand = () => m.findInHand('tutorial-silverguard-knight');
+    await waitUntil('knight in hand', () => !!knightInHand());
+    const expectedBoard = boardAtPuzzle();
+    expect(expectedBoard.p1Hand).toEqual(['tutorial-silverguard-knight']);
+    expect(m.tutorial.objective).toBe(
+      'Have more influence than Kaleos when the turn ends'
     );
-    const expectedBoard = boardAtFreePlay();
-    expect(m.tutorial.objective).toBe('Get <b>1 more Victory Point</b> to win');
-    expect(expectedBoard.p2Board).toEqual([
-      'bloodbound-executor@p2-base-0',
-      'bloodbound-shaman@p2-base-1'
-    ]);
-
-    await waitUntil('every replay check', () => m.replayChecks.length === 10);
+    await waitUntil('every replay check', () => m.replayChecks.length === 12);
     expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
 
-    await m.tutorial.retry();
-    await waitUntil(
-      'reinforcements after retry',
-      () => m.p2().minions.length === 2
-    );
-    await waitUntil(
-      'knight after retry',
-      () => !!m.findInHand('tutorial-silverguard-knight')
-    );
-    expect(boardAtFreePlay()).toEqual(expectedBoard);
-    expect(m.tutorial.objective).toBe('Get <b>1 more Victory Point</b> to win');
-    await waitUntil(
-      'replay check after retry',
-      () => m.replayChecks.length === 11
-    );
-    expect(m.replayChecks.at(-1)).toMatchObject({ stepId: 9, matches: true });
-
-    // the opponent's AI, started again by the retry, plays the Invader it drew and brings its minions
-    // to the battlefield: each of its actions gives the initiative back, and the player passes
-    while (m.p2().minionsInLeftBattlefield.length < 3) {
-      await m.waitForP1Turn();
-      await m.act({ type: 'pass', payload: { playerId: p1Id() } });
-    }
-    expect(
+    // plays the player's actions in order, then passes until the game ends.
+    // An action waits for its condition, if any, passing meanwhile
+    const isGameOver = () =>
+      m.game().gamePhaseSystem.getState() === GAME_PHASES.GAME_END;
+    const playPuzzle = async (
+      actions: Array<{ when?: () => boolean; run: () => Promise<void> }>
+    ) => {
+      for (const action of actions) {
+        await m.waitForP1Turn();
+        while (action.when && !action.when()) {
+          await pass();
+          await m.waitForP1Turn();
+        }
+        await action.run();
+      }
+      while (!isGameOver()) {
+        await waitUntil(
+          'player 1 turn or game over',
+          () =>
+            isGameOver() ||
+            (m.game().turnSystem.initiativePlayer.equals(m.p1()) &&
+              m.game().gamePhaseSystem.getState() === GAME_PHASES.MAIN)
+        );
+        if (!isGameOver()) await pass();
+      }
+    };
+    const knightId = () => knightInHand()?.id;
+    const knightOnBoard = () => onBoard(m.p1(), 'tutorial-silverguard-knight');
+    const puzzleKeeper = () =>
       m
         .p2()
-        .minionsInLeftBattlefield.map(card => card.blueprintId)
-        .sort()
-    ).toEqual([
-      'bloodbound-executor',
-      'bloodbound-invader',
-      'bloodbound-shaman'
+        .minionsInLeftBattlefield.find(
+          card => card.blueprintId === 'tutorial-shrine-keeper'
+        );
+
+    // careless: score with everyone. The Keeper scores 4, Kaleos wins 8 to 7
+    await playPuzzle([
+      { run: () => score(lieutenant().id) },
+      { run: () => score(adeptId) },
+      { run: () => play(knightId()!) },
+      { run: () => move(knightOnBoard().id) },
+      { run: () => score(knightOnBoard().id) }
     ]);
+    expect(influence()).toEqual([7, 8]);
+    expect(m.game().gamePhaseSystem.winners.map(p => p.id)).toEqual(['p2']);
+
+    await m.tutorial.retry();
+    await waitUntil('knight after retry', () => !!knightInHand());
+    expect(boardAtPuzzle()).toEqual(expectedBoard);
+    expect(m.tutorial.objective).toContain('before it scores');
+    await waitUntil(
+      'replay check after retry',
+      () => m.replayChecks.length === 13
+    );
+    expect(m.replayChecks.at(-1)).toMatchObject({ stepId: 11, matches: true });
+
+    // careful: strike the Keeper before it scores, then score with the others
+    await playPuzzle([
+      { run: () => play(knightId()!) },
+      {
+        when: () => !!puzzleKeeper(),
+        run: () => attack(adeptId, puzzleKeeper()!.id)
+      },
+      { run: () => move(knightOnBoard().id) },
+      { run: () => score(lieutenant().id) },
+      { run: () => score(knightOnBoard().id) }
+    ]);
+    expect(influence()).toEqual([5, 4]);
+    expect(m.game().gamePhaseSystem.winners.map(p => p.id)).toEqual(['p1']);
     expect(m.errors).toEqual([]);
   }, 60_000);
 });

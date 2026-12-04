@@ -6,10 +6,7 @@ import type {
   TutorialStepValidationResult
 } from '@game/engine/src/tutorial/v2/tutorial';
 import { waitFor } from '@game/shared';
-import {
-  GAME_PHASES,
-  INTERACTION_STATES
-} from '@game/engine/src/game/game.enums';
+import { GAME_PHASES } from '@game/engine/src/game/game.enums';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
@@ -190,24 +187,6 @@ export const makeOpponentPassUntilNextTurn = (ctx: TutorialContext) => {
   ctx.game.once(GAME_EVENTS.TURN_START, unsub);
 };
 
-export const makeOpponentChooseAffinity = (ctx: TutorialContext) => {
-  const p2 = ctx.game.playerSystem.player2;
-  let hasChosen = false;
-  const stop = ctx.client.onUpdateCompleted(async () => {
-    if (hasChosen) return;
-    if (ctx.game.interaction.getState() !== INTERACTION_STATES.CHOOSING_CARDS) {
-      return;
-    }
-    hasChosen = true;
-    stop();
-    await waitFor(300);
-    ctx.game.dispatch({
-      type: 'chooseCards',
-      payload: { playerId: p2.id, indices: [0] }
-    });
-  });
-};
-
 /**
  * Goes to the next step when the subscribed event first happens. Use it with `solveCondition: () => false`.
  * Step conditions are only checked when an input ends, which is too late for choices:
@@ -332,131 +311,4 @@ export const validateScoring = (
     return { isValid: true as const };
   }
   return null;
-};
-
-/**
- * Simple AI used for the last part of the mission. It only uses the minions on the board:
- * - minions in base move to the battlefield where the opponent is doing the worst
- * - minions on a battlefield attack an enemy there if they can destroy it
- * - otherwise they score, highest influence first
- * - when nothing else can be done, it passes
- */
-export const startOpponentAI = (ctx: TutorialContext) => {
-  const p2 = ctx.game.playerSystem.player2;
-
-  const chooseAffinity = () => {
-    const { ctx: interactionCtx } =
-      ctx.game.interaction.getContext<'choosing_cards'>();
-    const isWaitingForOpponent = interactionCtx
-      .serialize()
-      .players.includes(p2.id);
-    if (!isWaitingForOpponent) return;
-
-    return ctx.game.dispatch({
-      type: 'chooseCards',
-      payload: { playerId: p2.id, indices: [0] }
-    });
-  };
-
-  const takeTurnAction = () => {
-    const minionToMove = p2.minionsInBase.find(
-      minion => minion.canMoveManually
-    );
-    const destination = [
-      p2.boardSide.leftBattlefield,
-      p2.boardSide.rightBattlefield
-    ]
-      .map(battlefield => ({
-        battlefield,
-        space: battlefield.spaces.find(space => space.isEmpty)
-      }))
-      .filter(candidate => candidate.space)
-      .sort(
-        (a, b) =>
-          a.battlefield.commandmentScore -
-          a.battlefield.opponentCommandmentScore -
-          (b.battlefield.commandmentScore -
-            b.battlefield.opponentCommandmentScore)
-      )[0];
-    if (minionToMove && destination) {
-      return ctx.game.dispatch({
-        type: 'move',
-        payload: {
-          playerId: p2.id,
-          cardId: minionToMove.id,
-          zone: destination.battlefield.zone,
-          index: destination.space!.index
-        }
-      });
-    }
-
-    const readyMinions = p2.minions
-      .filter(minion => minion.isOnBattlefield && !minion.isExhausted)
-      .sort((a, b) => b.commandment - a.commandment);
-
-    for (const minion of readyMinions) {
-      const target = (minion.potentialAttackTargets as MinionCard[])
-        .filter(enemy => enemy.remainingHp <= minion.atk)
-        // prefer exhausted targets as they cannot strike back
-        .sort((a, b) => Number(b.isExhausted) - Number(a.isExhausted))[0];
-
-      if (target) {
-        return ctx.game.dispatch({
-          type: 'declareAttack',
-          payload: {
-            playerId: p2.id,
-            attackerId: minion.id,
-            targetId: target.id
-          }
-        });
-      }
-    }
-
-    const scoringMinion = readyMinions.find(minion => minion.canScore);
-    if (scoringMinion) {
-      return ctx.game.dispatch({
-        type: 'score',
-        payload: { playerId: p2.id, minionId: scoringMinion.id }
-      });
-    }
-
-    return ctx.game.dispatch({ type: 'pass', payload: { playerId: p2.id } });
-  };
-
-  const act = () => {
-    const interactionState = ctx.game.interaction.getState();
-    if (interactionState === INTERACTION_STATES.CHOOSING_CARDS) {
-      return chooseAffinity();
-    }
-
-    const isOpponentTurn =
-      ctx.game.gamePhaseSystem.getState() === GAME_PHASES.MAIN &&
-      interactionState === INTERACTION_STATES.IDLE &&
-      !ctx.game.effectChainSystem.currentChain &&
-      ctx.game.turnSystem.initiativePlayer.equals(p2);
-    if (!isOpponentTurn) return;
-
-    return takeTurnAction();
-  };
-
-  let isThinking = false;
-  const run = async () => {
-    if (ctx.game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END) {
-      stop();
-      return;
-    }
-    // several snapshots can be received for a single input
-    // make sure we only take one decision at a time
-    if (isThinking) return;
-    isThinking = true;
-    try {
-      await waitFor(700);
-      act();
-    } finally {
-      isThinking = false;
-    }
-  };
-
-  const stop = ctx.client.onUpdateCompleted(run);
-  void run();
 };

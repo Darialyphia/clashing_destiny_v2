@@ -9,6 +9,5 @@ export type TutorialMission = {
   nextMission?: string;
 };
 
-// Resources, Artifacts & Secrets and Locations are unlisted until they are rewritten
-// for hand-based mana (see docs/adr/0001-hand-based-mana.md)
+// the missions of docs/tutorial-plan.md, in order. Missions 2 to 5 are not written yet
 export const missions = [basicsTutorial];

@@ -72,7 +72,10 @@ export const TUTORIAL_INJECTION_KEY = Symbol(
 ) as InjectionKey<UseTutorialContext>;
 
 export const provideTutorial = (options: UseTutorialOptions) => {
-  const tutorial = ref() as Ref<TutorialV2>;
+  // shallow: a deep ref would hand the game to the client's inputs as a reactive proxy, while the mission's
+  // scripted inputs (ctx.script, ctx.opponent) use the raw game. Mixing both breaks identity checks in the engine,
+  // like a minion finding no space to be played on. triggerRef on each client update refreshes what reads it
+  const tutorial = shallowRef() as Ref<TutorialV2>;
 
   const networkAdapter: NetworkAdapter = {
     dispatch: input => {
