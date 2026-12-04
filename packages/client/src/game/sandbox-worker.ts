@@ -1,10 +1,9 @@
 /// <reference lib="webworker" />
-import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import { Game, type GameOptions } from '@game/engine/src/game/game';
+import { makeSandboxGameOptions } from '@game/engine/src/game/sandbox';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 import { match } from 'ts-pattern';
 import { consoleLogger } from '@game/engine/src/utils/logger';
-import type { AnyCard } from '@game/engine/src/card/entities/card.entity';
 
 type SandboxWorkerEvent =
   | {
@@ -16,24 +15,7 @@ type SandboxWorkerEvent =
   | { type: 'dispatch'; payload: { input: SerializedInput } }
   | { type: 'debug' }
   | { type: 'resync' }
-  | { type: 'rewind'; payload: { step: number } }
-  | {
-      type: 'addCardtoHand';
-      payload: { blueprintId: string; playerId: string };
-    }
-  | {
-      type: 'addCardToTopOfDeck';
-      payload: { blueprintId: string; playerId: string };
-    }
-  | {
-      type: 'addCardToDiscardPile';
-      payload: { blueprintId: string; playerId: string };
-    }
-  | {
-      type: 'draw';
-      payload: { playerId: string };
-    }
-  | { type: 'refillMana'; payload: { playerId: string } };
+  | { type: 'rewind'; payload: { step: number } };
 
 let game: Game;
 self.addEventListener('message', ({ data }) => {
@@ -53,16 +35,7 @@ self.addEventListener('message', ({ data }) => {
       });
     })
     .with({ type: 'init' }, async ({ payload }) => {
-      game = new Game({
-        id: 'sandbox',
-        rngSeed: payload.options.rngSeed,
-        history: [],
-        overrides: {
-          cardPool: CARDS_DICTIONARY
-        },
-        players: payload.options.players,
-        enableSnapshots: true
-      });
+      game = new Game(makeSandboxGameOptions(payload.options));
       game.logger.addLogger(consoleLogger);
 
       await game.initialize();
@@ -124,37 +97,6 @@ self.addEventListener('message', ({ data }) => {
           payload: snapshot
         });
       });
-    })
-    .with({ type: 'addCardtoHand' }, async ({ payload }) => {
-      const player = game.playerSystem.getPlayerById(payload.playerId)!;
-      const card = await player.generateCard(payload.blueprintId, false);
-      await card.addToHand();
-      game.snapshotSystem.takeSnapshot();
-    })
-    .with({ type: 'addCardToTopOfDeck' }, async ({ payload }) => {
-      const player = game.playerSystem.getPlayerById(payload.playerId)!;
-      const card = await player.generateCard<AnyCard>(
-        payload.blueprintId,
-        false
-      );
-      player.cardManager.mainDeck.addToTop(card);
-      game.snapshotSystem.takeSnapshot();
-    })
-    .with({ type: 'addCardToDiscardPile' }, async ({ payload }) => {
-      const player = game.playerSystem.getPlayerById(payload.playerId)!;
-      const card = await player.generateCard(payload.blueprintId, false);
-      await card.sendToDiscardPile();
-      game.snapshotSystem.takeSnapshot();
-    })
-    .with({ type: 'refillMana' }, async ({ payload }) => {
-      const player = game.playerSystem.getPlayerById(payload.playerId)!;
-      await player.gainMana(Math.max(0, player.manaRegen - player.mana));
-      game.snapshotSystem.takeSnapshot();
-    })
-    .with({ type: 'draw' }, async ({ payload }) => {
-      const player = game.playerSystem.getPlayerById(payload.playerId)!;
-      await player.cardManager.draw(1);
-      game.snapshotSystem.takeSnapshot();
     })
     .exhaustive();
 });

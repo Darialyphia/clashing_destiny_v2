@@ -180,6 +180,39 @@ describe('runScript input', () => {
     expect(new Set([top.id, bottom.id, reserved.id]).size).toBe(3);
   });
 
+  it('adds a card to a discard pile and draws cards', async () => {
+    const session = await start();
+    const { cardManager } = session.player1;
+    const handSize = cardManager.hand.length;
+    const [first, second] = cardManager.mainDeck.cards;
+
+    await session.runScript('addCardToDiscardPile', {
+      playerId: p1,
+      blueprintId: minion.id
+    });
+    const discarded = newestCard(session);
+    await session.runScript('drawCards', { playerId: p1, amount: 2 });
+
+    expect(discarded.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    expect(cardManager.hand.map(card => card.id)).toEqual(
+      expect.arrayContaining([first.id, second.id])
+    );
+    expect(cardManager.hand).toHaveLength(handSize + 2);
+  });
+
+  it("refills a player's mana to what they had at the start of the turn", async () => {
+    const session = await start();
+    // 5 cards in hand, 1 Supply each
+    expect(session.player1.mana).toBe(5);
+    // mana is a snapshot (ADR-0001): a card that joins the hand doesn't raise the refill
+    await session.runScript('addCardToHand', { playerId: p1, blueprintId: minion.id });
+    await session.runScript('setMana', { playerId: p1, amount: 0 });
+
+    await session.runScript('refillMana', { playerId: p1 });
+
+    expect(session.player1.mana).toBe(5);
+  });
+
   it('places a Secret at a battlefield and equips an Artifact', async () => {
     const session = await start();
 

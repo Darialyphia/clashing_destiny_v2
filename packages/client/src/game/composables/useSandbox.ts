@@ -8,6 +8,8 @@ import { useFxAdapter } from './useFxAdapter';
 import SandboxWorker from '../sandbox-worker?worker';
 import type { InjectionKey, Ref } from 'vue';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
+import type { JSONValue } from '@game/shared';
+import type { BUILT_IN_SCRIPTS } from '@game/engine/src/game/scripts/built-in-scripts';
 
 type SandboxContext = {
   client: Ref<GameClient, GameClient>;
@@ -21,18 +23,6 @@ type SandboxContext = {
   addCardToDiscardPile(blueprintId: string): void;
   draw(): void;
   refillMana(): void;
-  moveUnit(
-    unitId: string,
-    position: {
-      x: number;
-      y: number;
-    },
-    silent: boolean
-  ): void;
-  activateUnit(unitId: string): void;
-  destroyUnit(unitId: string, silent: boolean): void;
-  bounceUnit(unitId: string, silent: boolean): void;
-  dealDamageToUnit(unitId: string, amount: number, silent: boolean): void;
 };
 
 const SANDBOX_INJECTION_KEY = Symbol('sandbox') as InjectionKey<SandboxContext>;
@@ -121,6 +111,17 @@ export const provideSandbox = (
     }
   });
 
+  // every edit is a runScript input, so it is in the history: rewinds and replays keep it
+  const runScript = (
+    scriptId: keyof typeof BUILT_IN_SCRIPTS,
+    args: Record<string, JSONValue>
+  ) => {
+    networkAdapter.dispatch({
+      type: 'runScript',
+      payload: { playerId: client.value.playerId, scriptId, args }
+    });
+  };
+
   const rewindTo = (step: number) => {
     worker.postMessage({ type: 'rewind', payload: { step } });
   };
@@ -132,68 +133,26 @@ export const provideSandbox = (
     rewindTo,
     restart: () => rewindTo(0),
     addCardToHand(blueprintId: string) {
-      worker.postMessage({
-        type: 'addCardtoHand',
-        payload: { blueprintId, playerId: client.value.playerId }
-      });
+      runScript('addCardToHand', { playerId: client.value.playerId, blueprintId });
     },
     addCardToTopOfDeck(blueprintId: string) {
-      worker.postMessage({
-        type: 'addCardToTopOfDeck',
-        payload: { blueprintId, playerId: client.value.playerId }
+      runScript('addCardToDeck', {
+        playerId: client.value.playerId,
+        blueprintId,
+        position: 'top'
       });
     },
     addCardToDiscardPile(blueprintId: string) {
-      worker.postMessage({
-        type: 'addCardToDiscardPile',
-        payload: { blueprintId, playerId: client.value.playerId }
+      runScript('addCardToDiscardPile', {
+        playerId: client.value.playerId,
+        blueprintId
       });
     },
     draw() {
-      worker.postMessage({
-        type: 'draw',
-        payload: { playerId: client.value.playerId }
-      });
+      runScript('drawCards', { playerId: client.value.playerId, amount: 1 });
     },
     refillMana() {
-      worker.postMessage({
-        type: 'refillMana',
-        payload: { playerId: client.value.playerId }
-      });
-    },
-    moveUnit(
-      unitId: string,
-      position: { x: number; y: number },
-      silent: boolean
-    ) {
-      worker.postMessage({
-        type: 'moveUnit',
-        payload: { unitId, position, silent }
-      });
-    },
-    activateUnit(unitId: string) {
-      worker.postMessage({
-        type: 'activateUnit',
-        payload: { unitId }
-      });
-    },
-    destroyUnit(unitId: string, silent: boolean) {
-      worker.postMessage({
-        type: 'destroyUnit',
-        payload: { unitId, silent }
-      });
-    },
-    bounceUnit(unitId: string, silent: boolean) {
-      worker.postMessage({
-        type: 'bounceUnit',
-        payload: { unitId, silent }
-      });
-    },
-    dealDamageToUnit(unitId: string, amount: number, silent: boolean) {
-      worker.postMessage({
-        type: 'dealDamage',
-        payload: { unitId, amount, silent }
-      });
+      runScript('refillMana', { playerId: client.value.playerId });
     }
   };
 

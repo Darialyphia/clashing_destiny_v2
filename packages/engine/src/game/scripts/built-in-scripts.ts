@@ -103,6 +103,15 @@ export const BUILT_IN_SCRIPTS = {
     await card.addToReserve();
   }),
 
+  addCardToDiscardPile: defineScript(generateCardSchema, async (game, args) => {
+    const card = await generateCard(game, args);
+    await card.sendToDiscardPile();
+  }),
+
+  drawCards: defineScript(playerAmountSchema, async (game, args) => {
+    await getPlayer(game, args.playerId).cardManager.draw(args.amount);
+  }),
+
   // summons through playImmediatelyAt, so the minion's summon effects run
   summonMinion: defineScript(
     generateCardSchema.extend({ spaceId: z.string(), exhausted: z.boolean() }),
@@ -165,6 +174,13 @@ export const BUILT_IN_SCRIPTS = {
 
   setMana: defineScript(playerAmountSchema, (game, args) => {
     getPlayer(game, args.playerId).manaManager.set(args.amount);
+  }),
+
+  // back to the mana of the start of the turn (mana is a snapshot, see ADR-0001);
+  // gains the missing mana, so cards that react to mana gains do
+  refillMana: defineScript(z.object({ playerId: z.string() }), async (game, args) => {
+    const player = getPlayer(game, args.playerId);
+    await player.gainMana(Math.max(0, player.maxMana - player.mana));
   }),
 
   equipArtifact: defineScript(

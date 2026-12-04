@@ -63,6 +63,12 @@ const inputLabels: Record<SerializedInput['type'], string> = {
   levelUp: 'Level Up',
   runScript: 'Run Script'
 };
+
+// sandbox edits are all runScript inputs: name the script to tell them apart
+const historyLabel = (input: SerializedInput) =>
+  input.type === 'runScript'
+    ? `${inputLabels.runScript}: ${input.payload.scriptId}`
+    : inputLabels[input.type];
 </script>
 
 <template>
@@ -144,7 +150,7 @@ const inputLabels: Record<SerializedInput['type'], string> = {
                   }"
                   @click="sandbox.rewindTo(index)"
                 >
-                  {{ inputLabels[input.type] }}
+                  {{ historyLabel(input) }}
                 </div>
               </div>
             </AccordionContent>
