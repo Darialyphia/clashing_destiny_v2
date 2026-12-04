@@ -415,7 +415,7 @@ export class MinionCard extends Card<
       this.canMoveTo(space)
     );
     return this.interceptors.canMove.getValue(
-      this.isOnBoard && hasEmptySpaceInOtherLocation,
+      !this.isExhausted && this.isOnBoard && hasEmptySpaceInOtherLocation,
       this
     );
   }
