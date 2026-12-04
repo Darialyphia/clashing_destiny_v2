@@ -27,7 +27,7 @@ export const lanternFox: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 3,
+  maxHp: 4,
   commandment: 1,
   canPlay: () => true,
   abilities: [],
