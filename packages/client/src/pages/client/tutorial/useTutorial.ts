@@ -55,6 +55,8 @@ export type UseTutorialContext = {
   currentStep: Ref<TutorialStep | null>;
   currentStepTextBox: Ref<Nullable<ClientTutorialTextBox>>;
   currentStepError: Ref<string | null>;
+  // the free play objective line, null when hidden
+  objective: Ref<Nullable<string>>;
   next: () => Promise<void>;
   status: Ref<string | null>;
   isCurrentStepFailed: Ref<boolean>;
@@ -139,6 +141,10 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     currentStepTextboxIndex.value = firstIndex;
     await currentStepTextBox.value?.onEnter?.(tutorial.value.ctx);
   });
+  const objective = ref<Nullable<string>>(tutorial.value.objective);
+  tutorial.value.onObjectiveChange(value => {
+    objective.value = value;
+  });
   tutorial.value.onValidation(result => {
     if (!result.isValid) {
       // the choice modal waits for the game once a choice is sent, let the player choose again
@@ -185,6 +191,7 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     currentStep,
     currentStepTextBox,
     currentStepError,
+    objective,
     next: advanceTextBox,
     start: async () => {
       await tutorial.value.initialize(client.value);

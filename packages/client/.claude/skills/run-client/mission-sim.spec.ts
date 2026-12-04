@@ -305,6 +305,7 @@ describe('tutorial missions', () => {
       () => !!m.findInHand('tutorial-silverguard-knight')
     );
     const expectedBoard = boardAtFreePlay();
+    expect(m.tutorial.objective).toBe('Get <b>1 more Victory Point</b> to win');
     expect(expectedBoard.p2Board).toEqual([
       'bloodbound-executor@p2-base-0',
       'bloodbound-shaman@p2-base-1'
@@ -323,6 +324,7 @@ describe('tutorial missions', () => {
       () => !!m.findInHand('tutorial-silverguard-knight')
     );
     expect(boardAtFreePlay()).toEqual(expectedBoard);
+    expect(m.tutorial.objective).toBe('Get <b>1 more Victory Point</b> to win');
     await waitUntil(
       'replay check after retry',
       () => m.replayChecks.length === 11

@@ -150,6 +150,49 @@ describe('TutorialV2', () => {
     expect(tutorial.currentStep.id).toBe(0);
   });
 
+  describe('objective', () => {
+    it('a step shows, changes and hides it, and the client hears each change', async () => {
+      const tutorial = await startTutorial([
+        makeStep(0, {
+          setup(ctx) {
+            ctx.objective.show('Have more influence than Kaleos');
+          }
+        })
+      ]);
+      const changes: Array<string | null> = [];
+      tutorial.onObjectiveChange(objective => changes.push(objective));
+
+      expect(tutorial.objective).toBe('Have more influence than Kaleos');
+      tutorial.ctx.objective.update('Score with your minion');
+      expect(tutorial.objective).toBe('Score with your minion');
+      tutorial.ctx.objective.hide();
+      expect(tutorial.objective).toBeNull();
+      expect(changes).toEqual(['Score with your minion', null]);
+    });
+
+    it('a retry restores the objective the step started with', async () => {
+      const tutorial = await startTutorial([
+        makeStep(0, {
+          setup(ctx) {
+            ctx.objective.show('Win the turn');
+          }
+        }),
+        makeStep(1)
+      ]);
+      await tutorial.next();
+      await vi.waitFor(() => expect(tutorial.currentStep.id).toBe(1));
+      // something during the attempt, a text box for instance, hides it
+      tutorial.ctx.objective.hide();
+      const changes: Array<string | null> = [];
+      tutorial.onObjectiveChange(objective => changes.push(objective));
+
+      await tutorial.retry();
+
+      expect(tutorial.objective).toBe('Win the turn');
+      expect(changes).toEqual(['Win the turn']);
+    });
+  });
+
   describe('replay check', () => {
     const giveGift = {
       withScript: async (ctx: TutorialContext) => {

@@ -6,6 +6,7 @@ import TutorialHighlight from './TutorialHighlight.vue';
 import TutorialTextBox from './TutorialTextBox.vue';
 import TutorialGesture from './TutorialGesture.vue';
 import TutorialRetryButton from './TutorialRetryButton.vue';
+import TutorialObjective from './TutorialObjective.vue';
 import SingleBattlefield from '@/game/components/MinionZone/SingleBattlefield.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
@@ -81,6 +82,7 @@ const onRetry = async () => {
     </div>
   </Transition>
 
+  <TutorialObjective />
   <TutorialTextBox />
   <TutorialGesture />
   <TutorialRetryButton />

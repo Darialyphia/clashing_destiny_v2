@@ -691,6 +691,7 @@ export const basicsTutorial: TutorialMission = {
         meta: {},
         async setup(ctx) {
           startFreePlay(ctx);
+          ctx.objective.show('Get <b>1 more Victory Point</b> to win');
         },
         teardown(ctx) {
           ctx.meta.stopOpponentAI?.();

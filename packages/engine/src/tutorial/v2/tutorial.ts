@@ -49,6 +49,16 @@ export type TutorialOpponentActions = {
   pass(): Promise<void>;
 };
 
+/**
+ * A short objective line for free play, such as "Have more influence than Kaleos when the turn ends".
+ * Client UI state, not game state: a step sets it in its setup, so a retry restores it.
+ */
+export type TutorialObjectiveActions = {
+  show(text: string): void;
+  update(text: string): void;
+  hide(): void;
+};
+
 export type TutorialContext<T extends AnyObject = AnyObject> = {
   game: Game;
   client: GameClient;
@@ -65,6 +75,7 @@ export type TutorialContext<T extends AnyObject = AnyObject> = {
    */
   script: (scriptId: TutorialScriptId, args?: JSONObject) => Promise<void>;
   opponent: TutorialOpponentActions;
+  objective: TutorialObjectiveActions;
 };
 
 export type TutorialSpeaker = {
@@ -244,6 +255,12 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
   private validationCallbacks: Array<
     (result: TutorialStepValidationResult, ctx: TutorialContext<T>) => MaybePromise<void>
   > = [];
+  private objectiveCallbacks: Array<(objective: Nullable<string>) => void> = [];
+
+  private _objective: Nullable<string> = null;
+
+  // what a retry of the current step restores, before the step's setup runs again
+  private objectiveForCurrentStep: Nullable<string> = null;
 
   constructor(options: TutorialOptions<T>) {
     if (!options.steps.length) {
@@ -282,9 +299,29 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
       currentStep: this.currentStep,
       next: this.next,
       script: this.script,
-      opponent: this.opponent
+      opponent: this.opponent,
+      objective: this.objectiveController
     };
   }
+
+  get objective() {
+    return this._objective;
+  }
+
+  onObjectiveChange(callback: (objective: Nullable<string>) => void) {
+    this.objectiveCallbacks.push(callback);
+  }
+
+  private setObjective(objective: Nullable<string>) {
+    this._objective = objective;
+    for (const callback of this.objectiveCallbacks) callback(objective);
+  }
+
+  private readonly objectiveController: TutorialObjectiveActions = {
+    show: text => this.setObjective(text),
+    update: text => this.setObjective(text),
+    hide: () => this.setObjective(null)
+  };
 
   private async dispatchInput(input: SerializedInput) {
     await this.game.dispatch(input);
@@ -384,6 +421,7 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     await this.leaveStep();
     this.stepIndex++;
     this.historyForCurrentStep = this.game.inputSystem.serialize();
+    this.objectiveForCurrentStep = this._objective;
     this._retryCount = 0;
     void this.enterStep();
   }
@@ -507,6 +545,9 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     this.watchStepConditions();
 
     this._status = TUTORIAL_STATUSES.IN_PROGRESS;
+    if (this._objective !== this.objectiveForCurrentStep) {
+      this.setObjective(this.objectiveForCurrentStep);
+    }
     await this.enterStep();
     // only forward snapshots once the step is entered: the client still holds the old game's state
     // until it is initialized with the snapshot returned here
