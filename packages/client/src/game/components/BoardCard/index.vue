@@ -19,6 +19,7 @@ import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
 import { Icon } from '@iconify/vue';
 import { useBattleLogHighlight } from '../../composables/useBattleLogHighlight';
 import { useDropTargetHover } from '../../composables/useDropTargetHover';
+import secretTriggeredMark from '@/assets/ui/secret-triggered.png';
 
 const {
   card,
@@ -73,6 +74,7 @@ const playFx = useTemplateRef('playFx');
 
 const {
   isBeingPlayed,
+  isSecretTriggering,
   isScoring,
   isAttacking,
   isTakingDamage,
@@ -177,6 +179,15 @@ onUnmounted(() => dropTargetHover.leave(card.id));
     </InspectableCard>
 
     <BoardCardPlayFX ref="playFx" />
+
+    <Transition name="secret-triggered">
+      <img
+        v-if="isSecretTriggering"
+        :src="secretTriggeredMark"
+        class="secret-triggered-mark"
+        alt=""
+      />
+    </Transition>
 
     <Transition>
       <AbilityMenu
@@ -368,6 +379,44 @@ onUnmounted(() => dropTargetHover.leave(card.id));
 
 .damage {
   color: var(--red-9);
+}
+
+.secret-triggered-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: calc(16px * 3);
+  height: calc(26px * 3);
+  margin: calc(-26px * 3 / 2) 0 0 calc(-16px * 3 / 2);
+  image-rendering: pixelated;
+  pointer-events: none;
+  transform: translateZ(10px);
+  filter: drop-shadow(0 0 6px black);
+  animation: secret-triggered-bob 0.5s var(--ease-in-out-2) 0.3s infinite
+    alternate;
+
+  &.secret-triggered-enter-active {
+    transition:
+      opacity 0.2s var(--ease-2),
+      scale 0.3s var(--ease-bounce-2);
+  }
+  &.secret-triggered-leave-active {
+    transition: opacity 0.15s var(--ease-2);
+  }
+  &.secret-triggered-enter-from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  &.secret-triggered-leave-to {
+    opacity: 0;
+  }
+}
+
+@keyframes secret-triggered-bob {
+  to {
+    translate: 0 -6px;
+  }
 }
 
 .modifiers {

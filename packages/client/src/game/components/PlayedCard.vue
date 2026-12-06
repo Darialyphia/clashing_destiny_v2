@@ -8,6 +8,7 @@ import {
 import { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import { waitFor } from '@game/shared';
 import GameCard from './GameCard.vue';
+import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 
 const card = ref<CardViewModel | null>(null);
 const state = useGameState();
@@ -20,7 +21,7 @@ useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async event => {
 
   card.value = playedCard;
 
-  await waitFor(600);
+  await waitFor(800);
   card.value = null;
 });
 </script>
@@ -35,6 +36,7 @@ useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async event => {
             :interactive="false"
             :auto-scale="false"
             :pixel-scale="2"
+            :class="{ flipped: card?.kind === CARD_KINDS.SECRET }"
           />
         </div>
       </Transition>
@@ -52,6 +54,10 @@ useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async event => {
   width: calc(var(--pixel-scale) * var(--card-v2-width));
   height: calc(var(--pixel-scale) * var(--card-v2-height));
   pointer-events: none;
+}
+
+.wrapper {
+  width: calc(var(--pixel-scale) * var(--card-v3-width));
 }
 
 :is(.v-enter-active, .v-leave-active) {
@@ -74,5 +80,9 @@ useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async event => {
 
 .wrapper {
   --pixel-scale: 1.5;
+}
+
+#declared-played-card .flipped:deep(.card-perspective-wrapper) {
+  transform: rotateY(180deg);
 }
 </style>

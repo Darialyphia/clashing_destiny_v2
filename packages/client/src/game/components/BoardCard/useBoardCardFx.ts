@@ -5,6 +5,8 @@ import type { CardViewModel } from '@game/engine/src/client/view-models/card.mod
 import { useFxEvent } from '../../composables/useGameClient';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 
+const SECRET_TRIGGERED_MARK_DURATION = 1000;
+
 type SequenceEndCallback = (ctx: { animationSequence: string[] }) => void;
 
 export const useBoardCardFxEvents = (
@@ -187,8 +189,19 @@ export const useBoardCardFxEvents = (
     });
   });
 
+  // a secret's "!" mark: the FX queue waits for it, so the full card (see TriggeredSecret.vue) only shows after
+  const isSecretTriggering = ref(false);
+  useFxEvent(FX_EVENTS.PRE_SECRET_TRIGGERED, async event => {
+    if (event.card.id !== card.id) return;
+
+    isSecretTriggering.value = true;
+    await waitFor(SECRET_TRIGGERED_MARK_DURATION);
+    isSecretTriggering.value = false;
+  });
+
   return {
     isBeingPlayed,
+    isSecretTriggering,
     isScoring,
     isAttacking,
     isTakingDamage,

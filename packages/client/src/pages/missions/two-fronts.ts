@@ -505,10 +505,9 @@ export const twoFrontsTutorial: TutorialMission = {
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,
-            hideDuringOpponentInitiative: true,
+            hideDuringOpponentInitiative: false,
             async onEnter(ctx) {
               highlight(ctx, null);
-              await waitFor(800);
             }
           },
           {
@@ -516,11 +515,7 @@ export const twoFrontsTutorial: TutorialMission = {
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,
-            hideDuringOpponentInitiative: true,
-            async onEnter(ctx) {
-              highlight(ctx, null);
-              await waitFor(800);
-            }
+            hideDuringOpponentInitiative: false
           },
           {
             text: 'What ?! A Secret ?',
@@ -573,7 +568,7 @@ export const twoFrontsTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'Two can play this game. I got tricks .',
+            text: 'Two can play this game. I got tricks of my own.',
             speaker: SPEAKERS.kaleos,
             anchor: KALEOS_CORNER,
             canManuallyAdvance: true,
