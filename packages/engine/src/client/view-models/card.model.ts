@@ -423,6 +423,14 @@ export class CardViewModel {
     return false;
   }
 
+  get hasMovedThisTurn() {
+    if ('hasMovedThisTurn' in this.data) {
+      return this.data.hasMovedThisTurn as boolean;
+    }
+
+    return false;
+  }
+
   get player() {
     return this.getEntities()[this.data.player] as PlayerViewModel;
   }

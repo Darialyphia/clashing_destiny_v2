@@ -27,7 +27,7 @@ export const scintilla: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 3,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [

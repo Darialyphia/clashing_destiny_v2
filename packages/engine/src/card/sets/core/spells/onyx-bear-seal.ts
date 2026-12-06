@@ -54,6 +54,9 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
 
     const token = await target.player.generateCard<MinionCard>(panddo.id, card.isFoil);
     await token.playImmediatelyAt(space, { shouldExhaust: true });
+    if (target.isExhausted) {
+      await token.exhaust();
+    }
   },
   aiHints: {
     shouldPlay: () => 1

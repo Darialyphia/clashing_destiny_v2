@@ -1,17 +1,20 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 
 export const arclyteSentinel: MinionBlueprint = {
   id: 'arclyte-sentinel',
   name: 'Arclyte Sentinel',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may give another minion +0/+2/-2.
+  <rt-location locations="battlefield"></rt-location> When an enemy scores here, I gain +1/+1/+0 this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -27,42 +30,33 @@ export const arclyteSentinel: MinionBlueprint = {
   tags: [],
   atk: 2,
   maxHp: 4,
-  commandment: 2,
+  commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new OnEnterModifier(game, card, {
-        async handler() {
-          const predicate = (minion: MinionCard) => !minion.equals(card);
-          if (!singleMinionTargetRules.canPlay(game, card, predicate)) return;
-
-          const targetResult = await singleMinionTargetRules.getTargets({
-            game,
-            card,
-            canCancel: true,
-            label: 'Select a minion to give +0/+2/-2',
-            predicate,
-            timeoutFallback: [],
-            aiHints: {
-              shouldPick: () => 1
+      new WhileOnBattlefieldModifier<MinionCard>('arclyte-sentinel', game, card, {
+        mixins: [
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.AFTER_SCORE,
+            filter(event) {
+              return (
+                !!card.battlefield?.equals(event.data.battlefield) &&
+                event.data.card.isEnemy(card)
+              );
+            },
+            async handler() {
+              await card.modifiers.add(
+                new SimpleStatsBuffModifier('arclyte-sentinel-buff', game, card, {
+                  cmd: 1,
+                  atk: 0,
+                  hp: 0,
+                  mixins: [new UntilEndOfTurnModifierMixin(game)]
+                })
+              );
             }
-          });
-          if (targetResult.cancelled) return;
-
-          const target = targetResult.result.cards[0];
-          if (!target) return;
-
-          await target.modifiers.add(
-            new SimpleStatsBuffModifier('arclyte-sentinel-buff', game, card, {
-              cmd: 0,
-              atk: 2,
-              hp: -2,
-              isUnique: false
-            })
-          );
-          await target.checkHp(card);
-        }
+          })
+        ]
       })
     );
   },

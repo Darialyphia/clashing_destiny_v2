@@ -25,7 +25,7 @@ export const windbladeAdept: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 3,
+  maxHp: 2,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

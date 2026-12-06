@@ -29,7 +29,7 @@ export const sunriser: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 4,
+  maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

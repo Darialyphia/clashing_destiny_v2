@@ -19,6 +19,7 @@ import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import ManaCurveChart from './ManaCurveChart.vue';
 import type { FactionId } from '@game/engine/src/card/factions/factions';
+import FactionIcon from '@/card/components/FactionIcon.vue';
 
 export type DisplayedDeck = {
   id: string;
@@ -169,6 +170,11 @@ const route = useRoute();
       >
         {{ deck.name }}
       </div>
+      <FactionIcon
+        v-if="deck.factionId"
+        :faction-id="deck.factionId"
+        class="deck-faction"
+      />
     </button>
 
     <button
@@ -273,6 +279,16 @@ const route = useRoute();
   @screen lt-lg {
     font-size: var(--font-size-1);
   }
+}
+
+.deck-faction {
+  --pixel-scale: 1;
+  position: absolute;
+  top: calc(100% - 52px);
+  left: 50%;
+  scale: 1.5;
+  transform: translateX(-25%);
+  pointer-events: none;
 }
 
 .deck-details {

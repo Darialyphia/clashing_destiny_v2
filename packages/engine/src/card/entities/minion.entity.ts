@@ -55,6 +55,7 @@ export type SerializedMinionCard = SerializedCard & {
   baseCommandment: number;
   abilities: string[];
   canMove: boolean;
+  hasMovedThisTurn: boolean;
   hasSummoningSickness: boolean;
   canRetaliate: boolean;
   canScore: boolean;
@@ -669,6 +670,7 @@ export class MinionCard extends Card<
       baseCommandment: this.blueprint.commandment,
       abilities: this.abilityManager.serialize(),
       canMove: this.canMoveManually,
+      hasMovedThisTurn: this.hasMovedManuallyThisTurn,
       hasSummoningSickness: this.hasSummoningSickness,
       canRetaliate: this.canRetaliate(this.game.combatSystem.attacker!),
       canScore: this.canScore,

@@ -36,7 +36,9 @@ export const timeMaelstrom: SpellBlueprint = {
     );
   },
   async onPlay(game) {
-    await game.gamePhaseSystem.endTurn();
+    await game.inputSystem.schedule(async () => {
+      await game.gamePhaseSystem.endTurn();
+    });
   },
   aiHints: {
     shouldPlay: () => 1

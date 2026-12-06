@@ -8,13 +8,14 @@ import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 
 export const grandmasterZir: MinionBlueprint = {
   id: 'grandmaster-zir',
   name: 'Grandmaster Zir',
   description: dedent /*html*/ `
-  <rt-keyword>Protector</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> My allies here have +1/+0/+2.
+  <rt-keyword>Flanking</rt-keyword>, <rt-keyword>Protector</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location> My allies here have +1/+1/+0.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -35,6 +36,7 @@ export const grandmasterZir: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new ProtectorModifier(game, card));
+    await card.modifiers.add(new FlankingModifier(game, card));
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('grandmaster-zir-aura', game, card, {
         mixins: [
@@ -51,8 +53,8 @@ export const grandmasterZir: MinionBlueprint = {
               return [
                 new SimpleStatsBuffModifier('grandmaster-zir-buff', game, card, {
                   cmd: 1,
-                  atk: 0,
-                  hp: 1
+                  atk: 1,
+                  hp: 0
                 })
               ];
             }
