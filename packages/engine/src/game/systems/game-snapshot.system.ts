@@ -3,6 +3,7 @@ import {
   GAME_EVENTS,
   GameNewSnapshotEvent,
   type GameEventName,
+  type GameInputEvent,
   type GameStarEvent,
   type SerializedStarEvent
 } from '../game.events';
@@ -15,6 +16,7 @@ import {
 } from './game-serializer';
 import type { PatchBasedSnapshotDiff } from './patch-types';
 import { hashEntities } from '../../utils/state-hash';
+import type { Input } from '../../input/input';
 
 // Re-export types for convenience
 export type { SerializedOmniscientState, SerializedPlayerState, SnapshotDiff };
@@ -56,7 +58,6 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
     const ignoredEvents: GameEventName[] = [
       GAME_EVENTS.NEW_SNAPSHOT,
       GAME_EVENTS.FLUSHED,
-      GAME_EVENTS.INPUT_START,
       GAME_EVENTS.INPUT_END
     ];
     this.playerCaches[this.game.playerSystem.player1.id] = [];
@@ -74,6 +75,18 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
   }
 
   shutdown() {}
+
+  /**
+   * Drops the INPUT_START event of an input that got rejected during validation,
+   * so clients don't get notified of an action that never happened.
+   */
+  discardInputStart(input: Input<any>) {
+    this.eventsSinceLastSnapshot = this.eventsSinceLastSnapshot.filter(
+      e =>
+        e.data.eventName !== GAME_EVENTS.INPUT_START ||
+        (e.data.event as GameInputEvent).data.input !== input
+    );
+  }
 
   getOmniscientSnapshotAt(index: number): GameStateSnapshot<SerializedOmniscientState> {
     const snapshot = this.omniscientCache[index];

@@ -3,11 +3,14 @@ import InspectableCard from '@/card/components/InspectableCard.vue';
 import { useBattleLog } from '../composables/useBattleLog';
 import UiDrawer from '@/ui/components/UiDrawer.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
-import { useGameUi } from '../composables/useGameClient';
+import { useGameUi, useMyPlayer } from '../composables/useGameClient';
+import { Icon } from '@iconify/vue';
 
 const events = useBattleLog();
 const listEl = ref<HTMLElement>();
 const ui = useGameUi();
+const myPlayer = useMyPlayer();
+const isOpponent = (playerId: string) => playerId !== myPlayer.value?.id;
 
 watch(
   () => events.value.length,
@@ -48,9 +51,13 @@ watch(isOpened, opened => {
     position="left"
   >
     <ul ref="listEl" class="combat-log fancy-scrollbar surface">
-      <li v-for="(event, index) in events" :key="index">
+      <li
+        v-for="(event, index) in events"
+        :key="index"
+        :class="`entry-${event.kind}`"
+      >
         <span
-          v-for="(token, tokenIndex) in event"
+          v-for="(token, tokenIndex) in event.tokens"
           :key="tokenIndex"
           class="token"
           :class="token.kind"
@@ -66,12 +73,20 @@ watch(isOpened, opened => {
               :close-delay="0"
               :open-delay="0"
             >
-              <span class="card">{{ token.card.name }}</span>
+              <span
+                class="card"
+                :class="{ 'is-opponent': isOpponent(token.card.player.id) }"
+              >{{ token.card.name }}</span
+              >
             </InspectableCard>
           </template>
 
           <template v-else-if="token.kind === 'player'">
-            {{ token.player.name }}
+            <span
+              class="player-name"
+              :class="{ 'is-opponent': isOpponent(token.player.id) }"
+            >{{ token.player.name }}</span
+            >
           </template>
 
           <template v-else-if="token.kind === 'game-turn-start'">
@@ -84,6 +99,7 @@ watch(isOpened, opened => {
             Initiative passed to {{ token.player.name }}
           </template>
         </span>
+        <Icon v-if="event.icon" :icon="event.icon" class="entry-icon" />
       </li>
     </ul>
   </UiDrawer>
@@ -139,6 +155,17 @@ li {
   z-index: 1;
 }
 
+.player-name {
+  color: var(--blue-6);
+}
+
+.card,
+.player-name {
+  &.is-opponent {
+    color: var(--red-6);
+  }
+}
+
 .player-turn_start {
   flex-grow: 1;
 
@@ -179,6 +206,27 @@ li {
   flex-grow: 1;
   display: block;
   background: linear-gradient(to right, transparent, #73473a, transparent);
+}
+
+li.entry-input {
+  color: #f0d6a8;
+  border-bottom: none;
+  margin-block-end: 0;
+}
+
+li.entry-consequence {
+  margin-inline-start: var(--size-5);
+  padding-block: var(--size-1);
+  margin-block: var(--size-1);
+  font-size: var(--font-size-1);
+  border-bottom: none;
+  border-inline-start: solid 2px hsl(from #73473a h s l / 0.7);
+}
+
+.entry-icon {
+  vertical-align: middle;
+  margin-inline-start: var(--size-1);
+  color: #efef9f;
 }
 
 :deep(.battle-log-card) {

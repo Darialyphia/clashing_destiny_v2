@@ -203,6 +203,9 @@ export class InputSystem extends System<never> {
 
     // this means the error got caught during player input validation, the game state is not corrupted but clients might need to resync
     if (err instanceof InputError) {
+      if (this._currentAction) {
+        this.game.snapshotSystem.discardInputStart(this._currentAction);
+      }
       this.isRunning = false;
       this.queue = [];
       this._currentAction = null;
