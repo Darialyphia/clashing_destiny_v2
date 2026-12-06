@@ -9,38 +9,54 @@ import { useGameState, useGameClient } from './useGameClient';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 
-type BattleLogEventToken =
-  | {
-      kind: 'text';
-      text: string;
-    }
+export type BattleLogStatTone = 'damage' | 'heal' | 'exp' | 'vp';
+
+export type BattleLogEventToken =
+  | { kind: 'text'; text: string }
   | { kind: 'card'; card: CardViewModel }
-  | {
-      kind: 'player';
-      player: PlayerViewModel;
-    }
-  | { kind: 'game-turn-start'; turn: number }
-  | { kind: 'game-phase-change'; phase: GamePhase }
-  | { kind: 'initiative-change'; player: PlayerViewModel };
+  | { kind: 'player'; player: PlayerViewModel }
+  | { kind: 'stat'; text: string; tone: BattleLogStatTone };
+
+type ConsequenceCategory =
+  | 'draw'
+  | 'damage'
+  | 'heal'
+  | 'destroy'
+  | 'discard'
+  | 'retaliate'
+  | 'effect'
+  | 'exp'
+  | 'level'
+  | 'vp';
+
+/**
+ * Data kept on an entry so the next event can be merged into it
+ */
+type MergeKey =
+  | { type: 'draw'; playerId: string; amount: number }
+  | { type: 'damage'; sourceId: string; amount: number; targetIds: string[] };
 
 export type BattleLogEntry = {
-  tokens: BattleLogEventToken[];
+  id: number;
   /**
    * - input: an action declared by a player (attack, move, play a card...)
-   * - marker: turn / phase / initiative markers
+   * - marker: phase markers
    * - consequence: anything else, displayed as a result of the last input
    */
   kind: 'input' | 'marker' | 'consequence';
+  tokens: BattleLogEventToken[];
   icon?: string;
+  /**
+   * The player who took the action (inputs), or whom the consequence is about
+   */
+  playerId?: string;
+  category?: ConsequenceCategory;
+  /**
+   * 0 before the first turn starts
+   */
+  turn: number;
+  merge?: MergeKey;
 };
-
-export type BattleLogEvents = BattleLogEntry[];
-
-const MARKER_TOKENS = new Set<BattleLogEventToken['kind']>([
-  'game-turn-start',
-  'game-phase-change',
-  'initiative-change'
-]);
 
 const INPUT_ICONS = {
   declareAttack: 'mdi:sword-cross',
@@ -54,6 +70,26 @@ const INPUT_ICONS = {
   levelUp: 'mdi:arrow-up-bold-circle',
   surrender: 'mdi:flag-variant'
 } as const satisfies Partial<Record<SerializedInput['type'], string>>;
+
+const CONSEQUENCE_ICONS: Record<ConsequenceCategory, string> = {
+  draw: 'mdi:cards-outline',
+  damage: 'mdi:heart-broken',
+  heal: 'mdi:heart-plus',
+  destroy: 'mdi:skull',
+  discard: 'mdi:delete-variant',
+  retaliate: 'mdi:shield-sword',
+  effect: 'mdi:auto-fix',
+  exp: 'mdi:star-four-points',
+  level: 'mdi:arrow-up-bold-circle',
+  vp: 'mdi:trophy'
+};
+
+const PHASE_LABELS: Partial<Record<GamePhase, string>> = {
+  [GAME_PHASES.DRAW]: 'Draw Phase',
+  [GAME_PHASES.MAIN]: 'Main Phase',
+  [GAME_PHASES.END]: 'End Phase',
+  [GAME_PHASES.GAME_END]: 'Game Over'
+};
 
 type LoggedInputType = keyof typeof INPUT_ICONS;
 
@@ -71,8 +107,25 @@ const text = (value: string): BattleLogEventToken => ({
   text: value
 });
 
+const stat = (value: string, tone: BattleLogStatTone): BattleLogEventToken => ({
+  kind: 'stat',
+  text: value,
+  tone
+});
+
 const plural = (amount: number, word: string) =>
   `${amount} ${word}${amount > 1 ? 's' : ''}`;
+
+/**
+ * Joins tokens as "A", "A and B", "A, B and C"
+ */
+const enumerate = (tokens: BattleLogEventToken[]): BattleLogEventToken[] =>
+  tokens.flatMap((token, index) => {
+    if (index === 0) return [token];
+    return [text(index === tokens.length - 1 ? 'and' : ','), token];
+  });
+
+type EntryDraft = Omit<BattleLogEntry, 'id' | 'turn'>;
 
 export const useBattleLog = () => {
   const state = useGameState();
@@ -97,194 +150,339 @@ export const useBattleLog = () => {
     return player ? { kind: 'player', player } : text(fallback);
   };
 
+  // The acting player is shown by the entry's color, not by a name
   const getInputTokens = (
     input: SerializedInput
   ): BattleLogEventToken[] | null => {
-    const player = playerToken(input.payload.playerId);
-
     switch (input.type) {
       case 'declareAttack':
         return [
-          player,
-          text('attacks'),
+          text('Attacks'),
           cardToken(input.payload.targetId),
           text('with'),
           cardToken(input.payload.attackerId)
         ];
       case 'move':
         return [
-          player,
-          text('moves'),
+          text('Moves'),
           cardToken(input.payload.cardId),
           text(`to ${ZONE_NAMES[input.payload.zone] ?? input.payload.zone}`)
         ];
       case 'score':
-        return [player, text('scores with'), cardToken(input.payload.minionId)];
+        return [text('Scores with'), cardToken(input.payload.minionId)];
       case 'pass':
-        return [player, text('passes')];
+        return [text('Passes')];
       case 'declarePlayCard':
-        return [player, text('plays'), cardToken(input.payload.id)];
+        return [text('Plays'), cardToken(input.payload.id)];
       case 'cancelPlayingCard':
-        return [player, text('cancels playing a card')];
+        return [text('Cancels playing a card')];
       case 'declareUseCardAbility': {
         const ability = getCard(input.payload.cardId)?.abilities.find(
           ability => ability.abilityId === input.payload.abilityId
         );
         return [
-          player,
-          text('uses'),
+          text('Uses'),
           cardToken(input.payload.cardId),
           ...(ability ? [text(`(${ability.label})`)] : [])
         ];
       }
       case 'declareRetaliation':
-        return [player, text('chooses to retaliate')];
+        return [text('Chooses to retaliate')];
       case 'levelUp':
-        return [player, text('levels up')];
+        return [text('Levels up')];
       case 'surrender':
-        return [player, text('surrenders')];
+        return [text('Surrenders')];
       default:
         return null;
     }
   };
 
-  const getEventTokens = ({
+  const drawTokens = (playerId: string, amount: number) => [
+    playerToken(playerId),
+    text(`draws ${plural(amount, 'card')}`)
+  ];
+
+  const damageTokens = (
+    sourceId: string,
+    amount: number,
+    targetIds: string[]
+  ) => [
+    cardToken(sourceId, 'A card'),
+    text('deals'),
+    stat(`${amount} damage`, 'damage'),
+    text('to'),
+    ...enumerate(targetIds.map(id => cardToken(id)))
+  ];
+
+  const ownerOf = (cardId: string) => getCard(cardId)?.player.id;
+
+  const getEventEntry = ({
     event,
     eventName
-  }: SerializedStarEvent): BattleLogEventToken[] => {
+  }: SerializedStarEvent): EntryDraft | null => {
+    const consequence = (
+      category: ConsequenceCategory,
+      tokens: BattleLogEventToken[],
+      extra: Partial<EntryDraft> = {}
+    ): EntryDraft => ({
+      kind: 'consequence',
+      category,
+      icon: CONSEQUENCE_ICONS[category],
+      tokens,
+      ...extra
+    });
+
+    const discardEntry = (cardId: string) => {
+      const card = getCard(cardId);
+      return consequence(
+        'discard',
+        [
+          card ? { kind: 'player', player: card.player } : text('A player'),
+          text('discards'),
+          cardToken(cardId)
+        ],
+        { playerId: card?.player.id }
+      );
+    };
+
     switch (eventName) {
-      case GAME_EVENTS.TURN_START:
-        return [{ kind: 'game-turn-start', turn: event.turnCount + 1 }];
-
-      case GAME_EVENTS.TURN_INITATIVE_CHANGE: {
-        const player = getPlayer(event.newInitiativePlayer);
-        return player ? [{ kind: 'initiative-change', player }] : [];
-      }
-
-      case GAME_EVENTS.AFTER_CHANGE_PHASE:
+      case GAME_EVENTS.AFTER_CHANGE_PHASE: {
         if (
           event.to.state === GAME_PHASES.PLAY_CARD ||
           event.from === GAME_PHASES.PLAY_CARD
         ) {
-          return [];
+          return null;
         }
-        return [{ kind: 'game-phase-change', phase: event.to.state }];
-
-      case GAME_EVENTS.PLAYER_AFTER_DRAW:
-        return [
-          playerToken(event.player),
-          text(`draws ${plural(event.amount, 'card')}`)
-        ];
-
-      case GAME_EVENTS.CARD_AFTER_TAKE_DAMAGE:
-        return [
-          cardToken(event.card.id),
-          text(`takes ${event.amount} damage from`),
-          cardToken(event.source)
-        ];
-
-      case GAME_EVENTS.MINION_AFTER_HEAL:
-        return [
-          cardToken(event.card.id),
-          text(`is healed for ${event.amount}`)
-        ];
-
-      case GAME_EVENTS.CARD_AFTER_DESTROY:
-        return [
-          cardToken(event.card),
-          text('is destroyed by'),
-          cardToken(event.source)
-        ];
-
-      case GAME_EVENTS.CARD_DISCARD: {
-        const card = getCard(event.card.id);
-        return [
-          card ? { kind: 'player', player: card.player } : text('A player'),
-          text('discards'),
-          cardToken(event.card.id)
-        ];
+        const label = PHASE_LABELS[event.to.state];
+        return label ? { kind: 'marker', tokens: [text(label)] } : null;
       }
 
-      case GAME_EVENTS.CARD_AFTER_CHANGE_LOCATION: {
+      case GAME_EVENTS.PLAYER_AFTER_DRAW:
+        return consequence('draw', drawTokens(event.player, event.amount), {
+          playerId: event.player,
+          merge: { type: 'draw', playerId: event.player, amount: event.amount }
+        });
+
+      case GAME_EVENTS.CARD_AFTER_TAKE_DAMAGE:
+        return consequence(
+          'damage',
+          damageTokens(event.source, event.amount, [event.card.id]),
+          {
+            playerId: ownerOf(event.source),
+            merge: {
+              type: 'damage',
+              sourceId: event.source,
+              amount: event.amount,
+              targetIds: [event.card.id]
+            }
+          }
+        );
+
+      case GAME_EVENTS.MINION_AFTER_HEAL:
+        return consequence(
+          'heal',
+          [
+            cardToken(event.card.id, 'A card'),
+            text('is healed for'),
+            stat(`${event.amount}`, 'heal')
+          ],
+          { playerId: ownerOf(event.card.id) }
+        );
+
+      case GAME_EVENTS.CARD_AFTER_DESTROY:
+        return consequence(
+          'destroy',
+          [
+            cardToken(event.card, 'A card'),
+            text('is destroyed by'),
+            cardToken(event.source)
+          ],
+          { playerId: ownerOf(event.card) }
+        );
+
+      case GAME_EVENTS.CARD_DISCARD:
+        return discardEntry(event.card.id);
+
+      case GAME_EVENTS.CARD_AFTER_CHANGE_LOCATION:
         if (
           event.from !== CARD_LOCATIONS.HAND ||
           event.to !== CARD_LOCATIONS.DISCARD_PILE
         ) {
-          return [];
+          return null;
         }
-        const card = getCard(event.card);
-        return [
-          card ? { kind: 'player', player: card.player } : text('A player'),
-          text('discards'),
-          cardToken(event.card)
-        ];
-      }
+        return discardEntry(event.card);
 
       case GAME_EVENTS.AFTER_DEFENDER_STRIKES:
-        return [cardToken(event.defender), text('retaliates')];
+        return consequence(
+          'retaliate',
+          [cardToken(event.defender, 'A card'), text('retaliates')],
+          { playerId: ownerOf(event.defender) }
+        );
 
-      case GAME_EVENTS.CARD_EFFECT_TRIGGERED:
-        return [text(event.message)];
+      case GAME_EVENTS.CARD_EFFECT_TRIGGERED: {
+        const card = getCard(event.card);
+        if (!card) return consequence('effect', [text(event.message)]);
+        // messages usually start with the card's name: don't repeat it
+        const rest = event.message.startsWith(card.name)
+          ? event.message.slice(card.name.length).trim()
+          : `— ${event.message}`;
+        return consequence(
+          'effect',
+          [{ kind: 'card', card }, ...(rest ? [text(rest)] : [])],
+          { playerId: card.player.id }
+        );
+      }
 
-      case GAME_EVENTS.PLAYER_AFTER_GAIN_EXP:
-        return [
-          playerToken(event.player),
-          text(`gains ${event.amount} EXP (${event.total} total)`)
-        ];
+      // case GAME_EVENTS.PLAYER_AFTER_GAIN_EXP:
+      //   return consequence(
+      //     'exp',
+      //     [
+      //       playerToken(event.player),
+      //       text('gains'),
+      //       stat(`${event.amount} EXP`, 'exp'),
+      //       text(`(${event.total} total)`)
+      //     ],
+      //     { playerId: event.player }
+      //   );
 
-      case GAME_EVENTS.PLAYER_AFTER_LEVEL_UP:
-        return [
-          playerToken(event.player),
-          text(`reaches level ${event.newLevel}`)
-        ];
+      // case GAME_EVENTS.PLAYER_AFTER_LEVEL_UP:
+      //   return consequence(
+      //     'level',
+      //     [
+      //       playerToken(event.player),
+      //       text('reaches'),
+      //       stat(`level ${event.newLevel}`, 'exp')
+      //     ],
+      //     { playerId: event.player }
+      //   );
 
       case GAME_EVENTS.PLAYER_AFTER_GAIN_VICTORY_POINT:
-        return [
-          playerToken(event.player),
-          text(
-            `gains a victory point (${event.total}/${state.value.config.VICTORY_POINTS_TO_WIN})`
-          )
-        ];
+        return consequence(
+          'vp',
+          [
+            playerToken(event.player),
+            text('gains'),
+            stat('a victory point', 'vp'),
+            text(`(${event.total}/${state.value.config.VICTORY_POINTS_TO_WIN})`)
+          ],
+          { playerId: event.player }
+        );
 
       default:
-        return [];
+        return null;
     }
   };
 
-  const toEntry = (starEvent: SerializedStarEvent): BattleLogEntry | null => {
-    if (starEvent.eventName === GAME_EVENTS.INPUT_START) {
-      const input = starEvent.event;
-      if (!isLoggedInput(input.type)) return null;
-      const tokens = getInputTokens(input);
-      if (!tokens) return null;
-      return { kind: 'input', tokens, icon: INPUT_ICONS[input.type] };
+  /**
+   * Merges a new entry into the previous one when they describe the same thing:
+   * consecutive draws by a player, or the same damage dealt by a source to several targets
+   */
+  const tryMerge = (
+    previous: BattleLogEntry | undefined,
+    next: EntryDraft
+  ): BattleLogEntry | null => {
+    if (!previous?.merge || !next.merge) return null;
+    const a = previous.merge;
+    const b = next.merge;
+
+    if (a.type === 'draw' && b.type === 'draw' && a.playerId === b.playerId) {
+      const amount = a.amount + b.amount;
+      return {
+        ...previous,
+        tokens: drawTokens(a.playerId, amount),
+        merge: { ...a, amount }
+      };
     }
 
-    const tokens = getEventTokens(starEvent);
-    if (tokens.length === 0) return null;
-    return {
-      kind: tokens.some(token => MARKER_TOKENS.has(token.kind))
-        ? 'marker'
-        : 'consequence',
-      tokens
-    };
+    if (
+      a.type === 'damage' &&
+      b.type === 'damage' &&
+      a.sourceId === b.sourceId &&
+      a.amount === b.amount
+    ) {
+      const targetIds = [...a.targetIds, ...b.targetIds];
+      return {
+        ...previous,
+        tokens: damageTokens(a.sourceId, a.amount, targetIds),
+        merge: { ...a, targetIds }
+      };
+    }
+
+    return null;
   };
+
+  const entries = ref<BattleLogEntry[]>([]) as Ref<BattleLogEntry[]>;
+  let nextId = 0;
+  let currentTurn = 0;
+
+  const addedListeners = new Set<(added: BattleLogEntry[]) => void>();
+  const rebuildListeners = new Set<() => void>();
 
   const pushEvents = (starEvents: SerializedStarEvent[]) => {
+    const added: BattleLogEntry[] = [];
+
     starEvents.forEach(starEvent => {
-      const entry = toEntry(starEvent);
-      if (entry) events.value.push(entry);
+      if (starEvent.eventName === GAME_EVENTS.TURN_START) {
+        currentTurn = starEvent.event.turnCount + 1;
+        // the phase changes before the turn starts: its marker belongs to the new turn
+        for (let i = entries.value.length - 1; i >= 0; i--) {
+          const entry = entries.value[i];
+          if (entry.kind !== 'marker') break;
+          entries.value[i] = { ...entry, turn: currentTurn };
+        }
+        return;
+      }
+
+      let draft: EntryDraft | null = null;
+      if (starEvent.eventName === GAME_EVENTS.INPUT_START) {
+        const input = starEvent.event;
+        if (!isLoggedInput(input.type)) return;
+        const tokens = getInputTokens(input);
+        if (!tokens) return;
+        draft = {
+          kind: 'input',
+          tokens,
+          icon: INPUT_ICONS[input.type],
+          playerId: input.payload.playerId
+        };
+      } else {
+        draft = getEventEntry(starEvent);
+      }
+      if (!draft) return;
+
+      const previous = entries.value.at(-1);
+      const merged =
+        previous?.turn === currentTurn ? tryMerge(previous, draft) : null;
+      if (merged) {
+        entries.value[entries.value.length - 1] = merged;
+        return;
+      }
+
+      const entry: BattleLogEntry = {
+        ...draft,
+        id: nextId++,
+        turn: currentTurn
+      };
+      entries.value.push(entry);
+      added.push(entry);
     });
+
+    if (added.length) addedListeners.forEach(listener => listener(added));
   };
 
   // the client only receives what happens after it got initialized:
   // rebuild everything that happened before from the events the server sent along
   const rebuild = (pastEvents: SerializedStarEvent[]) => {
-    events.value = [{ kind: 'marker', tokens: [text('Game started')] }];
+    currentTurn = 0;
+    entries.value = [];
+    // history is not news: rebuild listeners run instead of added listeners
+    const listeners = [...addedListeners];
+    addedListeners.clear();
     pushEvents(pastEvents);
+    listeners.forEach(listener => addedListeners.add(listener));
+    rebuildListeners.forEach(listener => listener());
   };
 
-  const events = ref<BattleLogEvents>([]);
   rebuild(client.value.isReady ? client.value.pastEvents : []);
 
   const unsubscribers: Array<() => void> = [];
@@ -298,5 +496,18 @@ export const useBattleLog = () => {
     unsubscribers.forEach(unsubscribe => unsubscribe());
   });
 
-  return events as Ref<BattleLogEvents>;
+  return {
+    entries,
+    /**
+     * Called with the entries that were appended, not with merged ones nor on rebuild
+     */
+    onEntriesAdded(listener: (added: BattleLogEntry[]) => void) {
+      addedListeners.add(listener);
+      return () => addedListeners.delete(listener);
+    },
+    onRebuild(listener: () => void) {
+      rebuildListeners.add(listener);
+      return () => rebuildListeners.delete(listener);
+    }
+  };
 };

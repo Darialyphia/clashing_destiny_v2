@@ -17,6 +17,7 @@ import BoardCardSpriteFX from './BoardCardSpriteFX.vue';
 import BoardCardPlayFX from './BoardCardPlayFX.vue';
 import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
 import { Icon } from '@iconify/vue';
+import { useBattleLogHighlight } from '../../composables/useBattleLogHighlight';
 
 const {
   card,
@@ -91,6 +92,8 @@ const shouldScaleSprite = computed(() => {
 
 const isHovered = computed(() => ui.value.hoveredCard?.equals(card));
 
+const battleLogHighlight = useBattleLogHighlight();
+
 const myPlayer = useMyPlayer();
 const isFaceDown = computed(
   () => !card.isRevealed && !card.player.equals(myPlayer.value)
@@ -109,6 +112,7 @@ const isFaceDown = computed(
         'is-enemy': card.player.id !== playerId,
         'is-exhausted': card.isExhausted,
         'is-selected': ui.selectedCard?.equals(card),
+        'is-log-highlighted': battleLogHighlight === card.id,
         'is-being-played': isBeingPlayed,
         'is-scoring': isScoring,
         'is-attacking': isAttacking,
@@ -191,6 +195,15 @@ const isFaceDown = computed(
 </template>
 
 <style scoped lang="postcss">
+@keyframes log-highlight-pulse {
+  from {
+    box-shadow: 0 0 8px 2px hsl(var(--color-primary-hsl) / 0.4);
+  }
+  to {
+    box-shadow: 0 0 24px 8px hsl(var(--color-primary-hsl) / 0.8);
+  }
+}
+
 .test {
   width: var(--card-small-v3-width);
   height: var(--card-small-v3-height);
@@ -208,6 +221,12 @@ const isFaceDown = computed(
   &.is-selected {
     translate: 0 -6px;
     box-shadow: 0 6px 30px 4px black;
+  }
+
+  &.is-log-highlighted {
+    outline: solid 3px var(--primary);
+    outline-offset: 2px;
+    animation: log-highlight-pulse 1s var(--ease-in-out-2) infinite alternate;
   }
 
   &.is-exhausted:not(.is-being-played):not(.is-scoring) {

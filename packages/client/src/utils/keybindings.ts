@@ -6,7 +6,8 @@ export const keyBindingsLabels = {
   toggleOpponentDiscardPile: "Shows / hides your opponent's discard pile",
   toggleBanishPile: 'Shows / hides the banish pile',
   toggleOpponentBanishPile: "Shows / hides your opponent's banish pile",
-  pass: 'Pass'
+  pass: 'Pass',
+  toggleBattleLog: 'Shows / hides the battle log'
 } satisfies Record<keyof typeof defaultKeyBindings, string>;
 
 export const defaultKeyBindings = {
@@ -24,6 +25,9 @@ export const defaultKeyBindings = {
   },
   pass: {
     control: { key: 'KeyP', modifier: null }
+  },
+  toggleBattleLog: {
+    control: { key: 'KeyL', modifier: null }
   },
   openSettings: {
     control: { key: 'Escape', modifier: null }
