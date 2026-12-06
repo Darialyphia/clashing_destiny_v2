@@ -6,12 +6,21 @@ import { useMyPlayer } from '../composables/useGameClient';
 import { useBattleLogHighlight } from '../composables/useBattleLogHighlight';
 import { useCardStillSprite } from '../composables/useCardStillSprite';
 import { useBattleLogCardVisibility } from '../composables/useBattleLogCardVisibility';
+import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 
 const { entry } = defineProps<{ entry: BattleLogEntry }>();
 const emit = defineEmits<{ click: [] }>();
 
+const cardKind = computed(() => entry.subjectCard?.kind);
 const myPlayer = useMyPlayer();
-const sprite = useCardStillSprite(() => entry.subjectCard, 1);
+const sprite = useCardStillSprite(
+  () => entry.subjectCard,
+  1,
+  ctx =>
+    cardKind.value === CARD_KINDS.MINION
+      ? { x: -ctx.frameSize.x / 5, y: -ctx.frameSize.y / 5 }
+      : { x: 0, y: 0 }
+);
 
 const { isHidden } = useBattleLogCardVisibility();
 

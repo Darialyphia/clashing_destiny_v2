@@ -9,7 +9,11 @@ import { useBattleLogCardVisibility } from './useBattleLogCardVisibility';
  */
 export const useCardStillSprite = (
   card: MaybeRefOrGetter<CardViewModel | undefined>,
-  scale: number
+  scale: number,
+  offset?: (ctx: { frameSize: { x: number; y: number } }) => {
+    x: number;
+    y: number;
+  }
 ) => {
   const { isHidden } = useBattleLogCardVisibility();
 
@@ -23,11 +27,14 @@ export const useCardStillSprite = (
 
     const animation = data.animations.breathing ?? data.animations.default;
     const frame = animation?.startFrame ?? 0;
+    const offsetValue = offset?.({
+      frameSize: { x: data.frameSize.w, y: data.frameSize.h }
+    }) ?? { x: 0, y: 0 };
     return {
       '--sprite-image': image,
       '--sprite-width': `${data.frameSize.w * scale}px`,
       '--sprite-height': `${data.frameSize.h * scale}px`,
-      '--sprite-position': `${-frame * data.frameSize.w * scale}px 0`,
+      '--sprite-position': `${-frame * data.frameSize.w * scale + offsetValue.x}px ${offsetValue.y}px`,
       '--sprite-size': `${data.sheetSize.w * scale}px ${data.sheetSize.h * scale}px`
     };
   });
