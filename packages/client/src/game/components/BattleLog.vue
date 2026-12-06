@@ -257,29 +257,6 @@ useKeyboardControl(
         </button>
       </header>
 
-      <div class="filters" role="toolbar" aria-label="Filters">
-        <div class="segmented" role="radiogroup" aria-label="Player">
-          <button
-            v-for="option in playerFilterOptions"
-            :key="option.value"
-            role="radio"
-            :aria-checked="playerFilter === option.value"
-            @click="playerFilter = option.value"
-          >
-            {{ option.label }}
-          </button>
-        </div>
-        <button
-          class="chip"
-          :aria-pressed="showDraws"
-          title="Show card draws"
-          @click="showDraws = !showDraws"
-        >
-          <Icon icon="mdi:cards-outline" />
-          Draws
-        </button>
-      </div>
-
       <div class="list-wrapper">
         <div
           ref="listEl"
@@ -383,6 +360,8 @@ useKeyboardControl(
 }
 
 .ticker-entry {
+  position: relative;
+  overflow: hidden;
   padding: var(--size-1) var(--size-2);
   background: var(--log-surface);
   border-inline-start: solid 3px var(--log-stripe, var(--log-border));
@@ -439,7 +418,7 @@ useKeyboardControl(
   top: var(--size-3);
   bottom: 5.5rem;
   left: var(--size-2);
-  width: 23rem;
+  width: 28rem;
   padding: var(--size-5) var(--size-5) var(--size-4);
   display: flex;
   flex-direction: column;
@@ -582,6 +561,8 @@ header {
 }
 
 li {
+  position: relative;
+  overflow: hidden;
   padding: var(--size-1) var(--size-2);
   border-inline-start: solid 3px transparent;
 }

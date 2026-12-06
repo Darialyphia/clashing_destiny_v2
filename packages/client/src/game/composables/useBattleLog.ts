@@ -52,6 +52,10 @@ export type BattleLogEntry = {
   playerId?: string;
   category?: ConsequenceCategory;
   /**
+   * the card whose sprite is displayed behind the entry
+   */
+  spriteCard?: CardViewModel;
+  /**
    * 0 before the first turn starts
    */
   turn: number;
@@ -150,48 +154,83 @@ export const useBattleLog = () => {
     return player ? { kind: 'player', player } : text(fallback);
   };
 
+  // A battlefield's Location sits on the side of the player who brought it
+  const getLocationCard = (zone: string) => {
+    const key =
+      zone === CARD_LOCATIONS.LEFT_BATTLEFIELD
+        ? 'leftBattlefield'
+        : zone === CARD_LOCATIONS.RIGHT_BATTLEFIELD
+          ? 'rightBattlefield'
+          : null;
+    if (!key) return undefined;
+    for (const playerId of state.value.players) {
+      const location = getPlayer(playerId)?.[key].locationCard as
+        | CardViewModel
+        | undefined;
+      if (location) return location;
+    }
+    return undefined;
+  };
+
   // The acting player is shown by the entry's color, not by a name
-  const getInputTokens = (
+  const getInputEntry = (
     input: SerializedInput
-  ): BattleLogEventToken[] | null => {
+  ): Pick<EntryDraft, 'tokens' | 'spriteCard'> | null => {
     switch (input.type) {
       case 'declareAttack':
-        return [
-          text('Attacks'),
-          cardToken(input.payload.targetId),
-          text('with'),
-          cardToken(input.payload.attackerId)
-        ];
-      case 'move':
-        return [
-          text('Moves'),
-          cardToken(input.payload.cardId),
-          text(`to ${ZONE_NAMES[input.payload.zone] ?? input.payload.zone}`)
-        ];
+        return {
+          tokens: [
+            text('Attacks'),
+            cardToken(input.payload.targetId),
+            text('with'),
+            cardToken(input.payload.attackerId)
+          ],
+          spriteCard: getCard(input.payload.attackerId)
+        };
+      case 'move': {
+        const location = getLocationCard(input.payload.zone);
+        return {
+          tokens: [
+            cardToken(input.payload.cardId, 'A card'),
+            text('moves to'),
+            location
+              ? { kind: 'card', card: location }
+              : text(ZONE_NAMES[input.payload.zone] ?? input.payload.zone)
+          ],
+          spriteCard: getCard(input.payload.cardId)
+        };
+      }
       case 'score':
-        return [text('Scores with'), cardToken(input.payload.minionId)];
+        return {
+          tokens: [text('Scores with'), cardToken(input.payload.minionId)],
+          spriteCard: getCard(input.payload.minionId)
+        };
       case 'pass':
-        return [text('Passes')];
+        return { tokens: [text('Passes')] };
       case 'declarePlayCard':
-        return [text('Plays'), cardToken(input.payload.id)];
+        return { tokens: [text('Plays'), cardToken(input.payload.id)] };
       case 'cancelPlayingCard':
-        return [text('Cancels playing a card')];
+        return { tokens: [text('Cancels playing a card')] };
       case 'declareUseCardAbility': {
-        const ability = getCard(input.payload.cardId)?.abilities.find(
+        const card = getCard(input.payload.cardId);
+        const ability = card?.abilities.find(
           ability => ability.abilityId === input.payload.abilityId
         );
-        return [
-          text('Uses'),
-          cardToken(input.payload.cardId),
-          ...(ability ? [text(`(${ability.label})`)] : [])
-        ];
+        return {
+          tokens: [
+            text('Uses'),
+            cardToken(input.payload.cardId),
+            ...(ability ? [text(`(${ability.label})`)] : [])
+          ],
+          spriteCard: card
+        };
       }
       case 'declareRetaliation':
-        return [text('Chooses to retaliate')];
+        return { tokens: [text('Chooses to retaliate')] };
       case 'levelUp':
-        return [text('Levels up')];
+        return { tokens: [text('Levels up')] };
       case 'surrender':
-        return [text('Surrenders')];
+        return { tokens: [text('Surrenders')] };
       default:
         return null;
     }
@@ -437,11 +476,11 @@ export const useBattleLog = () => {
       if (starEvent.eventName === GAME_EVENTS.INPUT_START) {
         const input = starEvent.event;
         if (!isLoggedInput(input.type)) return;
-        const tokens = getInputTokens(input);
-        if (!tokens) return;
+        const inputEntry = getInputEntry(input);
+        if (!inputEntry) return;
         draft = {
           kind: 'input',
-          tokens,
+          ...inputEntry,
           icon: INPUT_ICONS[input.type],
           playerId: input.payload.playerId
         };
