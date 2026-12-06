@@ -78,14 +78,6 @@ const boardMargin = computed(() => {
   /* transform: translateY(var(--offset-y)); */
 }
 
-@keyframes backlight-pulse {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.75;
-  }
-}
 .backlight {
   position: absolute;
   inset-inline: 0;
@@ -94,7 +86,6 @@ const boardMargin = computed(() => {
   mix-blend-mode: screen;
   opacity: 0;
   transition: opacity 0.8s var(--ease-2);
-  animation: backlight-pulse 4s linear alternate infinite;
   &.active {
     opacity: 1;
   }
@@ -110,7 +101,7 @@ const boardMargin = computed(() => {
     top: 0;
     background: radial-gradient(
       ellipse 70% 100% at 50% 0%,
-      hsl(340 95% 60% / 0.4),
+      hsl(350 95% 60% / 0.4),
       transparent
     );
   }
