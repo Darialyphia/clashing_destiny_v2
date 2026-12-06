@@ -104,7 +104,8 @@ export const provideSandbox = (
     if (event.data.type === 'ready') {
       await client.value.initialize(
         event.data.payload.snapshot,
-        event.data.payload.history
+        event.data.payload.history,
+        event.data.payload.events
       );
       const activePlayers = client.value.getActivePlayerIds();
       playerId.value = activePlayers[0];

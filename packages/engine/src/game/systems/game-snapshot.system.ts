@@ -109,6 +109,25 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
     return snapshot;
   }
 
+  /**
+   * Every event sent to the omniscient viewer since the start of the game, in order.
+   * Lets a client that joins or resyncs mid-game rebuild what it missed, like the battle log.
+   */
+  getOmniscientEventLog(): SerializedStarEvent[] {
+    return this.omniscientCache.flatMap(snapshot =>
+      snapshot.kind === 'state' ? snapshot.events : []
+    );
+  }
+
+  /**
+   * Every event sent to this player since the start of the game, in order.
+   */
+  getEventLogForPlayer(playerId: string): SerializedStarEvent[] {
+    return this.playerCaches[playerId].flatMap(snapshot =>
+      snapshot.kind === 'state' ? snapshot.events : []
+    );
+  }
+
   getLatestOmniscientSnapshot(): GameStateSnapshot<SerializedOmniscientState> {
     return this.getOmniscientSnapshotAt(this.nextId - 1);
   }

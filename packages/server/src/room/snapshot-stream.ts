@@ -17,7 +17,11 @@ export const attachViewer = (engine: Game, socket: IoSocket, viewer: SnapshotVie
       viewer.kind === 'omniscient'
         ? engine.snapshotSystem.getLatestOmniscientSnapshot()
         : engine.snapshotSystem.getLatestSnapshotForPlayer(viewer.playerId),
-    history: engine.inputSystem.serialize()
+    history: engine.inputSystem.serialize(),
+    events:
+      viewer.kind === 'omniscient'
+        ? engine.snapshotSystem.getOmniscientEventLog()
+        : engine.snapshotSystem.getEventLogForPlayer(viewer.playerId)
   });
 
   socket.emit('gameInitialState', getFullState());

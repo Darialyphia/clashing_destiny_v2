@@ -25,6 +25,7 @@ import { OptimisticStateManager } from './controllers/optimistic-state.controlle
 import { GAME_PHASES } from '../game/game.enums';
 import { Logger } from '../utils/logger';
 import { hashValue } from '../utils/state-hash';
+import type { SerializedStarEvent } from '../game/game.events';
 
 export const GAME_TYPES = {
   LOCAL: 'local',
@@ -49,6 +50,8 @@ export type OnSnapshotUpdateCallback = (
 export type ResyncPayload = {
   snapshot: GameStateSnapshot<SerializedOmniscientState | SerializedPlayerState>;
   history: SerializedInput[];
+  // every event since the start of the game, see GameSnapshotSystem.getEventLogForPlayer
+  events?: SerializedStarEvent[];
 };
 
 export type NetworkAdapter = {
@@ -111,7 +114,11 @@ export class GameClient {
 
   history: SerializedInput[] = [];
 
+  // every event that happened before the snapshot the client was initialized with
+  pastEvents: SerializedStarEvent[] = [];
+
   private emitter = new TypedEventEmitter<{
+    initialized: { pastEvents: SerializedStarEvent[] };
     update: EmptyObject;
     updateCompleted: GameStateSnapshot<PatchBasedSnapshotDiff>;
   }>('sequential');
@@ -209,12 +216,14 @@ export class GameClient {
 
   async initialize(
     snapshot: GameStateSnapshot<SerializedOmniscientState | SerializedPlayerState>,
-    history: SerializedInput[] = []
+    history: SerializedInput[] = [],
+    pastEvents: SerializedStarEvent[] = []
   ) {
     this.logger.debug('Initializing Game Client', 'Initial Snapshot:', snapshot);
 
     this.isReady = false;
     this.history = history;
+    this.pastEvents = pastEvents;
     this.lastSnapshotId = -1;
     this.snapshots.clear();
     this.queue = [];
@@ -229,6 +238,7 @@ export class GameClient {
     this.stateManager.initialize(snapshot.state);
 
     this.isReady = true;
+    await this.emitter.emit('initialized', { pastEvents });
     if (this.queue.length > 0) {
       await this.processQueue();
     }
@@ -242,11 +252,11 @@ export class GameClient {
 
     try {
       const previousEntities = this.stateManager.serializeEntities();
-      const { snapshot, history } = await this.networkAdapter.resync();
+      const { snapshot, history, events } = await this.networkAdapter.resync();
       if (snapshot.kind === 'state') {
         this.logDivergedEntities(previousEntities, snapshot.state.entities);
       }
-      await this.initialize(snapshot, history);
+      await this.initialize(snapshot, history, events);
       await this.emitter.emit('update', {});
     } catch (err) {
       this.logger.error('Failed to resync game state', err);
@@ -323,6 +333,12 @@ export class GameClient {
     } catch (err) {
       this.logger.error(`Error processing snapshot ${snapshot.id}`, err);
     }
+  }
+
+  // called every time the client is (re)initialized: first load, resync, sandbox rewind, tutorial retry...
+  onInitialized(cb: (payload: { pastEvents: SerializedStarEvent[] }) => void) {
+    this.emitter.on('initialized', cb);
+    return () => this.emitter.off('initialized', cb);
   }
 
   onUpdate(cb: () => void) {

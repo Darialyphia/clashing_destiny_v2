@@ -30,7 +30,8 @@ self.addEventListener('message', ({ data }) => {
         type: 'resynced',
         payload: {
           snapshot: game.snapshotSystem.getLatestOmniscientSnapshot(),
-          history: game.inputSystem.serialize()
+          history: game.inputSystem.serialize(),
+          events: game.snapshotSystem.getOmniscientEventLog()
         }
       });
     })
@@ -42,7 +43,8 @@ self.addEventListener('message', ({ data }) => {
       self.postMessage({
         type: 'ready',
         payload: {
-          snapshot: game.snapshotSystem.getLatestOmniscientSnapshot()
+          snapshot: game.snapshotSystem.getLatestOmniscientSnapshot(),
+          events: game.snapshotSystem.getOmniscientEventLog()
         }
       });
       game.subscribeOmniscient(snapshot => {
@@ -78,7 +80,8 @@ self.addEventListener('message', ({ data }) => {
         type: 'ready',
         payload: {
           snapshot: game.snapshotSystem.getLatestOmniscientSnapshot(),
-          history: game.inputSystem.serialize()
+          history: game.inputSystem.serialize(),
+          events: game.snapshotSystem.getOmniscientEventLog()
         }
       });
 

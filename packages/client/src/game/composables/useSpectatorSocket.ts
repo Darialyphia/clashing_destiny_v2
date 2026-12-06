@@ -2,8 +2,6 @@ import { useAuth } from '@/auth/composables/useAuth';
 import { type GameId, type UserId } from '@game/api';
 import type {
   GameStateSnapshot,
-  SerializedPlayerState,
-  SerializedOmniscientState,
   PatchBasedSnapshotDiff
 } from '@game/engine/src/game/systems/game-snapshot.system';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
@@ -13,12 +11,7 @@ import type { ResyncPayload } from '@game/engine/src/client/client';
 import type { PlayerClockState } from './useGameSocket';
 
 export type ServerToClientEvents = {
-  gameInitialState: (data: {
-    snapshot: GameStateSnapshot<
-      SerializedPlayerState | SerializedOmniscientState
-    >;
-    history: SerializedInput[];
-  }) => void;
+  gameInitialState: (data: ResyncPayload) => void;
   gameSnapshot: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void;
   error: (message: string) => void;
   clockUpdate: (clocks: Record<UserId, PlayerClockState>) => void;

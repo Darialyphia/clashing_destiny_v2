@@ -76,8 +76,9 @@ watch(isOpened, opened => {
               <span
                 class="card"
                 :class="{ 'is-opponent': isOpponent(token.card.player.id) }"
-              >{{ token.card.name }}</span
               >
+                {{ token.card.name }}
+              </span>
             </InspectableCard>
           </template>
 
@@ -85,8 +86,9 @@ watch(isOpened, opened => {
             <span
               class="player-name"
               :class="{ 'is-opponent': isOpponent(token.player.id) }"
-            >{{ token.player.name }}</span
             >
+              {{ token.player.name }}
+            </span>
           </template>
 
           <template v-else-if="token.kind === 'game-turn-start'">

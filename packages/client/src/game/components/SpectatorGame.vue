@@ -32,7 +32,7 @@ const { client } = provideGameClient({
 });
 
 socket.value.on('gameInitialState', async state => {
-  await client.value.initialize(state.snapshot, state.history);
+  await client.value.initialize(state.snapshot, state.history, state.events);
 });
 
 const clocks = ref<{

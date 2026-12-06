@@ -3,7 +3,6 @@ import { GAME_PHASES } from '../../src/game/game.enums';
 import { TEST_PLAYER_IDS, TestSession } from '../helpers/test-session';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 
-
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
 

@@ -6,6 +6,7 @@ import type {
   SerializedPlayerState
 } from '@game/engine/src/game/systems/game-snapshot.system';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
+import type { SerializedStarEvent } from '@game/engine/src/game/game.events';
 import type { HttpServer } from './http';
 import type { ClockState } from './room/clock-manager';
 
@@ -17,6 +18,8 @@ type SocketData = {
 type FullGameState = {
   snapshot: GameStateSnapshot<SerializedPlayerState | SerializedOmniscientState>;
   history: SerializedInput[];
+  // every event since the start of the game, so the client can rebuild its battle log
+  events: SerializedStarEvent[];
 };
 
 export type EmittedEvents = {

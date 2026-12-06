@@ -199,12 +199,20 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     start: async () => {
       await tutorial.value.initialize(client.value);
       const snapshot = await tutorial.value.start();
-      await client.value.initialize(snapshot);
+      await client.value.initialize(
+        snapshot,
+        [],
+        tutorial.value.getFullState().events
+      );
     },
     retry: async () => {
       currentStepError.value = null;
       const snapshot = await tutorial.value.retry();
-      await client.value.initialize(snapshot);
+      await client.value.initialize(
+        snapshot,
+        [],
+        tutorial.value.getFullState().events
+      );
       gameKey.value++;
       // the status is read through the tutorial ref, which only client updates trigger:
       // a retried step where the player acts first sends none until they act, so the failed overlay would stay

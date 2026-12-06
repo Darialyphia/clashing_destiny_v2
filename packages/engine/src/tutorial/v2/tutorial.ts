@@ -399,7 +399,8 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
   getFullState() {
     return {
       snapshot: this.game.snapshotSystem.getLatestOmniscientSnapshot(),
-      history: this.game.inputSystem.serialize()
+      history: this.game.inputSystem.serialize(),
+      events: this.game.snapshotSystem.getOmniscientEventLog()
     };
   }
 

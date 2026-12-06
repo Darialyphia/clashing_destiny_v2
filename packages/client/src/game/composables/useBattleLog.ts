@@ -47,8 +47,13 @@ const INPUT_ICONS = {
   move: 'mdi:shoe-print',
   score: 'mdi:flag-checkered',
   pass: 'mdi:skip-next',
-  declarePlayCard: 'mdi:cards-playing-outline'
-} as const satisfies Record<string, string>;
+  declarePlayCard: 'mdi:cards-playing-outline',
+  cancelPlayingCard: 'mdi:undo-variant',
+  declareUseCardAbility: 'mdi:lightning-bolt',
+  declareRetaliation: 'mdi:shield-sword',
+  levelUp: 'mdi:arrow-up-bold-circle',
+  surrender: 'mdi:flag-variant'
+} as const satisfies Partial<Record<SerializedInput['type'], string>>;
 
 type LoggedInputType = keyof typeof INPUT_ICONS;
 
@@ -119,6 +124,25 @@ export const useBattleLog = () => {
         return [player, text('passes')];
       case 'declarePlayCard':
         return [player, text('plays'), cardToken(input.payload.id)];
+      case 'cancelPlayingCard':
+        return [player, text('cancels playing a card')];
+      case 'declareUseCardAbility': {
+        const ability = getCard(input.payload.cardId)?.abilities.find(
+          ability => ability.abilityId === input.payload.abilityId
+        );
+        return [
+          player,
+          text('uses'),
+          cardToken(input.payload.cardId),
+          ...(ability ? [text(`(${ability.label})`)] : [])
+        ];
+      }
+      case 'declareRetaliation':
+        return [player, text('chooses to retaliate')];
+      case 'levelUp':
+        return [player, text('levels up')];
+      case 'surrender':
+        return [player, text('surrenders')];
       default:
         return null;
     }
@@ -146,9 +170,6 @@ export const useBattleLog = () => {
         }
         return [{ kind: 'game-phase-change', phase: event.to.state }];
 
-      case GAME_EVENTS.ABILITY_AFTER_USE:
-        return [cardToken(event.card), text('uses an ability')];
-
       case GAME_EVENTS.PLAYER_AFTER_DRAW:
         return [
           playerToken(event.player),
@@ -163,7 +184,10 @@ export const useBattleLog = () => {
         ];
 
       case GAME_EVENTS.MINION_AFTER_HEAL:
-        return [cardToken(event.card.id), text(`is healed for ${event.amount}`)];
+        return [
+          cardToken(event.card.id),
+          text(`is healed for ${event.amount}`)
+        ];
 
       case GAME_EVENTS.CARD_AFTER_DESTROY:
         return [
@@ -227,36 +251,51 @@ export const useBattleLog = () => {
     }
   };
 
-  const events = ref<BattleLogEvents>([
-    { kind: 'marker', tokens: [text('Game started')] }
-  ]);
+  const toEntry = (starEvent: SerializedStarEvent): BattleLogEntry | null => {
+    if (starEvent.eventName === GAME_EVENTS.INPUT_START) {
+      const input = starEvent.event;
+      if (!isLoggedInput(input.type)) return null;
+      const tokens = getInputTokens(input);
+      if (!tokens) return null;
+      return { kind: 'input', tokens, icon: INPUT_ICONS[input.type] };
+    }
 
-  onMounted(() => {
-    client.value.onUpdateCompleted(snapshot => {
-      snapshot.events.forEach(starEvent => {
-        if (starEvent.eventName === GAME_EVENTS.INPUT_START) {
-          const input = starEvent.event;
-          if (!isLoggedInput(input.type)) return;
-          const tokens = getInputTokens(input);
-          if (!tokens) return;
-          events.value.push({
-            kind: 'input',
-            tokens,
-            icon: INPUT_ICONS[input.type]
-          });
-          return;
-        }
+    const tokens = getEventTokens(starEvent);
+    if (tokens.length === 0) return null;
+    return {
+      kind: tokens.some(token => MARKER_TOKENS.has(token.kind))
+        ? 'marker'
+        : 'consequence',
+      tokens
+    };
+  };
 
-        const tokens = getEventTokens(starEvent);
-        if (tokens.length === 0) return;
-        events.value.push({
-          kind: tokens.some(token => MARKER_TOKENS.has(token.kind))
-            ? 'marker'
-            : 'consequence',
-          tokens
-        });
-      });
+  const pushEvents = (starEvents: SerializedStarEvent[]) => {
+    starEvents.forEach(starEvent => {
+      const entry = toEntry(starEvent);
+      if (entry) events.value.push(entry);
     });
+  };
+
+  // the client only receives what happens after it got initialized:
+  // rebuild everything that happened before from the events the server sent along
+  const rebuild = (pastEvents: SerializedStarEvent[]) => {
+    events.value = [{ kind: 'marker', tokens: [text('Game started')] }];
+    pushEvents(pastEvents);
+  };
+
+  const events = ref<BattleLogEvents>([]);
+  rebuild(client.value.isReady ? client.value.pastEvents : []);
+
+  const unsubscribers: Array<() => void> = [];
+  onMounted(() => {
+    unsubscribers.push(
+      client.value.onInitialized(({ pastEvents }) => rebuild(pastEvents)),
+      client.value.onUpdateCompleted(snapshot => pushEvents(snapshot.events))
+    );
+  });
+  onUnmounted(() => {
+    unsubscribers.forEach(unsubscribe => unsubscribe());
   });
 
   return events as Ref<BattleLogEvents>;
