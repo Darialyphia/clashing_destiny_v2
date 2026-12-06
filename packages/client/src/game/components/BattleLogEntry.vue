@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import InspectableCard from '@/card/components/InspectableCard.vue';
 import { Icon } from '@iconify/vue';
-import type { BattleLogEntry } from '../composables/useBattleLog';
+import type {
+  BattleLogEntry,
+  LoggedInputType
+} from '../composables/useBattleLog';
 import { useMyPlayer } from '../composables/useGameClient';
 import { useBattleLogHighlight } from '../composables/useBattleLogHighlight';
-import { assets, sprites } from '@/assets';
+import { useCardStillSprite } from '../composables/useCardStillSprite';
+import { useBattleLogCardVisibility } from '../composables/useBattleLogCardVisibility';
 
 const SPRITE_SCALE = 2;
 
@@ -14,33 +18,27 @@ const { entry, inspectable = true } = defineProps<{
 }>();
 
 const myPlayer = useMyPlayer();
+const { isHidden } = useBattleLogCardVisibility();
 const isOpponent = (playerId: string) => playerId !== myPlayer.value?.id;
 
 const highlightedCardId = useBattleLogHighlight();
 const highlight = (cardId: string | null) => {
   highlightedCardId.value = cardId;
 };
-// A still frame of the card's idle animation
-const sprite = computed(() => {
-  const card = entry.spriteCard;
-  if (!card) return null;
-  // don't reveal what a face down card is
-  if (!card.isRevealed && isOpponent(card.player.id)) return null;
-  const data = sprites[card.art.sprite];
-  const image = assets[card.art.sprite]?.css;
-  if (!data || !image) return null;
-  const animation =
-    data.animations.breathing ?? data.animations.default ?? undefined;
-  const frame = animation?.startFrame ?? 0;
-  const scale = SPRITE_SCALE;
-  return {
-    '--sprite-image': image,
-    '--sprite-width': `${data.frameSize.w * scale}px`,
-    '--sprite-height': `${data.frameSize.h * scale}px`,
-    '--sprite-position': `${-frame * data.frameSize.w * scale}px 0`,
-    '--sprite-size': `${data.sheetSize.w * scale}px ${data.sheetSize.h * scale}px`
-  };
-});
+// Log lines show the sprite of the acting card for these actions only
+const SPRITE_INPUTS = new Set<LoggedInputType>([
+  'declareAttack',
+  'move',
+  'score',
+  'declareUseCardAbility'
+]);
+const sprite = useCardStillSprite(
+  () =>
+    entry.inputType && SPRITE_INPUTS.has(entry.inputType)
+      ? entry.subjectCard
+      : undefined,
+  SPRITE_SCALE
+);
 
 onUnmounted(() => {
   if (
@@ -79,6 +77,12 @@ onUnmounted(() => {
         >
           {{ token.player.name }}
         </span>
+
+        <template
+          v-else-if="token.kind === 'card' && isHidden(token.card)"
+        >
+          {{ index === 0 ? 'A hidden card' : 'a hidden card' }}
+        </template>
 
         <InspectableCard
           v-else-if="token.kind === 'card'"

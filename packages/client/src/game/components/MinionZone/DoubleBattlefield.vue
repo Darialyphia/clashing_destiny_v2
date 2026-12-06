@@ -179,9 +179,9 @@ const opponentHasInitiative = computed(() => {
     <div class="opponent-reserve-zone">
       <ReserveZone :player="opponent" />
     </div>
-
+    <!--
     <PlayerLevel class="my-level" :player="myPlayer" />
-    <PlayerLevel class="opponent-level" :player="opponent" />
+    <PlayerLevel class="opponent-level" :player="opponent" /> -->
   </div>
 </template>
 

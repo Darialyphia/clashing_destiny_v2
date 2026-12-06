@@ -2,7 +2,12 @@
 import { Icon } from '@iconify/vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import BattleLogEntryView from './BattleLogEntry.vue';
-import { useBattleLog, type BattleLogEntry } from '../composables/useBattleLog';
+import BattleLogRecentAction from './BattleLogRecentAction.vue';
+import {
+  useBattleLog,
+  type BattleLogEntry,
+  type LoggedInputType
+} from '../composables/useBattleLog';
 import {
   useGameUi,
   useMyPlayer,
@@ -11,8 +16,13 @@ import {
 import { useKeyboardControl } from '@/shared/composables/useKeyboardControl';
 import { useSettingsStore } from '@/shared/composables/useSettings';
 
-const TICKER_SIZE = 3;
-const TICKER_DURATION = 6000;
+const RECENT_ACTIONS_SIZE = 5;
+const RECENT_ACTION_TYPES = new Set<LoggedInputType>([
+  'declareAttack',
+  'move',
+  'score',
+  'declarePlayCard'
+]);
 const BOTTOM_THRESHOLD = 32;
 
 const { entries, onEntriesAdded, onRebuild } = useBattleLog();
@@ -129,30 +139,25 @@ watch(
 );
 watch([playerFilter, showDraws], () => scrollToBottom());
 
-// Ticker and unread count, while the log is closed
+// The last actions on the board, always shown above the button, most recent first
+const recentActions = computed(() => {
+  const result: BattleLogEntry[] = [];
+  for (let i = entries.value.length - 1; i >= 0; i--) {
+    const entry = entries.value[i];
+    if (
+      entry.subjectCard &&
+      entry.inputType &&
+      RECENT_ACTION_TYPES.has(entry.inputType)
+    ) {
+      result.push(entry);
+      if (result.length === RECENT_ACTIONS_SIZE) break;
+    }
+  }
+  return result;
+});
+
+// Unread count while the log is closed
 const unreadCount = ref(0);
-const tickerIds = ref<number[]>([]);
-const tickerTimeouts = new Set<ReturnType<typeof setTimeout>>();
-const tickerEntries = computed(() =>
-  tickerIds.value
-    .map(id => entries.value.find(entry => entry.id === id))
-    .filter((entry): entry is BattleLogEntry => !!entry)
-);
-
-const clearTicker = () => {
-  tickerTimeouts.forEach(clearTimeout);
-  tickerTimeouts.clear();
-  tickerIds.value = [];
-};
-
-const showInTicker = (entry: BattleLogEntry) => {
-  tickerIds.value = [...tickerIds.value, entry.id].slice(-TICKER_SIZE);
-  const timeout = setTimeout(() => {
-    tickerTimeouts.delete(timeout);
-    tickerIds.value = tickerIds.value.filter(id => id !== entry.id);
-  }, TICKER_DURATION);
-  tickerTimeouts.add(timeout);
-};
 
 const stopListeningToAdded = onEntriesAdded(added => {
   const news = added.filter(entry => entry.kind !== 'marker');
@@ -160,7 +165,6 @@ const stopListeningToAdded = onEntriesAdded(added => {
 
   if (!isOpened.value) {
     unreadCount.value += news.length;
-    news.forEach(showInTicker);
   } else if (!isAtBottom.value) {
     newCount.value += news.length;
   }
@@ -168,19 +172,16 @@ const stopListeningToAdded = onEntriesAdded(added => {
 const stopListeningToRebuild = onRebuild(() => {
   unreadCount.value = 0;
   collapsedTurns.value.clear();
-  clearTicker();
   if (isOpened.value) scrollToBottom();
 });
 onUnmounted(() => {
   stopListeningToAdded();
   stopListeningToRebuild();
-  clearTicker();
 });
 
 watch(isOpened, opened => {
   if (!opened) return;
   unreadCount.value = 0;
-  clearTicker();
   scrollToBottom();
 });
 
@@ -200,20 +201,14 @@ useKeyboardControl(
 <template>
   <div v-if="ui.displayedElements.battleLog" class="battle-log-dock log-theme">
     <TransitionGroup
-      v-if="!isOpened"
       tag="ul"
-      name="ticker"
-      class="ticker"
+      name="recent"
+      class="recent-actions"
+      aria-label="Last actions"
       aria-live="polite"
     >
-      <li
-        v-for="entry in tickerEntries"
-        :key="entry.id"
-        class="ticker-entry"
-        :class="ownerClass(entry.playerId)"
-        @click="isOpened = true"
-      >
-        <BattleLogEntryView :entry="entry" :inspectable="false" />
+      <li v-for="entry in recentActions" :key="entry.id">
+        <BattleLogRecentAction :entry="entry" @click="isOpened = true" />
       </li>
     </TransitionGroup>
 
@@ -224,7 +219,7 @@ useKeyboardControl(
         aria-keyshortcuts="L"
         @click="toggle"
       />
-      <Transition name="pop">
+      <!-- <Transition name="pop">
         <span
           v-if="unreadCount > 0 && !isOpened"
           class="unread-badge"
@@ -232,7 +227,7 @@ useKeyboardControl(
         >
           {{ unreadCount > 99 ? '99+' : unreadCount }}
         </span>
-      </Transition>
+      </Transition> -->
     </div>
   </div>
 
@@ -343,7 +338,7 @@ useKeyboardControl(
   --log-stripe: var(--log-enemy);
 }
 
-/* Dock: ticker + button, bottom left */
+/* Dock: last actions + button, bottom left */
 .battle-log-dock {
   display: flex;
   flex-direction: column;
@@ -351,41 +346,30 @@ useKeyboardControl(
   gap: var(--size-2);
 }
 
-.ticker {
+.recent-actions {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--size-1);
-  width: 20rem;
-  position: relative;
+  gap: var(--size-2);
 }
 
-.ticker-entry {
-  position: relative;
-  overflow: hidden;
-  padding: var(--size-1) var(--size-2);
-  background: var(--log-surface);
-  border-inline-start: solid 3px var(--log-stripe, var(--log-border));
-  border-radius: 0 var(--radius-2) var(--radius-2) 0;
-  backdrop-filter: blur(4px);
-  cursor: pointer;
-  --log-icon-color: var(--log-stripe, var(--log-accent));
-}
-
-.ticker-enter-active,
-.ticker-leave-active,
-.ticker-move {
+.recent-enter-active,
+.recent-leave-active,
+.recent-move {
   transition: all 0.3s var(--ease-out-2);
 }
-.ticker-leave-active {
+/* the oldest one leaves from the bottom: let the others slide over it */
+.recent-leave-active {
   position: absolute;
-  width: 100%;
+  bottom: 0;
 }
-.ticker-enter-from {
+.recent-enter-from {
   opacity: 0;
-  translate: -24px 0;
+  translate: 0 -24px;
 }
-.ticker-leave-to {
+.recent-leave-to {
   opacity: 0;
+  scale: 0.8;
 }
 
 .toggle {
@@ -416,8 +400,9 @@ useKeyboardControl(
   /* above the board, below modals */
   z-index: 1;
   top: var(--size-3);
+  /* beside the last actions, above the button */
   bottom: 5.5rem;
-  left: var(--size-2);
+  left: calc(var(--size-2) + 80px + var(--size-3));
   width: 28rem;
   padding: var(--size-5) var(--size-5) var(--size-4);
   display: flex;
@@ -663,9 +648,9 @@ li {
 
 @media (prefers-reduced-motion: reduce) {
   .entry-enter-active,
-  .ticker-enter-active,
-  .ticker-leave-active,
-  .ticker-move,
+  .recent-enter-active,
+  .recent-leave-active,
+  .recent-move,
   .panel-enter-active,
   .panel-leave-active,
   .pop-enter-active,

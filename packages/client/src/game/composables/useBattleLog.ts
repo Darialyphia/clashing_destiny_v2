@@ -52,9 +52,17 @@ export type BattleLogEntry = {
   playerId?: string;
   category?: ConsequenceCategory;
   /**
-   * the card whose sprite is displayed behind the entry
+   * for inputs: what the player did
    */
-  spriteCard?: CardViewModel;
+  inputType?: LoggedInputType;
+  /**
+   * for inputs: the card that acts (attacker, moved or played card...)
+   */
+  subjectCard?: CardViewModel;
+  /**
+   * kept to update the entry later: the card can be hidden when the input is declared
+   */
+  subjectCardId?: string;
   /**
    * 0 before the first turn starts
    */
@@ -95,7 +103,7 @@ const PHASE_LABELS: Partial<Record<GamePhase, string>> = {
   [GAME_PHASES.GAME_END]: 'Game Over'
 };
 
-type LoggedInputType = keyof typeof INPUT_ICONS;
+export type LoggedInputType = keyof typeof INPUT_ICONS;
 
 const isLoggedInput = (type: string): type is LoggedInputType =>
   type in INPUT_ICONS;
@@ -175,17 +183,16 @@ export const useBattleLog = () => {
   // The acting player is shown by the entry's color, not by a name
   const getInputEntry = (
     input: SerializedInput
-  ): Pick<EntryDraft, 'tokens' | 'spriteCard'> | null => {
+  ): Pick<EntryDraft, 'tokens' | 'subjectCard' | 'subjectCardId'> | null => {
     switch (input.type) {
       case 'declareAttack':
         return {
           tokens: [
-            text('Attacks'),
-            cardToken(input.payload.targetId),
-            text('with'),
-            cardToken(input.payload.attackerId)
+            cardToken(input.payload.attackerId, 'A card'),
+            text('attacks'),
+            cardToken(input.payload.targetId)
           ],
-          spriteCard: getCard(input.payload.attackerId)
+          subjectCard: getCard(input.payload.attackerId)
         };
       case 'move': {
         const location = getLocationCard(input.payload.zone);
@@ -197,18 +204,22 @@ export const useBattleLog = () => {
               ? { kind: 'card', card: location }
               : text(ZONE_NAMES[input.payload.zone] ?? input.payload.zone)
           ],
-          spriteCard: getCard(input.payload.cardId)
+          subjectCard: getCard(input.payload.cardId)
         };
       }
       case 'score':
         return {
           tokens: [text('Scores with'), cardToken(input.payload.minionId)],
-          spriteCard: getCard(input.payload.minionId)
+          subjectCard: getCard(input.payload.minionId)
         };
       case 'pass':
         return { tokens: [text('Passes')] };
       case 'declarePlayCard':
-        return { tokens: [text('Plays'), cardToken(input.payload.id)] };
+        return {
+          tokens: [text('Plays'), cardToken(input.payload.id)],
+          subjectCard: getCard(input.payload.id),
+          subjectCardId: input.payload.id
+        };
       case 'cancelPlayingCard':
         return { tokens: [text('Cancels playing a card')] };
       case 'declareUseCardAbility': {
@@ -222,7 +233,7 @@ export const useBattleLog = () => {
             cardToken(input.payload.cardId),
             ...(ability ? [text(`(${ability.label})`)] : [])
           ],
-          spriteCard: card
+          subjectCard: card
         };
       }
       case 'declareRetaliation':
@@ -457,6 +468,27 @@ export const useBattleLog = () => {
   const addedListeners = new Set<(added: BattleLogEntry[]) => void>();
   const rebuildListeners = new Set<() => void>();
 
+  // An opponent's card is hidden from the viewer when they declare playing it:
+  // fill the entry in once the card is played
+  const backfillPlayedCard = (cardId: string) => {
+    const card = getCard(cardId);
+    if (!card) return;
+    for (let i = entries.value.length - 1; i >= 0; i--) {
+      const entry = entries.value[i];
+      if (
+        entry.inputType === 'declarePlayCard' &&
+        entry.subjectCardId === cardId
+      ) {
+        entries.value[i] = {
+          ...entry,
+          tokens: [text('Plays'), { kind: 'card', card }],
+          subjectCard: card
+        };
+        return;
+      }
+    }
+  };
+
   const pushEvents = (starEvents: SerializedStarEvent[]) => {
     const added: BattleLogEntry[] = [];
 
@@ -472,6 +504,11 @@ export const useBattleLog = () => {
         return;
       }
 
+      if (starEvent.eventName === GAME_EVENTS.CARD_AFTER_PLAY) {
+        backfillPlayedCard(starEvent.event.card.id);
+        return;
+      }
+
       let draft: EntryDraft | null = null;
       if (starEvent.eventName === GAME_EVENTS.INPUT_START) {
         const input = starEvent.event;
@@ -482,6 +519,7 @@ export const useBattleLog = () => {
           kind: 'input',
           ...inputEntry,
           icon: INPUT_ICONS[input.type],
+          inputType: input.type,
           playerId: input.payload.playerId
         };
       } else {
