@@ -12,6 +12,7 @@ export const CARD_EVENTS = {
   CARD_AFTER_DESTROY: 'card.after_destroy',
   CARD_DISPOSED: 'card.disposed',
   CARD_EFFECT_TRIGGERED: 'card.effect_triggered',
+  SECRET_TRIGGERED: 'card.secret_triggered',
   CARD_DECLARE_PLAY: 'card.declare_play',
   CARD_DECLARE_USE_ABILITY: 'card.declare_use_ability',
   CARD_BEFORE_DEAL_COMBAT_DAMAGE: 'card.before_deal_combat_damage',

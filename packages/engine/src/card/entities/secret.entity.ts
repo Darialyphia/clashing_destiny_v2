@@ -8,7 +8,8 @@ import { CARD_EVENTS, CARD_KINDS, CARD_LOCATIONS } from '../card.enums';
 import {
   CardChangeLocationEvent,
   CardEffectTriggeredEvent,
-  CardPlayEvent
+  CardPlayEvent,
+  SecretTriggeredEvent
 } from '../card.events';
 import {
   Card,
@@ -148,6 +149,10 @@ export class SecretCard extends Card<
       })
     );
     await this.reveal();
+    await this.game.emit(
+      CARD_EVENTS.SECRET_TRIGGERED,
+      new SecretTriggeredEvent({ card: this })
+    );
     await this.blueprint.onTrigger(this.game, this, event, this.targets!);
     await this.dispose();
   }

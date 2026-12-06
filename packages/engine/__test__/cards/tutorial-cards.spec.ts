@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
+import { GAME_EVENTS } from '../../src/game/game.events';
 import { TEST_PLAYER_IDS, TestSession, type TestPlayerId } from '../helpers/test-session';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 
@@ -213,6 +214,37 @@ describe('Tutorial cards', () => {
     expect(knight.isAlive).toBe(false);
     expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
     expect(session.player2.boardSide.leftBattlefield.secretCard).toBeFalsy();
+  });
+
+  it('a triggered secret emits SECRET_TRIGGERED once, revealed, before its effect resolves', async () => {
+    const session = await start();
+    await session.runScript('placeSecret', {
+      playerId: p2,
+      blueprintId: 'tutorial-veiled-snare',
+      zone: LEFT
+    });
+    const knight = await session.addMinionToBoard(
+      p1,
+      'tutorial-silverguard-knight',
+      LEFT,
+      0
+    );
+    const triggers: { cardId: string; isRevealed: boolean; isKnightAlive: boolean }[] =
+      [];
+    session.game.on(GAME_EVENTS.SECRET_TRIGGERED, async event => {
+      triggers.push({
+        cardId: event.data.card.id,
+        isRevealed: event.data.card.isRevealed,
+        isKnightAlive: knight.isAlive
+      });
+    });
+
+    await score(session, knight);
+
+    const secret = session.requireCardByBlueprint(p2, 'tutorial-veiled-snare');
+    expect(triggers).toEqual([
+      { cardId: secret.id, isRevealed: true, isKnightAlive: true }
+    ]);
   });
 
   it('Veiled Snare only springs once: the next minion that scores there adds its influence', async () => {

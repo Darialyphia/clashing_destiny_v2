@@ -187,6 +187,10 @@ export class ClientStateController {
       return this.onCardAfterChangeLocation(event);
     }
 
+    if (event.eventName === GAME_EVENTS.CARD_AFTER_REVEAL) {
+      return this.onCardAfterReveal(event);
+    }
+
     if (event.eventName === GAME_EVENTS.CARD_AFTER_HIDE) {
       return this.onCardAfterHide(event);
     }
@@ -285,6 +289,22 @@ export class ClientStateController {
     // the opponent's drawn cards are not sent to the client
     const isRevealed = this.getCard(cardId)?.isRevealed ?? false;
     this.state.entities[playerId] = player.addToHand(cardId, isRevealed).clone();
+    this.state = { ...this.state };
+  }
+
+  // reveal the card as soon as the event plays, not when the snapshot ends:
+  // a secret must be face up while its trigger FX and effect play out
+  private async onCardAfterReveal(event: {
+    event: SerializedEvent<'CARD_AFTER_REVEAL'>;
+  }) {
+    const card = this.getCard(event.event.card.id);
+    if (!card) return;
+
+    this.state.entities[card.id] = card.update({ isRevealed: true }).clone();
+    const owner = card.player;
+    this.state.entities[owner.id] = owner
+      .updateCardInHand(card.id, { isRevealed: true })
+      .clone();
     this.state = { ...this.state };
   }
 

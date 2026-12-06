@@ -1,7 +1,6 @@
 import dedent from 'dedent';
 import type { LocationBlueprint } from '../../../card-blueprint';
-import type { SecretCard } from '../../../entities/secret.entity';
-import { defaultCardArt, isSecret } from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
@@ -26,11 +25,10 @@ export const theAmberPass: LocationBlueprint = {
       new WhileOnBoardModifier<LocationCard>('the-amber-pass', game, card, {
         mixins: [
           new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-            filter: event =>
-              isSecret(event.data.card) && event.data.card.location === card.location,
+            eventName: GAME_EVENTS.SECRET_TRIGGERED,
+            filter: event => event.data.card.location === card.location,
             async handler(event) {
-              await (event.data.card as SecretCard).battlefield?.gainScore(1);
+              await event.data.card.battlefield?.gainScore(1);
             }
           })
         ]

@@ -7,6 +7,7 @@ import type { CARD_EVENTS, CardLocation } from './card.enums';
 import type { AnyCard, SerializedCard } from './entities/card.entity';
 import type { LocationCard } from './entities/location.entity';
 import type { MinionCard, SerializedMinionCard } from './entities/minion.entity';
+import type { SecretCard, SerializedSecretCard } from './entities/secret.entity';
 
 export class CardExhaustEvent extends TypedSerializableEvent<
   { card: AnyCard },
@@ -152,6 +153,18 @@ export class CardEffectTriggeredEvent extends TypedSerializableEvent<
     return {
       card: this.data.card.id,
       message: this.data.message
+    };
+  }
+}
+
+// emitted once a secret's trigger condition is met and it is revealed, before its effect resolves
+export class SecretTriggeredEvent extends TypedSerializableEvent<
+  { card: SecretCard },
+  { card: SerializedSecretCard }
+> {
+  serialize() {
+    return {
+      card: this.data.card.serialize()
     };
   }
 }
@@ -372,6 +385,7 @@ export type CardEventMap = {
   [CARD_EVENTS.CARD_DECLARE_USE_ABILITY]: CardDeclareUseAbilityEvent;
   [CARD_EVENTS.CARD_DISPOSED]: CardDisposedEvent;
   [CARD_EVENTS.CARD_EFFECT_TRIGGERED]: CardEffectTriggeredEvent;
+  [CARD_EVENTS.SECRET_TRIGGERED]: SecretTriggeredEvent;
   [CARD_EVENTS.CARD_BEFORE_DEAL_COMBAT_DAMAGE]: CardBeforeDealCombatDamageEvent;
   [CARD_EVENTS.CARD_AFTER_DEAL_COMBAT_DAMAGE]: CardAfterDealCombatDamageEvent;
   [CARD_EVENTS.CARD_BEFORE_CHANGE_LOCATION]: CardChangeLocationEvent;

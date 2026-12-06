@@ -8,6 +8,7 @@ import {
   useOpponentPlayer
 } from '../composables/useGameClient';
 import PlayedCard from './PlayedCard.vue';
+import TriggeredSecret from './TriggeredSecret.vue';
 import ChooseCardModal from './ChooseCardModal.vue';
 import { useGameKeyboardControls } from '../composables/useGameKeyboardControls';
 import GameErrorModal from './GameErrorModal.vue';
@@ -104,6 +105,7 @@ const hasWon = computed(() => winners.value.includes(myPlayer.value.id));
   <Debug />
   <div class="game-board-container">
     <PlayedCard />
+    <TriggeredSecret />
     <ChooseCardModal />
     <CombatArrows />
     <ScoringArrow />
