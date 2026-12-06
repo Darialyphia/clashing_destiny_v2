@@ -1,26 +1,19 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { FACTION_IDS } from '../../../factions/factions';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
-import { AffinitiesTogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 
 export const fiz: MinionBlueprint = {
   id: 'fiz',
   name: 'Fiz',
   description: dedent /*html*/ `
   <rt-trigger>On Engage</rt-trigger>: I gain "Cannot be attacked" this turn.
-  <rt-affinity affinities="Lyonar,Lyonar"></rt-affinity>
   <rt-trigger>On Score</rt-trigger>: Move me to your base.
   `,
   collectable: true,
@@ -28,13 +21,15 @@ export const fiz: MinionBlueprint = {
   art: defaultCardArt('minions/fiz'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
   maxHp: 1,
-  affinities: [AFFINITIES.LIGHT],
   commandment: 1,
   canPlay: () => true,
   abilities: [],
@@ -67,10 +62,7 @@ export const fiz: MinionBlueprint = {
           );
           if (!emptySpaceInBase) return;
           await card.moveToSpace(emptySpaceInBase);
-        },
-        mixins: [
-          new AffinitiesTogglableModifierMixin(game, [AFFINITIES.LIGHT, AFFINITIES.LIGHT])
-        ]
+        }
       })
     );
   },

@@ -4,7 +4,12 @@ import {
   type CardSetId,
   type Rarity
 } from '@game/engine/src/card/card.enums';
-import type { BoosterPack } from '@game/engine/src/card/booster/booster';
+import type {
+  BoosterPack,
+  BoosterPackContents as EngineBoosterPackContents,
+  RerollRates,
+  RerollResult
+} from '@game/engine/src/card/booster/booster';
 import { StandardBoosterPack } from '@game/engine/src/card/booster/standard.booster-pack';
 import type { Values } from '@game/shared';
 import { cardsBySet } from '@game/engine/src/generated/cards';
@@ -15,6 +20,7 @@ export const BOOSTER_PACK_STATUS = {
 } as const;
 export type BoosterPackStatus = Values<typeof BOOSTER_PACK_STATUS>;
 export type BoosterPackContents = ReturnType<BoosterPack['getContents']>;
+export type { RerollResult };
 
 export type BoosterPackCatalogEntry = {
   id: string;
@@ -25,7 +31,9 @@ export type BoosterPackCatalogEntry = {
   packGoldCost: number;
   foilChance: number;
   enabled: boolean;
+  rerollRates: RerollRates;
   getContents: () => BoosterPackContents;
+  rerollCard: (contents: EngineBoosterPackContents, slot: number) => RerollResult;
 };
 
 export const BOOSTER_PACKS_CATALOG = {
@@ -38,12 +46,40 @@ export const BOOSTER_PACKS_CATALOG = {
     packGoldCost: 100,
     foilChance: 0.05,
     enabled: true,
+    // Placeholder values, to be tuned before release.
+    rerollRates: {
+      [RARITIES.COMMON]: {
+        [RARITIES.COMMON]: 85,
+        [RARITIES.RARE]: 12,
+        [RARITIES.EPIC]: 2.5,
+        [RARITIES.LEGENDARY]: 0.5
+      },
+      [RARITIES.RARE]: {
+        [RARITIES.RARE]: 85,
+        [RARITIES.EPIC]: 12,
+        [RARITIES.LEGENDARY]: 3
+      },
+      [RARITIES.EPIC]: {
+        [RARITIES.EPIC]: 90,
+        [RARITIES.LEGENDARY]: 10
+      },
+      [RARITIES.LEGENDARY]: {
+        [RARITIES.LEGENDARY]: 100
+      }
+    },
     getContents() {
       return new StandardBoosterPack(cardsBySet[this.set]).getContents({
         packSize: this.packSize,
         foilChance: this.foilChance,
         blueprintWeightModifier: () => 1,
         rarityWeightModifier: () => 1
+      });
+    },
+    rerollCard(contents, slot) {
+      return new StandardBoosterPack(cardsBySet[this.set]).reroll(contents, slot, {
+        foilChance: this.foilChance,
+        blueprintWeightModifier: () => 1,
+        rerollRates: this.rerollRates
       });
     }
   }
@@ -60,7 +96,6 @@ export const CRAFTING_COST_PER_RARITY: Record<Rarity, number> = {
 };
 
 export const MIN_COPIES_OWNED_TO_ALLOW_FOIL_UPGRADE = 2;
-export const MIN_COPIES_OWNED_TO_ALLOW_AFFINITY_FOIL_UPGRADE = 10;
 export const FOIL_CRAFTING_COST_MULTIPLIER = 3;
 
 export const FOIL_UPGRADE_COST_PER_RARITY: Record<Rarity, number> = {

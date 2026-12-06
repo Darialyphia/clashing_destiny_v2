@@ -1,14 +1,9 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const kaidoAssassin: MinionBlueprint = {
   id: 'kaido-assassin',
@@ -21,13 +16,15 @@ export const kaidoAssassin: MinionBlueprint = {
   art: defaultCardArt('minions/kaido-assasin'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.FIRE],
   manaCost: 2,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 3,
+  maxHp: 2,
   commandment: 1,
   canPlay: () => true,
   abilities: [],

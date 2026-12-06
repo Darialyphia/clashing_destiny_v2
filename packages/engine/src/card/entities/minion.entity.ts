@@ -55,6 +55,7 @@ export type SerializedMinionCard = SerializedCard & {
   baseCommandment: number;
   abilities: string[];
   canMove: boolean;
+  hasMovedThisTurn: boolean;
   hasSummoningSickness: boolean;
   canRetaliate: boolean;
   canScore: boolean;
@@ -415,7 +416,7 @@ export class MinionCard extends Card<
       this.canMoveTo(space)
     );
     return this.interceptors.canMove.getValue(
-      this.isOnBoard && hasEmptySpaceInOtherLocation,
+      !this.isExhausted && this.isOnBoard && hasEmptySpaceInOtherLocation,
       this
     );
   }
@@ -657,7 +658,7 @@ export class MinionCard extends Card<
     return {
       ...this.serializeBase(),
       manaCost: this.manaCost,
-      baseManaCost: this.manaCost,
+      baseManaCost: this.blueprint.manaCost,
       potentialAttackTargets: this.potentialAttackTargets.map(target => target.id),
       potentialMoveTargets: this.potentialMoveTargets.map(space => space.id),
       atk: this.atk,
@@ -669,6 +670,7 @@ export class MinionCard extends Card<
       baseCommandment: this.blueprint.commandment,
       abilities: this.abilityManager.serialize(),
       canMove: this.canMoveManually,
+      hasMovedThisTurn: this.hasMovedManuallyThisTurn,
       hasSummoningSickness: this.hasSummoningSickness,
       canRetaliate: this.canRetaliate(this.game.combatSystem.attacker!),
       canScore: this.canScore,

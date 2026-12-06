@@ -1,15 +1,10 @@
 import dedent from 'dedent';
 import { defineSecretBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, noTargets } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { SpellDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const tutorialHolyImmolation = defineSecretBlueprint({
   id: 'tutorial-holy-immolation',
@@ -22,9 +17,11 @@ export const tutorialHolyImmolation = defineSecretBlueprint({
   art: defaultCardArt('secrets/holy-immolation'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.TOKEN,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,

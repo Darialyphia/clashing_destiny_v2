@@ -1,20 +1,13 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
-import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const saphireSeer: MinionBlueprint = {
   id: 'sapphire-seer',
@@ -28,13 +21,15 @@ export const saphireSeer: MinionBlueprint = {
   art: defaultCardArt('minions/sapphire-seer'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.NEUTRAL, AFFINITIES.NEUTRAL],
   manaCost: 3,
-  manaSupply: 2,
+  manaSupply: 1,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
-  maxHp: 4,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

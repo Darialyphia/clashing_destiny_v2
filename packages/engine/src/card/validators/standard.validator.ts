@@ -1,5 +1,6 @@
 import { defaultConfig } from '../../config';
 import { CARD_KINDS, type CardKind } from '../card.enums';
+import { isDeckFactionId } from '../factions/factions';
 import {
   CardValidationRule,
   DeckValidationRule,
@@ -40,6 +41,18 @@ class InvalidCardcountForKindRule<TMeta> extends DeckValidationRule<TMeta> {
           minCount === maxCount
             ? `Deck must include exactly ${minCount} ${kind} cards.`
             : `Deck must include between ${minCount} and ${maxCount} ${kind} cards.`
+      })
+    });
+  }
+}
+
+class MissingFactionRule<TMeta> extends DeckValidationRule<TMeta> {
+  constructor() {
+    super({
+      rule: deck => isDeckFactionId(deck.factionId),
+      violation: () => ({
+        type: 'missing_faction',
+        reason: 'Deck must have a faction.'
       })
     });
   }
@@ -86,16 +99,12 @@ export class StandardDeckValidator<TMeta> extends DeckValidator<TMeta> {
       ...options,
       config: defaultConfig,
       deckRules: [
+        new MissingFactionRule(),
         new InvalidDeckSizeRule(),
         new InvalidCardcountForKindRule(
           CARD_KINDS.LOCATION,
           defaultConfig.MAX_LOCATION_CARDS,
           defaultConfig.MAX_LOCATION_CARDS
-        ),
-        new InvalidCardcountForKindRule(
-          CARD_KINDS.RUNE,
-          defaultConfig.MAX_RUNE_CARDS,
-          defaultConfig.MAX_RUNE_CARDS
         )
       ],
       cardRules: [
@@ -105,7 +114,6 @@ export class StandardDeckValidator<TMeta> extends DeckValidator<TMeta> {
           MINION: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
           SPELL: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
           LOCATION: 1,
-          RUNE: defaultConfig.MAX_RUNE_CARDS,
           SECRET: defaultConfig.MAX_MAIN_DECK_CARD_COPIES
         })
       ]

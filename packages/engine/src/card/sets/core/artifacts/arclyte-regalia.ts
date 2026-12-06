@@ -1,20 +1,13 @@
 import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
-import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
-import { GAME_EVENTS } from '../../../../game/game.events';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const arclyteRegalia: ArtifactBlueprint = {
   id: 'arclyte-regalia',
@@ -25,9 +18,11 @@ export const arclyteRegalia: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/arclyte-regalia'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.LIGHT],
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   durability: 2,
   speed: CARD_SPEED.FAST,
   tags: [],

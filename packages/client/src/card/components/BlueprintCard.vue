@@ -5,16 +5,52 @@ import Card from './cardV3/index.vue';
 import { isFunction } from '@game/shared';
 import { provideRichTextContext } from '@/game/composables/useRichText';
 import { sprites } from '@/assets';
+import {
+  isEligibleForDeckFaction,
+  type FactionId
+} from '@game/engine/src/card/factions/factions';
+
+type MaskableCardField =
+  | 'name'
+  | 'manaCost'
+  | 'manaSupply'
+  | 'atk'
+  | 'hp'
+  | 'commandment';
 
 const {
   blueprint,
   foilOverrides = {},
-  isTiltEnabled = true
+  isTiltEnabled = true,
+  masked = {},
+  isArtHidden = false,
+  deckFactionId = null
 } = defineProps<{
   blueprint: CardBlueprint;
   foilOverrides?: Partial<CardBlueprint['art'][string]['foil']>;
   isTiltEnabled?: boolean;
+  // replaces the displayed value of some fields, e.g. with "?"
+  masked?: Partial<Record<MaskableCardField, string>>;
+  isArtHidden?: boolean;
+  // the faction of the deck the card is shown for: Off-faction cards show their reduced Supply
+  deckFactionId?: FactionId | null;
 }>();
+
+const baseManaSupply = computed<number | undefined>(
+  () => (blueprint as any).manaSupply
+);
+
+const manaSupply = computed(() => {
+  if (baseManaSupply.value === undefined || baseManaSupply.value === null) {
+    return baseManaSupply.value;
+  }
+  const isOffFaction =
+    !!deckFactionId && !isEligibleForDeckFaction(blueprint, deckFactionId);
+
+  return isOffFaction
+    ? Math.max(0, baseManaSupply.value - 1)
+    : baseManaSupply.value;
+});
 
 const mergedFoilOptions = computed(() => ({
   ...blueprint.art.default.foil,
@@ -26,6 +62,7 @@ provideRichTextContext({
 });
 
 const sprite = computed(() => {
+  if (isArtHidden) return null;
   return sprites[`cards/${blueprint.art.default.sprite}`];
 });
 </script>
@@ -35,7 +72,7 @@ const sprite = computed(() => {
     v-if="blueprint"
     :card="{
       id: blueprint.id,
-      name: blueprint.name,
+      name: masked.name ?? blueprint.name,
       description: isFunction(blueprint.description)
         ? blueprint.description()
         : blueprint.description,
@@ -47,30 +84,21 @@ const sprite = computed(() => {
         isFullArt: blueprint.art.default.isFullArt
       },
       kind: blueprint.kind,
-      manaCost: (blueprint as any).manaCost,
-      manaSupply: (blueprint as any).manaSupply,
+      manaCost: masked.manaCost ?? (blueprint as any).manaCost,
+      manaSupply: masked.manaSupply ?? manaSupply,
+      baseManaSupply: masked.manaSupply ?? baseManaSupply,
+      level: 'level' in blueprint ? blueprint.level : null,
+      exp: 'exp' in blueprint ? blueprint.exp : null,
       rarity: (blueprint as any).rarity,
-      atk: (blueprint as any).atk,
-      hp: (blueprint as any).maxHp,
-      might:
-        (blueprint as any).stats?.might ??
-        (blueprint as any).statRequirements?.might ??
-        null,
-      focus:
-        (blueprint as any).stats?.focus ??
-        (blueprint as any).statRequirements?.focus ??
-        null,
-      wisdom:
-        (blueprint as any).stats?.wisdom ??
-        (blueprint as any).statRequirements?.wisdom ??
-        null,
+      atk: masked.atk ?? (blueprint as any).atk,
+      hp: masked.hp ?? (blueprint as any).maxHp,
+      faction: (blueprint as any).factionId ?? null,
       durability: (blueprint as any).durability,
       abilities: (blueprint as any).abilities?.map(formatAbilityText),
       subKind: (blueprint as any).subKind,
       tags: blueprint.tags,
-      affinities: blueprint.affinities,
       speed: (blueprint as any).speed,
-      commandment: (blueprint as any).commandment
+      commandment: masked.commandment ?? (blueprint as any).commandment
     }"
     :is-tilt-enabled="isTiltEnabled"
     :sprite="sprite"

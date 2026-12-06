@@ -5,7 +5,6 @@ import type {
   CardSetId,
   Rarity,
   Tag,
-  Affinity,
   CardSpeed
 } from './card.enums';
 import { type AnyCard } from './entities/card.entity';
@@ -18,10 +17,10 @@ import type { BoardSpace } from '../board/board-space.entity';
 import type { LocationCard } from './entities/location.entity';
 import type { Effect } from '../game/effect-chain';
 import type { Nullable } from '@game/shared';
-import type { RuneCard } from './entities/rune.entity';
 import type { GameEventMap } from '../game/game.events';
 import type { EventMapWithStarEvent } from '../utils/typed-emitter';
 import type { SecretCard } from './entities/secret.entity';
+import type { FactionId } from './factions/factions';
 
 export type CardArt = {
   foil: {
@@ -51,6 +50,16 @@ export type CardArt = {
   isFullArt: boolean;
 };
 
+// fields shared by every card that goes in the main deck (minions, spells, artifacts, secrets)
+export type LeveledCardBlueprint = {
+  // player level required to play the card
+  level: number;
+  // experience gained when banishing the card from the supply
+  exp: number;
+  // decks can only contain cards of their faction, or Neutral ones
+  factionId: FactionId;
+};
+
 export type CardBlueprintBase = {
   id: string;
   name: string;
@@ -64,7 +73,6 @@ export type CardBlueprintBase = {
   speed: CardSpeed;
   // eslint-disable-next-line @typescript-eslint/ban-types
   tags: (Tag | (string & {}))[];
-  affinities: Affinity[];
   shouldHideTargetArrows?: boolean;
 };
 
@@ -131,7 +139,8 @@ export const serializeTargets = (targets: Targets): SerializedTargets => {
   };
 };
 
-export type MinionBlueprint = CardBlueprintBase & {
+export type MinionBlueprint = CardBlueprintBase &
+  LeveledCardBlueprint & {
   kind: Extract<CardKind, typeof CARD_KINDS.MINION>;
   manaCost: number;
   manaSupply: number;
@@ -150,7 +159,8 @@ export type MinionBlueprint = CardBlueprintBase & {
   };
 };
 
-export type SpellBlueprint<T extends AnyCard = AnyCard> = CardBlueprintBase & {
+export type SpellBlueprint<T extends AnyCard = AnyCard> = CardBlueprintBase &
+  LeveledCardBlueprint & {
   kind: Extract<CardKind, typeof CARD_KINDS.SPELL>;
   manaCost: number;
   manaSupply: number;
@@ -164,7 +174,8 @@ export type SpellBlueprint<T extends AnyCard = AnyCard> = CardBlueprintBase & {
   };
 };
 
-export type ArtifactBlueprint = CardBlueprintBase & {
+export type ArtifactBlueprint = CardBlueprintBase &
+  LeveledCardBlueprint & {
   manaCost: number;
   manaSupply: number;
   kind: Extract<CardKind, typeof CARD_KINDS.ARTIFACT>;
@@ -184,16 +195,11 @@ export type LocationBlueprint = CardBlueprintBase & {
   onPlay: (game: Game, card: LocationCard) => Promise<void>;
 };
 
-export type RuneBlueprint = CardBlueprintBase & {
-  kind: Extract<CardKind, typeof CARD_KINDS.RUNE>;
-  onInit: (game: Game, card: RuneCard) => Promise<void>;
-  onPlay: (game: Game, card: RuneCard) => Promise<void>;
-};
-
 export type SecretBlueprint<
   TEvent extends keyof EventMapWithStarEvent<GameEventMap>,
   T extends AnyCard = AnyCard
-> = CardBlueprintBase & {
+> = CardBlueprintBase &
+  LeveledCardBlueprint & {
   kind: Extract<CardKind, typeof CARD_KINDS.SECRET>;
   manaCost: number;
   manaSupply: number;
@@ -230,5 +236,4 @@ export type CardBlueprint =
   | MinionBlueprint
   | ArtifactBlueprint
   | LocationBlueprint
-  | RuneBlueprint
   | SecretBlueprint<any, any>;

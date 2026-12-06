@@ -4,6 +4,7 @@
    *  Because referencing the full card dictionary seems to cause some circular dependency issues with convex
    */
 import type { Rarity, CardKind } from '../card/card.enums';
+import type { FactionId } from '../card/factions/factions';
 
 export const cards = {
 "crowds-favor": "crowds-favor",
@@ -13,8 +14,6 @@ export const cards = {
 "ashes-of-pain": "ashes-of-pain",
 "fleeting-thought": "fleeting-thought",
 "ignite-the-sky": "ignite-the-sky",
-"light-affinity": "light-affinity",
-"fire-affinity": "fire-affinity",
 "kaleos-xaan": "kaleos-xaan",
 "flamewreath": "flamewreath",
 "rythmweaver": "rythmweaver",
@@ -79,7 +78,6 @@ export const cards = {
 "unseven": "unseven",
 "wind-dervish": "wind-dervish",
 "ethereal-obelysk": "ethereal-obelysk",
-"air-affinity": "air-affinity",
 "dune-caster": "dune-caster",
 "aymara-healer": "aymara-healer",
 "fireblaze-obelysk": "fireblaze-obelysk",
@@ -110,24 +108,86 @@ export const cards = {
 "crystal-caverns": "crystal-caverns",
 "obsidian-woods": "obsidian-woods",
 "celandine-embassy": "celandine-embassy",
-"bloodbound-invader": "bloodbound-invader",
+"quicksand": "quicksand",
+"ember-censer": "ember-censer",
+"staff-of-ykir": "staff-of-ykir",
+"lost-in-the-desert": "lost-in-the-desert",
+"cinder-ifrit": "cinder-ifrit",
+"dominion-obelysk": "dominion-obelysk",
+"borrowed-time": "borrowed-time",
+"arclyte-sentinel": "arclyte-sentinel",
+"grandmaster-zir": "grandmaster-zir",
+"peacekeeper": "peacekeeper",
+"sunriser": "sunriser",
+"windcliffe-alarmist": "windcliffe-alarmist",
+"eternity-painter": "eternity-painter",
+"calligrapher": "calligrapher",
+"geomancer": "geomancer",
+"god-palm-black-tiger": "god-palm-black-tiger",
+"heartseeker": "heartseeker",
+"starfire-scarab": "starfire-scarab",
+"cursed-dervish": "cursed-dervish",
+"fate-watcher": "fate-watcher",
+"grapnel-paradigm": "grapnel-paradigm",
+"pantheran": "pantheran",
+"drainingWave": "drainingWave",
+"enthrall": "enthrall",
+"onyxBearSeal": "onyxBearSeal",
+"panddo": "panddo",
+"aurorasTear": "aurorasTear",
+"dominateWill": "dominateWill",
+"entropicDecay": "entropicDecay",
+"scionsFirstWish": "scionsFirstWish",
+"scionsSecondWish": "scionsSecondWish",
+"scionsThirdWish": "scionsThirdWish",
+"jax-truesight": "jax-truesight",
+"jaxi": "jaxi",
+"mini-jax": "mini-jax",
+"saberspine-tiger": "saberspine-tiger",
+"wings-of-paradise": "wings-of-paradise",
+"mana-forger": "mana-forger",
+"sword-of-akrane": "sword-of-akrane",
+"thunderhorn": "thunderhorn",
+"mirkblood-devourer": "mirkblood-devourer",
+"trinity-wing": "trinity-wing",
+"zurael-the-lifegiver": "zurael-the-lifegiver",
+"purgatos": "purgatos",
+"eonbound-recruit": "eonbound-recruit",
+"lantern-fox": "lantern-fox",
+"tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
-"tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
+"tutorial-sunstone-templar": "tutorial-sunstone-templar",
+"tutorial-true-strike": "tutorial-true-strike",
+"tutorial-xaan-deserter": "tutorial-xaan-deserter",
+"tutorial-quartermaster": "tutorial-quartermaster",
+"tutorial-sunforge-ballista": "tutorial-sunforge-ballista",
+"tutorial-sunforge-colossus": "tutorial-sunforge-colossus",
+"tutorial-azurite-lion": "tutorial-azurite-lion",
+"tutorial-holy-immolation": "tutorial-holy-immolation",
+"tutorial-arclyte-regalia": "tutorial-arclyte-regalia",
+"tutorial-argeon-highmane": "tutorial-argeon-highmane",
+"tutorial-xaan-initiate": "tutorial-xaan-initiate",
+"tutorial-shrine-keeper": "tutorial-shrine-keeper",
+"tutorial-xaan-sentry": "tutorial-xaan-sentry",
+"tutorial-executioner": "tutorial-executioner",
+"tutorial-kaleos-warden": "tutorial-kaleos-warden",
+"tutorial-veiled-snare": "tutorial-veiled-snare",
+"tutorial-kaleos-xaan": "tutorial-kaleos-xaan",
+"tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
+"tutorial-windcliffe-watch": "tutorial-windcliffe-watch",
+"tutorial-moonlit-pass": "tutorial-moonlit-pass",
+"tutorial-sunforge-arena": "tutorial-sunforge-arena",
+"tutorial-xaan-gardens": "tutorial-xaan-gardens",
+"tutorial-mistveil-marsh": "tutorial-mistveil-marsh",
+"bloodbound-invader": "bloodbound-invader",
 "bloodbound-executor": "bloodbound-executor",
 "bloodbound-shaman": "bloodbound-shaman",
 "tutorial-suntide-maiden": "tutorial-suntide-maiden",
 "tutorial-lionheart-blessing": "tutorial-lionheart-blessing",
-"tutorial-true-strike": "tutorial-true-strike",
-"tutorial-sunstone-templar": "tutorial-sunstone-templar",
-"tutorial-arclyte-regalia": "tutorial-arclyte-regalia",
-"tutorial-holy-immolation": "tutorial-holy-immolation",
-"tutorial-azurite-lion": "tutorial-azurite-lion",
 "tutorial-ironcliffe-guardian": "tutorial-ironcliffe-guardian",
 "tutorial-sunbreaker": "tutorial-sunbreaker",
-"tutorial-bloodsun-arena": "tutorial-bloodsun-arena",
-"tutorial-mistveil-marsh": "tutorial-mistveil-marsh",
-"tutorial-moonlit-pass": "tutorial-moonlit-pass"
+"tutorial-bloodsun-arena": "tutorial-bloodsun-arena"
 } as const;
 
 export const collectableCards = {
@@ -138,8 +198,6 @@ export const collectableCards = {
 "ashes-of-pain": "ashes-of-pain",
 "fleeting-thought": "fleeting-thought",
 "ignite-the-sky": "ignite-the-sky",
-"light-affinity": "light-affinity",
-"fire-affinity": "fire-affinity",
 "kaleos-xaan": "kaleos-xaan",
 "flamewreath": "flamewreath",
 "rythmweaver": "rythmweaver",
@@ -203,7 +261,6 @@ export const collectableCards = {
 "crimson-stalker": "crimson-stalker",
 "unseven": "unseven",
 "ethereal-obelysk": "ethereal-obelysk",
-"air-affinity": "air-affinity",
 "dune-caster": "dune-caster",
 "aymara-healer": "aymara-healer",
 "fireblaze-obelysk": "fireblaze-obelysk",
@@ -233,745 +290,1324 @@ export const collectableCards = {
 "the-lost-ruins": "the-lost-ruins",
 "crystal-caverns": "crystal-caverns",
 "obsidian-woods": "obsidian-woods",
-"celandine-embassy": "celandine-embassy"
+"celandine-embassy": "celandine-embassy",
+"quicksand": "quicksand",
+"ember-censer": "ember-censer",
+"staff-of-ykir": "staff-of-ykir",
+"lost-in-the-desert": "lost-in-the-desert",
+"cinder-ifrit": "cinder-ifrit",
+"dominion-obelysk": "dominion-obelysk",
+"borrowed-time": "borrowed-time",
+"arclyte-sentinel": "arclyte-sentinel",
+"grandmaster-zir": "grandmaster-zir",
+"peacekeeper": "peacekeeper",
+"sunriser": "sunriser",
+"windcliffe-alarmist": "windcliffe-alarmist",
+"eternity-painter": "eternity-painter",
+"calligrapher": "calligrapher",
+"geomancer": "geomancer",
+"god-palm-black-tiger": "god-palm-black-tiger",
+"heartseeker": "heartseeker",
+"starfire-scarab": "starfire-scarab",
+"cursed-dervish": "cursed-dervish",
+"fate-watcher": "fate-watcher",
+"grapnel-paradigm": "grapnel-paradigm",
+"pantheran": "pantheran",
+"drainingWave": "drainingWave",
+"enthrall": "enthrall",
+"onyxBearSeal": "onyxBearSeal",
+"aurorasTear": "aurorasTear",
+"dominateWill": "dominateWill",
+"entropicDecay": "entropicDecay",
+"scionsFirstWish": "scionsFirstWish",
+"scionsSecondWish": "scionsSecondWish",
+"scionsThirdWish": "scionsThirdWish",
+"jax-truesight": "jax-truesight",
+"jaxi": "jaxi",
+"saberspine-tiger": "saberspine-tiger",
+"wings-of-paradise": "wings-of-paradise",
+"mana-forger": "mana-forger",
+"sword-of-akrane": "sword-of-akrane",
+"thunderhorn": "thunderhorn",
+"mirkblood-devourer": "mirkblood-devourer",
+"trinity-wing": "trinity-wing",
+"zurael-the-lifegiver": "zurael-the-lifegiver",
+"purgatos": "purgatos",
+"eonbound-recruit": "eonbound-recruit",
+"lantern-fox": "lantern-fox"
 } as const;
 
-type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind}>;
+type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
 export const cardsBySet: Record<string, CardSet> = {
 "CORE": [
   {
     "id": "crowds-favor",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "day-of-conquest",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "day-of-fortitude",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "restrain-the-beast",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "ashes-of-pain",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "fleeting-thought",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "ignite-the-sky",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
-  },
-  {
-    "id": "light-affinity",
-    "collectable": true,
-    "rarity": "common",
-    "kind": "RUNE"
-  },
-  {
-    "id": "fire-affinity",
-    "collectable": true,
-    "rarity": "common",
-    "kind": "RUNE"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "kaleos-xaan",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "flamewreath",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "rythmweaver",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "four-winds-magi",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "ghostLightning",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "gorehorn",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "chakri-avatar",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "flutter-crane",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "mistDragonSeal",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "phoenixFire",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "innerFocus",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "kaido-assassin",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "keshrai-fanblade",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "tusk-boar",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "assassinationProtocol",
     "collectable": true,
     "rarity": "rare",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "eightGates",
     "collectable": true,
     "rarity": "epic",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "firestormMantra",
     "collectable": true,
     "rarity": "epic",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "syvrel-the-exile",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "austerity",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "counterstrike",
     "collectable": true,
     "rarity": "common",
-    "kind": "SECRET"
+    "kind": "SECRET",
+    "factionId": "SONGHAI"
   },
   {
     "id": "dagger-kiri",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "the-amber-pass",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "obscuring-blow",
     "collectable": true,
     "rarity": "common",
-    "kind": "SECRET"
+    "kind": "SECRET",
+    "factionId": "SONGHAI"
   },
   {
     "id": "cycloneMask",
     "collectable": true,
     "rarity": "rare",
-    "kind": "ARTIFACT"
+    "kind": "ARTIFACT",
+    "factionId": "SONGHAI"
   },
   {
     "id": "bloodrageMask",
     "collectable": true,
     "rarity": "rare",
-    "kind": "ARTIFACT"
+    "kind": "ARTIFACT",
+    "factionId": "SONGHAI"
   },
   {
     "id": "healing-mystic",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "dancing-blades",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "silverguard-knight",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "windblade-adept",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "azurite-lion",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "ironcliffe-guardian",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "primus-fist",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "primus-shieldmaster",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "martyrdom",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "trueStrike",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "tempest",
     "collectable": true,
     "rarity": "rare",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "sun-lion-priest",
     "collectable": true,
     "rarity": "epic",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "suntide-maiden",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "war-judicator",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "manaVortex",
     "collectable": true,
     "rarity": "rare",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "backstep",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "juxtaposition",
     "collectable": true,
     "rarity": "epic",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "argeon-highmane",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "solarius",
     "collectable": true,
     "rarity": "epic",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "augury",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "aegisBarrier",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "sunbreaker",
     "collectable": true,
     "rarity": "epic",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "scintilla",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "fiz",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "sky-burial",
     "collectable": true,
     "rarity": "rare",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "songweaver",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "last-stand",
     "collectable": true,
     "rarity": "common",
-    "kind": "SECRET"
+    "kind": "SECRET",
+    "factionId": "LYONAR"
   },
   {
     "id": "holy-immolation",
     "collectable": true,
     "rarity": "epic",
-    "kind": "SECRET"
+    "kind": "SECRET",
+    "factionId": "LYONAR"
   },
   {
     "id": "arclyte-regalia",
     "collectable": true,
     "rarity": "rare",
-    "kind": "ARTIFACT"
+    "kind": "ARTIFACT",
+    "factionId": "LYONAR"
   },
   {
     "id": "mistWalking",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   },
   {
     "id": "dynasty-standard",
     "collectable": true,
     "rarity": "rare",
-    "kind": "ARTIFACT"
+    "kind": "ARTIFACT",
+    "factionId": "LYONAR"
   },
   {
     "id": "decimate",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "steadfastVigil",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "circleOfLife",
     "collectable": true,
     "rarity": "epic",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "lionheartBlessing",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
     "id": "crimson-stalker",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   },
   {
     "id": "unseven",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "wind-dervish",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "ethereal-obelysk",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
-  },
-  {
-    "id": "air-affinity",
-    "collectable": true,
-    "rarity": "common",
-    "kind": "RUNE"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "dune-caster",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "aymara-healer",
     "collectable": true,
     "rarity": "epic",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "fireblaze-obelysk",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "pyromancer",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "zirix-starstrider",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "incinera",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "soul-arbiter",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "time-maelstrom",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "blindscorch",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "corpseCombustion",
     "collectable": true,
     "rarity": "rare",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "stars-fury",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "windstorm-obelysk",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "zephyr",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "chronomancer",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "red-synja",
     "collectable": true,
-    "rarity": "legendary",
-    "kind": "MINION"
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "sworn-defender",
     "collectable": true,
     "rarity": "rare",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "paddo",
     "collectable": true,
     "rarity": "legendary",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "sapphire-seer",
     "collectable": true,
     "rarity": "common",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   },
   {
     "id": "portal-guardian",
     "collectable": true,
     "rarity": "epic",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "wither",
     "collectable": true,
     "rarity": "common",
-    "kind": "SPELL"
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   },
   {
     "id": "agenors-pass",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "whistling-woods",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "windcliffe-stronghold",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "xaan-undercity",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "rashas-tomb",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "the-ostracon",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "the-lost-ruins",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "crystal-caverns",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "obsidian-woods",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "celandine-embassy",
     "collectable": true,
     "rarity": "common",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "quicksand",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "ember-censer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "staff-of-ykir",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "lost-in-the-desert",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "cinder-ifrit",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "dominion-obelysk",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "borrowed-time",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "arclyte-sentinel",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "grandmaster-zir",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "peacekeeper",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "sunriser",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "windcliffe-alarmist",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "eternity-painter",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "calligrapher",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "geomancer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "god-palm-black-tiger",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "heartseeker",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "starfire-scarab",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "cursed-dervish",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "fate-watcher",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "grapnel-paradigm",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "pantheran",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "drainingWave",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "enthrall",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "onyxBearSeal",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "panddo",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "aurorasTear",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "dominateWill",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "entropicDecay",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "scionsFirstWish",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "scionsSecondWish",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "scionsThirdWish",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "jax-truesight",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "jaxi",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "mini-jax",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "saberspine-tiger",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "wings-of-paradise",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "mana-forger",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "sword-of-akrane",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "thunderhorn",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "mirkblood-devourer",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "trinity-wing",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "zurael-the-lifegiver",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "purgatos",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "eonbound-recruit",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "lantern-fox",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
   }
 ],
 "TUTORIAL": [
   {
-    "id": "bloodbound-invader",
+    "id": "tutorial-lieutenant",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "tutorial-windblade-adept",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
-  },
-  {
-    "id": "tutorial-silverguard-outpost",
-    "collectable": false,
-    "rarity": "rare",
-    "kind": "LOCATION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "tutorial-silverguard-knight",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
-  },
-  {
-    "id": "bloodbound-executor",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION"
-  },
-  {
-    "id": "bloodbound-shaman",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION"
-  },
-  {
-    "id": "tutorial-suntide-maiden",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION"
-  },
-  {
-    "id": "tutorial-lionheart-blessing",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SPELL"
-  },
-  {
-    "id": "tutorial-true-strike",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SPELL"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "tutorial-sunstone-templar",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-arclyte-regalia",
+    "id": "tutorial-true-strike",
     "collectable": false,
     "rarity": "token",
-    "kind": "ARTIFACT"
+    "kind": "SPELL",
+    "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-holy-immolation",
+    "id": "tutorial-xaan-deserter",
     "collectable": false,
     "rarity": "token",
-    "kind": "SECRET"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-quartermaster",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-sunforge-ballista",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-sunforge-colossus",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
     "id": "tutorial-azurite-lion",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-ironcliffe-guardian",
+    "id": "tutorial-holy-immolation",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
+    "kind": "SECRET",
+    "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-sunbreaker",
+    "id": "tutorial-arclyte-regalia",
     "collectable": false,
     "rarity": "token",
-    "kind": "MINION"
+    "kind": "ARTIFACT",
+    "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-bloodsun-arena",
+    "id": "tutorial-argeon-highmane",
     "collectable": false,
     "rarity": "token",
-    "kind": "LOCATION"
+    "kind": "MINION",
+    "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-mistveil-marsh",
+    "id": "tutorial-xaan-initiate",
     "collectable": false,
     "rarity": "token",
-    "kind": "LOCATION"
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-shrine-keeper",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-xaan-sentry",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-executioner",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-kaleos-warden",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-veiled-snare",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SECRET",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-kaleos-xaan",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-silverguard-outpost",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-windcliffe-watch",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
   },
   {
     "id": "tutorial-moonlit-pass",
     "collectable": false,
     "rarity": "token",
-    "kind": "LOCATION"
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-sunforge-arena",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-xaan-gardens",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tutorial-mistveil-marsh",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "bloodbound-invader",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "bloodbound-executor",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "bloodbound-shaman",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "tutorial-suntide-maiden",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-lionheart-blessing",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-ironcliffe-guardian",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-sunbreaker",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-bloodsun-arena",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "LOCATION",
+    "factionId": null
   }
 ]
 };
@@ -984,8 +1620,6 @@ export const cardShortIds: Record<string, number> = {
 "ashes-of-pain": 5,
 "fleeting-thought": 7,
 "ignite-the-sky": 8,
-"light-affinity": 9,
-"fire-affinity": 10,
 "kaleos-xaan": 11,
 "flamewreath": 12,
 "rythmweaver": 13,
@@ -1050,7 +1684,6 @@ export const cardShortIds: Record<string, number> = {
 "unseven": 73,
 "wind-dervish": 74,
 "ethereal-obelysk": 75,
-"air-affinity": 76,
 "dune-caster": 77,
 "aymara-healer": 78,
 "fireblaze-obelysk": 79,
@@ -1081,24 +1714,86 @@ export const cardShortIds: Record<string, number> = {
 "crystal-caverns": 123,
 "obsidian-woods": 124,
 "celandine-embassy": 125,
-"bloodbound-invader": 92,
+"quicksand": 126,
+"ember-censer": 127,
+"staff-of-ykir": 168,
+"lost-in-the-desert": 169,
+"cinder-ifrit": 128,
+"dominion-obelysk": 129,
+"borrowed-time": 130,
+"arclyte-sentinel": 131,
+"grandmaster-zir": 132,
+"peacekeeper": 133,
+"sunriser": 134,
+"windcliffe-alarmist": 135,
+"eternity-painter": 136,
+"calligrapher": 137,
+"geomancer": 138,
+"god-palm-black-tiger": 139,
+"heartseeker": 140,
+"starfire-scarab": 141,
+"cursed-dervish": 142,
+"fate-watcher": 143,
+"grapnel-paradigm": 144,
+"pantheran": 145,
+"drainingWave": 146,
+"enthrall": 147,
+"onyxBearSeal": 148,
+"panddo": 149,
+"aurorasTear": 150,
+"dominateWill": 151,
+"entropicDecay": 152,
+"scionsFirstWish": 153,
+"scionsSecondWish": 154,
+"scionsThirdWish": 155,
+"jax-truesight": 156,
+"jaxi": 157,
+"mini-jax": 158,
+"saberspine-tiger": 159,
+"wings-of-paradise": 160,
+"mana-forger": 161,
+"sword-of-akrane": 162,
+"thunderhorn": 163,
+"mirkblood-devourer": 164,
+"trinity-wing": 165,
+"zurael-the-lifegiver": 166,
+"purgatos": 167,
+"eonbound-recruit": 170,
+"lantern-fox": 171,
+"tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
-"tutorial-silverguard-outpost": 94,
 "tutorial-silverguard-knight": 95,
+"tutorial-sunstone-templar": 107,
+"tutorial-true-strike": 106,
+"tutorial-xaan-deserter": 178,
+"tutorial-quartermaster": 181,
+"tutorial-sunforge-ballista": 176,
+"tutorial-sunforge-colossus": 177,
+"tutorial-azurite-lion": 110,
+"tutorial-holy-immolation": 109,
+"tutorial-arclyte-regalia": 108,
+"tutorial-argeon-highmane": 182,
+"tutorial-xaan-initiate": 179,
+"tutorial-shrine-keeper": 175,
+"tutorial-xaan-sentry": 180,
+"tutorial-executioner": 172,
+"tutorial-kaleos-warden": 173,
+"tutorial-veiled-snare": 183,
+"tutorial-kaleos-xaan": 184,
+"tutorial-silverguard-outpost": 94,
+"tutorial-windcliffe-watch": 186,
+"tutorial-moonlit-pass": 115,
+"tutorial-sunforge-arena": 185,
+"tutorial-xaan-gardens": 187,
+"tutorial-mistveil-marsh": 114,
+"bloodbound-invader": 92,
 "bloodbound-executor": 96,
 "bloodbound-shaman": 97,
 "tutorial-suntide-maiden": 98,
 "tutorial-lionheart-blessing": 105,
-"tutorial-true-strike": 106,
-"tutorial-sunstone-templar": 107,
-"tutorial-arclyte-regalia": 108,
-"tutorial-holy-immolation": 109,
-"tutorial-azurite-lion": 110,
 "tutorial-ironcliffe-guardian": 111,
 "tutorial-sunbreaker": 112,
-"tutorial-bloodsun-arena": 113,
-"tutorial-mistveil-marsh": 114,
-"tutorial-moonlit-pass": 115
+"tutorial-bloodsun-arena": 113
 } as const;
 
 export const cardIdByShortId: Record<number, string> = {
@@ -1109,8 +1804,6 @@ export const cardIdByShortId: Record<number, string> = {
 "5": "ashes-of-pain",
 "7": "fleeting-thought",
 "8": "ignite-the-sky",
-"9": "light-affinity",
-"10": "fire-affinity",
 "11": "kaleos-xaan",
 "12": "flamewreath",
 "13": "rythmweaver",
@@ -1175,7 +1868,6 @@ export const cardIdByShortId: Record<number, string> = {
 "73": "unseven",
 "74": "wind-dervish",
 "75": "ethereal-obelysk",
-"76": "air-affinity",
 "77": "dune-caster",
 "78": "aymara-healer",
 "79": "fireblaze-obelysk",
@@ -1223,5 +1915,67 @@ export const cardIdByShortId: Record<number, string> = {
 "122": "the-lost-ruins",
 "123": "crystal-caverns",
 "124": "obsidian-woods",
-"125": "celandine-embassy"
+"125": "celandine-embassy",
+"126": "quicksand",
+"127": "ember-censer",
+"128": "cinder-ifrit",
+"129": "dominion-obelysk",
+"130": "borrowed-time",
+"131": "arclyte-sentinel",
+"132": "grandmaster-zir",
+"133": "peacekeeper",
+"134": "sunriser",
+"135": "windcliffe-alarmist",
+"136": "eternity-painter",
+"137": "calligrapher",
+"138": "geomancer",
+"139": "god-palm-black-tiger",
+"140": "heartseeker",
+"141": "starfire-scarab",
+"142": "cursed-dervish",
+"143": "fate-watcher",
+"144": "grapnel-paradigm",
+"145": "pantheran",
+"146": "drainingWave",
+"147": "enthrall",
+"148": "onyxBearSeal",
+"149": "panddo",
+"150": "aurorasTear",
+"151": "dominateWill",
+"152": "entropicDecay",
+"153": "scionsFirstWish",
+"154": "scionsSecondWish",
+"155": "scionsThirdWish",
+"156": "jax-truesight",
+"157": "jaxi",
+"158": "mini-jax",
+"159": "saberspine-tiger",
+"160": "wings-of-paradise",
+"161": "mana-forger",
+"162": "sword-of-akrane",
+"163": "thunderhorn",
+"164": "mirkblood-devourer",
+"165": "trinity-wing",
+"166": "zurael-the-lifegiver",
+"167": "purgatos",
+"168": "staff-of-ykir",
+"169": "lost-in-the-desert",
+"170": "eonbound-recruit",
+"171": "lantern-fox",
+"172": "tutorial-executioner",
+"173": "tutorial-kaleos-warden",
+"174": "tutorial-lieutenant",
+"175": "tutorial-shrine-keeper",
+"176": "tutorial-sunforge-ballista",
+"177": "tutorial-sunforge-colossus",
+"178": "tutorial-xaan-deserter",
+"179": "tutorial-xaan-initiate",
+"180": "tutorial-xaan-sentry",
+"181": "tutorial-quartermaster",
+"182": "tutorial-argeon-highmane",
+"183": "tutorial-veiled-snare",
+"184": "tutorial-kaleos-xaan",
+"185": "tutorial-sunforge-arena",
+"186": "tutorial-windcliffe-watch",
+"187": "tutorial-xaan-gardens"
 } as const;

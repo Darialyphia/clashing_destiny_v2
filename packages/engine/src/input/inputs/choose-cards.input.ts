@@ -17,7 +17,6 @@ export class ChooseCardsInput extends Input<typeof schema> {
 
   readonly allowedPhases = [
     GAME_PHASES.DRAW,
-    GAME_PHASES.SUPPLY,
     GAME_PHASES.MAIN,
     GAME_PHASES.PLAY_CARD,
     GAME_PHASES.END

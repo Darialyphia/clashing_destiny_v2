@@ -7,7 +7,6 @@ import { CARD_KINDS, CARD_LOCATIONS, type CardLocation } from '../card.enums';
 import { GAME_EVENTS } from '../../game/game.events';
 import { PlayerDrawEvent } from '../../player/player.events';
 import type { LocationCard } from '../entities/location.entity';
-import type { RuneCard } from '../entities/rune.entity';
 import { GAME_PHASES } from '../../game/game.enums';
 
 export type CardManagerComponentOptions = {
@@ -23,19 +22,13 @@ export class CardManagerComponent {
 
   readonly locationDeck: Deck<LocationCard>;
 
-  readonly runeDeck: Deck<RuneCard>;
-
   readonly hand: AnyCard[] = [];
 
   readonly discardPile = new Set<AnyCard>();
 
   readonly banishPile = new Set<AnyCard>();
 
-  readonly runeZone = new Set<RuneCard>();
-
   readonly reserve = new Set<AnyCard>();
-
-  readonly supply = new Set<AnyCard>();
 
   constructor(
     game: Game,
@@ -45,7 +38,6 @@ export class CardManagerComponent {
     this.game = game;
     this.mainDeck = new Deck(this.game, player);
     this.locationDeck = new Deck(this.game, player);
-    this.runeDeck = new Deck(this.game, player);
   }
 
   private async buildCards<T extends AnyCard>(
@@ -62,33 +54,35 @@ export class CardManagerComponent {
 
   async init() {
     const cards = await this.buildCards<AnyCard>(this.options.deck);
-    this.mainDeck.populate(
-      cards.filter(c => c.kind !== CARD_KINDS.LOCATION && c.kind !== CARD_KINDS.RUNE)
-    );
+    this.mainDeck.populate(cards.filter(c => c.kind !== CARD_KINDS.LOCATION));
     this.locationDeck.populate(
       cards.filter(c => c.kind === CARD_KINDS.LOCATION) as LocationCard[]
     );
-    this.runeDeck.populate(cards.filter(c => c.kind === CARD_KINDS.RUNE) as RuneCard[]);
 
     if (this.options.shouldShuffleDeck) {
       this.mainDeck.shuffle();
       this.locationDeck.shuffle();
-      this.runeDeck.shuffle();
     }
 
     this.hand.push(...this.mainDeck.draw(this.game.config.INITIAL_HAND_SIZE));
 
     await this.game.on(GAME_EVENTS.BEFORE_CHANGE_PHASE, async event => {
-      if (event.data.to === GAME_PHASES.SUPPLY) {
-        for (const card of this.reserve) {
-          await card.addToHand();
+      // after the draw, before mana is set from the hand
+      if (event.data.from === GAME_PHASES.DRAW && event.data.to === GAME_PHASES.MAIN) {
+        // copied: moving a card out of the reserve mutates it
+        for (const card of [...this.reserve]) {
+          if (this.isHandFull) {
+            await card.sendToBanishPile();
+          } else {
+            await card.addToHand();
+          }
         }
       }
     });
   }
 
   get isHandFull() {
-    return this.hand.length === this.options.maxHandSize;
+    return this.hand.length >= this.options.maxHandSize;
   }
 
   get remainingCardsInMainDeck() {
@@ -132,17 +126,8 @@ export class CardManagerComponent {
     if (locationDeckCard)
       return { card: locationDeckCard, location: CARD_LOCATIONS.LOCATION_DECK };
 
-    const runeDeckCard = this.runeDeck.cards.find(card => card.id === id);
-    if (runeDeckCard) return { card: runeDeckCard, location: CARD_LOCATIONS.RUNE_DECK };
-
-    const runeZoneCard = [...this.runeZone].find(card => card.id === id);
-    if (runeZoneCard) return { card: runeZoneCard, location: CARD_LOCATIONS.RUNE_ZONE };
-
     const reserveCard = [...this.reserve].find(card => card.id === id);
     if (reserveCard) return { card: reserveCard, location: CARD_LOCATIONS.RESERVE };
-
-    const supplyCard = [...this.supply].find(card => card.id === id);
-    if (supplyCard) return { card: supplyCard, location: CARD_LOCATIONS.SUPPLY };
 
     return null;
   }
@@ -226,8 +211,13 @@ export class CardManagerComponent {
     return cards;
   }
 
-  removeFromRuneZone(card: RuneCard) {
-    this.runeZone.delete(card);
+  async drawIntoReserve(amount: number) {
+    const cards = this.mainDeck.peek(Math.min(amount, this.mainDeck.remaining));
+    // addToReserve takes the card out of the deck itself, so that its location change is from the main deck
+    for (const card of cards) {
+      await card.addToReserve();
+    }
+    return cards;
   }
 
   removeFromHand(card: AnyCard) {
@@ -284,23 +274,11 @@ export class CardManagerComponent {
     this.hand.push(card);
   }
 
-  placeInRuneZone(card: RuneCard) {
-    this.runeZone.add(card);
-  }
-
   sendToReserve(card: AnyCard) {
     this.reserve.add(card);
   }
 
   removeFromReserve(card: AnyCard) {
     this.reserve.delete(card);
-  }
-
-  sendToSupply(card: AnyCard) {
-    this.supply.add(card);
-  }
-
-  removeFromSupply(card: AnyCard) {
-    this.supply.delete(card);
   }
 }

@@ -1,16 +1,11 @@
 import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
-import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const tutorialArclyteRegalia: ArtifactBlueprint = {
   id: 'tutorial-arclyte-regalia',
@@ -21,9 +16,11 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/arclyte-regalia'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.TOKEN,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 1,
+  manaCost: 3,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   durability: 2,
   speed: CARD_SPEED.SLOW,
   tags: [],
@@ -33,7 +30,7 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
       id: 'tutorial-arclyte-regalia-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +2 influence.
+      <rt-keyword>Equip</rt-keyword>: The equipped minion has +1/+1/+0.
       `,
       manaCost: 1,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -60,12 +57,11 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
           new EquippedModifier(game, card, {
             attachedTo: target,
             modifiersToAdd: [
-              new SimpleCommandmentBuffModifier(
-                'tutorial-arclyte-regalia-influence-buff',
-                game,
-                card,
-                { amount: 2 }
-              )
+              new SimpleStatsBuffModifier('tutorial-arclyte-regalia-buff', game, card, {
+                cmd: 1,
+                atk: 1,
+                hp: 0
+              })
             ]
           })
         );

@@ -37,6 +37,11 @@ export class PlayerViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedPlayer {
+    return this.data;
+  }
+
   clone() {
     return new PlayerViewModel(this.data, this.getEntities(), this.getClient());
   }
@@ -91,25 +96,29 @@ export class PlayerViewModel {
     return this.data.victoryPoints;
   }
 
-  get runeZone() {
-    return this.data.runeZone.map(cardId => {
-      return this.getEntities()[cardId] as CardViewModel;
-    });
+  get level() {
+    return this.data.level;
   }
 
-  get supplyZone() {
-    return this.data.boardSide.supply.map(cardId => {
-      return this.getEntities()[cardId] as CardViewModel;
-    });
+  get exp() {
+    return this.data.exp;
   }
 
-  removeFromSupplyZone(cardId: string) {
-    return this.update({
-      boardSide: {
-        ...this.data.boardSide,
-        supply: this.data.boardSide.supply.filter(id => id !== cardId)
-      }
-    });
+  // experience spent to reach the next level, null at max level
+  get expToNextLevel() {
+    return this.data.expToNextLevel;
+  }
+
+  get canLevelUp() {
+    return this.data.canLevelUp;
+  }
+
+  get reserveSize() {
+    return this.data.reserveSize;
+  }
+
+  get hasLeveledUpThisTurn() {
+    return this.data.hasLeveledUpThisTurn;
   }
 
   addToHand(cardId: string, isRevealed: boolean) {
@@ -138,10 +147,6 @@ export class PlayerViewModel {
         card.cardId === cardId ? { ...card, ...data } : card
       )
     });
-  }
-
-  get affinities() {
-    return this.data.affinities;
   }
 
   get base() {

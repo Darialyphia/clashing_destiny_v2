@@ -12,7 +12,10 @@ const props = defineProps<{
   isDraggingPack?: boolean;
   isPackOverDropZone?: boolean;
   pendingPackBg?: string | null;
+  canReroll?: boolean;
 }>();
+
+const emit = defineEmits<{ reroll: [slot: number] }>();
 
 const isAwaitingPack = computed(
   () => props.isDraggingPack || !!props.pendingPackBg
@@ -28,10 +31,10 @@ const isOverDropZone = (x: number, y: number) => {
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 };
 
-defineExpose({ isOverDropZone });
-
 const {
   isRevealed,
+  isCardRerolling,
+  playRerollAnimation,
   dealingStatus,
   isShaking,
   startSweep,
@@ -43,10 +46,13 @@ const {
   canvasContainerRef,
   cardStyles,
   allRevealed,
+  isFinalLayout,
   boosterId
 } = provideBoosterPack({
   cards: computed(() => props.cards)
 });
+
+defineExpose({ isOverDropZone, playRerollAnimation });
 
 const cardsWithParticles = computed(() => {
   return props.cards.map(card => {
@@ -80,7 +86,11 @@ const cardsWithParticles = computed(() => {
         class="booster-pack-content"
         :class="[
           dealingStatus,
-          { 'is-shaking': isShaking, 'is-awaiting-pack': isAwaitingPack }
+          {
+            'is-shaking': isShaking,
+            'is-awaiting-pack': isAwaitingPack,
+            'is-final': isFinalLayout
+          }
         ]"
         ref="containerRef"
         @mouseup="endSweep"
@@ -103,6 +113,7 @@ const cardsWithParticles = computed(() => {
             :id="`booster-card-${index}`"
             :class="{
               revealed: isRevealed(index),
+              'is-rerolling': isCardRerolling(index),
               [`rarity-${card.blueprint.rarity.toLowerCase()}`]: true
             }"
           >
@@ -112,6 +123,15 @@ const cardsWithParticles = computed(() => {
               :blueprint="card.blueprint"
               :is-foil="isRevealed(index) ? card.isFoil : false"
             />
+
+            <button
+              v-if="canReroll && dealingStatus === 'done' && isRevealed(index)"
+              class="reroll-button"
+              @mousedown.stop
+              @click.stop="emit('reroll', index)"
+            >
+              Reroll
+            </button>
 
             <div class="god-rays" />
 
@@ -245,16 +265,6 @@ const cardsWithParticles = computed(() => {
   initial-value: 0deg;
 }
 
-@keyframes booster-border-gradient-rotate {
-  from {
-    --conic-gradient-angle: 0deg;
-    --conic-gradient-angle-2: 0deg;
-  }
-  to {
-    --conic-gradient-angle: 360deg;
-    --conic-gradient-angle-2: -360deg;
-  }
-}
 .card-slot {
   position: absolute;
   transform-style: preserve-3d;
@@ -330,6 +340,9 @@ const cardsWithParticles = computed(() => {
   &:not(.revealed) .booster-card {
     transform: rotateY(180deg);
   }
+  &.is-rerolling .booster-card {
+    transition: transform 0.4s var(--ease-in-2);
+  }
   &.revealed {
     --space: 5%;
     --angle: 135deg;
@@ -368,28 +381,6 @@ const cardsWithParticles = computed(() => {
       transition: transform 0.4s var(--ease-out-2);
     }
   }
-  &:not(.revealed)::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    filter: blur(4px);
-    background:
-      conic-gradient(
-        from var(--conic-gradient-angle) at center,
-        cyan 0deg,
-        orange 20deg,
-        transparent 20deg
-      ),
-      conic-gradient(
-        from var(--conic-gradient-angle-2) at center,
-        magenta 0deg,
-        yellow 20deg,
-        transparent 20deg
-      );
-    animation: booster-border-gradient-rotate var(--shake-duration) linear
-      infinite;
-  }
 }
 
 @keyframes booster-rarity-shadow {
@@ -419,6 +410,35 @@ const cardsWithParticles = computed(() => {
 .done .booster-card-legendary {
   --shadow-color: var(--rarity-legendary);
   animation: booster-rarity-shadow 2s infinite;
+}
+
+.reroll-button {
+  position: absolute;
+  bottom: calc(-1 * var(--size-3));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 20;
+  padding: var(--size-1) var(--size-3);
+  border-radius: var(--radius-pill);
+  background-color: hsl(0 0% 0% / 0.75);
+  border: solid 1px hsl(0 0% 100% / 0.5);
+  color: white;
+  font-size: var(--font-size-3);
+  font-weight: var(--font-weight-6);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    scale 0.2s var(--ease-bounce-2);
+  transition-delay:
+    opacity 2.5s,
+    scale 0s;
+  &:hover {
+    scale: 1.1;
+  }
+
+  .is-final & {
+    opacity: 1;
+  }
 }
 
 .particle {

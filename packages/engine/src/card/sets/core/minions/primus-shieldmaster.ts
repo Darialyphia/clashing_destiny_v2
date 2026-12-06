@@ -1,14 +1,9 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const primusShieldmaster: MinionBlueprint = {
   id: 'primus-shieldmaster',
@@ -21,13 +16,15 @@ export const primusShieldmaster: MinionBlueprint = {
   art: defaultCardArt('minions/primus-shieldmaster'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.NEUTRAL],
-  manaCost: 5,
-  manaSupply: 3,
+  manaCost: 6,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
-  maxHp: 5,
+  atk: 3,
+  maxHp: 6,
   commandment: 1,
   canPlay: () => true,
   abilities: [],

@@ -2,13 +2,7 @@ import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { InstantMoveModifier } from '../../../../modifier/modifiers/instant-move.modifier';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardAfterTakeDamageEvent } from '../../../card.events';
@@ -18,6 +12,7 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 import type { AnyCard } from '../../../entities/card.entity';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
+import { FACTION_IDS } from '../../../factions/factions';
 
 const getTotalDamageDealtThisTurn = (card: AnyCard) => {
   const totalDamageDealt = card.player.eventTracker
@@ -54,9 +49,11 @@ export const tuskBoar: MinionBlueprint = {
   art: defaultCardArt('minions/tusk-boar'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.FIRE],
-  manaCost: 3,
-  manaSupply: 2,
+  manaCost: 4,
+  manaSupply: 1,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,

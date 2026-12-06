@@ -37,8 +37,9 @@ import { SelectSpaceOnBoardInput } from './inputs/select-space-on-board.input';
 import { ChooseChainEffectsInput } from './inputs/choose-chain-effect';
 import { DeclareRetaliationInput } from './inputs/declare-retaliation.input';
 import { ScoreInput } from './inputs/score.input';
-import { SupplyCardInput } from './inputs/supply-card.input';
 import { CancelPlayingCardInput } from './inputs/cancel-playing-card.input';
+import { LevelUpInput } from './inputs/level-up.input';
+import { RunScriptInput } from './inputs/run-script.input';
 
 type GenericInputMap = Record<string, Constructor<Input<DefaultSchema>>>;
 
@@ -71,8 +72,9 @@ const inputMap = validateinputMap({
   chooseChainEffects: ChooseChainEffectsInput,
   declareRetaliation: DeclareRetaliationInput,
   score: ScoreInput,
-  supplyCard: SupplyCardInput,
-  cancelPlayingCard: CancelPlayingCardInput
+  levelUp: LevelUpInput,
+  cancelPlayingCard: CancelPlayingCardInput,
+  runScript: RunScriptInput
 });
 
 type InputMap = typeof inputMap;
@@ -201,6 +203,9 @@ export class InputSystem extends System<never> {
 
     // this means the error got caught during player input validation, the game state is not corrupted but clients might need to resync
     if (err instanceof InputError) {
+      if (this._currentAction) {
+        this.game.snapshotSystem.discardInputStart(this._currentAction);
+      }
       this.isRunning = false;
       this.queue = [];
       this._currentAction = null;

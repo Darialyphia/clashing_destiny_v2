@@ -2,37 +2,32 @@ import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { MinionCard } from '../../../entities/minion.entity';
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const solarius: MinionBlueprint = {
   id: 'solarius',
   name: 'Solarius',
   description: dedent /*html*/ `
   When you win at a battlefield with at least 3 more points than your opponent, <rt-keyword>Empower</rt-keyword> me.
-  While I am <rt-keyword>Empowered</rt-keyword>, I have +2/+2/+2 and <rt-keyword>Vigilant</rt-keyword>.
-  `,
+  While I am <rt-keyword>Empowered</rt-keyword>, I have +2/+2/+3.`,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/solarius'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.LIGHT, AFFINITIES.NEUTRAL],
-  manaCost: 3,
-  manaSupply: 3,
+  manaCost: 4,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
@@ -72,15 +67,7 @@ export const solarius: MinionBlueprint = {
       new SimpleStatsBuffModifier('solarius-stats-buff', game, card, {
         atk: 2,
         cmd: 2,
-        hp: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
-      })
-    );
-
-    await card.modifiers.add(
-      new VigilantModifier(game, card, {
+        hp: 3,
         mixins: [
           new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]

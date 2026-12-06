@@ -1,15 +1,10 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const windbladeAdept: MinionBlueprint = {
   id: 'windblade-adept',
@@ -22,13 +17,15 @@ export const windbladeAdept: MinionBlueprint = {
   art: defaultCardArt('minions/windblade-adept'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 3,
-  affinities: [AFFINITIES.LIGHT],
+  maxHp: 2,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

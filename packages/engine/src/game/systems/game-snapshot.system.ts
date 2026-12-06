@@ -3,6 +3,7 @@ import {
   GAME_EVENTS,
   GameNewSnapshotEvent,
   type GameEventName,
+  type GameInputEvent,
   type GameStarEvent,
   type SerializedStarEvent
 } from '../game.events';
@@ -14,6 +15,8 @@ import {
   type SnapshotDiff
 } from './game-serializer';
 import type { PatchBasedSnapshotDiff } from './patch-types';
+import { hashEntities } from '../../utils/state-hash';
+import type { Input } from '../../input/input';
 
 // Re-export types for convenience
 export type { SerializedOmniscientState, SerializedPlayerState, SnapshotDiff };
@@ -25,6 +28,8 @@ export type GameStateSnapshot<T> =
       state: T;
       events: SerializedStarEvent[];
       kind: 'state';
+      // hash of the full state's entities for the viewer of this snapshot, see hashEntities
+      hash: string;
     }
   | {
       id: number;
@@ -53,7 +58,6 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
     const ignoredEvents: GameEventName[] = [
       GAME_EVENTS.NEW_SNAPSHOT,
       GAME_EVENTS.FLUSHED,
-      GAME_EVENTS.INPUT_START,
       GAME_EVENTS.INPUT_END
     ];
     this.playerCaches[this.game.playerSystem.player1.id] = [];
@@ -71,6 +75,18 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
   }
 
   shutdown() {}
+
+  /**
+   * Drops the INPUT_START event of an input that got rejected during validation,
+   * so clients don't get notified of an action that never happened.
+   */
+  discardInputStart(input: Input<any>) {
+    this.eventsSinceLastSnapshot = this.eventsSinceLastSnapshot.filter(
+      e =>
+        e.data.eventName !== GAME_EVENTS.INPUT_START ||
+        (e.data.event as GameInputEvent).data.input !== input
+    );
+  }
 
   getOmniscientSnapshotAt(index: number): GameStateSnapshot<SerializedOmniscientState> {
     const snapshot = this.omniscientCache[index];
@@ -91,6 +107,25 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
     }
 
     return snapshot;
+  }
+
+  /**
+   * Every event sent to the omniscient viewer since the start of the game, in order.
+   * Lets a client that joins or resyncs mid-game rebuild what it missed, like the battle log.
+   */
+  getOmniscientEventLog(): SerializedStarEvent[] {
+    return this.omniscientCache.flatMap(snapshot =>
+      snapshot.kind === 'state' ? snapshot.events : []
+    );
+  }
+
+  /**
+   * Every event sent to this player since the start of the game, in order.
+   */
+  getEventLogForPlayer(playerId: string): SerializedStarEvent[] {
+    return this.playerCaches[playerId].flatMap(snapshot =>
+      snapshot.kind === 'state' ? snapshot.events : []
+    );
   }
 
   getLatestOmniscientSnapshot(): GameStateSnapshot<SerializedOmniscientState> {
@@ -164,34 +199,7 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
   }
 
   getLatestDiffSnapshotForPlayer(playerId: string): GameStateSnapshot<SnapshotDiff> {
-    const latestSnapshot = this.getLatestSnapshotForPlayer(playerId);
-    if (latestSnapshot.kind === 'error') {
-      return latestSnapshot;
-    }
-
-    if (this.nextId < 2) {
-      return {
-        ...latestSnapshot,
-        state: {
-          removedEntities: [],
-          addedEntities: Object.keys(latestSnapshot.state.entities),
-          ...latestSnapshot.state
-        }
-      };
-    }
-    const previousSnapshot = this.getOmniscientSnapshotAt(this.nextId - 2);
-
-    return {
-      ...latestSnapshot,
-      state:
-        previousSnapshot.kind === 'error'
-          ? {
-              ...latestSnapshot.state,
-              removedEntities: [],
-              addedEntities: Object.keys(latestSnapshot.state.entities)
-            }
-          : this.serializer.diffSnapshots(latestSnapshot.state, previousSnapshot.state)
-    };
+    return this.getDiffSnapshotForPlayerAt(playerId, this.nextId - 1);
   }
 
   getDiffSnapshotForPlayerAt(
@@ -213,7 +221,7 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
         }
       };
     }
-    const previousSnapshot = this.getOmniscientSnapshotAt(index - 1);
+    const previousSnapshot = this.getSnapshotForPlayerAt(playerId, index - 1);
     return {
       ...latestSnapshot,
       state:
@@ -345,54 +353,7 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
   getLatestPatchDiffSnapshotForPlayer(
     playerId: string
   ): GameStateSnapshot<PatchBasedSnapshotDiff> {
-    const latestSnapshot = this.getLatestSnapshotForPlayer(playerId);
-    if (latestSnapshot.kind === 'error') {
-      return latestSnapshot;
-    }
-
-    if (this.nextId < 2) {
-      return {
-        ...latestSnapshot,
-        state: {
-          entityPatches: {},
-          addedEntities: latestSnapshot.state.entities,
-          removedEntities: [],
-          phase: latestSnapshot.state.phase,
-          interaction: latestSnapshot.state.interaction,
-          turn: latestSnapshot.state.turn,
-          players: latestSnapshot.state.players,
-          config: latestSnapshot.state.config,
-          combat: latestSnapshot.state.combat,
-          scoring: latestSnapshot.state.scoring,
-          effectChain: latestSnapshot.state.effectChain
-        }
-      };
-    }
-
-    const previousSnapshot = this.getOmniscientSnapshotAt(this.nextId - 2);
-
-    return {
-      ...latestSnapshot,
-      state:
-        previousSnapshot.kind === 'error'
-          ? {
-              entityPatches: {},
-              addedEntities: latestSnapshot.state.entities,
-              removedEntities: [],
-              phase: latestSnapshot.state.phase,
-              interaction: latestSnapshot.state.interaction,
-              turn: latestSnapshot.state.turn,
-              players: latestSnapshot.state.players,
-              config: latestSnapshot.state.config,
-              combat: latestSnapshot.state.combat,
-              scoring: latestSnapshot.state.scoring,
-              effectChain: latestSnapshot.state.effectChain
-            }
-          : this.serializer.diffSnapshotsWithPatches(
-              latestSnapshot.state,
-              previousSnapshot.state
-            )
-    };
+    return this.getPlayerPatchDiffSnapshotAt(playerId, this.nextId - 1);
   }
 
   /**
@@ -452,6 +413,11 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
     };
   }
 
+  // the full current state, without recording a snapshot or notifying anyone
+  serializeCurrentState(): SerializedOmniscientState {
+    return this.serializer.serializeOmniscientState();
+  }
+
   async takeSnapshot() {
     try {
       if (!this.isEnabled) return;
@@ -482,27 +448,22 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
         kind: 'state',
         id,
         events: events as any,
-        state: omnisicientState
+        state: omnisicientState,
+        hash: hashEntities(omnisicientState.entities)
       });
-      this.playerCaches[this.game.playerSystem.player1.id].push({
-        kind: 'state',
-        id,
-        events: events as any,
-        state: this.serializer.serializePlayerState(
-          this.game.playerSystem.player1.id,
+      for (const player of this.game.playerSystem.players) {
+        const playerState = this.serializer.serializePlayerState(
+          player.id,
           this.eventsSinceLastSnapshot
-        )
-      });
-
-      this.playerCaches[this.game.playerSystem.player2.id].push({
-        kind: 'state',
-        id,
-        events: events as any,
-        state: this.serializer.serializePlayerState(
-          this.game.playerSystem.player2.id,
-          this.eventsSinceLastSnapshot
-        )
-      });
+        );
+        this.playerCaches[player.id].push({
+          kind: 'state',
+          id,
+          events: events as any,
+          state: playerState,
+          hash: hashEntities(playerState.entities)
+        });
+      }
 
       this.eventsSinceLastSnapshot = [];
       await this.game.emit(GAME_EVENTS.NEW_SNAPSHOT, new GameNewSnapshotEvent({ id }));

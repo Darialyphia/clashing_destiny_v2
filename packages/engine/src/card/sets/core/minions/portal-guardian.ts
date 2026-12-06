@@ -1,26 +1,21 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
-import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBaseModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { FACTION_IDS } from '../../../factions/factions';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 
 export const portalGuardian: MinionBlueprint = {
   id: 'portal-guardian',
   name: 'Portal Guardian',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> When you summon a minion give this +1/+1/+0.
+  <rt-location locations="base"></rt-location> When you summon a minion, I gain +1/+1/+0 this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -29,11 +24,13 @@ export const portalGuardian: MinionBlueprint = {
   rarity: RARITIES.EPIC,
   manaCost: 4,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 0,
-  maxHp: 5,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR],
+  maxHp: 6,
   commandment: 0,
   canPlay: () => true,
   abilities: [],
@@ -58,7 +55,8 @@ export const portalGuardian: MinionBlueprint = {
                 new SimpleStatsBuffModifier('portal-guardian-buff', game, card, {
                   cmd: 1,
                   atk: 1,
-                  hp: 0
+                  hp: 0,
+                  mixins: [new UntilEndOfTurnModifierMixin(game)]
                 })
               );
             }

@@ -1,3 +1,4 @@
+import type { DeckFactionId } from '../card/factions/factions';
 import { CardManagerComponent } from '../card/components/card-manager.component';
 import { type Game } from '../game/game';
 import { assert, isDefined, type MaybePromise, type Serializable } from '@game/shared';
@@ -10,17 +11,21 @@ import type { Ability, AbilityOwner } from '../card/entities/ability.entity';
 import { EntityWithModifiers } from '../modifier/entity-with-modifiers';
 import { cloneDeep } from 'lodash-es';
 import { ManaManagerComponent } from './components/mana-manager.component';
+import { LevelManagerComponent } from './components/level-manager.component';
 import { isMinion } from '../card/card-utils';
 import { match } from 'ts-pattern';
 import { BoardSide, type SerializedBoardSide } from '../board/board-side.entity';
 import { GAME_EVENTS } from '../game/game.events';
-import { PlayerAddSupplyEvent, PlayerGainVictoryPointEvent } from './player.events';
-import type { Affinity } from '../card/card.enums';
+import { PlayerGainVictoryPointEvent } from './player.events';
 
 export type PlayerOptions = {
   id: string;
   name: string;
-  deck: { cards: { blueprintId: string; isFoil: boolean }[] };
+  deck: {
+    cards: { blueprintId: string; isFoil: boolean }[];
+    // the faction the deck is built for; without one, no card is Off-faction
+    factionId?: DeckFactionId | null;
+  };
 };
 
 export type SerializedPlayer = {
@@ -29,6 +34,8 @@ export type SerializedPlayer = {
   name: string;
   hand: Array<{ cardId: string; isLocked: boolean; isRevealed: boolean }>;
   handSize: number;
+  // the opponent sees how many cards are in the Reserve, not which
+  reserveSize: number;
   discardPile: string[];
   banishPile: string[];
   remainingCardsInMainDeck: number;
@@ -38,8 +45,11 @@ export type SerializedPlayer = {
   manaRegen: number;
   boardSide: SerializedBoardSide;
   victoryPoints: number;
-  runeZone: string[];
-  affinities: Affinity[];
+  level: number;
+  exp: number;
+  expToNextLevel: number | null;
+  canLevelUp: boolean;
+  hasLeveledUpThisTurn: boolean;
 };
 
 export type PlayerInterceptors = {
@@ -65,6 +75,8 @@ export class Player
   readonly eventTracker: EventTracker;
 
   readonly manaManager = new ManaManagerComponent(this.game, this);
+
+  readonly levelManager = new LevelManagerComponent(this.game, this);
 
   readonly boardSide: BoardSide;
 
@@ -98,6 +110,11 @@ export class Player
     return this._victoryPoints;
   }
 
+  // sets the total without gain events, for scripted setups
+  setVictoryPoints(total: number) {
+    this._victoryPoints = total;
+  }
+
   async gainVictoryPoints(amount: number) {
     await this.game.emit(
       GAME_EVENTS.PLAYER_BEFORE_GAIN_VICTORY_POINT,
@@ -119,17 +136,6 @@ export class Player
   }
 
   get cardsDrawnForTurn() {
-    const isFirstTurn = this.game.turnSystem.elapsedTurns === 0;
-
-    if (isFirstTurn) {
-      return this.interceptors.cardsDrawnForTurn.getValue(
-        this.game.interaction.isInteractive(this)
-          ? this.game.config.PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN
-          : this.game.config.PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN,
-        {}
-      );
-    }
-
     const base = match(this.game.config.CARD_DRAW_MODE)
       .with('fixed', () => this.game.config.CARDS_DRAWN_PER_TURN)
       .with('threshold', () =>
@@ -209,6 +215,7 @@ export class Player
 
   async startTurn() {
     this.hasPassedThisTurn = false;
+    this.levelManager.onTurnStart();
 
     for (const card of this.allCardsInPlay) {
       if (card.shouldWakeUpAtTurnStart) {
@@ -247,29 +254,28 @@ export class Player
     return this.mana >= amount;
   }
 
-  async supplyCard(card: AnyCard) {
-    await this.game.emit(
-      GAME_EVENTS.PLAYER_BEFORE_ADD_SUPPLY,
-      new PlayerAddSupplyEvent({ player: this, card })
-    );
-
-    await card.removeFromCurrentLocation();
-    await card.reveal();
-    await this.cardManager.sendToSupply(card);
-    await this.manaManager.gain(card.manaSupply);
-
-    await this.game.emit(
-      GAME_EVENTS.PLAYER_AFTER_ADD_SUPPLY,
-      new PlayerAddSupplyEvent({ player: this, card })
-    );
+  get deckFactionId(): DeckFactionId | null {
+    return this.options.deck.factionId ?? null;
   }
 
-  async recollectSupply() {
-    const supply = Array.from(this.cardManager.supply);
-    for (const card of supply) {
-      await card.addToHand();
-      await card.hide();
-    }
+  get level() {
+    return this.levelManager.level;
+  }
+
+  get exp() {
+    return this.levelManager.exp;
+  }
+
+  get canLevelUp() {
+    return this.levelManager.canLevelUp;
+  }
+
+  async gainExp(amount: number) {
+    await this.levelManager.gainExp(amount);
+  }
+
+  async levelUp() {
+    await this.levelManager.levelUp();
   }
 
   serialize() {
@@ -283,6 +289,7 @@ export class Player
         isRevealed: card.isRevealed
       })),
       handSize: this.cardManager.hand.length,
+      reserveSize: this.cardManager.reserve.size,
       discardPile: [...this.cardManager.discardPile].map(card => card.id),
       banishPile: [...this.cardManager.banishPile].map(card => card.id),
       remainingCardsInMainDeck: this.cardManager.mainDeck.cards.length,
@@ -292,10 +299,11 @@ export class Player
       manaRegen: this.manaRegen,
       boardSide: this.boardSide.serialize(),
       victoryPoints: this.victoryPoints,
-      runeZone: Array.from(this.cardManager.runeZone).map(card => card.id),
-      affinities: Array.from(this.cardManager.runeZone)
-        .map(card => card.affinities)
-        .flat()
+      level: this.level,
+      exp: this.exp,
+      expToNextLevel: this.levelManager.expToNextLevel,
+      canLevelUp: this.canLevelUp,
+      hasLeveledUpThisTurn: this.levelManager.hasLeveledUpThisTurn
     };
   }
 }

@@ -1,10 +1,14 @@
-import type { CardBlueprint } from '../../src/card/card-blueprint';
-import { isMinion } from '../../src/card/card-utils';
+import type { CardBlueprint, LocationBlueprint } from '../../src/card/card-blueprint';
+import { defaultCardArt, isMinion } from '../../src/card/card-utils';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card.enums';
+import type { DeckFactionId } from '../../src/card/factions/factions';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
+import type { JSONValue } from '@game/shared';
 import type { BoardRow, BoardSpace } from '../../src/board/board-space.entity';
 import type { Config } from '../../src/config';
 import { Game, type GameOptions } from '../../src/game/game';
+import type { GameScriptRegistry } from '../../src/game/scripts/game-script';
 import type {
   GameStateSnapshot,
   SerializedOmniscientState
@@ -17,6 +21,24 @@ export const TEST_PLAYER_IDS = {
   player1: 'test-player-1',
   player2: 'test-player-2'
 } as const;
+
+/** A location with no effect, so tests are not affected by location abilities. */
+export const testLocation: LocationBlueprint = {
+  id: 'test-location',
+  kind: CARD_KINDS.LOCATION,
+  collectable: false,
+  name: 'Test Location',
+  description: 'A location with no effect.',
+  setId: CARD_SETS.CORE,
+  rarity: RARITIES.COMMON,
+  art: defaultCardArt('placeholder'),
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  async onInit() {},
+  async onPlay() {}
+};
+
+const TEST_LOCATION_COUNT = 4;
 
 export type TestPlayerId = (typeof TEST_PLAYER_IDS)[keyof typeof TEST_PLAYER_IDS];
 export type DeckCard = PlayerOptions['deck']['cards'][number];
@@ -31,20 +53,35 @@ export class TestSessionBuilder {
     [TEST_PLAYER_IDS.player2]: []
   };
 
-  private readonly customBlueprints: Record<string, CardBlueprint> = {};
+  private readonly deckFactions: Record<TestPlayerId, DeckFactionId | null> = {
+    [TEST_PLAYER_IDS.player1]: null,
+    [TEST_PLAYER_IDS.player2]: null
+  };
+
+  private readonly customBlueprints: Record<string, CardBlueprint> = {
+    [testLocation.id]: testLocation
+  };
 
   private rngSeed = 'test-seed';
 
   private enableSnapshots = true;
 
+  private scripts: GameScriptRegistry = {};
+
   private config: Partial<Config> = {
     INITIAL_HAND_SIZE: 0,
     SHUFFLE_DECK_ON_GAME_START: false,
-    START_OF_GAME_MULLIGANED_CARDS: 0
+    START_OF_GAME_MULLIGANED_CARDS: 0,
+    CARDS_MULLIGANED_PER_TURN: 0
   };
 
   withDeck(playerId: TestPlayerId, cards: DeckCard[]) {
     this.decks[playerId] = [...cards];
+    return this;
+  }
+
+  withDeckFaction(playerId: TestPlayerId, factionId: DeckFactionId | null) {
+    this.deckFactions[playerId] = factionId;
     return this;
   }
 
@@ -71,11 +108,32 @@ export class TestSessionBuilder {
     return this;
   }
 
+  withScripts(scripts: GameScriptRegistry) {
+    this.scripts = { ...this.scripts, ...scripts };
+    return this;
+  }
+
   withBlueprints(...blueprints: CardBlueprint[]) {
     for (const blueprint of blueprints) {
       this.customBlueprints[blueprint.id] = blueprint;
     }
     return this;
+  }
+
+  /** The game needs location cards to start; decks without any get the no-effect test location. */
+  private withLocations(cards: DeckCard[]): DeckCard[] {
+    const pool = { ...CARDS_DICTIONARY, ...this.customBlueprints };
+    const hasLocation = cards.some(
+      card => pool[card.blueprintId]?.kind === CARD_KINDS.LOCATION
+    );
+    if (hasLocation) return cards;
+    return [
+      ...cards,
+      ...Array.from({ length: TEST_LOCATION_COUNT }, () => ({
+        blueprintId: testLocation.id,
+        isFoil: false
+      }))
+    ];
   }
 
   async build() {
@@ -93,15 +151,22 @@ export class TestSessionBuilder {
         {
           id: TEST_PLAYER_IDS.player1,
           name: 'Player 1',
-          deck: { cards: this.decks[TEST_PLAYER_IDS.player1] }
+          deck: {
+            cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player1]),
+            factionId: this.deckFactions[TEST_PLAYER_IDS.player1]
+          }
         },
         {
           id: TEST_PLAYER_IDS.player2,
           name: 'Player 2',
-          deck: { cards: this.decks[TEST_PLAYER_IDS.player2] }
+          deck: {
+            cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player2]),
+            factionId: this.deckFactions[TEST_PLAYER_IDS.player2]
+          }
         }
       ],
-      enableSnapshots: this.enableSnapshots
+      enableSnapshots: this.enableSnapshots,
+      scripts: this.scripts
     };
     const game = new Game(options);
     game.logger.addLogger(consoleLogger);
@@ -200,6 +265,19 @@ export class TestSession {
       isFoil
     );
     await card.addToHand();
+    return card;
+  }
+
+  async addCardToReserve<TCard extends AnyCard = AnyCard>(
+    playerId: TestPlayerId,
+    blueprintId: string
+  ) {
+    const card = await this.game.cardSystem.addCard<TCard>(
+      this.getPlayer(playerId),
+      blueprintId,
+      false
+    );
+    await card.addToReserve();
     return card;
   }
 
@@ -308,6 +386,13 @@ export class TestSession {
 
   async pass(playerId: TestPlayerId) {
     await this.dispatch({ type: 'pass', payload: { playerId } });
+  }
+
+  async runScript(scriptId: string, args: Record<string, JSONValue> = {}) {
+    await this.dispatch({
+      type: 'runScript',
+      payload: { playerId: TEST_PLAYER_IDS.player1, scriptId, args }
+    });
   }
 
   async useAbility(playerId: TestPlayerId, cardId: string, abilityId: string) {

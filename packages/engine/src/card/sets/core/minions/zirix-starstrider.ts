@@ -5,22 +5,19 @@ import {
   emptyBoardSpaceTargetRules,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { windDervish } from './wind-dervish';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const zirixStarstrider: MinionBlueprint = {
   id: 'zirix-starstrider',
   name: 'Zirix Starstrider',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 1</rt-keyword>.
   <rt-trigger>On Enter</rt-trigger> Summon a Wind Dervish in your base.
   <rt-trigger>On Move</rt-trigger> Move up to 2 <rt-card>Wind Dervish</rt-card> here and ready them. 
   `,
@@ -29,29 +26,32 @@ export const zirixStarstrider: MinionBlueprint = {
   art: defaultCardArt('minions/zirix-starstrider'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 5,
-  manaSupply: 3,
+  manaCost: 6,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 3,
+  atk: 4,
   maxHp: 6,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR, AFFINITIES.AIR],
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {
           const hasRoom = emptyBoardSpaceTargetRules.canPlay(
             game,
-            space => space.isInBase
+            space => space.isInBase && space.player.equals(card.player)
           );
           if (!hasRoom) return;
 
           const destination = emptyBoardSpaceTargetRules.defaultTimeoutFallback(
             game,
-            space => space.isInBase
+            space => space.isInBase && space.player.equals(card.player)
           );
           if (destination.length === 0) return;
 

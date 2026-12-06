@@ -1,31 +1,28 @@
 import dedent from 'dedent';
 import { defineSecretBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion, noTargets } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { isDefined } from '@game/shared';
 import { SpellDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const holyImmolation = defineSecretBlueprint({
   id: 'holy-immolation',
   name: 'Holy Immolation',
   description: dedent /*html*/ `
-  When an ally minion is attacked and you have 2 or more influence here, heal all allies here for 3 and deal 3 damage to the attacker.
+  When an exhausted ally minion is attacked, heal all allies here for 3 and deal 3 damage to the attacker.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/holy-immolation'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.EPIC,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.LIGHT],
-  manaCost: 3,
-  manaSupply: 3,
+  manaCost: 4,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,
@@ -38,7 +35,7 @@ export const holyImmolation = defineSecretBlueprint({
       return (
         event.data.target.isAlly(card) &&
         event.data.target.location === card.location &&
-        card.battlefield!.commandmentScore >= 2
+        event.data.target.isExhausted
       );
     }
   },

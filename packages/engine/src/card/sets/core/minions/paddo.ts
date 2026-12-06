@@ -6,44 +6,41 @@ import {
   CARD_KINDS,
   RARITIES,
   CARD_SPEED,
-  AFFINITIES,
   CARD_LOCATIONS
 } from '../../../card.enums';
-import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
-import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
+import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
+import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
 
 export const paddo: MinionBlueprint = {
   id: 'paddo',
   name: 'Paddo',
   description: dedent /*html*/ `
-  <rt-keyword>Intimidate 2</rt-keyword>.
-  <rt-trigger>On Score</rt-trigger> Deal 4 damage to an enemy minion in base.
+  <rt-keyword>Intimidate</rt-keyword>.
+  <rt-trigger>On Enter</rt-trigger> Deal 4 damage to an enemy minion in base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/paddo'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  affinities: [
-    AFFINITIES.NEUTRAL,
-    AFFINITIES.NEUTRAL,
-    AFFINITIES.NEUTRAL,
-    AFFINITIES.NEUTRAL
-  ],
-  manaCost: 6,
-  manaSupply: 3,
+  manaCost: 7,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 4,
-  maxHp: 7,
+  atk: 5,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new IntimidateModifier(game, card, { level: 2 }));
+    await card.modifiers.add(new IntimidateModifier(game, card));
     await card.modifiers.add(
-      new OnScoreModifier(game, card, {
+      new OnEnterModifier(game, card, {
         async handler() {
           const hasTarget = singleEnemyMinionTargetRules.canPlay(
             game,

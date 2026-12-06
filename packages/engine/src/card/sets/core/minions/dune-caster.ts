@@ -2,16 +2,11 @@ import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
 import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { windDervish } from './wind-dervish';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const duneCaster: MinionBlueprint = {
   id: 'dune-caster',
@@ -26,11 +21,13 @@ export const duneCaster: MinionBlueprint = {
   rarity: RARITIES.COMMON,
   manaCost: 2,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
   maxHp: 2,
-  affinities: [AFFINITIES.AIR],
   commandment: 1,
   canPlay: () => true,
   abilities: [],

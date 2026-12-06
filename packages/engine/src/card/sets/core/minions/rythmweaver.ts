@@ -1,15 +1,10 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { discardFromHand } from '../../../card-actions-utils';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const rythmweaver: MinionBlueprint = {
   id: 'rythmweaver',
@@ -22,14 +17,16 @@ export const rythmweaver: MinionBlueprint = {
   art: defaultCardArt('minions/rythmweaver'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.FIRE],
   manaCost: 1,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
   maxHp: 1,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

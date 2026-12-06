@@ -1,8 +1,8 @@
 import type { UseTutorialOptions } from '../client/tutorial/useTutorial';
 import { basicsTutorial } from './basics';
-import { resourcesTutorial } from './resources';
-import { artifactsSecretsTutorial } from './artifacts-secrets';
-import { locationsTutorial } from './locations';
+import { steelAndShadowTutorial } from './steel-and-shadow';
+import { supplyLinesTutorial } from './supply-lines';
+import { twoFrontsTutorial } from './two-fronts';
 
 export type TutorialMission = {
   id: string;
@@ -12,9 +12,10 @@ export type TutorialMission = {
   nextMission?: string;
 };
 
+// the missions of docs/tutorial-plan.md, in order. Mission 5 is not written yet
 export const missions = [
   basicsTutorial,
-  resourcesTutorial,
-  artifactsSecretsTutorial,
-  locationsTutorial
+  steelAndShadowTutorial,
+  supplyLinesTutorial,
+  twoFrontsTutorial
 ];

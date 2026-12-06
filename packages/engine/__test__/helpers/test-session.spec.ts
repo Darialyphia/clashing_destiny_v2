@@ -1,15 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MinionBlueprint } from '../../src/card/card-blueprint';
 import { defaultCardArt } from '../../src/card/card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../src/card/card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../src/card/card.enums';
 import { GAME_PHASES } from '../../src/game/game.enums';
 import { TEST_PLAYER_IDS, TestSession } from './test-session';
+import { FACTION_IDS } from '../../src/card/factions/factions';
 
 const testMinion: MinionBlueprint = {
   id: 'test-session-minion',
@@ -20,9 +15,11 @@ const testMinion: MinionBlueprint = {
   art: defaultCardArt('minions/test-session-minion'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.NEUTRAL],
   manaCost: 1,
   manaSupply: 0,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,

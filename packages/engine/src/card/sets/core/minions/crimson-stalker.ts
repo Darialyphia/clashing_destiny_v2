@@ -1,13 +1,7 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  AFFINITIES,
-  CARD_SPEED
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { MinionCard } from '../../../entities/minion.entity';
@@ -19,6 +13,7 @@ import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mi
 import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { StealthModifier } from '../../../../modifier/modifiers/stealth.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const crimsonStalker: MinionBlueprint = {
   id: 'crimson-stalker',
@@ -32,9 +27,11 @@ export const crimsonStalker: MinionBlueprint = {
   art: defaultCardArt('minions/crimson-stalker'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.FIRE],
-  manaCost: 3,
-  manaSupply: 3,
+  manaCost: 4,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
@@ -84,26 +81,6 @@ export const crimsonStalker: MinionBlueprint = {
               await card.wakeUp();
             }
           })
-        ]
-      })
-    );
-
-    await card.modifiers.add(
-      new SimpleStatsBuffModifier('chakri-avatar-empowered-buff', game, card, {
-        atk: 2,
-        hp: 1,
-        cmd: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
-      })
-    );
-
-    await card.modifiers.add(
-      new IntimidateModifier(game, card, {
-        level: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]
       })
     );

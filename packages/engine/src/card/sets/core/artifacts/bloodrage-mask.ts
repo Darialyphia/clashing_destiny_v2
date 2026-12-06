@@ -6,13 +6,7 @@ import {
   isSpell,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
@@ -21,6 +15,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { isDefined } from '@game/shared';
 import { AbilityDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const bloodrageMask: ArtifactBlueprint = {
   id: 'bloodrageMask',
@@ -31,9 +26,11 @@ export const bloodrageMask: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/bloodrage-mask'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.NEUTRAL],
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   durability: 3,
   speed: CARD_SPEED.FAST,
   tags: [],
@@ -45,7 +42,7 @@ export const bloodrageMask: ArtifactBlueprint = {
       description: dedent /*html*/ `
       <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+2/+0 and "<rt-location locations="battlefield"></rt-location> When you play a Spell, deal 1 damage to all minions here."
       `,
-      manaCost: 3,
+      manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
       getTargets: (game, card) =>
         singleAllyMinionTargetRules.getTargets({

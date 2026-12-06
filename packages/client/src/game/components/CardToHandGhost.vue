@@ -8,13 +8,6 @@ const { card } = defineProps<{ card: IncomingCard }>();
 
 <template>
   <div class="card-to-hand-ghost" :data-card-to-hand-ghost="card.cardId">
-    <div v-if="card.source === 'supply'" class="ghost-small">
-      <GameCard
-        :card-id="card.cardId"
-        variant="small"
-        :is-interactive="false"
-      />
-    </div>
     <div class="ghost-big">
       <div class="ghost-faces">
         <GameCard
@@ -34,8 +27,7 @@ const { card } = defineProps<{ card: IncomingCard }>();
   pointer-events: none;
 }
 
-/* positioned by gsap, they stay hidden until then */
-.ghost-small,
+/* positioned by gsap, it stays hidden until then */
 .ghost-big {
   --pixel-scale: 1;
   position: fixed;
@@ -62,10 +54,5 @@ const { card } = defineProps<{ card: IncomingCard }>();
 
 .ghost-back {
   transform: rotateY(180deg);
-}
-
-/* the opponent's cards get hidden mid-flight, but the supply card it morphs from was revealed */
-.ghost-small :deep(.game-card.flipped) {
-  transform: none;
 }
 </style>

@@ -1,59 +1,68 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
-import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
-import { GAME_EVENTS } from '../../../../game/game.events';
-import type { MinionCard } from '../../../entities/minion.entity';
+import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { AttackerModifier } from '../../../../modifier/modifiers/attacker.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
+import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
+import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 
 export const unseven: MinionBlueprint = {
   id: 'unseven',
   name: 'Unseven',
   description: dedent /*html*/ `
-  <rt-keyword>Attacker 2</rt-keyword>.
-  <rt-timing>End of Turn</rt-timing>If I am in base or at a battlefield where you have less influence than your opponent, return me to your hand.
+  <rt-location locations="battlefield" ></rt-location>While <rt-keyword>Empowered</rt-keyword>, I have <rt-keyword>Attacker X</rt-keyword> where X is equal to your influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/unseven'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
   maxHp: 4,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.NEUTRAL],
   commandment: 2,
   canPlay: () => true,
-  abilities: [],
+  abilities: [
+    {
+      id: 'unseven-empower',
+      label: 'Empower Unseven',
+      description: 'Empower me.',
+      manaCost: 3,
+      canUse: (game, card) => !card.modifiers.has(EmpoweredModifier),
+      getTargets: (game, card) =>
+        singleMinionTargetRules.getTargets({
+          game,
+          card,
+          predicate: minion => minion.equals(card),
+          aiHints: {
+            shouldPick: () => 1
+          },
+          timeoutFallback: []
+        }),
+      async onResolve(game, card) {
+        await card.modifiers.add(new EmpoweredModifier(game, card));
+      },
+      aiHints: {
+        shouldUse: () => 1
+      }
+    }
+  ],
   async onInit(game, card) {
-    await card.modifiers.add(new AttackerModifier(game, card, { amount: 2 }));
     await card.modifiers.add(
-      new WhileOnBoardModifier<MinionCard>('unseven', game, card, {
+      new AttackerModifier(game, card, {
+        amount: () => card.battlefield?.commandmentScore ?? 0,
         mixins: [
-          new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.TURN_END,
-            filter: () => {
-              if (!card.isOnBattlefield) return true;
-              return (
-                card.battlefield!.commandmentScore <
-                card.battlefield!.opponentCommandmentScore
-              );
-            },
-            async handler() {
-              await card.addToHand();
-            }
-          })
+          new TogglableModifierMixin(
+            game,
+            () => card.isOnBattlefield && card.modifiers.has(EmpoweredModifier)
+          )
         ]
       })
     );

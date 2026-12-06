@@ -3,11 +3,10 @@ import { useMe } from '@/auth/composables/useMe';
 import { type GameId, type UserId } from '@game/api';
 import type {
   GameStateSnapshot,
-  SerializedPlayerState,
-  SerializedOmniscientState,
   PatchBasedSnapshotDiff
 } from '@game/engine/src/game/systems/game-snapshot.system';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
+import type { ResyncPayload } from '@game/engine/src/client/client';
 import { until } from '@vueuse/core';
 import { io, type Socket } from 'socket.io-client';
 
@@ -25,22 +24,16 @@ export type PlayerClockState = {
 };
 
 export type ServerToClientEvents = {
-  gameInitialState: (data: {
-    snapshot: GameStateSnapshot<
-      SerializedPlayerState | SerializedOmniscientState
-    >;
-    history: SerializedInput[];
-  }) => void;
+  gameInitialState: (data: ResyncPayload) => void;
   gameSnapshot: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void;
   error: (message: string) => void;
-  clockUpdate: (
-    clocks: Record<UserId, PlayerClockState>
-  ) => void;
+  clockUpdate: (clocks: Record<UserId, PlayerClockState>) => void;
 };
 
 export type ClientToServerEvents = {
   join: (data: { gameId: string; type: 'spectator' | 'player' }) => void;
   gameInput: (input: SerializedInput) => void;
+  gameResync: (ack: (data: ResyncPayload) => void) => void;
 };
 
 export const useGameSocket = () => {

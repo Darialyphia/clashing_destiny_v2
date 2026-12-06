@@ -1,19 +1,14 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isSpell } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  AFFINITIES,
-  CARD_SPEED
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { Modifier } from '../../../../modifier/modifier.entity';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const keshraiFanblade: MinionBlueprint = {
   id: 'keshrai-fanblade',
@@ -26,9 +21,11 @@ export const keshraiFanblade: MinionBlueprint = {
   art: defaultCardArt('minions/keshrai-fanblade'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.NEUTRAL],
-  manaCost: 4,
+  manaCost: 6,
   manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,

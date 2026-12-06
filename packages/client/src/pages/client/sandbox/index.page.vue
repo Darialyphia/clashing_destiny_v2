@@ -31,14 +31,16 @@ const playersConfig = computed(() => {
       id: 'p1',
       name: 'Player 1',
       deck: {
-        cards: p1Deck.value.cards.map(mapCard).flat()
+        cards: p1Deck.value.cards.map(mapCard).flat(),
+        factionId: p1Deck.value.factionId
       }
     },
     {
       id: 'p2',
       name: 'Player 2',
       deck: {
-        cards: p2Deck.value.cards.map(mapCard).flat()
+        cards: p2Deck.value.cards.map(mapCard).flat(),
+        factionId: p2Deck.value.factionId
       }
     }
   ] as [PlayerOptions, PlayerOptions];

@@ -131,10 +131,15 @@ export const KEYWORDS = {
   },
   INTIMIDATE: {
     id: 'intimidate',
-    name: 'Intimidate X',
-    description:
-      'This minion cannot be attacked by minions with X or less affinities requirement.',
-    aliases: [/intimidate [0-9]+/]
+    name: 'Intimidate',
+    description: 'This minion cannot be attacked by minions with a lower mana cost.',
+    aliases: []
+  },
+  LOYALTY: {
+    id: 'loyalty',
+    name: 'Loyalty X',
+    description: 'This card costs X more while it is Off-faction.',
+    aliases: [/loyalty [0-9]+/]
   },
   MILL: {
     id: 'mill',
@@ -217,7 +222,8 @@ export const KEYWORDS = {
   RESERVE: {
     id: 'reserve',
     name: 'Reserve',
-    description: 'Draw a card at the start of next turn, before the Supply phase.',
+    description:
+      'Put a card face down in your Reserve. At the start of next turn, after drawing, it is added to your hand (banished if your hand is full).',
     aliases: []
   },
   REGENERATION: {
@@ -305,12 +311,6 @@ export const KEYWORDS = {
     name: 'Stunned',
     description: 'This minion is exhausted and has 0 attack until the end of the turn.',
     aliases: ['Stun']
-  },
-  TACTIC: {
-    id: 'tactic',
-    name: 'Tactic X',
-    description: 'This card can be played from your supply zone for X.',
-    aliases: [/tactic [0-9]+/]
   },
   TOUGH: {
     id: 'tough',

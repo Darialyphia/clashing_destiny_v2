@@ -1,14 +1,9 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const tutorialIroncliffeGuardian: MinionBlueprint = {
   id: 'tutorial-ironcliffe-guardian',
@@ -23,11 +18,13 @@ export const tutorialIroncliffeGuardian: MinionBlueprint = {
   rarity: RARITIES.TOKEN,
   manaCost: 2,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
   maxHp: 7,
-  affinities: [AFFINITIES.LIGHT],
   commandment: 1,
   canPlay: () => true,
   abilities: [],

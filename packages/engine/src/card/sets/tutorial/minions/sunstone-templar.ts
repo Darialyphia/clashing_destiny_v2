@@ -1,15 +1,10 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const tutorialSunstoneTemplar: MinionBlueprint = {
   id: 'tutorial-sunstone-templar',
@@ -19,17 +14,19 @@ export const tutorialSunstoneTemplar: MinionBlueprint = {
   `,
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/sunstone-templar'),
+  art: defaultCardArt('minions/sunriser'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
+  atk: 2,
   maxHp: 3,
-  commandment: 2,
-  affinities: [AFFINITIES.LIGHT],
+  commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

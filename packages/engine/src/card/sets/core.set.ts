@@ -7,8 +7,6 @@ import { restrainTheBeast } from './core/locations/restrain-the-beast';
 import { ashesOfPain } from './core/locations/ashes-of-pain';
 import { alcuinLibrary } from './core/locations/alcuin-library';
 import { igniteTheSky } from './core/locations/ignite-the-sky';
-import { lightAffinity } from './core/runes/light-affinity';
-import { fireAffinity } from './core/runes/fire-affinity';
 import { kaleosXaan } from './core/minions/kaleos-xaan';
 import { flamewreath } from './core/minions/flamewreath';
 import { rythmweaver } from './core/minions/rythmweaver';
@@ -73,7 +71,6 @@ import { crimsonStalker } from './core/minions/crimson-stalker';
 import { unseven } from './core/minions/unseven';
 import { windDervish } from './core/minions/wind-dervish';
 import { etherealObelysk } from './core/minions/ethereal-obelysk';
-import { airAffinity } from './core/runes/air-affinity';
 import { duneCaster } from './core/minions/dune-caster';
 import { aymaraHealer } from './core/minions/aymara-healer';
 import { fireblazeObelysk } from './core/minions/fireblaze-obelysk';
@@ -104,6 +101,52 @@ import { theLostRuins } from './core/locations/the-lost-ruins';
 import { crystalCaverns } from './core/locations/crystal-caverns';
 import { obsidianWoods } from './core/locations/obsidian-woods';
 import { celandineEmbassy } from './core/locations/celandine-embassy';
+import { quicksand } from './core/secrets/quicksand';
+import { emberCenser } from './core/artifacts/ember-censer';
+import { staffOfYkir } from './core/artifacts/staff-of-ykir';
+import { lostInTheDesert } from './core/secrets/lost-in-the-desert';
+import { cinderIfrit } from './core/minions/cinder-ifrit';
+import { dominionObelysk } from './core/minions/dominion-obelysk';
+import { borrowedTime } from './core/spells/borrowed-time';
+import { arclyteSentinel } from './core/minions/arclyte-sentinel';
+import { grandmasterZir } from './core/minions/grandmaster-zir';
+import { peacekeeper } from './core/minions/peacekeeper';
+import { sunriser } from './core/minions/sunriser';
+import { windcliffeAlarmist } from './core/minions/windcliffe-alarmist';
+import { eternityPainter } from './core/minions/eternity-painter';
+import { calligrapher } from './core/minions/calligrapher';
+import { geomancer } from './core/minions/geomancer';
+import { godPalmBlackTiger } from './core/minions/god-palm-black-tiger';
+import { heartseeker } from './core/minions/heartseeker';
+import { starfireScarab } from './core/minions/starfire-scarab';
+import { cursedDervish } from './core/minions/cursed-dervish';
+import { fateWatcher } from './core/minions/fate-watcher';
+import { grapnelParadigm } from './core/minions/grapnel-paradigm';
+import { pantheran } from './core/minions/pantheran';
+import { drainingWave } from './core/spells/draining-wave';
+import { enthrall } from './core/spells/enthrall';
+import { onyxBearSeal } from './core/spells/onyx-bear-seal';
+import { panddo } from './core/minions/panddo';
+import { aurorasTear } from './core/spells/auroras-tear';
+import { dominateWill } from './core/spells/dominate-will';
+import { entropicDecay } from './core/spells/entropic-decay';
+import { scionsFirstWish } from './core/spells/scions-first-wish';
+import { scionsSecondWish } from './core/spells/scions-second-wish';
+import { scionsThirdWish } from './core/spells/scions-third-wish';
+import { jaxTruesight } from './core/minions/jax-truesight';
+import { jaxi } from './core/minions/jaxi';
+import { miniJax } from './core/minions/mini-jax';
+import { saberspineTiger } from './core/minions/saberspine-tiger';
+import { wingsOfParadise } from './core/minions/wings-of-paradise';
+import { manaForger } from './core/minions/mana-forger';
+import { swordOfAkrane } from './core/minions/sword-of-akrane';
+import { thunderhorn } from './core/minions/thunderhorn';
+import { mirkbloodDevourer } from './core/minions/mirkblood-devourer';
+import { trinityWing } from './core/minions/trinity-wing';
+import { zuraelTheLifegiver } from './core/minions/zurael-the-lifegiver';
+import { purgatos } from './core/minions/purgatos';
+import { eonboundRecruit } from './core/minions/eonbound-recruit';
+import { lanternFox } from './core/minions/lantern-fox';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -116,8 +159,6 @@ export const coreSet: CardSet = {
     ashesOfPain,
     alcuinLibrary,
     igniteTheSky,
-    lightAffinity,
-    fireAffinity,
     kaleosXaan,
     flamewreath,
     rythmweaver,
@@ -182,7 +223,6 @@ export const coreSet: CardSet = {
     unseven,
     windDervish,
     etherealObelysk,
-    airAffinity,
     duneCaster,
     aymaraHealer,
     fireblazeObelysk,
@@ -212,6 +252,52 @@ export const coreSet: CardSet = {
     theLostRuins,
     crystalCaverns,
     obsidianWoods,
-    celandineEmbassy
+    celandineEmbassy,
+    quicksand,
+    emberCenser,
+    staffOfYkir,
+    lostInTheDesert,
+    cinderIfrit,
+    dominionObelysk,
+    borrowedTime,
+    arclyteSentinel,
+    grandmasterZir,
+    peacekeeper,
+    sunriser,
+    windcliffeAlarmist,
+    eternityPainter,
+    calligrapher,
+    geomancer,
+    godPalmBlackTiger,
+    heartseeker,
+    starfireScarab,
+    cursedDervish,
+    fateWatcher,
+    grapnelParadigm,
+    pantheran,
+    drainingWave,
+    enthrall,
+    onyxBearSeal,
+    panddo,
+    aurorasTear,
+    dominateWill,
+    entropicDecay,
+    scionsFirstWish,
+    scionsSecondWish,
+    scionsThirdWish,
+    jaxTruesight,
+    jaxi,
+    miniJax,
+    saberspineTiger,
+    wingsOfParadise,
+    manaForger,
+    swordOfAkrane,
+    thunderhorn,
+    mirkbloodDevourer,
+    trinityWing,
+    zuraelTheLifegiver,
+    purgatos,
+    eonboundRecruit,
+    lanternFox
   ]
 };

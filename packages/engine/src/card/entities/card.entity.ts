@@ -10,10 +10,8 @@ import {
   CARD_LOCATIONS,
   type CardLocation,
   CARD_KINDS,
-  type Affinity,
   type CardSpeed,
-  CARD_SPEED,
-  AFFINITIES
+  CARD_SPEED
 } from '../card.enums';
 import {
   CardAddToHandevent,
@@ -36,6 +34,7 @@ import { COMBAT_STEPS, EFFECT_TYPE, INTERACTION_STATES } from '../../game/game.e
 import { nanoid } from 'nanoid';
 import type { BoardSpace } from '../../board/board-space.entity';
 import { GAME_EVENTS } from '../../game/game.events';
+import { isEligibleForDeckFaction, type FactionId } from '../factions/factions';
 
 export type CardOptions<T extends CardBlueprint = CardBlueprint> = {
   id: string;
@@ -56,7 +55,7 @@ export type CardInterceptors = {
   offFactionManaCostIncrease: Interceptable<number>;
   speed: Interceptable<CardSpeed>;
   shouldCreateChainWhenPlayed: Interceptable<boolean, AnyCard>;
-  canBeSupplied: Interceptable<boolean>;
+  exp: Interceptable<number>;
 };
 
 export const makeCardInterceptors = (): CardInterceptors => ({
@@ -71,7 +70,7 @@ export const makeCardInterceptors = (): CardInterceptors => ({
   offFactionManaCostIncrease: new Interceptable(),
   speed: new Interceptable(),
   shouldCreateChainWhenPlayed: new Interceptable(),
-  canBeSupplied: new Interceptable()
+  exp: new Interceptable()
 });
 
 export type SerializedCard = {
@@ -89,14 +88,17 @@ export type SerializedCard = {
   modifiers: string[];
   manaCost: number | null;
   manaSupply: number | null;
+  baseManaSupply: number | null;
   keywords: string[];
   unplayableReason: string | null;
+  level: number | null;
+  factionId: FactionId | null;
+  exp: number | null;
   isRevealed: boolean;
-  affinities: Affinity[];
   position: string | null;
   speed: CardSpeed;
   isFoil: boolean;
-  canBeSupplied: boolean;
+  faction: FactionId | null;
 };
 
 export abstract class Card<
@@ -178,14 +180,6 @@ export abstract class Card<
     return this._isRevealed;
   }
 
-  get affinities() {
-    return this.blueprint.affinities;
-  }
-
-  get canBeSupplied() {
-    return this.interceptors.canBeSupplied.getValue(true, {});
-  }
-
   async reveal() {
     if (this.isRevealed) return;
     await this.game.emit(
@@ -230,41 +224,14 @@ export abstract class Card<
     if ('manaCost' in this.blueprint) {
       const base = this.blueprint.manaCost;
 
-      return Math.max(0, this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0);
+      const cost = this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0;
+      const offFactionIncrease = this.isOffFaction
+        ? this.interceptors.offFactionManaCostIncrease.getValue(0, {})
+        : 0;
+
+      return Math.max(0, cost + offFactionIncrease);
     }
     return 0;
-  }
-
-  get fulfillsAffinities() {
-    if (!this.game.config.SHOULD_CHECK_AFFINITIES) return true;
-
-    const available = Object.fromEntries(
-      Object.values(AFFINITIES).map(affinity => [affinity, 0])
-    ) as Record<Affinity, number>;
-    this.player.cardManager.runeZone.forEach(card => {
-      card.affinities.forEach(affinity => {
-        available[affinity]++;
-      });
-    });
-    const nonNeutralCost = this.affinities.filter(
-      affinity => affinity !== AFFINITIES.NEUTRAL
-    );
-    const neutralCost = this.affinities.filter(
-      affinity => affinity === AFFINITIES.NEUTRAL
-    );
-
-    // try to pay non neutral cost first
-    for (const rune of nonNeutralCost) {
-      if (available[rune] > 0) {
-        available[rune]--;
-      } else {
-        return false;
-      }
-    }
-
-    const remaining = Object.values(available).reduce((sum, count) => sum + count, 0);
-
-    return remaining >= neutralCost.length;
   }
 
   get canPayManaCost() {
@@ -284,7 +251,48 @@ export abstract class Card<
     if ('manaSupply' in this.blueprint) {
       const base = this.blueprint.manaSupply;
 
-      return Math.max(0, this.interceptors.manaSupply.getValue(base ?? null, {}) ?? 0);
+      const supply = this.interceptors.manaSupply.getValue(base ?? null, {}) ?? 0;
+      const offFactionPenalty = this.isOffFaction ? 1 : 0;
+
+      return Math.max(0, supply - offFactionPenalty);
+    }
+    return 0;
+  }
+
+  /**
+   * Off-faction is measured against the Deck Faction of the player who has the card,
+   * so a card taken or generated into another player's possession can become Off-faction.
+   */
+  get isOffFaction(): boolean {
+    const deckFactionId = this.player.deckFactionId;
+    if (!deckFactionId) return false;
+
+    return !isEligibleForDeckFaction(this.blueprint, deckFactionId);
+  }
+
+  get factionId(): FactionId | null {
+    if ('factionId' in this.blueprint) {
+      return this.blueprint.factionId;
+    }
+    return null;
+  }
+
+  get level(): number {
+    if ('level' in this.blueprint) {
+      return this.blueprint.level;
+    }
+    return 0;
+  }
+
+  get meetsLevelRequirement() {
+    if (!this.game.config.NEED_LEVEL_TO_PLAY) return true;
+    return this.player.level >= this.level;
+  }
+
+  // experience gained when this card is banished from the supply
+  get exp(): number {
+    if ('exp' in this.blueprint) {
+      return Math.max(0, this.interceptors.exp.getValue(this.blueprint.exp, {}));
     }
     return 0;
   }
@@ -311,9 +319,6 @@ export abstract class Card<
         }
       )
       .with(CARD_KINDS.LOCATION, async () => {
-        await this.sendToBanishPile();
-      })
-      .with(CARD_KINDS.RUNE, async () => {
         await this.sendToBanishPile();
       })
       .exhaustive();
@@ -391,45 +396,41 @@ export abstract class Card<
   }
 
   removeFromCurrentLocation() {
-    if (!this.location) {
+    // resolve location and controller before clearing the player interceptor:
+    // a card controlled by another player (ex: Dominate Will) is located in
+    // that player's zones, not its original owner's
+    const location = this.location;
+    if (!location) {
       return;
     }
+    const player = this.player;
     this.interceptors.player.clear();
-    match(this.location)
+    match(location)
       .with(CARD_LOCATIONS.HAND, () => {
-        this.player.cardManager.removeFromHand(this);
+        player.cardManager.removeFromHand(this);
       })
       .with(CARD_LOCATIONS.DISCARD_PILE, () => {
-        this.player.cardManager.removeFromDiscardPile(this);
+        player.cardManager.removeFromDiscardPile(this);
       })
       .with(CARD_LOCATIONS.BANISH_PILE, () => {
-        this.player.cardManager.removeFromBanishPile(this);
+        player.cardManager.removeFromBanishPile(this);
       })
       .with(CARD_LOCATIONS.MAIN_DECK, () => {
-        this.player.cardManager.mainDeck.pluck(this);
+        player.cardManager.mainDeck.pluck(this);
       })
       .with(CARD_LOCATIONS.LOCATION_DECK, () => {
-        this.player.cardManager.locationDeck.pluck(this as any);
+        player.cardManager.locationDeck.pluck(this as any);
       })
       .with(
         CARD_LOCATIONS.BASE,
         CARD_LOCATIONS.LEFT_BATTLEFIELD,
         CARD_LOCATIONS.RIGHT_BATTLEFIELD,
         () => {
-          this.player.boardSide.remove(this);
+          player.boardSide.remove(this);
         }
       )
-      .with(CARD_LOCATIONS.RUNE_ZONE, () => {
-        this.player.cardManager.removeFromRuneZone(this as any);
-      })
-      .with(CARD_LOCATIONS.RUNE_DECK, () => {
-        this.player.cardManager.runeDeck.pluck(this as any);
-      })
       .with(CARD_LOCATIONS.RESERVE, () => {
-        this.player.cardManager.removeFromReserve(this);
-      })
-      .with(CARD_LOCATIONS.SUPPLY, () => {
-        this.player.cardManager.removeFromSupply(this);
+        player.cardManager.removeFromReserve(this);
       })
       .exhaustive();
   }
@@ -440,12 +441,6 @@ export abstract class Card<
     );
   }
 
-  async sendToSupply() {
-    await this.changeLocation(CARD_LOCATIONS.SUPPLY, () =>
-      this.originalPlayer.cardManager.sendToSupply(this)
-    );
-  }
-
   async sendToBanishPile() {
     await this.changeLocation(CARD_LOCATIONS.BANISH_PILE, () =>
       this.originalPlayer.cardManager.sendToBanishPile(this)
@@ -453,27 +448,15 @@ export abstract class Card<
   }
 
   async sendToTopOfDeck() {
-    if (this.kind === CARD_KINDS.RUNE) {
-      await this.changeLocation(CARD_LOCATIONS.RUNE_DECK, () =>
-        this.player.cardManager.runeDeck.addToTop(this as any)
-      );
-    } else {
-      await this.changeLocation(CARD_LOCATIONS.MAIN_DECK, () =>
-        this.player.cardManager.mainDeck.addToTop(this)
-      );
-    }
+    await this.changeLocation(CARD_LOCATIONS.MAIN_DECK, () =>
+      this.player.cardManager.mainDeck.addToTop(this)
+    );
   }
 
   async sendToBottomOfDeck() {
-    if (this.kind === CARD_KINDS.RUNE) {
-      await this.changeLocation(CARD_LOCATIONS.RUNE_DECK, () =>
-        this.player.cardManager.runeDeck.addToBottom(this as any)
-      );
-    } else {
-      await this.changeLocation(CARD_LOCATIONS.MAIN_DECK, () =>
-        this.player.cardManager.mainDeck.addToBottom(this)
-      );
-    }
+    await this.changeLocation(CARD_LOCATIONS.MAIN_DECK, () =>
+      this.player.cardManager.mainDeck.addToBottom(this)
+    );
   }
 
   async shuffleIntoDeck() {
@@ -532,8 +515,8 @@ export abstract class Card<
 
     return (
       this.location === CARD_LOCATIONS.HAND &&
-      this.canPayManaCost &&
-      this.fulfillsAffinities
+      this.meetsLevelRequirement &&
+      this.canPayManaCost
     );
   }
 
@@ -560,12 +543,12 @@ export abstract class Card<
       return 'You cannot play cards from hand right now.';
     }
 
-    if (!this.canPayManaCost) {
-      return 'Cannot pay mana cost.';
+    if (!this.meetsLevelRequirement) {
+      return `Requires level ${this.level}.`;
     }
 
-    if (!this.fulfillsAffinities) {
-      return 'You do not have the required affinities to play this card.';
+    if (!this.canPayManaCost) {
+      return 'Cannot pay mana cost.';
     }
 
     return 'You cannot play this card';
@@ -599,13 +582,16 @@ export abstract class Card<
         .map(modifier => modifier.id),
       manaCost: 'manaCost' in this.blueprint ? this.manaCost : null,
       manaSupply: 'manaSupply' in this.blueprint ? this.manaSupply : null,
+      baseManaSupply: 'manaSupply' in this.blueprint ? this.blueprint.manaSupply : null,
       keywords: this.keywords.map(keyword => keyword.id),
       unplayableReason: this.unplayableReason,
+      level: 'level' in this.blueprint ? this.level : null,
+      factionId: this.factionId,
+      exp: 'exp' in this.blueprint ? this.exp : null,
       isRevealed: this.isRevealed,
-      affinities: this.affinities,
       position: this.position?.id ?? null,
       speed: this.speed,
-      canBeSupplied: this.canBeSupplied
+      faction: this.factionId
     };
   }
 

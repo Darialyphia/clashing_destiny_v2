@@ -5,15 +5,10 @@ import {
   emptyBoardSpaceTargetRules,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { InstantModifier } from '../../../../modifier/modifiers/instant.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const mistWalking: SpellBlueprint<MinionCard> = {
   id: 'mistWalking',
@@ -27,9 +22,11 @@ export const mistWalking: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/mist-walking'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.FIRE],
   manaCost: 1,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,

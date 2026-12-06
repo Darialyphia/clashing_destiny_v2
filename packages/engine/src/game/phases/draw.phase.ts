@@ -3,7 +3,6 @@ import type { Game } from '../game';
 import type { GamePhaseController } from './game-phase';
 import { GAME_PHASE_TRANSITIONS } from '../game.enums';
 import { TypedSerializableEvent } from '../../utils/typed-emitter';
-import type { AnyCard } from '../../card/entities/card.entity';
 
 export class DrawPhase implements GamePhaseController, Serializable<EmptyObject> {
   constructor(private game: Game) {}
@@ -21,12 +20,6 @@ export class DrawPhase implements GamePhaseController, Serializable<EmptyObject>
       DRAW_PHASE_EVENTS.AFTER_DRAW_FOR_TURN,
       new DrawPhaseDrawForTurnEvent({})
     );
-  }
-
-  private async refillMana() {
-    for (const player of this.game.playerSystem.players) {
-      await player.manaManager.refill();
-    }
   }
 
   private async mulligan(count: number, redraw: boolean) {
@@ -59,24 +52,6 @@ export class DrawPhase implements GamePhaseController, Serializable<EmptyObject>
         await player.cardManager.draw(cards.length);
       }
     }
-  }
-
-  private async recollectSupply() {
-    // both players recollect at the same time, this lets the client animate all the cards together
-    const cards = this.game.playerSystem.players.flatMap(player => [
-      ...player.cardManager.supply
-    ]);
-    await this.game.emit(
-      DRAW_PHASE_EVENTS.BEFORE_RECOLLECT_SUPPLY,
-      new DrawPhaseRecollectSupplyEvent({ cards })
-    );
-    for (const player of this.game.playerSystem.players) {
-      await player.recollectSupply();
-    }
-    await this.game.emit(
-      DRAW_PHASE_EVENTS.AFTER_RECOLLECT_SUPPLY,
-      new DrawPhaseRecollectSupplyEvent({ cards })
-    );
   }
 
   private async rotateLocationCards() {
@@ -116,6 +91,15 @@ export class DrawPhase implements GamePhaseController, Serializable<EmptyObject>
     await rightLocation.play();
   }
 
+  private async gainExpForTurn() {
+    for (const player of this.game.playerSystem.players) {
+      await player.gainExp(this.game.config.EXP_GAINED_PER_TURN);
+      if (this.game.config.AUTO_LEVEL_UP && player.levelManager.hasEnoughExpToLevelUp) {
+        await player.levelManager.levelUp();
+      }
+    }
+  }
+
   async onEnter() {
     await this.game.turnSystem.startTurn();
 
@@ -127,20 +111,16 @@ export class DrawPhase implements GamePhaseController, Serializable<EmptyObject>
       setTimeout(async () => {
         if (this.game.config.START_OF_GAME_MULLIGANED_CARDS > 0) {
           await this.mulligan(this.game.config.START_OF_GAME_MULLIGANED_CARDS, true);
-          await this.game.snapshotSystem.takeSnapshot();
-          await this.game.gamePhaseSystem.sendTransition(
-            GAME_PHASE_TRANSITIONS.DRAWN_FOR_TURN
-          );
-        } else {
-          await this.game.snapshotSystem.takeSnapshot();
-          await this.game.gamePhaseSystem.sendTransition(
-            GAME_PHASE_TRANSITIONS.DRAWN_FOR_TURN
-          );
         }
+        await this.game.gamePhaseSystem.sendTransition(
+          GAME_PHASE_TRANSITIONS.DRAWN_FOR_TURN
+        );
+        // this runs outside of the input queue, so nothing else takes the snapshot of the main phase
+        await this.game.snapshotSystem.takeSnapshot();
       });
     } else {
       await this.rotateLocationCards();
-      await this.recollectSupply();
+      await this.gainExpForTurn();
       if (this.game.config.CARDS_MULLIGANED_PER_TURN > 0) {
         await this.mulligan(this.game.config.CARDS_MULLIGANED_PER_TURN, false);
       }
@@ -159,8 +139,6 @@ export class DrawPhase implements GamePhaseController, Serializable<EmptyObject>
 }
 
 export const DRAW_PHASE_EVENTS = {
-  BEFORE_RECOLLECT_SUPPLY: 'draw_phase_before_recollect_supply',
-  AFTER_RECOLLECT_SUPPLY: 'draw_phase_after_recollect_supply',
   BEFORE_DRAW_FOR_TURN: 'draw_phase_before_draw_for_turn',
   AFTER_DRAW_FOR_TURN: 'draw_phase_after_draw_for_turn'
 } as const;
@@ -174,20 +152,7 @@ export class DrawPhaseDrawForTurnEvent extends TypedSerializableEvent<
   }
 }
 
-export class DrawPhaseRecollectSupplyEvent extends TypedSerializableEvent<
-  { cards: AnyCard[] },
-  { cards: string[] }
-> {
-  serialize() {
-    return {
-      cards: this.data.cards.map(card => card.id)
-    };
-  }
-}
-
 export type DrawPhaseEventMap = {
-  [DRAW_PHASE_EVENTS.BEFORE_RECOLLECT_SUPPLY]: DrawPhaseRecollectSupplyEvent;
-  [DRAW_PHASE_EVENTS.AFTER_RECOLLECT_SUPPLY]: DrawPhaseRecollectSupplyEvent;
   [DRAW_PHASE_EVENTS.BEFORE_DRAW_FOR_TURN]: DrawPhaseDrawForTurnEvent;
   [DRAW_PHASE_EVENTS.AFTER_DRAW_FOR_TURN]: DrawPhaseDrawForTurnEvent;
 };

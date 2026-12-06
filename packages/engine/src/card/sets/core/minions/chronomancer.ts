@@ -1,16 +1,11 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FleetingModifier } from '../../../../modifier/modifiers/fleeting.modifier';
 import type { AnyCard } from '../../../entities/card.entity';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const chronomancer: MinionBlueprint = {
   id: 'chronomancer',
@@ -23,13 +18,15 @@ export const chronomancer: MinionBlueprint = {
   art: defaultCardArt('minions/chronomancer'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
   maxHp: 3,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR],
   commandment: 2,
   canPlay: () => true,
   abilities: [],

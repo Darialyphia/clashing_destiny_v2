@@ -30,7 +30,6 @@ export type SerializedBoardSide = {
   base: string[];
   leftBattlefield: SerializedBattlefield;
   rightBattlefield: SerializedBattlefield;
-  supply: string[];
 };
 
 export type SerializedBoard = {
@@ -179,7 +178,7 @@ export class BoardSide
 
   remove(card: AnyCard) {
     match(card.kind)
-      .with(CARD_KINDS.SPELL, CARD_KINDS.RUNE, () => {})
+      .with(CARD_KINDS.SPELL, () => {})
       .with(CARD_KINDS.ARTIFACT, () => {
         this.removeFromBase(card);
       })
@@ -391,8 +390,7 @@ export class BoardSide
       },
       base: this.base.map(space => space.id),
       leftBattlefield: this.leftBattlefield.serialize(),
-      rightBattlefield: this.rightBattlefield.serialize(),
-      supply: Array.from(this.player.cardManager.supply).map(card => card.id)
+      rightBattlefield: this.rightBattlefield.serialize()
     };
   }
 }

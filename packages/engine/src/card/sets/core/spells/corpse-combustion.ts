@@ -6,15 +6,10 @@ import {
   singleEnemyMinionTargetRules,
   singleEnemyTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const corpseCombustion: SpellBlueprint<MinionCard> = {
   id: 'corpseCombustion',
@@ -27,9 +22,11 @@ export const corpseCombustion: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/corpse-combustion'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR],
-  manaCost: 4,
-  manaSupply: 3,
+  manaCost: 5,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) =>

@@ -110,6 +110,11 @@ export class Battlefield
     }
   }
 
+  // sets the influence without score change events, for scripted setups
+  setScore(amount: number) {
+    this._commandmentScore = amount;
+  }
+
   async gainScore(amount: number) {
     this._commandmentScore += amount;
     await this.game.emit(

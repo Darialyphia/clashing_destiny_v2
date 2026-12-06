@@ -30,7 +30,7 @@ const { card } = defineProps<{
   };
 }>();
 
-const { removeCardFromDeck } = useCollectionPage();
+const { removeCardFromDeck, deckFactionId } = useCollectionPage();
 
 const root = useTemplateRef('root');
 const { pointerStyle, onMousemove, onMouseleave, onMouseEnter } = useCardTilt(
@@ -49,7 +49,6 @@ const animationSequence = computed(() => {
       CARD_KINDS.ARTIFACT,
       CARD_KINDS.SECRET,
       CARD_KINDS.LOCATION,
-      CARD_KINDS.RUNE,
       () => [ANIMATIONS_NAMES.DEFAULT]
     )
     .exhaustive();
@@ -116,6 +115,7 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
       <HoverCardContent side="left" :side-offset="10">
         <BlueprintCard
           :blueprint="card.blueprint"
+          :deck-faction-id="deckFactionId"
           style="--pixel-scale: 2"
           :is-foil="card.meta.isFoil"
         />
@@ -198,13 +198,6 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
   z-index: 1;
 }
 
-.affinity {
-  width: 13px;
-  aspect-ratio: 1;
-  background: var(--bg);
-  background-size: cover;
-}
-
 .art {
   position: absolute;
   width: calc(var(--pixel-scale) * var(--width));
@@ -215,7 +208,6 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
   scale: -1 1;
   opacity: 0.75;
   .spell &,
-  .rune &,
   .artifact & {
     translate: 0 0;
   }

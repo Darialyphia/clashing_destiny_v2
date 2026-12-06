@@ -2,11 +2,11 @@
 import {
   type CardKind,
   type Rarity,
-  type Affinity,
   type CardSpeed,
   CARD_KINDS,
   RARITIES
 } from '@game/engine/src/card/card.enums';
+import type { FactionId } from '@game/engine/src/card/factions/factions';
 import { isDefined, type Nullable } from '@game/shared';
 import CardGlare from '../CardGlare.vue';
 import { useCardTilt } from '../../composables/useCardtilt';
@@ -20,8 +20,8 @@ import FoilGoldenGlare from '../foil/FoilGoldenGlare.vue';
 import FoilGlitter from '../foil/FoilGlitter.vue';
 import FoilBrightShine from '../foil/FoilBrightShine.vue';
 import ManaCost from './ManaCost.vue';
+// import CardLevel from './CardLevel.vue';
 import Stats from './Stats.vue';
-import AffinityFlags from './AffinityFlags.vue';
 import CardName from './CardName.vue';
 import Description from './Description.vue';
 import CardArtComponent from './CardArt.vue';
@@ -35,6 +35,7 @@ import FoilEmboss from '../foil/FoilEmboss.vue';
 import { match } from 'ts-pattern';
 import { ANIMATIONS_NAMES } from '@game/engine/src/game/game.enums.js';
 import FoilBluespark from '../foil/FoilBluespark.vue';
+import FactionCrest from './FactionCrest.vue';
 
 const {
   card,
@@ -51,22 +52,22 @@ const {
     description: string;
     art: CardArt;
     kind: CardKind;
-    manaCost?: number | null;
-    manaSupply?: number | null;
-    baseManaCost?: number | null;
+    manaCost?: number | string | null;
+    manaSupply?: number | string | null;
+    baseManaSupply?: number | string | null;
+    baseManaCost?: number | string | null;
+    level?: number | null;
+    exp?: number | null;
     rarity: Rarity;
-    atk?: number | null;
-    hp?: number | null;
-    might?: number | null;
-    focus?: number | null;
-    wisdom?: number | null;
+    atk?: number | string | null;
+    hp?: number | string | null;
     durability?: number | null;
     abilities?: string[];
+    faction?: FactionId | null;
     subKind?: string | null;
     tags?: string[];
-    affinities: Affinity[];
     speed?: CardSpeed;
-    commandment?: number | null;
+    commandment?: number | string | null;
   };
   sprite: Nullable<SpriteData>;
   isFoil?: boolean;
@@ -94,14 +95,6 @@ const frontBg = computed(() => {
     ? assets[`ui/card/v3/card-front-foil`].css
     : assets[`ui/card/v3/card-front`].css;
 });
-const tint = computed(() => {
-  return `linear-gradient(to right in oklch, ${card.affinities
-    .map(affinity => {
-      return `var(--tint-${affinity.toLocaleLowerCase()})`;
-    })
-    .join(', ')})`;
-});
-
 const kindBg = computed(() => {
   return assets[`ui/card/kind-${card.kind.toLowerCase()}`].css;
 });
@@ -133,9 +126,7 @@ const _animationSequence = computed(() => {
     .with(CARD_KINDS.SPELL, CARD_KINDS.ARTIFACT, CARD_KINDS.SECRET, () =>
       isHovered.value ? [ANIMATIONS_NAMES.ACTIVE] : [ANIMATIONS_NAMES.DEFAULT]
     )
-    .with(CARD_KINDS.LOCATION, CARD_KINDS.RUNE, () => [
-      ANIMATIONS_NAMES.DEFAULT
-    ])
+    .with(CARD_KINDS.LOCATION, () => [ANIMATIONS_NAMES.DEFAULT])
     .exhaustive();
 });
 </script>
@@ -161,17 +152,21 @@ const _animationSequence = computed(() => {
       ]"
       :data-flip-id="`card_${card.id}`"
     >
-      <div class="card-front" :style="{ '--tint': tint }">
+      <div class="card-front">
         <ManaCost
           v-if="isDefined(card.manaCost)"
           :cost="card.manaCost"
           :baseCost="card.baseManaCost ?? card.manaCost"
           :mana-supply="card.manaSupply"
+          :base-mana-supply="card.baseManaSupply ?? card.manaSupply"
         />
-        <AffinityFlags
-          :affinities="card.affinities"
-          v-if="card.kind !== CARD_KINDS.LOCATION"
-        />
+        <!-- <CardSupplyExp
+          v-if="isDefined(card.manaSupply) || isDefined(card.exp)"
+          :mana-supply="card.manaSupply"
+          :base-mana-supply="card.baseManaSupply ?? card.manaSupply"
+          :exp="card.exp"
+        /> -->
+        <FactionCrest v-if="isDefined(card.faction)" :faction="card.faction" />
         <CardArtComponent
           v-if="sprite"
           class="card-art"
@@ -196,6 +191,7 @@ const _animationSequence = computed(() => {
           <FoilCRT v-if="card.art.foil.crt" />
           <FoilBluespark v-if="card.art.foil.blueSpark" />
         </template>
+        <!--<CardLevel v-if="isDefined(card.level)" :level="card.level" />-->
 
         <CardRarity :rarity="card.rarity" />
 
@@ -224,9 +220,6 @@ const _animationSequence = computed(() => {
           :hp="card.hp ?? null"
           :durability="card.durability ?? null"
           :commandment="card.commandment ?? null"
-          :might="card.might ?? null"
-          :focus="card.focus ?? null"
-          :wisdom="card.wisdom ?? null"
         />
 
         <CardGlare />
@@ -319,7 +312,6 @@ const _animationSequence = computed(() => {
     content: '';
     position: absolute;
     inset: 0;
-    /* background: var(--tint); */
     mix-blend-mode: color-dodge;
     opacity: 0.2;
     mask-size: cover;

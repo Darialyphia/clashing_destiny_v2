@@ -29,7 +29,7 @@ export class SpawnModifier<T extends MinionCard> extends WhileOnBoardModifier<T>
           eventName: GAME_EVENTS.AFTER_CHANGE_PHASE,
           filter: event => {
             return (
-              event.data.from === GAME_PHASES.SUPPLY &&
+              event.data.from === GAME_PHASES.DRAW &&
               event.data.to.state === GAME_PHASES.MAIN &&
               this.target.player.boardSide.base.some(space => space.isEmpty)
             );
@@ -43,11 +43,11 @@ export class SpawnModifier<T extends MinionCard> extends WhileOnBoardModifier<T>
               })
             );
             const blueprint = options.blueprint();
+            const space = this.target.player.boardSide.base.find(space => space.isEmpty);
             const card = await this.target.player.generateCard<MinionCard>(
               blueprint.id,
               this.target.isFoil
             );
-            const space = this.target.player.boardSide.base.find(space => space.isEmpty);
             if (space) {
               await card.playImmediatelyAt(space, { shouldExhaust: false });
             }

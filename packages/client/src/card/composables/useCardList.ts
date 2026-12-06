@@ -2,19 +2,22 @@ import { useSafeInject } from '@/shared/composables/useSafeInject';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { KEYWORDS } from '@game/engine/src/card/card-keywords';
 import {
-  AFFINITIES,
   CARD_KINDS,
   RARITIES,
-  type Affinity,
   type CardKind,
   type Rarity
 } from '@game/engine/src/card/card.enums';
 import { CARD_SET_DICTIONARY } from '@game/engine/src/card/sets';
-import { isFunction, isString } from '@game/shared';
+import { isDefined, isFunction, isString } from '@game/shared';
 import type { Ref, ComputedRef, InjectionKey } from 'vue';
 import { api, type CardId } from '@game/api';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
 import { useUrlSearchParams } from '@vueuse/core';
+import {
+  FACTION_IDS,
+  FACTION_ORDER,
+  type FactionId
+} from '@game/engine/src/card/factions/factions';
 
 export type CardListContext = {
   isLoading: Ref<boolean>;
@@ -40,13 +43,16 @@ export type CardListContext = {
   toggleRarityFilter(rarity: Rarity): void;
   clearRarityFilter(): void;
 
-  hasAffinityFilter(affinity: Affinity): boolean;
-  toggleAffinityFilter(affinity: Affinity): void;
-  clearAffinityFilter(): void;
+  hasFactionFilter(faction: FactionId): boolean;
+  toggleFactionFilter(faction: FactionId): void;
+  clearFactionFilter(): void;
 
   manaCostFilter: Ref<{ min: number; max: number } | null>;
 
   foilFilter: Ref<boolean>;
+
+  // set while editing a deck: only the cards that can go in it are listed
+  deckFactionId: Ref<FactionId | null>;
 };
 
 const CardListInjectionKey = Symbol(
@@ -64,31 +70,21 @@ export const provideCardList = () => {
     [CARD_KINDS.SPELL]: 0,
     [CARD_KINDS.ARTIFACT]: 0,
     [CARD_KINDS.LOCATION]: 1,
-    [CARD_KINDS.RUNE]: 2,
     [CARD_KINDS.SECRET]: 0
-  };
-
-  const AFFINITY_ORDER = {
-    [AFFINITIES.FIRE]: 1,
-    [AFFINITIES.WATER]: 2,
-    [AFFINITIES.AIR]: 3,
-    [AFFINITIES.EARTH]: 4,
-    [AFFINITIES.LIGHT]: 5,
-    [AFFINITIES.DARK]: 6,
-    [AFFINITIES.NEUTRAL]: 7
   };
 
   const kindFilter = ref(new Set<CardKind>());
   const rarityFilter = ref(new Set<Rarity>());
-  const affinityFilter = ref(new Set<Affinity>());
+  const factionFilter = ref(new Set<FactionId>());
   const manaCostFilter = ref<{ min: number; max: number } | null>(null);
   const includeUnowned = ref(false);
   const foilFilter = ref(true);
+  const deckFactionId = ref<FactionId | null>(null);
 
   const urlParams = useUrlSearchParams<{
     kinds?: string;
     rarities?: string;
-    affinities?: string;
+    factions?: string;
     manaMin?: string;
     manaMax?: string;
     includeUnowned?: string;
@@ -114,9 +110,9 @@ export const provideCardList = () => {
       urlParams.rarities,
       Object.values(RARITIES)
     );
-    affinityFilter.value = parseFilterSet(
-      urlParams.affinities,
-      Object.values(AFFINITIES)
+    factionFilter.value = parseFilterSet(
+      urlParams.factions,
+      Object.values(FACTION_IDS)
     );
 
     const min = Number(urlParams.manaMin);
@@ -127,31 +123,25 @@ export const provideCardList = () => {
         ? { min, max }
         : null;
     includeUnowned.value = urlParams.includeUnowned === 'true';
+    foilFilter.value = !isDefined(urlParams.foil) || urlParams.foil === 'true';
   };
 
   const syncFiltersToUrl = () => {
     urlParams.kinds = [...kindFilter.value].join(',') || undefined;
     urlParams.rarities = [...rarityFilter.value].join(',') || undefined;
-    urlParams.affinities = [...affinityFilter.value].join(',') || undefined;
+    urlParams.factions = [...factionFilter.value].join(',') || undefined;
     urlParams.manaMin = manaCostFilter.value?.min.toString();
     urlParams.manaMax =
       manaCostFilter.value?.max === Infinity
         ? undefined
         : manaCostFilter.value?.max.toString();
     urlParams.includeUnowned = includeUnowned.value ? 'true' : undefined;
-    urlParams.foil = foilFilter.value ? 'true' : undefined;
+    urlParams.foil = foilFilter.value ? 'true' : 'false';
   };
 
   restoreFiltersFromUrl();
   watch(
-    [
-      kindFilter,
-      rarityFilter,
-      affinityFilter,
-      manaCostFilter,
-      includeUnowned,
-      foilFilter
-    ],
+    [kindFilter, rarityFilter, factionFilter, manaCostFilter, includeUnowned, foilFilter],
     syncFiltersToUrl,
     { deep: true }
   );
@@ -204,20 +194,12 @@ export const provideCardList = () => {
           return false;
         }
 
-        if (affinityFilter.value.size > 0) {
-          if (
-            affinityFilter.value.size === 1 &&
-            affinityFilter.value.has(AFFINITIES.NEUTRAL)
-          ) {
-            const isMatch = card.affinities.every(
-              affinity => affinity === AFFINITIES.NEUTRAL
-            );
-            if (!isMatch) return false;
+        if (factionFilter.value.size > 0) {
+          // cards without a faction (Locations) never match a faction filter
+          const factionId = 'factionId' in card ? card.factionId : null;
+          if (!factionId || !factionFilter.value.has(factionId)) {
+            return false;
           }
-          const isMatch = card.affinities.some(affinity => {
-            return affinityFilter.value.has(affinity);
-          });
-          if (!isMatch) return false;
         }
 
         if (manaCostFilter.value !== null) {
@@ -273,23 +255,19 @@ export const provideCardList = () => {
         return true;
       })
       .sort((a, b) => {
+        // Locations go at the bottom
         if (KIND_ORDER[a.card.kind] !== KIND_ORDER[b.card.kind]) {
           return KIND_ORDER[a.card.kind] - KIND_ORDER[b.card.kind];
         }
-        if (
-          'manaCost' in a.card &&
-          'manaCost' in b.card &&
-          a.card.manaCost !== b.card.manaCost
-        ) {
-          return (a.card.manaCost ?? 0) - (b.card.manaCost ?? 0);
-        }
-        const affinityA = a.card.affinities?.[0];
-        const affinityB = b.card.affinities?.[0];
-        if (affinityA !== affinityB) {
-          return (
-            (AFFINITY_ORDER[affinityA] ?? -1) -
-            (AFFINITY_ORDER[affinityB] ?? -1)
-          );
+
+        // then by faction (Neutral last), mana cost and level
+        const [keysA, keysB] = [a.card, b.card].map(card => [
+          'factionId' in card ? FACTION_ORDER[card.factionId] : 0,
+          'manaCost' in card ? card.manaCost : 0,
+          'level' in card ? card.level : 0
+        ]);
+        for (let i = 0; i < keysA.length; i++) {
+          if (keysA[i] !== keysB[i]) return keysA[i] - keysB[i];
         }
 
         return a.card.name
@@ -306,6 +284,7 @@ export const provideCardList = () => {
     textFilter,
     foilFilter,
     getUnownedId,
+    deckFactionId,
 
     hasKindFilter(kind: CardKind) {
       return kindFilter.value.has(kind);
@@ -335,18 +314,18 @@ export const provideCardList = () => {
       rarityFilter.value.clear();
     },
 
-    hasAffinityFilter(affinity: Affinity) {
-      return affinityFilter.value.has(affinity);
+    hasFactionFilter(faction: FactionId) {
+      return factionFilter.value.has(faction);
     },
-    toggleAffinityFilter(affinity: Affinity) {
-      if (affinityFilter.value.has(affinity)) {
-        affinityFilter.value.delete(affinity);
+    toggleFactionFilter(faction: FactionId) {
+      if (factionFilter.value.has(faction)) {
+        factionFilter.value.delete(faction);
       } else {
-        affinityFilter.value.add(affinity);
+        factionFilter.value.add(faction);
       }
     },
-    clearAffinityFilter: () => {
-      affinityFilter.value.clear();
+    clearFactionFilter: () => {
+      factionFilter.value.clear();
     },
 
     manaCostFilter

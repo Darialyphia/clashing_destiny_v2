@@ -42,13 +42,12 @@ netstat -ano | grep -E ":3100 .*LISTENING" | awk '{print $5}' | sort -u | xargs 
 
 ```bash
 node .claude/skills/run-client/driver.mjs <<'EOF'
-nav /missions/artifacts-secrets
+nav /missions/basics
 wait-for .text-box
-boxes intro
-drag #hand-p1 [id="{{hand('tutorial-windblade-adept')}}"] -> #supply-zone-p1
 my-turn
 state
-screenshot after-supply
+hover #hand-p1 .game-card
+screenshot board
 errors
 EOF
 ```
@@ -64,7 +63,7 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 | `wait <ms>`                             | sleep                                                                                                                                                                  |
 | `screenshot [name]`                     | full page screenshot                                                                                                                                                   |
 | `click <selector>` / `hover <selector>` | real mouse click / hover on the first match                                                                                                                            |
-| `drag <from selector> -> <to selector>` | real mouse drag: a card from hand to a board space or the supply zone, a minion onto an enemy (attack), onto a space (move) or onto its battlefield's Location (score) |
+| `drag <from selector> -> <to selector>` | real mouse drag: a card from hand to a board space, a minion onto an enemy (attack), onto a space (move) or onto its battlefield's Location (score) |
 | `move <x> <y>`                          | move the mouse, e.g. to stop hovering a card                                                                                                                           |
 | `text <selector>`                       | print an element's text                                                                                                                                                |
 | `textbox`                               | print the tutorial text box                                                                                                                                            |
@@ -82,35 +81,31 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 
 Things you need to write scripts:
 
-- **Mission ids**: `basics`, `resources`, `artifacts-secrets`, `locations`, from `src/pages/missions/index.ts`.
+- **Mission ids**: the listed ones are in `src/pages/missions/index.ts` (currently `basics`, Mission 1: The Outpost, `steel-and-shadow`, Mission 2: Steel and Shadow, `supply-lines`, Mission 3: Supply Lines, and `two-fronts`, Mission 4: Two Fronts).
 - **Card ids** are deterministic, `<blueprintId>-<n>` (e.g. `bloodbound-shaman-7`). **Space ids** look like `p1-base-0`.
-- **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, supply zone `#supply-zone-p1`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
+- **Selectors** (from `DOMSelectors` in `packages/engine/src/client/controllers/ui-controller.ts`): card in hand `#hand-p1 [id="<cardId>"]`, card on board `#board [id="<cardId>"]`, board space `#board-space-<spaceId>`, tutorial text box `.text-box`. Card ids contain dashes, so use `[id="..."]` rather than `#id`.
 - **Engine state names**: phases `main_phase`, `play_card_phase`, `game_end`; interactions `idle`, `select_space_on_board`, `selecting_cards_on_board`, `choosing_cards`.
-- **Inputs**: playing a card is `declarePlayCard {id}`, then `supplyCard {}` (in `play_card_phase`) or `selectSpaceOnBoard {id}`, then `selectCardOnBoard {cardId}` for targets. Also `move {cardId, zone, index}` (zones `left_battlefield`, `right_battlefield`), `score {minionId}`, `pass {}`, `chooseCards {indices}` (affinity choice), `declareUseCardAbility {cardId, abilityId}`.
+- **Inputs**: playing a card is `declarePlayCard {id}`, then `selectSpaceOnBoard {id}`, then `selectCardOnBoard {cardId}` for targets. Also `move {cardId, zone, index}` (zones `left_battlefield`, `right_battlefield`), `score {minionId}`, `pass {}`, `levelUp {}`, `chooseCards {indices}` (mulligan and other card choices), `declareUseCardAbility {cardId, abilityId}`.
 
-A real UI step, verified: supply by drag, play a minion by drag, pick its On Enter target by click.
+A real UI step: play a minion by drag, then pick its On Enter target by click (adapt the blueprint ids to the mission):
 
 ```bash
 node .claude/skills/run-client/driver.mjs <<'EOF'
-nav /missions/artifacts-secrets
+nav /missions/<id>
 wait-for .text-box
 boxes intro
-drag #hand-p1 [id="{{hand('tutorial-windblade-adept')}}"] -> #supply-zone-p1
 my-turn
-drag #hand-p1 [id="{{hand('tutorial-sunstone-templar')}}"] -> #board-space-{{p1().boardSide.base[0].id}}
+drag #hand-p1 [id="{{hand('<minion blueprint id>')}}"] -> #board-space-{{p1().boardSide.base[0].id}}
 wait-until game().interaction.getState() === 'selecting_cards_on_board'
 settled
-screenshot on-enter-target
-click #board [id="{{board('bloodbound-shaman', p2())}}"]
-wait-until ctx().currentStep.id === 1
-textbox
+click #board [id="{{board('<target blueprint id>', p2())}}"]
 errors
 EOF
 ```
 
 ## Simulate a mission in the engine (no browser)
 
-`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every mission reaches step 0 without errors, and has a scripted example step to copy. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
+`mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays The Outpost (`basics`) to the end: every step's replay check must match (a retry rebuilds the same game), a careless puzzle attempt must lose to the tutorial AI, the retry must restore the same board with a hint in the objective, and the careful attempt must win. It plays Steel and Shadow (`steel-and-shadow`) the same way, through its puzzle and its 2-turn skirmish, with a careless and a careful player. It plays Supply Lines (`supply-lines`) through its guided turns (mana, Off-faction, the per-turn replace, the Reserve) and its 3-turn skirmish: a careless player loses, the retry restores the skirmish, and a careful one wins with the Colossus; without the Colossus, only a player who kills the Keepers before they score wins. `replaceCards(m, blueprintIds)` answers the per-turn replace, `playAnyCard(m, cardId, targets)` plays any card with its position and target. `playFreePlay(m, actions, until)` plays free play against the AI: each action waits for player 1's turn (and for its `when`, passing meanwhile), then it passes until `until` holds, by default the end of the game. `playerActions(m)` gives short actions on a mission (`move`, `retreat`, `score`, `attack`, `play`, `playSpell`, `pass`). Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
 
 ```bash
 cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.spec.ts
@@ -118,7 +113,7 @@ cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.
 rm ../engine/__test__/mission-sim.spec.ts
 ```
 
-4 tests pass in about 3s. `--silent` hides the engine's log of every input.
+It runs in about 4 minutes (the tutorial AI waits 700ms before each move, and the skirmishes are long); add `-t supply-lines` (or another mission id) to run one mission's tests. `--silent` hides the engine's log of every input.
 
 ## Checks
 
@@ -128,7 +123,7 @@ npm run type-check                          # vue-tsc, ~45s
 (cd ../engine && npx vitest run --silent)   # engine tests
 ```
 
-On `dev`, 3 engine tests already fail (`test-session.spec.ts` x2, `tutorial.spec.ts` "resets to an authored checkpoint", with `Cannot read properties of undefined`). Anything beyond those is yours.
+On `dev`, 1 engine test already fails (`tutorial.spec.ts` "resets to an authored checkpoint"). Anything beyond those is yours.
 
 ## Run (human path)
 
@@ -141,7 +136,7 @@ On `dev`, 3 engine tests already fail (`test-session.spec.ts` x2, `tutorial.spec
 - **The screen lags the engine.** `state` and `wait-until` read the engine. The screen shows the client, which replays snapshots with animations, so it can show the previous state for 1 to 3s. **A drag or click made while the client is still animating is silently dropped**: the engine already says it's your turn, nothing happens, and the next `wait-until` times out. `my-turn` also waits for the client (`isClientSettled()`: no animation, empty snapshot queue, same initiative as the engine), so put it before every UI action. During an interaction (picking a target after playing a card) use `settled` instead: the click on the target is dropped just the same.
 - **Card previews get in the way.** After a drag or hover the mouse rests on a card, and its preview can cover the text box's Next button or swallow the next drag. `drag`, `next` and `boxes` move the mouse to the corner first; after `hover`, use `move 5 5` before clicking anything else.
 - **Scoring by drag**: drag the minion onto the Location card of its battlefield (`#board [id="<locationId>"]`). Location ids are on `p1().boardSide.leftBattlefield.locationCard` or the same field of `p2()`, depending on who brought it.
-- **Only the first text box's `onEnter` runs when a step starts**, the others run when Next is clicked. Missions often trigger scripted opponent moves from those, so click through with `boxes` (it waits up to 30s for a box, since boxes can hide during the opponent's turn). The engine simulation only runs the first one, call the others yourself if a step needs them.
+- **Only the first text box's `onEnter` runs when a step starts**, the others run when Next is clicked. Missions often trigger scripted opponent moves from those, so click through with `boxes` (it waits up to 30s for a box, since boxes can hide during the opponent's turn). The engine simulation only runs the first one (on a retry, every box up to the first one that asks for an action, like the client), call the others with `enterBox(index)` if a step needs them.
 - **Artifact abilities** are a hover-only button under the board card with no DOM id. `hover` the card to screenshot it, `dispatch` `declareUseCardAbility` to use it.
 - **Cold start**: the first page on a fresh Vite server takes about 30s (on-demand compile). `wait-for` allows 60s.
 - **`npm run lint` lints this folder too** (`eslint . --fix`). Keep `driver.mjs` and `mission-sim.spec.ts` lint-clean.
@@ -149,7 +144,7 @@ On `dev`, 3 engine tests already fail (`test-session.spec.ts` x2, `tutorial.spec
 
 ## Troubleshooting
 
-- **`!! pageerror: Cannot read properties of null (reading 'id') at cardOnBoardElement` when a turn ends**: a mission's gesture or highlight looked up a Location while they rotate. At the start of each turn a battlefield briefly has no Location, so return `null` instead (see `getLocationElement` in `src/pages/missions/locations.ts`).
+- **`!! pageerror: Cannot read properties of null (reading 'id') at cardOnBoardElement` when a turn ends**: a mission's gesture or highlight looked up a Location while they rotate. At the start of each turn a battlefield briefly has no Location, so return `null` when `locationCard` is missing instead of reading its id.
 - **`npm install --prefix .claude/skills/run-client` adds `"client": "file:../../.."` to the skill's `package.json`** and links `packages/client` into its `node_modules`: run from `packages/client`, npm also installs the current package. Restore `package.json` (only `playwright-core`), delete `node_modules` and `package-lock.json` in the skill folder, and reinstall from inside it.
 - **`FAILED: no tutorial on this page (window.__debug.tutorial is missing)`**: a helper ran before the mission mounted, or on a non-mission page. `wait-for .text-box` first.
 - **`FAILED: timed out waiting for ...`**: open the `failure` screenshot and add a `state` before the wait. Usual causes: a wrong state name (it's `select_space_on_board`, not `selecting_space_on_board`), or the tutorial step rejected the input (its validation only accepts the scripted action).

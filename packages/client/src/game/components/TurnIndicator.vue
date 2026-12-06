@@ -1,26 +1,30 @@
 <script setup lang="ts">
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
-import { useFxEvent } from '../composables/useGameClient';
+import { useFxEvent, useGameState } from '../composables/useGameClient';
 import { waitFor } from '@game/shared';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 
-const phase = ref<string | null>(null);
+const turn = ref<string | null>(null);
+const state = useGameState();
 const turnStartSound = useSoundEffect('turn-start');
 useFxEvent(FX_EVENTS.TURN_START, async event => {
   turnStartSound.value?.play();
-  phase.value = `Turn ${event.turnCount + 1}`;
+  turn.value =
+    event.turnCount + 1 === state.value.config.MAX_TURNS
+      ? `Final Turn`
+      : `Turn ${event.turnCount + 1}`;
   await waitFor(1250);
-  phase.value = null;
+  turn.value = null;
   await waitFor(400);
 });
 </script>
 
 <template>
   <Transition name="phase">
-    <div class="game-phase-indicator" v-if="phase">
+    <div class="game-phase-indicator" v-if="turn">
       <div class="phase-content">
         <div class="line line-top"></div>
-        <div class="phase-text dual-text" :data-text="phase">{{ phase }}</div>
+        <div class="phase-text dual-text" :data-text="turn">{{ turn }}</div>
         <div class="line line-bottom"></div>
       </div>
     </div>

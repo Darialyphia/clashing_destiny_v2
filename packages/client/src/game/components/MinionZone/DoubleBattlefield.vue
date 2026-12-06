@@ -11,8 +11,8 @@ import BoardCard from '../BoardCard/index.vue';
 import PassButton from '../PassButton.vue';
 import type { PlayerClockState } from '@/game/composables/useGameSocket';
 import Battlefield from '../Battlefield.vue';
-import RuneZone from '../RuneZone.vue';
-import SupplyZone from '../SupplyZone.vue';
+import ReserveZone from '../ReserveZone.vue';
+import PlayerLevel from '../PlayerLevel.vue';
 
 const { clocks } = defineProps<{
   clocks?: Record<string, PlayerClockState>;
@@ -172,21 +172,16 @@ const opponentHasInitiative = computed(() => {
       </div>
     </div>
 
-    <div class="my-rune-zone">
-      <RuneZone :player="myPlayer" />
+    <div class="my-reserve-zone">
+      <ReserveZone :player="myPlayer" />
     </div>
 
-    <div class="opponent-rune-zone">
-      <RuneZone :player="opponent" />
+    <div class="opponent-reserve-zone">
+      <ReserveZone :player="opponent" />
     </div>
 
-    <div class="my-supply-zone">
-      <SupplyZone :player="myPlayer" />
-    </div>
-
-    <div class="opponent-supply-zone">
-      <SupplyZone :player="opponent" />
-    </div>
+    <PlayerLevel class="my-level" :player="myPlayer" />
+    <PlayerLevel class="opponent-level" :player="opponent" />
   </div>
 </template>
 
@@ -394,24 +389,24 @@ const opponentHasInitiative = computed(() => {
   }
 }
 
-.my-rune-zone {
+/* under / above the reserve zones */
+.my-level {
   position: absolute;
-  bottom: 10px;
-  right: 0px;
+  bottom: -80px;
+  left: -65px;
+}
+.opponent-level {
+  position: absolute;
+  top: -70px;
+  left: -65px;
 }
 
-.opponent-rune-zone {
-  position: absolute;
-  top: 10px;
-  right: 0px;
-}
-
-.my-supply-zone {
+.my-reserve-zone {
   position: absolute;
   bottom: 10px;
   left: -40px;
 }
-.opponent-supply-zone {
+.opponent-reserve-zone {
   position: absolute;
   top: 15px;
   left: -40px;

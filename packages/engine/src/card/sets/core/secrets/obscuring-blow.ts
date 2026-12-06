@@ -8,7 +8,6 @@ import {
   singleAllyMinionTargetRules
 } from '../../../card-utils';
 import {
-  AFFINITIES,
   CARD_KINDS,
   CARD_LOCATIONS,
   CARD_SETS,
@@ -18,6 +17,7 @@ import {
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const obscuringBlow = defineSecretBlueprint({
   id: 'obscuring-blow',
@@ -30,9 +30,11 @@ export const obscuringBlow = defineSecretBlueprint({
   art: defaultCardArt('secrets/obscuring-blow'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.FIRE],
   manaCost: 2,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,

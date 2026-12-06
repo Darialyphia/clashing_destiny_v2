@@ -1,18 +1,13 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isSpell } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  AFFINITIES,
-  CARD_SPEED
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { MinionCard } from '../../../entities/minion.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const fourWindsMagi: MinionBlueprint = {
   id: 'four-winds-magi',
@@ -25,9 +20,11 @@ export const fourWindsMagi: MinionBlueprint = {
   art: defaultCardArt('minions/four-winds-magi'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.FIRE],
-  manaCost: 4,
-  manaSupply: 3,
+  manaCost: 5,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
@@ -53,6 +50,7 @@ export const fourWindsMagi: MinionBlueprint = {
                 })
               );
               await card.battlefield?.gainScore(1);
+              await card.battlefield?.opponentBattlefield?.loseScore(1);
             }
           })
         ]

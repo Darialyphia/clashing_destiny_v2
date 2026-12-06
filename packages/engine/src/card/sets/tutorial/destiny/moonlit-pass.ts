@@ -1,18 +1,12 @@
 import dedent from 'dedent';
-import { isDefined } from '@game/shared';
 import type { LocationBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  AFFINITIES,
-  CARD_SPEED
-} from '../../../card.enums';
+import { defaultCardArt, isMinion } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import type { LocationCard } from '../../../entities/location.entity';
+import type { MinionCard } from '../../../entities/minion.entity';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 
 export const tutorialMoonlitPass: LocationBlueprint = {
   id: 'tutorial-moonlit-pass',
@@ -20,35 +14,28 @@ export const tutorialMoonlitPass: LocationBlueprint = {
   collectable: false,
   name: 'Moonlit Pass',
   description: dedent /*html*/ `
-    Minions here have +1 influence.
+    Minions here have +1/+0/+0.
   `,
   setId: CARD_SETS.TUTORIAL,
   rarity: RARITIES.TOKEN,
   art: defaultCardArt('locations/amber-pass'),
   speed: CARD_SPEED.SLOW,
-  affinities: [AFFINITIES.NEUTRAL],
   tags: [],
   async onInit(game, card) {
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<LocationCard>('tutorial-moonlit-pass', game, card, {
         mixins: [
-          new CardAuraModifierMixin(game, card, {
-            isElligible(candidate) {
-              return card
-                .battlefield!.allSpaces.map(space => space.card)
-                .filter(isDefined)
-                .some(c => c.equals(candidate));
-            },
+          new CardAuraModifierMixin<MinionCard>(game, card, {
+            // a Location rotating out has no battlefield: it affects no one
+            isElligible: candidate =>
+              isMinion(candidate) && card.isOnSameBattlefieldAs(candidate),
             getModifiers() {
               return [
-                new SimpleCommandmentBuffModifier(
-                  'tutorial-moonlit-pass-aura',
-                  game,
-                  card,
-                  {
-                    amount: 1
-                  }
-                )
+                new SimpleStatsBuffModifier('tutorial-moonlit-pass-aura', game, card, {
+                  cmd: 1,
+                  atk: 0,
+                  hp: 0
+                })
               ];
             }
           })

@@ -23,11 +23,6 @@ import type { Nullable, Override } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 
 type ClientTutorialTextBox = TutorialTextBox & {
-  top?: string;
-  left?: string;
-  right?: string;
-  bottom?: string;
-  centered?: { x?: boolean; y?: boolean };
   gesture?: {
     from: (ctx: TutorialContext) => Nullable<HTMLElement>;
     to: (ctx: TutorialContext) => Nullable<HTMLElement>;
@@ -50,7 +45,7 @@ export type UseTutorialOptions = Override<
         }
       >
     >;
-    boardType: 'single' | 'single-no-supply' | 'double';
+    boardType: 'single' | 'double';
   }
 >;
 
@@ -60,6 +55,8 @@ export type UseTutorialContext = {
   currentStep: Ref<TutorialStep | null>;
   currentStepTextBox: Ref<Nullable<ClientTutorialTextBox>>;
   currentStepError: Ref<string | null>;
+  // the free play objective line, null when hidden
+  objective: Ref<Nullable<string>>;
   next: () => Promise<void>;
   status: Ref<string | null>;
   isCurrentStepFailed: Ref<boolean>;
@@ -75,7 +72,10 @@ export const TUTORIAL_INJECTION_KEY = Symbol(
 ) as InjectionKey<UseTutorialContext>;
 
 export const provideTutorial = (options: UseTutorialOptions) => {
-  const tutorial = ref() as Ref<TutorialV2>;
+  // shallow: a deep ref would hand the game to the client's inputs as a reactive proxy, while the mission's
+  // scripted inputs (ctx.script, ctx.opponent) use the raw game. Mixing both breaks identity checks in the engine,
+  // like a minion finding no space to be played on. triggerRef on each client update refreshes what reads it
+  const tutorial = shallowRef() as Ref<TutorialV2>;
 
   const networkAdapter: NetworkAdapter = {
     dispatch: input => {
@@ -84,9 +84,8 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     subscribe(cb) {
       return tutorial.value.onSnapshot(cb);
     },
-    sync(lastSnapshotId) {
-      console.log('TODO: sync snapshots from sandbox', lastSnapshotId);
-      return Promise.resolve([]);
+    resync() {
+      return Promise.resolve(tutorial.value.getFullState());
     }
   };
 
@@ -116,7 +115,9 @@ export const provideTutorial = (options: UseTutorialOptions) => {
       id: 'tutorial'
     },
     steps: options.steps,
-    meta: {}
+    meta: {},
+    // warns when mission code changed the game without an input, which breaks retries
+    replayCheck: import.meta.env.DEV ? {} : undefined
   });
 
   // On a retry the player has already read the step's explanations: skip to its first box that asks for an action.
@@ -142,6 +143,10 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     }
     currentStepTextboxIndex.value = firstIndex;
     await currentStepTextBox.value?.onEnter?.(tutorial.value.ctx);
+  });
+  const objective = ref<Nullable<string>>(tutorial.value.objective);
+  tutorial.value.onObjectiveChange(value => {
+    objective.value = value;
   });
   tutorial.value.onValidation(result => {
     if (!result.isValid) {
@@ -189,17 +194,29 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     currentStep,
     currentStepTextBox,
     currentStepError,
+    objective,
     next: advanceTextBox,
     start: async () => {
       await tutorial.value.initialize(client.value);
       const snapshot = await tutorial.value.start();
-      await client.value.initialize(snapshot);
+      await client.value.initialize(
+        snapshot,
+        [],
+        tutorial.value.getFullState().events
+      );
     },
     retry: async () => {
       currentStepError.value = null;
       const snapshot = await tutorial.value.retry();
-      await client.value.initialize(snapshot);
+      await client.value.initialize(
+        snapshot,
+        [],
+        tutorial.value.getFullState().events
+      );
       gameKey.value++;
+      // the status is read through the tutorial ref, which only client updates trigger:
+      // a retried step where the player acts first sends none until they act, so the failed overlay would stay
+      triggerRef(tutorial);
     },
     gameKey,
     isGameOver: computed(

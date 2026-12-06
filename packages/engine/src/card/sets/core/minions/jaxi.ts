@@ -1,0 +1,53 @@
+import dedent from 'dedent';
+import type { MinionBlueprint } from '../../../card-blueprint';
+import { defaultCardArt } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { FACTION_IDS } from '../../../factions/factions';
+import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifier';
+import type { MinionCard } from '../../../entities/minion.entity';
+import { miniJax } from './mini-jax';
+
+export const jaxi: MinionBlueprint = {
+  id: 'jaxi',
+  name: 'Jaxi',
+  description: dedent /*html*/ `
+  <rt-trigger>On Destroyed</rt-trigger> Summon a <rt-card>Mini-Jax</rt-card> in your base.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('minions/jaxi'),
+  kind: CARD_KINDS.MINION,
+  rarity: RARITIES.COMMON,
+  manaCost: 2,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  atk: 1,
+  maxHp: 2,
+  commandment: 1,
+  canPlay: () => true,
+  abilities: [],
+  async onInit(game, card) {
+    await card.modifiers.add(
+      new OnDeathModifier<MinionCard>(game, card, {
+        async handler() {
+          const space = card.player.boardSide.base.find(space => space.isEmpty);
+          if (!space) return;
+
+          const token = await card.player.generateCard<MinionCard>(miniJax.id, card.isFoil);
+          await token.playImmediatelyAt(space, { shouldExhaust: false });
+        }
+      })
+    );
+  },
+  async onPlay() {},
+  aiHints: {
+    shouldPlay: () => 1,
+    shouldAttack: () => 1,
+    shouldMove: () => 1,
+    getThreatScore: () => 1
+  }
+};

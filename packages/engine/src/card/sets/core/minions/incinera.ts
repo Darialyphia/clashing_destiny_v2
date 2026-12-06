@@ -1,18 +1,12 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
-import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { isDefined } from '@game/shared';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const incinera: MinionBlueprint = {
   id: 'incinera',
@@ -27,12 +21,14 @@ export const incinera: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 4,
   maxHp: 4,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR],
   commandment: 2,
   canPlay: () => true,
   abilities: [],

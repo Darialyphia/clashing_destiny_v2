@@ -1,19 +1,14 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { AbilityDamage } from '../../../../utils/damage';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const redSynja: MinionBlueprint = {
   id: 'red-synja',
@@ -25,15 +20,12 @@ export const redSynja: MinionBlueprint = {
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/red-synja'),
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.LEGENDARY,
-  affinities: [
-    AFFINITIES.NEUTRAL,
-    AFFINITIES.NEUTRAL,
-    AFFINITIES.NEUTRAL,
-    AFFINITIES.NEUTRAL
-  ],
-  manaCost: 6,
-  manaSupply: 3,
+  rarity: RARITIES.EPIC,
+  manaCost: 7,
+  manaSupply: 1,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 5,

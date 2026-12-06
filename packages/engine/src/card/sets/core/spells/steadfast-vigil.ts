@@ -1,16 +1,11 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const steadfastVigil: SpellBlueprint<MinionCard> = {
   id: 'steadfastVigil',
@@ -23,9 +18,11 @@ export const steadfastVigil: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/steadfast-vigil'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.NEUTRAL],
-  manaCost: 1,
-  manaSupply: 3,
+  manaCost: 2,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),

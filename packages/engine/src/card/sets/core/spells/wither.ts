@@ -6,14 +6,9 @@ import {
   singleEnemyMinionTargetRules,
   singleEnemyTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const wither: SpellBlueprint<MinionCard> = {
   id: 'wither',
@@ -26,9 +21,11 @@ export const wither: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/wither'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR, AFFINITIES.NEUTRAL],
-  manaCost: 3,
-  manaSupply: 3,
+  manaCost: 5,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) =>

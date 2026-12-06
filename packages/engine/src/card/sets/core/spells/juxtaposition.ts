@@ -3,18 +3,12 @@ import type { SpellBlueprint } from '../../../card-blueprint';
 import {
   defaultCardArt,
   minionTargetRules,
-  singleAllyMinionTargetRules,
-  singleMinionTargetRules
+  singleAllyMinionTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { InstantModifier } from '../../../../modifier/modifiers/instant.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const juxtaposition: SpellBlueprint<MinionCard> = {
   id: 'juxtaposition',
@@ -27,9 +21,11 @@ export const juxtaposition: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/juxtaposition'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.NEUTRAL],
   manaCost: 2,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,

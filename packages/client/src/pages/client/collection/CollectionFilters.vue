@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import {
   CARD_KINDS,
-  AFFINITIES,
   RARITIES,
   type CardKind,
-  type Affinity,
   type Rarity
 } from '@game/engine/src/card/card.enums';
 import { uppercaseFirstLetter } from '@game/shared';
@@ -23,6 +21,10 @@ import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui';
 import { Icon } from '@iconify/vue';
 import UiTextInput from '@/ui/components/UiTextInput.vue';
 import BackButton from '@/shared/components/BackButton.vue';
+import {
+  FACTIONS,
+  type FactionId
+} from '@game/engine/src/card/factions/factions';
 
 const {
   textFilter,
@@ -36,9 +38,9 @@ const {
   hasRarityFilter,
   toggleRarityFilter,
   clearRarityFilter,
-  hasAffinityFilter,
-  toggleAffinityFilter,
-  clearAffinityFilter
+  hasFactionFilter,
+  toggleFactionFilter,
+  clearFactionFilter
 } = useCollectionPage();
 
 const activeFilterCount = computed(() => {
@@ -50,25 +52,20 @@ const activeFilterCount = computed(() => {
       break;
     }
   }
-  for (const affinity of Object.values(AFFINITIES)) {
-    if (hasAffinityFilter(affinity)) {
-      count++;
-      break;
-    }
-  }
   for (const rarity of rarities) {
     if (hasRarityFilter(rarity.id)) {
       count++;
       break;
     }
   }
+  if (factions.some(faction => hasFactionFilter(faction.id))) count++;
   return count;
 });
 
 const clearAllFilters = () => {
   clearKindFilter();
   clearRarityFilter();
-  clearAffinityFilter();
+  clearFactionFilter();
   manaCostFilter.value = null;
 };
 const isFiltersOpen = ref(false);
@@ -85,13 +82,6 @@ const cardKinds: Array<{
   color: 'white'
 }));
 
-const affinities: Array<{ id: Affinity; img: string; label: string }> =
-  Object.values(AFFINITIES).map(affinity => ({
-    id: affinity,
-    img: assets[`ui/card/v3/affinity-${affinity.toLocaleLowerCase()}`].path,
-    label: uppercaseFirstLetter(affinity.toLocaleLowerCase())
-  }));
-
 const rarities: Array<{ id: Rarity; img: string; label: string }> =
   Object.values(RARITIES)
     .filter(r => r !== RARITIES.TOKEN && r !== RARITIES.BASIC)
@@ -102,6 +92,13 @@ const rarities: Array<{ id: Rarity; img: string; label: string }> =
         label: uppercaseFirstLetter(rarity.toLocaleLowerCase())
       };
     });
+
+const factions: Array<{ id: FactionId; img: string; label: string }> =
+  Object.values(FACTIONS).map(faction => ({
+    id: faction.id,
+    img: assets[`ui/faction-crest-${faction.id.toLowerCase()}`]?.path,
+    label: faction.name
+  }));
 
 const toggleManaFilter = (cost: number) => {
   if (manaCostFilter.value?.min === cost) {
@@ -179,6 +176,29 @@ const toggleMinManaCostFilter = (cost: number) => {
           </section>
 
           <section class="filter-section">
+            <h4 class="filter-title">Faction</h4>
+            <div class="faction-filter">
+              <UiSimpleTooltip
+                v-for="faction in factions"
+                :key="faction.id"
+                side="top"
+                use-portal
+              >
+                <template #trigger>
+                  <button
+                    :class="{ active: hasFactionFilter(faction.id) }"
+                    :aria-label="faction.label"
+                    @click="toggleFactionFilter(faction.id)"
+                  >
+                    <img :src="faction.img" :alt="faction.label" />
+                  </button>
+                </template>
+                {{ faction.label }}
+              </UiSimpleTooltip>
+            </div>
+          </section>
+
+          <section class="filter-section">
             <h4 class="filter-title">Card Type</h4>
             <div class="kind-filter">
               <UiSimpleTooltip
@@ -221,29 +241,6 @@ const toggleMinManaCostFilter = (cost: number) => {
               >
                 6+
               </button>
-            </div>
-          </section>
-
-          <section class="filter-section">
-            <h4 class="filter-title">Affinity</h4>
-            <div class="affinity-filter">
-              <UiSimpleTooltip
-                v-for="affinity in affinities"
-                :key="affinity.id"
-                side="top"
-                use-portal
-              >
-                <template #trigger>
-                  <button
-                    :class="{ active: hasAffinityFilter(affinity.id) }"
-                    :aria-label="affinity.label"
-                    @click="toggleAffinityFilter(affinity.id)"
-                  >
-                    <img :src="affinity.img" :alt="affinity.label" />
-                  </button>
-                </template>
-                {{ affinity.label }}
-              </UiSimpleTooltip>
             </div>
           </section>
 
@@ -383,8 +380,8 @@ const toggleMinManaCostFilter = (cost: number) => {
 }
 
 .kind-filter,
-.affinity-filter,
-.rarity-filter {
+.rarity-filter,
+.faction-filter {
   display: flex;
   flex-wrap: wrap;
   gap: var(--size-2);
@@ -425,12 +422,11 @@ const toggleMinManaCostFilter = (cost: number) => {
   }
 }
 
-.affinity-filter button {
-  padding: 0;
-  border-radius: var(--radius-pill);
+.faction-filter button {
   & > img {
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
   }
 }
 

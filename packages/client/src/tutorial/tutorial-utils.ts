@@ -5,7 +5,7 @@ import type {
   TutorialContext,
   TutorialStepValidationResult
 } from '@game/engine/src/tutorial/v2/tutorial';
-import { waitFor } from '@game/shared';
+import { waitFor, type Nullable } from '@game/shared';
 import {
   GAME_PHASES,
   INTERACTION_STATES
@@ -14,6 +14,25 @@ import { GAME_EVENTS } from '@game/engine/src/game/game.events';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
+import type { BattlefieldZone } from '@game/engine/src/tutorial/v2/tutorial-goals';
+// the rule-based opponent of the skirmishes
+export {
+  startTutorialAi,
+  TUTORIAL_AI_PROFILES,
+  type TutorialAiProfile
+} from '@game/engine/src/tutorial/v2/tutorial-ai';
+
+// the goal checks for solveCondition and failedCondition live in the engine, next to the tutorial
+export {
+  startGoal,
+  hasMoreInfluenceWhenTurnEnded,
+  isCardDestroyed,
+  hasVictoryPoints,
+  hasWonGame,
+  hasLostGame,
+  hasRunOutOfTurns,
+  type BattlefieldZone
+} from '@game/engine/src/tutorial/v2/tutorial-goals';
 
 export const dispatchSequence = async (
   ctx: TutorialContext,
@@ -80,40 +99,6 @@ export const validatePlayingCard = (
         };
       }
     }
-  }
-  return {
-    isValid: true
-  };
-};
-
-export const validateSupplyCard = (
-  cardToSupply: AnyCard,
-  input: SerializedInput,
-  ctx: TutorialContext
-): TutorialStepValidationResult => {
-  const gamePhaseState = ctx.game.gamePhaseSystem.getState();
-  if (gamePhaseState === GAME_PHASES.MAIN) {
-    if (input.type !== 'declarePlayCard') {
-      return {
-        isValid: false,
-        reason: `Put your ${cardToSupply.blueprint.name} in the Supply Zone.`
-      };
-    }
-    if (input.payload.id !== cardToSupply.id) {
-      return {
-        isValid: false,
-        reason: `Put your ${cardToSupply.blueprint.name} in the Supply Zone.`
-      };
-    }
-  } else if (
-    input.type !== 'supplyCard' &&
-    input.type !== 'cancelInteraction' &&
-    input.type !== 'cancelPlayingCard'
-  ) {
-    return {
-      isValid: false,
-      reason: `Put your ${cardToSupply.blueprint.name} in the Supply Zone.`
-    };
   }
   return {
     isValid: true
@@ -187,6 +172,35 @@ export const validatePlayingSpell = (
   return { isValid: true };
 };
 
+/**
+ * A Secret placed on a battlefield: playing it, then picking the Location of that battlefield.
+ */
+export const validatePlayingSecret = (
+  secret: AnyCard,
+  input: SerializedInput,
+  ctx: TutorialContext,
+  zone: BattlefieldZone
+): TutorialStepValidationResult => {
+  const gamePhaseState = ctx.game.gamePhaseSystem.getState();
+  const reason = `Drag your ${secret.blueprint.name} onto the Location of the ${BATTLEFIELD_NAMES[zone]}.`;
+  if (gamePhaseState === GAME_PHASES.MAIN) {
+    return input.type === 'declarePlayCard' && input.payload.id === secret.id
+      ? { isValid: true }
+      : { isValid: false, reason };
+  }
+  if (
+    input.type === 'cancelInteraction' ||
+    input.type === 'cancelPlayingCard' ||
+    input.type === 'commitCardSelection'
+  ) {
+    return { isValid: true };
+  }
+  return input.type === 'selectCardOnBoard' &&
+    input.payload.cardId === getLocationCard(ctx, zone).id
+    ? { isValid: true }
+    : { isValid: false, reason };
+};
+
 export const getCardViewModel = (ctx: TutorialContext, card: AnyCard) =>
   ctx.client.state.entities[card.id] as CardViewModel;
 
@@ -204,28 +218,6 @@ export const makeOpponentPassUntilNextTurn = (ctx: TutorialContext) => {
   });
   ctx.game.once(GAME_EVENTS.TURN_START, unsub);
 };
-
-export const makeOpponentChooseAffinity = (ctx: TutorialContext) => {
-  const p2 = ctx.game.playerSystem.player2;
-  let hasChosen = false;
-  const stop = ctx.client.onUpdateCompleted(async () => {
-    if (hasChosen) return;
-    if (ctx.game.interaction.getState() !== INTERACTION_STATES.CHOOSING_CARDS) {
-      return;
-    }
-    hasChosen = true;
-    stop();
-    await waitFor(300);
-    ctx.game.dispatch({
-      type: 'chooseCards',
-      payload: { playerId: p2.id, indices: [0] }
-    });
-  });
-};
-
-export type BattlefieldZone =
-  | typeof CARD_LOCATIONS.LEFT_BATTLEFIELD
-  | typeof CARD_LOCATIONS.RIGHT_BATTLEFIELD;
 
 /**
  * Goes to the next step when the subscribed event first happens. Use it with `solveCondition: () => false`.
@@ -331,6 +323,46 @@ export const cardInHandElement = (ctx: TutorialContext, card: AnyCard) => {
   ).element;
 };
 
+/**
+ * Calls onRead once the player has kept the mouse on a card of their hand for delayMs, long enough to read it.
+ * Listens on the document, as the hand redraws its cards. The card is looked up on each hover, so it may reach
+ * the hand after this is called. Returns a function that stops listening.
+ */
+export const onCardInHandRead = (
+  ctx: TutorialContext,
+  card: (ctx: TutorialContext) => Nullable<AnyCard>,
+  onRead: () => void,
+  delayMs = 1500
+) => {
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+  const isOnCard = (target: EventTarget | null) => {
+    const current = card(ctx);
+    if (!current || !(target instanceof Element)) return false;
+    const { selector } = ctx.client.ui.DOMSelectors.cardInHand(
+      current.id,
+      ctx.game.playerSystem.player1.id
+    );
+    return target.closest(selector) !== null;
+  };
+  const onMouseOver = (event: MouseEvent) => {
+    if (timeout || !isOnCard(event.target)) return;
+    timeout = setTimeout(onRead, delayMs);
+  };
+  // moving between the card's own elements is not leaving it
+  const onMouseOut = (event: MouseEvent) => {
+    if (!timeout || isOnCard(event.relatedTarget)) return;
+    clearTimeout(timeout);
+    timeout = null;
+  };
+  document.addEventListener('mouseover', onMouseOver);
+  document.addEventListener('mouseout', onMouseOut);
+  return () => {
+    document.removeEventListener('mouseover', onMouseOver);
+    document.removeEventListener('mouseout', onMouseOut);
+    if (timeout) clearTimeout(timeout);
+  };
+};
+
 export const cardOnBoardElement = (ctx: TutorialContext, card: AnyCard) =>
   ctx.client.ui.DOMSelectors.cardOnBoard(card.id).element;
 
@@ -340,9 +372,174 @@ export const emptyBaseSpaceElement = (ctx: TutorialContext) => {
   return ctx.client.ui.DOMSelectors.boardSpace(space.id).element;
 };
 
-export const supplyZoneElement = (ctx: TutorialContext) =>
-  ctx.client.ui.DOMSelectors.supplyZone(ctx.game.playerSystem.player1.id)
-    .element;
+// cards are looked up again every time: after a retry, the cards of the previous game are stale
+export const findMinionOf = (
+  ctx: TutorialContext,
+  player: 'player1' | 'player2',
+  blueprintId: string
+) =>
+  ctx.game.playerSystem[player].minions.find(
+    minion => minion.blueprintId === blueprintId
+  ) as MinionCard | undefined;
+
+// wherever the card is: in hand, being played or on the board. Only for cards a side has one of
+export const findCardOf = (
+  ctx: TutorialContext,
+  player: 'player1' | 'player2',
+  blueprintId: string
+) =>
+  ctx.game.cardSystem.cards.find(
+    card =>
+      card.blueprintId === blueprintId &&
+      card.player.equals(ctx.game.playerSystem[player])
+  );
+
+// The nth copy of a card, wherever it is, counting from 0 in the order the copies were created.
+// Card ids come out the same on replay, so this finds the same card after a retry
+export const nthCardOf = <T extends AnyCard = MinionCard>(
+  ctx: TutorialContext,
+  player: 'player1' | 'player2',
+  blueprintId: string,
+  n = 0
+) =>
+  ctx.game.cardSystem.cards.filter(
+    card =>
+      card.blueprintId === blueprintId &&
+      card.player.equals(ctx.game.playerSystem[player])
+  )[n] as T | undefined;
+
+// step conditions are checked after each input: this one is true right after the player passes
+export const hasPlayerPassed = (ctx: TutorialContext) => {
+  const lastInput = ctx.game.inputSystem.serialize().at(-1);
+  return (
+    lastInput?.type === 'pass' &&
+    lastInput.payload.playerId === ctx.game.playerSystem.player1.id
+  );
+};
+
+export const isOpponentActing = (ctx: TutorialContext) =>
+  ctx.game.turnSystem.initiativePlayer.equals(ctx.game.playerSystem.player2);
+
+/**
+ * Goes to the next step when the game asks the players to choose cards, like the per-turn replace
+ * at the start of a turn. Call it in the step's setup, with `solveCondition: () => false`.
+ */
+export const goToNextStepOnCardChoice = (ctx: TutorialContext) => {
+  goToNextStepOn(ctx, callback =>
+    ctx.game.on(GAME_EVENTS.INTERACTION_AFTER_CHANGE_STATE, async event => {
+      if (event.data.to.state === INTERACTION_STATES.CHOOSING_CARDS) {
+        callback();
+      }
+    })
+  );
+};
+
+// the cards player 1 is asked to choose from, in the order of the choice's indices
+const getCardChoicesOfPlayer1 = (ctx: TutorialContext) => {
+  if (ctx.game.interaction.getState() !== INTERACTION_STATES.CHOOSING_CARDS) {
+    return [];
+  }
+  return ctx.game.interaction
+    .getContext<'choosing_cards'>()
+    .ctx.getChoices(ctx.game.playerSystem.player1)
+    .map(choice => choice.card);
+};
+
+/**
+ * The per-turn replace: the player must send exactly these cards to the bottom of the deck.
+ */
+export const validateReplacing = (
+  input: SerializedInput,
+  ctx: TutorialContext,
+  cardsToReplace: AnyCard[],
+  reason: string
+): TutorialStepValidationResult => {
+  if (input.type !== 'chooseCards') return { isValid: false, reason };
+  const choices = getCardChoicesOfPlayer1(ctx);
+  const chosenIds = input.payload.indices
+    .map(index => choices[index]?.id)
+    .sort();
+  const expectedIds = cardsToReplace.map(card => card.id).sort();
+  return JSON.stringify(chosenIds) === JSON.stringify(expectedIds)
+    ? { isValid: true }
+    : { isValid: false, reason };
+};
+
+// the main phase of a turn has started. Turns count from 1
+export const hasTurnStarted = (turn: number) => (ctx: TutorialContext) =>
+  ctx.game.turnSystem.elapsedTurns === turn - 1 &&
+  ctx.game.gamePhaseSystem.getState() === GAME_PHASES.MAIN;
+
+export const highlight = (
+  ctx: TutorialContext,
+  element: HTMLElement | null
+) => {
+  ctx.client.ui.highlightedElement = element;
+};
+
+export const passButtonElement = (ctx: TutorialContext) =>
+  ctx.client.ui.DOMSelectors.passButton.element;
+
+// scoring is dragging a minion onto the Location of its battlefield
+export const locationElement = (ctx: TutorialContext, zone: BattlefieldZone) =>
+  ctx.client.ui.DOMSelectors.cardOnBoard(getLocationCard(ctx, zone).id).element;
+
+export const validateScoringWith = (
+  minion: MinionCard,
+  input: SerializedInput,
+  reason: string
+): TutorialStepValidationResult =>
+  input.type === 'score' && input.payload.minionId === minion.id
+    ? { isValid: true }
+    : { isValid: false, reason };
+
+export const validatePassing = (
+  input: SerializedInput,
+  reason = 'Pass to end the turn.'
+): TutorialStepValidationResult =>
+  input.type === 'pass' ? { isValid: true } : { isValid: false, reason };
+
+// any empty space of the Base is accepted
+export const validateMovingMinionToBase = (
+  minionToMove: AnyCard,
+  input: SerializedInput,
+  ctx: TutorialContext
+): TutorialStepValidationResult => {
+  const reason = `Move your ${minionToMove.blueprint.name} back to your Base.`;
+  if (input.type !== 'move' || input.payload.cardId !== minionToMove.id) {
+    return { isValid: false, reason };
+  }
+  const isEmptyBaseSpace = getEmptyBaseSpaces(ctx).some(
+    space =>
+      space.position.zone === input.payload.zone &&
+      space.index === input.payload.index
+  );
+  return isEmptyBaseSpace ? { isValid: true } : { isValid: false, reason };
+};
+
+/**
+ * A minion whose On Enter targets an enemy: playing it, its space in the Base, then its target.
+ */
+export const validatePlayingMinionWithTarget = (
+  minion: AnyCard,
+  input: SerializedInput,
+  ctx: TutorialContext,
+  allowedTargets: AnyCard[]
+): TutorialStepValidationResult => {
+  if (input.type === 'selectCardOnBoard') {
+    const targetNames = [
+      ...new Set(allowedTargets.map(target => target.blueprint.name))
+    ].join(' or ');
+    return allowedTargets.some(target => target.id === input.payload.cardId)
+      ? { isValid: true }
+      : {
+          isValid: false,
+          reason: `Target the ${targetNames} with your ${minion.blueprint.name}.`
+        };
+  }
+  if (input.type === 'commitCardSelection') return { isValid: true };
+  return validatePlayingCard(minion, input, ctx, getEmptyBaseSpaces(ctx));
+};
 
 export const validateScoring = (
   input: SerializedInput,
@@ -357,146 +554,26 @@ export const validateScoring = (
   return null;
 };
 
-/**
- * Simple AI used for the last part of the mission. It only uses the minions on the board:
- * - minions in base move to the battlefield where the opponent is doing the worst
- * - minions on a battlefield attack an enemy there if they can destroy it
- * - otherwise they score, highest influence first
- * - when nothing else can be done, it passes
- */
-export const startOpponentAI = (ctx: TutorialContext) => {
-  const p2 = ctx.game.playerSystem.player2;
+// the spaces of the left battlefield, the only one on a single board
+export const enemySpaceId = (ctx: TutorialContext, index: number) =>
+  ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces[index].id;
 
-  const chooseAffinity = () => {
-    const { ctx: interactionCtx } =
-      ctx.game.interaction.getContext<'choosing_cards'>();
-    const isWaitingForOpponent = interactionCtx
-      .serialize()
-      .players.includes(p2.id);
-    if (!isWaitingForOpponent) return;
+export const playerSpaceId = (ctx: TutorialContext, index: number) =>
+  ctx.game.playerSystem.player1.boardSide.leftBattlefield.spaces[index].id;
 
-    return ctx.game.dispatch({
-      type: 'chooseCards',
-      payload: { playerId: p2.id, indices: [0] }
-    });
-  };
+export const emptyEnemyBattlefieldIndex = (ctx: TutorialContext) =>
+  ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces.find(
+    space => space.isEmpty
+  )!.index;
 
-  const takeTurnAction = () => {
-    const minionToMove = p2.minionsInBase.find(
-      minion => minion.canMoveManually
-    );
-    const destination = [
-      p2.boardSide.leftBattlefield,
-      p2.boardSide.rightBattlefield
-    ]
-      .map(battlefield => ({
-        battlefield,
-        space: battlefield.spaces.find(space => space.isEmpty)
-      }))
-      .filter(candidate => candidate.space)
-      .sort(
-        (a, b) =>
-          a.battlefield.commandmentScore -
-          a.battlefield.opponentCommandmentScore -
-          (b.battlefield.commandmentScore -
-            b.battlefield.opponentCommandmentScore)
-      )[0];
-    if (minionToMove && destination) {
-      return ctx.game.dispatch({
-        type: 'move',
-        payload: {
-          playerId: p2.id,
-          cardId: minionToMove.id,
-          zone: destination.battlefield.zone,
-          index: destination.space!.index
-        }
-      });
-    }
-
-    const readyMinions = p2.minions
-      .filter(minion => minion.isOnBattlefield && !minion.isExhausted)
-      .sort((a, b) => b.commandment - a.commandment);
-
-    for (const minion of readyMinions) {
-      const target = (minion.potentialAttackTargets as MinionCard[])
-        .filter(enemy => enemy.remainingHp <= minion.atk)
-        // prefer exhausted targets as they cannot strike back
-        .sort((a, b) => Number(b.isExhausted) - Number(a.isExhausted))[0];
-
-      if (target) {
-        return ctx.game.dispatch({
-          type: 'declareAttack',
-          payload: {
-            playerId: p2.id,
-            attackerId: minion.id,
-            targetId: target.id
-          }
-        });
-      }
-    }
-
-    const scoringMinion = readyMinions.find(minion => minion.canScore);
-    if (scoringMinion) {
-      return ctx.game.dispatch({
-        type: 'score',
-        payload: { playerId: p2.id, minionId: scoringMinion.id }
-      });
-    }
-
-    return ctx.game.dispatch({ type: 'pass', payload: { playerId: p2.id } });
-  };
-
-  const act = () => {
-    const interactionState = ctx.game.interaction.getState();
-    if (interactionState === INTERACTION_STATES.CHOOSING_CARDS) {
-      return chooseAffinity();
-    }
-
-    const isOpponentTurn =
-      ctx.game.gamePhaseSystem.getState() === GAME_PHASES.MAIN &&
-      interactionState === INTERACTION_STATES.IDLE &&
-      !ctx.game.effectChainSystem.currentChain &&
-      ctx.game.turnSystem.initiativePlayer.equals(p2);
-    if (!isOpponentTurn) return;
-
-    return takeTurnAction();
-  };
-
-  let isThinking = false;
-  const run = async () => {
-    if (ctx.game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END) {
-      stop();
-      return;
-    }
-    // several snapshots can be received for a single input
-    // make sure we only take one decision at a time
-    if (isThinking) return;
-    isThinking = true;
-    try {
-      await waitFor(700);
-      act();
-    } finally {
-      isThinking = false;
-    }
-  };
-
-  const stop = ctx.client.onUpdateCompleted(run);
-  void run();
-};
-
-/**
- * The free play portion at the end of a mission must be won before the turn ends.
- * Call in the step setup, then use isFreePlayFailed as its failedCondition.
- */
-export const startFreePlay = (ctx: TutorialContext) => {
-  ctx.meta.freePlayTurn = ctx.game.turnSystem.elapsedTurns;
-};
-
-export const isFreePlayFailed = (ctx: TutorialContext) => {
-  if (ctx.game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END) {
-    return !ctx.game.gamePhaseSystem.winners.some(player =>
-      player.equals(ctx.game.playerSystem.player1)
-    );
-  }
-  return ctx.game.turnSystem.elapsedTurns > ctx.meta.freePlayTurn;
+// the objective of a skirmish: the Victory Points still missing, with a hint once the player has failed it
+export const skirmishObjective = (ctx: TutorialContext, hint: string) => {
+  const missing =
+    ctx.game.config.VICTORY_POINTS_TO_WIN -
+    ctx.game.playerSystem.player1.victoryPoints;
+  const objective =
+    missing === 1
+      ? 'Win 1 more Victory Point'
+      : `Win ${missing} more Victory Points`;
+  return ctx.retryCount > 0 ? `${objective}. Hint: ${hint}` : objective;
 };

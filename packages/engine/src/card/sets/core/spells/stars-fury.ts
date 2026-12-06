@@ -1,21 +1,18 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { anywhereTargetRules, defaultCardArt } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { isDefined } from '@game/shared';
 import { windDervish } from '../minions/wind-dervish';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const starsFury: SpellBlueprint = {
   id: 'stars-fury',
   name: "Star's Fury",
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 1</rt-keyword>.
   Summon a <rt-card>Wind Dervish</rt-card> in front of each enemy minion at a battlefield.
   `,
   collectable: true,
@@ -23,16 +20,20 @@ export const starsFury: SpellBlueprint = {
   art: defaultCardArt('spells/stars-fury'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
-  affinities: [AFFINITIES.AIR, AFFINITIES.AIR, AFFINITIES.AIR],
-  manaCost: 4,
-  manaSupply: 3,
+  manaCost: 6,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,
   canPlay: () => true,
   getTargets: (game, card) =>
     anywhereTargetRules.getTargets({ game, card, canCancel: true }),
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+  },
   async onPlay(game, card) {
     const enemies = card.player.enemyMinions.filter(m => m.isOnBattlefield);
 

@@ -1,4 +1,11 @@
-import type { BoosterPack, BoosterPackOptions } from './booster';
+import type {
+  BoosterPack,
+  BoosterPackContents,
+  BoosterPackOptions,
+  RerollableRarity,
+  RerollOptions,
+  RerollResult
+} from './booster';
 import { RARITIES, type Rarity } from '../card.enums';
 
 const DROP_RATES: Record<string, Record<string, number>> = {
@@ -16,6 +23,13 @@ const DROP_RATES: Record<string, Record<string, number>> = {
   }
 };
 
+const RARITY_RANK: Record<RerollableRarity, number> = {
+  [RARITIES.COMMON]: 0,
+  [RARITIES.RARE]: 1,
+  [RARITIES.EPIC]: 2,
+  [RARITIES.LEGENDARY]: 3
+};
+
 type BlueprintPoolEntry = {
   id: string;
   collectable: boolean;
@@ -26,7 +40,10 @@ export class StandardBoosterPack implements BoosterPack {
 
   private cardsByRarity: Map<Rarity, BlueprintPoolEntry[]> = new Map();
 
-  constructor(private blueprintPool: BlueprintPoolEntry[]) {
+  constructor(
+    private blueprintPool: BlueprintPoolEntry[],
+    private random: () => number = Math.random
+  ) {
     this.organizePool();
   }
 
@@ -64,12 +81,67 @@ export class StandardBoosterPack implements BoosterPack {
         pickedIds.add(card.id);
         result.unshift({
           blueprintId: card.id,
-          isFoil: Math.random() < options.foilChance
+          isFoil: this.random() < options.foilChance
         });
       }
     }
 
     return result;
+  }
+
+  reroll(
+    contents: BoosterPackContents,
+    slot: number,
+    options: RerollOptions
+  ): RerollResult {
+    const original = contents[slot];
+    const originalRarity = this.rarityOf(original.blueprintId);
+
+    const rarity = this.rollRerollRarity(originalRarity, options);
+
+    const packIds = new Set(contents.map(c => c.blueprintId));
+    const card =
+      this.pickCard(rarity, packIds, options.blueprintWeightModifier) ??
+      this.pickCard(rarity, new Set([original.blueprintId]), options.blueprintWeightModifier);
+    if (!card) throw new Error(`No ${rarity} card available to reroll ${original.blueprintId} into`);
+
+    return {
+      from: { ...original, rarity: originalRarity },
+      to: {
+        blueprintId: card.id,
+        isFoil: original.isFoil || this.random() < options.foilChance,
+        rarity
+      }
+    };
+  }
+
+  /**
+   * Rolls the rarity a rerolled card lands on: never below the original, and the
+   * original rarity itself when the rates give no weight to any eligible rarity.
+   */
+  private rollRerollRarity(
+    originalRarity: RerollableRarity,
+    options: RerollOptions
+  ): RerollableRarity {
+    const eligibleRates: Record<string, number> = {};
+    for (const [rarity, weight] of Object.entries(options.rerollRates[originalRarity] ?? {})) {
+      if (RARITY_RANK[rarity as RerollableRarity] >= RARITY_RANK[originalRarity]) {
+        eligibleRates[rarity] = weight;
+      }
+    }
+    const totalWeight = Object.values(eligibleRates).reduce((sum, w) => sum + w, 0);
+    if (totalWeight <= 0) return originalRarity;
+
+    return this.rollRarity(eligibleRates, () => 1) as RerollableRarity;
+  }
+
+  private rarityOf(blueprintId: string): RerollableRarity {
+    const entry = this.blueprintPool.find(c => c.id === blueprintId);
+    if (!entry) throw new Error(`Unknown blueprint in booster pack: ${blueprintId}`);
+    if (!(entry.rarity in RARITY_RANK)) {
+      throw new Error(`Cannot reroll a ${entry.rarity} card: ${blueprintId}`);
+    }
+    return entry.rarity as RerollableRarity;
   }
 
   private rollRarity(
@@ -84,11 +156,11 @@ export class StandardBoosterPack implements BoosterPack {
       weightedRates[rarity] = w;
       totalWeight += w;
     }
-    let random = Math.random() * totalWeight;
+    let random = this.random() * totalWeight;
 
     for (const [rarity, weight] of Object.entries(weightedRates)) {
       random -= weight;
-      if (random <= 0) {
+      if (random < 0) {
         return rarity as Rarity;
       }
     }
@@ -114,10 +186,10 @@ export class StandardBoosterPack implements BoosterPack {
 
     if (totalWeight <= 0) return null;
 
-    let random = Math.random() * totalWeight;
+    let random = this.random() * totalWeight;
     for (let i = 0; i < candidates.length; i++) {
       random -= weights[i];
-      if (random <= 0) {
+      if (random < 0) {
         return candidates[i];
       }
     }
@@ -127,6 +199,6 @@ export class StandardBoosterPack implements BoosterPack {
 
   private pickFallbackCard(rarity: Rarity): BlueprintPoolEntry | null {
     const bucket = this.cardsByRarity.get(rarity) || [];
-    return bucket[Math.floor(Math.random() * bucket.length)];
+    return bucket[Math.floor(this.random() * bucket.length)];
   }
 }

@@ -1,14 +1,9 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const azuriteLion: MinionBlueprint = {
   id: 'azurite-lion',
@@ -21,9 +16,11 @@ export const azuriteLion: MinionBlueprint = {
   art: defaultCardArt('minions/azurite-lion'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 3,
-  manaSupply: 3,
+  manaCost: 4,
+  manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,

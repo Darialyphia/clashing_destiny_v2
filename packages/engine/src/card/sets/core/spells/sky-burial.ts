@@ -1,13 +1,11 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import {
-  anywhereTargetRules,
   defaultCardArt,
   emptyBoardSpaceTargetRules,
   isMinion
 } from '../../../card-utils';
 import {
-  AFFINITIES,
   CARD_KINDS,
   CARD_LOCATIONS,
   CARD_SETS,
@@ -17,6 +15,7 @@ import {
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { CardAfterDestroyEvent } from '../../../card.events';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const skyBurial: SpellBlueprint = {
   id: 'sky-burial',
@@ -29,9 +28,11 @@ export const skyBurial: SpellBlueprint = {
   art: defaultCardArt('spells/sky-burial'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.LIGHT, AFFINITIES.LIGHT],
-  manaCost: 4,
-  manaSupply: 3,
+  manaCost: 5,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: false,

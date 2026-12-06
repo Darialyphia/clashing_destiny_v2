@@ -1,33 +1,29 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 import { InstantModifier } from '../../../../modifier/modifiers/instant.modifier';
-import { AffinitiesTogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 
 export const aegisBarrier: SpellBlueprint<MinionCard> = {
   id: 'aegisBarrier',
   name: 'Aegis Barrier',
   description: dedent /*html*/ `
   Give an ally minion <rt-keyword>Shield</rt-keyword>.
-  <rt-affinity affinities="${AFFINITIES.LIGHT},${AFFINITIES.LIGHT},${AFFINITIES.LIGHT},${AFFINITIES.NEUTRAL}"></rt-affinity> <rt-keyword>Instant</rt-keyword>.
+  <rt-keyword>Instant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/aegis-barrier'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -42,18 +38,7 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
       }
     }),
   async onInit(game, card) {
-    await card.modifiers.add(
-      new InstantModifier(game, card, {
-        mixins: [
-          new AffinitiesTogglableModifierMixin(game, [
-            AFFINITIES.LIGHT,
-            AFFINITIES.LIGHT,
-            AFFINITIES.LIGHT,
-            AFFINITIES.NEUTRAL
-          ])
-        ]
-      })
-    );
+    await card.modifiers.add(new InstantModifier(game, card));
   },
   async onPlay(game, card, targets) {
     const [target] = targets.cards;

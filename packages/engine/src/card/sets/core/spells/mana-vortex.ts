@@ -1,14 +1,9 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { anywhereTargetRules, defaultCardArt, isSpell } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const manaVortex: SpellBlueprint = {
   id: 'manaVortex',
@@ -21,9 +16,11 @@ export const manaVortex: SpellBlueprint = {
   art: defaultCardArt('spells/mana-vortex'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.FIRE],
   manaCost: 1,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,

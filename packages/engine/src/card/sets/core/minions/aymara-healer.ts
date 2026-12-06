@@ -1,19 +1,14 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CombatDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const aymaraHealer: MinionBlueprint = {
   id: 'aymara-healer',
@@ -27,14 +22,16 @@ export const aymaraHealer: MinionBlueprint = {
   art: defaultCardArt('minions/aymara-healer'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 4,
-  manaSupply: 3,
+  manaCost: 6,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
-  maxHp: 6,
+  maxHp: 7,
   commandment: 1,
-  affinities: [AFFINITIES.AIR, AFFINITIES.NEUTRAL],
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

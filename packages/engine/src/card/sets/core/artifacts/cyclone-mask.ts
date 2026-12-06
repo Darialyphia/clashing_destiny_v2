@@ -6,18 +6,13 @@ import {
   singleAllyMinionTargetRules,
   singleMinionTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const cycloneMask: ArtifactBlueprint = {
   id: 'cycloneMask',
@@ -28,9 +23,11 @@ export const cycloneMask: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/cyclone-mask'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.FIRE],
-  manaCost: 2,
-  manaSupply: 3,
+  manaCost: 3,
+  manaSupply: 1,
+  level: 2,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   durability: 2,
   speed: CARD_SPEED.FAST,
   tags: [],
@@ -40,7 +37,7 @@ export const cycloneMask: ArtifactBlueprint = {
       id: 'cyclone-mask-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+1/+0 and "<rt-trigger>On Move</rt-trigger> You may move a minion."
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+1/+0 and "<rt-trigger>On Move</rt-trigger> You may move a minion and this loses 1 durability."
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -122,6 +119,8 @@ export const cycloneMask: ArtifactBlueprint = {
 
                   if (destination.cancelled) return;
                   await minionToMove.moveToSpace(destination.result.spaces[0]);
+
+                  await card.loseDurability(1);
                 }
               })
             ]

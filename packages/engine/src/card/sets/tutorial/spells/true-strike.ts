@@ -5,15 +5,10 @@ import {
   singleEnemyMinionTargetRules,
   singleEnemyTargetRules
 } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const tutorialTrueStrike: SpellBlueprint<MinionCard> = {
   id: 'tutorial-true-strike',
@@ -26,9 +21,11 @@ export const tutorialTrueStrike: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/true-strike'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.TOKEN,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   canPlay: (game, card) => singleEnemyMinionTargetRules.canPlay(game, card),

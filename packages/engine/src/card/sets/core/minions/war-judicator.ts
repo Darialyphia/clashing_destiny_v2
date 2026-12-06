@@ -1,21 +1,16 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const warJudicator: MinionBlueprint = {
   id: 'war-judicator',
   name: 'War Judicator',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 5</rt-keyword>: draw a card and increase its supply by 1.
+  <rt-keyword>Zeal 4</rt-keyword>: draw a card and increase its supply by 1.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -23,19 +18,21 @@ export const warJudicator: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,
-  manaSupply: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 6,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.LIGHT],
+  maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('war-judicator-zeal', game, card, {
-        amount: 5,
+        amount: 4,
         zealedModifiers: [],
         onGainZeal: async () => {
           const [drawnCard] = await card.player.cardManager.draw(1);

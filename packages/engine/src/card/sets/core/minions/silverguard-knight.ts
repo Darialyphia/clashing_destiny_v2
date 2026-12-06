@@ -1,16 +1,11 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { DefenderModifier } from '../../../../modifier/modifiers/defender.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const silverGuardKnight: MinionBlueprint = {
   id: 'silverguard-knight',
@@ -23,9 +18,11 @@ export const silverGuardKnight: MinionBlueprint = {
   art: defaultCardArt('minions/silverguard-knight'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 2,
-  manaSupply: 3,
+  manaCost: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,

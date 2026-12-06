@@ -10,12 +10,8 @@ import BoardSpace from '../BoardSpace/index.vue';
 import BoardCard from '../BoardCard/index.vue';
 import PassButton from '../PassButton.vue';
 import Battlefield from '../Battlefield.vue';
-import RuneZone from '../RuneZone.vue';
-import SupplyZone from '../SupplyZone.vue';
+import ReserveZone from '../ReserveZone.vue';
 
-const { hasSupply = true } = defineProps<{
-  hasSupply?: boolean;
-}>();
 const ui = useGameUi();
 const state = useGameState();
 const { client } = useGameClient();
@@ -39,7 +35,7 @@ const opponentHasInitiative = computed(() => {
   <div
     class="minions-zone"
     :id="ui.DOMSelectors.boardInner.id"
-    :class="{ 'has-supply': hasSupply }"
+    :class="{ 'has-reserve': ui.displayedElements.reserveZone }"
   >
     <div class="left-location">
       <Battlefield :battlefield="myPlayer.leftBattlefield" />
@@ -128,20 +124,12 @@ const opponentHasInitiative = computed(() => {
       </div>
     </div>
 
-    <div class="my-rune-zone">
-      <RuneZone :player="myPlayer" />
+    <div class="my-reserve-zone">
+      <ReserveZone :player="myPlayer" />
     </div>
 
-    <div class="opponent-rune-zone">
-      <RuneZone :player="opponent" />
-    </div>
-
-    <div class="my-supply-zone">
-      <SupplyZone :player="myPlayer" />
-    </div>
-
-    <div class="opponent-supply-zone">
-      <SupplyZone :player="opponent" />
+    <div class="opponent-reserve-zone">
+      <ReserveZone :player="opponent" />
     </div>
   </div>
 </template>
@@ -151,6 +139,9 @@ const opponentHasInitiative = computed(() => {
   width: calc(2 * 674px);
   height: 548px;
   background: url(@/assets/ui/board-tutorial-no-supply.png);
+  &.has-reserve {
+    background-image: url(@/assets/ui/board-tutorial.png);
+  }
   background-size: cover;
   margin-inline: auto;
   display: flex;
@@ -161,9 +152,6 @@ const opponentHasInitiative = computed(() => {
   left: 50%;
   translate: -50% calc(-50% - 40px);
   transform-style: preserve-3d;
-  &.has-supply {
-    background-image: url(@/assets/ui/board-tutorial.png);
-  }
   .zone {
     transform-style: preserve-3d;
     height: 100px;
@@ -283,24 +271,12 @@ const opponentHasInitiative = computed(() => {
   }
 }
 
-.my-rune-zone {
-  position: absolute;
-  bottom: 10px;
-  right: 0px;
-}
-
-.opponent-rune-zone {
-  position: absolute;
-  top: 10px;
-  right: 0px;
-}
-
-.my-supply-zone {
+.my-reserve-zone {
   position: absolute;
   bottom: 10px;
   left: -40px;
 }
-.opponent-supply-zone {
+.opponent-reserve-zone {
   position: absolute;
   top: 25px;
   left: -40px;

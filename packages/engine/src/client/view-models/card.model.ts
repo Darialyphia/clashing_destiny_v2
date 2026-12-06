@@ -6,12 +6,7 @@ import type { SerializedTargets } from '../../card/card-blueprint';
 import type { PlayerViewModel } from './player.model';
 import type { ModifierViewModel } from './modifier.model';
 import type { GameClientState } from '../controllers/state-controller';
-import {
-  CARD_KINDS,
-  type Affinity,
-  type CardKind,
-  type CardSpeed
-} from '../../card/card.enums';
+import { CARD_KINDS, type CardKind, type CardSpeed } from '../../card/card.enums';
 import { UseAbilityAction } from '../actions/use-ability';
 import { INTERACTION_STATES, COMBAT_STEPS } from '../../game/game.enums';
 import { AbilityViewModel } from './ability.model';
@@ -22,6 +17,7 @@ import type { SerializedArtifactCard } from '../../card/entities/artifact.entity
 import { SelectCardOnBoardAction } from '../actions/select-card-on-board';
 import { AttackAction } from '../actions/attack';
 import { DeclareRetaliationAction } from '../actions/retaliate';
+import type { FactionId } from '../../card/factions/factions';
 
 type CardData = SerializedSpellCard | SerializedMinionCard | SerializedArtifactCard;
 
@@ -64,6 +60,11 @@ export class CardViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedCard {
+    return this.data;
+  }
+
   clone() {
     return new CardViewModel(this.data, this.getEntities(), this.getClient());
   }
@@ -78,6 +79,13 @@ export class CardViewModel {
 
   get description() {
     return this.data.description;
+  }
+
+  get faction() {
+    if ('faction' in this.data) {
+      return this.data.faction as FactionId | null;
+    }
+    return null;
   }
 
   get art() {
@@ -155,6 +163,10 @@ export class CardViewModel {
     return null;
   }
 
+  get baseManaSupply() {
+    return this.data.baseManaSupply;
+  }
+
   get baseManaCost() {
     if ('baseManaCost' in this.data) {
       return this.data.baseManaCost as number;
@@ -169,20 +181,9 @@ export class CardViewModel {
     return null;
   }
 
-  get affinities() {
-    return this.data.affinities as Affinity[];
-  }
-
   get speed() {
     if ('speed' in this.data) {
       return this.data.speed as CardSpeed;
-    }
-    return null;
-  }
-
-  get advancedAffinity() {
-    if ('advancedAffinity' in this.data) {
-      return this.data.advancedAffinity as Affinity | null;
     }
     return null;
   }
@@ -241,15 +242,19 @@ export class CardViewModel {
     return null;
   }
 
+  // player level required to play the card, null for cards without a level (locations)
   get level() {
-    if ('level' in this.data) {
-      return this.data.level as number;
-    }
-    if ('minLevel' in this.data) {
-      return this.data.minLevel as number;
-    }
+    return this.data.level;
+  }
 
-    return null;
+  // experience gained when banishing the card from the supply
+  get exp() {
+    return this.data.exp;
+  }
+
+  // null for cards without a faction (Locations)
+  get factionId() {
+    return this.data.factionId;
   }
 
   get spellpower() {
@@ -413,6 +418,14 @@ export class CardViewModel {
   get canMove() {
     if ('canMove' in this.data) {
       return this.data.canMove as boolean;
+    }
+
+    return false;
+  }
+
+  get hasMovedThisTurn() {
+    if ('hasMovedThisTurn' in this.data) {
+      return this.data.hasMovedThisTurn as boolean;
     }
 
     return false;

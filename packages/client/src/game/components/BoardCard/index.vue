@@ -15,6 +15,9 @@ import { useBoardCardFxEvents } from './useBoardCardFx';
 import { useBoardCardInteraction } from './useBoardCardInteraction';
 import BoardCardSpriteFX from './BoardCardSpriteFX.vue';
 import BoardCardPlayFX from './BoardCardPlayFX.vue';
+import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
+import { Icon } from '@iconify/vue';
+import { useBattleLogHighlight } from '../../composables/useBattleLogHighlight';
 
 const {
   card,
@@ -89,6 +92,8 @@ const shouldScaleSprite = computed(() => {
 
 const isHovered = computed(() => ui.value.hoveredCard?.equals(card));
 
+const battleLogHighlight = useBattleLogHighlight();
+
 const myPlayer = useMyPlayer();
 const isFaceDown = computed(
   () => !card.isRevealed && !card.player.equals(myPlayer.value)
@@ -107,6 +112,7 @@ const isFaceDown = computed(
         'is-enemy': card.player.id !== playerId,
         'is-exhausted': card.isExhausted,
         'is-selected': ui.selectedCard?.equals(card),
+        'is-log-highlighted': battleLogHighlight === card.id,
         'is-being-played': isBeingPlayed,
         'is-scoring': isScoring,
         'is-attacking': isAttacking,
@@ -129,6 +135,17 @@ const isFaceDown = computed(
     @mouseleave="ui.unhover()"
   >
     <ModifiersList :card="card" class="modifiers" />
+
+    <Transition>
+      <div v-if="card.hasMovedThisTurn" class="moved-badge">
+        <UiSimpleTooltip use-portal side="right" :side-offset="12">
+          <template #trigger>
+            <Icon icon="mdi:shoe-print" />
+          </template>
+          Already moved this turn
+        </UiSimpleTooltip>
+      </div>
+    </Transition>
 
     <InspectableCard :card-id="card.id" side="right" :side-offset="20">
       <GameCard
@@ -178,6 +195,15 @@ const isFaceDown = computed(
 </template>
 
 <style scoped lang="postcss">
+@keyframes log-highlight-pulse {
+  from {
+    box-shadow: 0 0 8px 2px hsl(var(--color-primary-hsl) / 0.4);
+  }
+  to {
+    box-shadow: 0 0 24px 8px hsl(var(--color-primary-hsl) / 0.8);
+  }
+}
+
 .test {
   width: var(--card-small-v3-width);
   height: var(--card-small-v3-height);
@@ -195,6 +221,12 @@ const isFaceDown = computed(
   &.is-selected {
     translate: 0 -6px;
     box-shadow: 0 6px 30px 4px black;
+  }
+
+  &.is-log-highlighted {
+    outline: solid 3px var(--primary);
+    outline-offset: 2px;
+    animation: log-highlight-pulse 1s var(--ease-in-out-2) infinite alternate;
   }
 
   &.is-exhausted:not(.is-being-played):not(.is-scoring) {
@@ -342,6 +374,38 @@ const isFaceDown = computed(
     transform: translateZ(2px);
     opacity: 1;
     translate: 0 0;
+  }
+}
+
+.moved-badge {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  transform: translateZ(10px);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-round);
+  background: hsl(340 60% 8% / 0.9);
+  border: 1px solid var(--red-7);
+  box-shadow: 0 0 4px var(--red-8);
+  color: var(--red-7);
+  font-size: 13px;
+  pointer-events: auto;
+
+  &.v-enter-active,
+  &.v-leave-active {
+    transition:
+      opacity 0.2s var(--ease-2),
+      scale 0.3s var(--ease-bounce-2);
+  }
+  &.v-enter-from,
+  &.v-leave-to {
+    opacity: 0;
+    scale: 0.5;
   }
 }
 

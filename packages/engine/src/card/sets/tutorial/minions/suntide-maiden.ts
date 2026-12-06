@@ -1,13 +1,8 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const tutorialSuntideMaiden: MinionBlueprint = {
   id: 'tutorial-suntide-maiden',
@@ -20,11 +15,13 @@ export const tutorialSuntideMaiden: MinionBlueprint = {
   rarity: RARITIES.TOKEN,
   manaCost: 3,
   manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
   maxHp: 5,
-  affinities: [AFFINITIES.LIGHT, AFFINITIES.LIGHT],
   commandment: 3,
   canPlay: () => true,
   abilities: [],

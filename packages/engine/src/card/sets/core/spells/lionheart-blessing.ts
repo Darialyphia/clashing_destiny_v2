@@ -1,31 +1,28 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
-import {
-  AFFINITIES,
-  CARD_KINDS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
-import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
+import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
+import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
 
 export const lionheartBlessing: SpellBlueprint<MinionCard> = {
   id: 'lionheartBlessing',
   name: 'Lionheart Blessing',
   description: dedent /*html*/ `
-  Give an ally minion <rt-keyword>Zeal 2</rt-keyword><rt-trigger>On Attack</rt-trigger>: Draw a card.
+  Give an ally minion <rt-keyword>Zeal 2</rt-keyword>: <rt-trigger>On Attack</rt-trigger>: <rt-keyword>Reserve</rt-keyword> a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/lionheart-blessing'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  affinities: [AFFINITIES.LIGHT],
-  manaCost: 1,
-  manaSupply: 3,
+  manaCost: 2,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -45,14 +42,17 @@ export const lionheartBlessing: SpellBlueprint<MinionCard> = {
     if (!target) return;
 
     await target.modifiers.add(
-      new SimpleStatsBuffModifier('steadfast-vigil', game, card, {
-        atk: 0,
-        cmd: 0,
-        hp: 1
+      new ZealModifier('lionheart-blessing-zeal', game, card, {
+        amount: 2,
+        zealedModifiers: [
+          new OnAttackModifier(game, card, {
+            async handler() {
+              await card.player.cardManager.drawIntoReserve(1);
+            }
+          })
+        ]
       })
     );
-
-    await target.modifiers.add(new VigilantModifier(game, card));
   },
   aiHints: {
     shouldPlay: () => 1

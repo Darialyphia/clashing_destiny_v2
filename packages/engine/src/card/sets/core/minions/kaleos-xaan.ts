@@ -1,13 +1,7 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isSpell } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  AFFINITIES
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { StealthModifier } from '../../../../modifier/modifiers/stealth.modifier';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
@@ -15,11 +9,14 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const kaleosXaan: MinionBlueprint = {
   id: 'kaleos-xaan',
   name: 'Kaleos Xaan',
   description: dedent /*html*/ `
+  <rt-keyword>Loyalty 2</rt-keyword>.
   <rt-keyword>Stealth</rt-keyword>, <rt-keyword>Flanking</rt-keyword>.
   <rt-timing>Once per turn</rt-timing>When you play a Spell, ready me.
   `,
@@ -28,9 +25,11 @@ export const kaleosXaan: MinionBlueprint = {
   art: defaultCardArt('minions/kaleos-xaan'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  affinities: [AFFINITIES.FIRE, AFFINITIES.FIRE, AFFINITIES.FIRE],
-  manaCost: 5,
+  manaCost: 7,
   manaSupply: 2,
+  level: 4,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 5,
@@ -41,6 +40,7 @@ export const kaleosXaan: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(new StealthModifier(game, card));
     await card.modifiers.add(new FlankingModifier(game, card));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 2 }));
 
     await card.modifiers.add(
       new WhileOnBoardModifier<MinionCard>('kaleos-spell-trigger', game, card, {
