@@ -1,40 +1,23 @@
 <script setup lang="ts">
 import {
-  useGameClient,
-  useGameState,
   useGameUi,
   useMyPlayer,
   useOpponentPlayer
 } from '@/game/composables/useGameClient';
 import BoardSpace from '../BoardSpace/index.vue';
 import BoardCard from '../BoardCard/index.vue';
-import PassButton from '../PassButton.vue';
+import ScoreColumn from '../ScoreColumn.vue';
 import type { PlayerClockState } from '@/game/composables/useGameSocket';
 import Battlefield from '../Battlefield.vue';
 import ReserveZone from '../ReserveZone.vue';
-import PlayerLevel from '../PlayerLevel.vue';
 
 const { clocks } = defineProps<{
   clocks?: Record<string, PlayerClockState>;
 }>();
 
 const ui = useGameUi();
-const state = useGameState();
-const { client } = useGameClient();
 const myPlayer = useMyPlayer();
 const opponent = useOpponentPlayer();
-
-const pointsToWin = computed(() => state.value.config.VICTORY_POINTS_TO_WIN);
-const pointsPerColumn = computed(() =>
-  pointsToWin.value > 7 ? pointsToWin.value / 2 : pointsToWin.value
-);
-const hasInitiative = computed(() => {
-  return client.value.getActivePlayerIds().includes(myPlayer.value.id);
-});
-
-const opponentHasInitiative = computed(() => {
-  return client.value.getActivePlayerIds().includes(opponent.value.id);
-});
 </script>
 
 <template>
@@ -138,38 +121,10 @@ const opponentHasInitiative = computed(() => {
           ></div>
         </div>
       </div>
-      .
     </div>
 
     <div class="middle-side">
-      <div
-        class="victory-points"
-        :id="ui.DOMSelectors.victoryPoints(opponent.id).id"
-      >
-        <div
-          v-for="point in state.config.VICTORY_POINTS_TO_WIN"
-          :key="point"
-          class="victory-point"
-          :class="{ empty: opponent.victoryPoints < point }"
-        />
-      </div>
-      <div
-        class="initiative-indicator opponent"
-        :class="{ active: opponentHasInitiative }"
-      />
-      <PassButton class="pass-button" />
-      <div class="initiative-indicator" :class="{ active: hasInitiative }" />
-      <div
-        class="victory-points"
-        :id="ui.DOMSelectors.victoryPoints(myPlayer.id).id"
-      >
-        <div
-          v-for="point in state.config.VICTORY_POINTS_TO_WIN"
-          :key="point"
-          class="victory-point"
-          :class="{ empty: myPlayer.victoryPoints < point }"
-        />
-      </div>
+      <ScoreColumn />
     </div>
 
     <div class="my-reserve-zone">
@@ -345,22 +300,6 @@ const opponentHasInitiative = computed(() => {
   top: 288px;
 }
 
-.victory-points {
-  display: grid;
-  grid-template-columns: repeat(v-bind('pointsPerColumn'), 27px);
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-}
-.victory-point {
-  width: 27px;
-  height: 26px;
-  background: url('@/assets/ui/score.png');
-  &.empty {
-    background: url('@/assets/ui/score-empty.png');
-  }
-}
-
 .middle-side {
   position: absolute;
   top: 270px;
@@ -373,20 +312,6 @@ const opponentHasInitiative = computed(() => {
   align-items: center;
   gap: var(--size-2);
   width: 212px;
-}
-
-.initiative-indicator {
-  width: 44px;
-  height: 23px;
-  background: url('@/assets/ui/initiative-indicator.png');
-  background-size: cover;
-  margin-block: 10px;
-  &.opponent {
-    transform: scaleY(-1);
-  }
-  &:not(.active) {
-    opacity: 0;
-  }
 }
 
 /* under / above the reserve zones */

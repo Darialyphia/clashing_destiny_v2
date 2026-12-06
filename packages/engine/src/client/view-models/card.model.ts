@@ -156,6 +156,14 @@ export class CardViewModel {
     return null;
   }
 
+  // what playing the card spends right away: Secrets only pay part of their cost when set
+  get upfrontCost() {
+    if ('upfrontCost' in this.data) {
+      return this.data.upfrontCost as number;
+    }
+    return this.manaCost;
+  }
+
   get manaSupply() {
     if ('manaSupply' in this.data) {
       return this.data.manaSupply as number;

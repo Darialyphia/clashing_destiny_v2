@@ -16,6 +16,8 @@ export type SerializedTurnState = {
   elapsedTurns: number;
   initiativePlayer: string;
   nextInitiativePlayer: string;
+  // players whose pass still stands: the turn ends if the other player passes too
+  passedPlayers: string[];
 };
 
 // Input types that do NOT reset consecutive pass count in non-definitive pass mode
@@ -176,11 +178,20 @@ export class TurnSystem
     );
   }
 
+  get passedPlayers(): Player[] {
+    if (this.game.config.DEFINITIVE_PASSES) {
+      return this.game.playerSystem.players.filter(p => p.hasPassedThisTurn);
+    }
+    // a single pass hands the initiative over, so the one who passed is the other player
+    return this.consecutivePassCount === 1 ? [this._initiativePlayer.opponent] : [];
+  }
+
   serialize(): SerializedTurnState {
     return {
       elapsedTurns: this._elapsedTurns,
       initiativePlayer: this._initiativePlayer.id,
-      nextInitiativePlayer: this._initiativePlayer.opponent.id
+      nextInitiativePlayer: this._initiativePlayer.opponent.id,
+      passedPlayers: this.passedPlayers.map(p => p.id)
     };
   }
 }

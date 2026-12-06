@@ -12,6 +12,7 @@ import {
 } from '../composables/useGameClient';
 import BoardCard from './BoardCard/index.vue';
 import BattlefieldScoringFX from './BattlefieldScoringFX.vue';
+import BattlefieldVictoryFX from './BattlefieldVictoryFX.vue';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 
 const { battlefield } = defineProps<{
@@ -75,6 +76,66 @@ watch(
 const myScoreEl = useTemplateRef('myScoreEl');
 const opponentScoreEl = useTemplateRef('opponentScoreEl');
 const scoringFx = useTemplateRef('scoringFx');
+const victoryFx = useTemplateRef('victoryFx');
+
+// each player has its own battlefield entity for the same zone
+const isThisBattlefield = (battlefieldId: string) => {
+  const battlefields = [
+    myPlayer.value.leftBattlefield,
+    myPlayer.value.rightBattlefield,
+    opponent.value.leftBattlefield,
+    opponent.value.rightBattlefield
+  ];
+  const found = battlefields.find(bf => bf.id === battlefieldId);
+  return found?.zone === battlefield.zone;
+};
+
+const locationElement = () =>
+  battlefield.locationCard
+    ? ui.value.DOMSelectors.cardOnBoard(battlefield.locationCard.id).element
+    : null;
+
+// end of turn: the battlefield's Victory Point goes to the player with the most influence
+useFxEvent(FX_EVENTS.BATTLEFIELD_SCORED, async event => {
+  if (!isThisBattlefield(event.battledield)) return;
+
+  const winner = state.value.entities[event.winner.player] as PlayerViewModel;
+  const isMine = winner.equals(myPlayer.value);
+  const winnerCounter = isMine ? myScoreEl.value : opponentScoreEl.value;
+  const loserCounter = isMine ? opponentScoreEl.value : myScoreEl.value;
+  const track = ui.value.DOMSelectors.victoryPoints(winner.id).element;
+  // the slot of the point being won, or the whole track once it is full
+  const target =
+    (track?.children[winner.victoryPoints] as HTMLElement | undefined) ??
+    track;
+  const location = locationElement();
+  if (!winnerCounter || !loserCounter || !target || !location) return;
+
+  await victoryFx.value?.playWin({
+    winnerCounter,
+    loserCounter,
+    location,
+    target,
+    isAlly: isMine,
+    onLand: () => {
+      // lights the slot now rather than when the snapshot is applied, after every fx of the turn end
+      winner.update({ victoryPoints: winner.victoryPoints + 1 });
+    }
+  });
+});
+
+// a contested battlefield that ends tied gives no Victory Point: say so rather than letting nothing happen
+useFxEvent(FX_EVENTS.TURN_END, async () => {
+  const score = battlefield.commandmentScore;
+  if (score === 0 || score !== battlefield.opponentCommandmentScore) return;
+  const location = locationElement();
+  if (!myScoreEl.value || !opponentScoreEl.value || !location) return;
+
+  await victoryFx.value?.playTie({
+    counters: [myScoreEl.value, opponentScoreEl.value],
+    location
+  });
+});
 
 // played before AFTER_SCORE so the scoring minion only shows as exhausted
 // once its influence has been transferred (see useBoardCardFx)
@@ -164,6 +225,7 @@ useFxEvent(FX_EVENTS.PRE_AFTER_SCORE, async event => {
     />
 
     <BattlefieldScoringFX ref="scoringFx" />
+    <BattlefieldVictoryFX ref="victoryFx" />
 
     <div ref="myScoreEl" class="my-score">
       <div

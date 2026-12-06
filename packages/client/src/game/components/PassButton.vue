@@ -4,6 +4,8 @@ import { useGameUi } from '../composables/useGameClient';
 defineOptions({
   inheritAttrs: false
 });
+// the opponent has passed: passing now ends the turn
+const { endsTurn = false } = defineProps<{ endsTurn?: boolean }>();
 const ui = useGameUi();
 
 const passAction = computed(() => {
@@ -19,21 +21,31 @@ const attrs = useAttrs();
 </script>
 
 <template>
-  <template v-if="ui.displayedElements.passButton">
+  <div
+    v-if="ui.displayedElements.passButton"
+    v-bind="attrs"
+    class="pass-button-wrapper"
+  >
     <button
       v-if="passAction"
-      v-bind="attrs"
       :disabled="passAction.isDisabled"
       class="pass-button"
-      aria-label="Pass"
+      :class="{ 'ends-turn': endsTurn && !passAction.isDisabled }"
+      :aria-label="endsTurn ? 'Pass and end the turn' : 'Pass'"
       :id="ui.DOMSelectors.passButton.id"
       @click="onClick"
     />
-    <div v-else v-bind="attrs" class="enemy-turn-indicator" />
-  </template>
+    <div v-else class="enemy-turn-indicator" />
+  </div>
 </template>
 
 <style scoped lang="postcss">
+.pass-button-wrapper {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
 .pass-button {
   width: 152px;
   height: 55px;
@@ -45,6 +57,19 @@ const attrs = useAttrs();
   }
   &:disabled {
     filter: grayscale(100%) brightness(0.8);
+  }
+  &.ends-turn {
+    width: 212px;
+    background: url(@/assets/ui/end-turn-button.png);
+  }
+  &.ends-turn:not(:hover) {
+    animation: ends-turn-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes ends-turn-pulse {
+  50% {
+    filter: brightness(1.15) drop-shadow(0 0 10px #ffb270);
   }
 }
 

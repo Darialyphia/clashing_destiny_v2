@@ -14,6 +14,7 @@ import { useCellHighlights } from '../../composables/useCellHighlights';
 import BoardCard from '../BoardCard/index.vue';
 import { useFloating, autoUpdate } from '@floating-ui/vue';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
+import { useDropTargetHover } from '../../composables/useDropTargetHover';
 
 const { cellId } = defineProps<{
   cellId: string;
@@ -52,9 +53,17 @@ const hoverSound = useSoundEffect('valid-drop', {
   throttle: 150,
   volume: 0.75
 });
+const dropTargetHover = useDropTargetHover();
 const onMouseEnter = () => {
   if (isTargetable.value && ui.value.selectedCard) hoverSound.value?.play();
+  if (isTargetable.value && ui.value.draggedCard) {
+    dropTargetHover.enter(cell.value.id);
+  }
 };
+const onMouseLeave = () => {
+  dropTargetHover.leave(cell.value.id);
+};
+onUnmounted(onMouseLeave);
 </script>
 
 <template>
@@ -72,6 +81,7 @@ const onMouseEnter = () => {
     @mouseup="handleMouseup"
     @mousedown="dragSelection.onMousedown"
     @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave"
   >
     <BoardCard
       v-if="cell.card"

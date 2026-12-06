@@ -1,9 +1,25 @@
 <script setup lang="ts">
-import { useGameUi } from '../composables/useGameClient';
+import {
+  useGameClient,
+  useGameUi,
+  useMyPlayer,
+  useOpponentPlayer
+} from '../composables/useGameClient';
 import { useWindowSize } from '@vueuse/core';
 import { config } from '@/utils/config';
 
 const ui = useGameUi();
+const { client } = useGameClient();
+const myPlayer = useMyPlayer();
+const opponent = useOpponentPlayer();
+
+// the side of the player who can act is backlit
+const hasInitiative = computed(() =>
+  client.value.getActivePlayerIds().includes(myPlayer.value.id)
+);
+const opponentHasInitiative = computed(() =>
+  client.value.getActivePlayerIds().includes(opponent.value.id)
+);
 
 const { height } = useWindowSize();
 const boardScale = computed(() => {
@@ -26,6 +42,11 @@ const boardMargin = computed(() => {
 
 <template>
   <div class="board" :id="ui.DOMSelectors.board.id">
+    <div class="backlight is-mine" :class="{ active: hasInitiative }" />
+    <div
+      class="backlight is-opponent"
+      :class="{ active: opponentHasInitiative }"
+    />
     <slot name="battlefield" />
 
     <div id="card-actions-portal" class="absolute"></div>
@@ -55,6 +76,44 @@ const boardMargin = computed(() => {
   --offset-y: calc(v-bind('boardMargin.y') * 1px);
   /* background-position: center calc(var(--offset-y) * -0.5); */
   /* transform: translateY(var(--offset-y)); */
+}
+
+@keyframes backlight-pulse {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+.backlight {
+  position: absolute;
+  inset-inline: 0;
+  height: 60%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-2);
+  animation: backlight-pulse 4s linear alternate infinite;
+  &.active {
+    opacity: 1;
+  }
+  &.is-mine {
+    bottom: 0;
+    background: radial-gradient(
+      ellipse 70% 100% at 50% 100%,
+      hsl(78 95% 60% / 0.3),
+      transparent
+    );
+  }
+  &.is-opponent {
+    top: 0;
+    background: radial-gradient(
+      ellipse 70% 100% at 50% 0%,
+      hsl(340 95% 60% / 0.4),
+      transparent
+    );
+  }
 }
 
 .arrows {

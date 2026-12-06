@@ -18,6 +18,7 @@ import BoardCardPlayFX from './BoardCardPlayFX.vue';
 import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
 import { Icon } from '@iconify/vue';
 import { useBattleLogHighlight } from '../../composables/useBattleLogHighlight';
+import { useDropTargetHover } from '../../composables/useDropTargetHover';
 
 const {
   card,
@@ -98,6 +99,22 @@ const myPlayer = useMyPlayer();
 const isFaceDown = computed(
   () => !card.isRevealed && !card.player.equals(myPlayer.value)
 );
+
+const dropTargetHover = useDropTargetHover();
+const onMouseenter = () => {
+  if (!isFaceDown.value) {
+    ui.value.hover(card);
+  }
+  // a card picked as the target of the card being dragged from the hand
+  if (isTargetable.value && ui.value.draggedCard) {
+    dropTargetHover.enter(card.id);
+  }
+};
+const onMouseleave = () => {
+  ui.value.unhover();
+  dropTargetHover.leave(card.id);
+};
+onUnmounted(() => dropTargetHover.leave(card.id));
 </script>
 
 <template>
@@ -125,14 +142,8 @@ const isFaceDown = computed(
       }
     ]"
     @mouseup="onMouseup"
-    @mouseenter="
-      () => {
-        if (!isFaceDown) {
-          ui.hover(card);
-        }
-      }
-    "
-    @mouseleave="ui.unhover()"
+    @mouseenter="onMouseenter"
+    @mouseleave="onMouseleave"
   >
     <ModifiersList :card="card" class="modifiers" />
 

@@ -21,7 +21,10 @@ import type { LocationCard } from './location.entity';
 import type { Battlefield } from '../../board/battlefield';
 import { type GameEventMap } from '../../game/game.events';
 
-export type SerializedSecretCard = SerializedCard;
+export type SerializedSecretCard = SerializedCard & {
+  // the part of the cost paid when the Secret is set, the rest is paid when it triggers
+  upfrontCost: number;
+};
 export type SecretCardInterceptors = CardInterceptors & {
   canPlay: Interceptable<boolean, SecretCard>;
   canBeTargeted: Interceptable<boolean, SecretCard>;
@@ -210,7 +213,8 @@ export class SecretCard extends Card<
   }
   serialize(): SerializedSecretCard {
     return {
-      ...this.serializeBase()
+      ...this.serializeBase(),
+      upfrontCost: this.upfrontCost
     };
   }
 }
