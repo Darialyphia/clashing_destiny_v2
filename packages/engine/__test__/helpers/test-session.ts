@@ -71,7 +71,8 @@ export class TestSessionBuilder {
   private config: Partial<Config> = {
     INITIAL_HAND_SIZE: 0,
     SHUFFLE_DECK_ON_GAME_START: false,
-    START_OF_GAME_MULLIGANED_CARDS: 0
+    START_OF_GAME_MULLIGANED_CARDS: 0,
+    CARDS_MULLIGANED_PER_TURN: 0
   };
 
   withDeck(playerId: TestPlayerId, cards: DeckCard[]) {

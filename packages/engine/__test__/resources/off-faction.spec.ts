@@ -28,7 +28,7 @@ const songhaiLoyalty2 = makeTestMinion({
   manaCost: 3,
   factionId: FACTION_IDS.SONGHAI,
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { level: 2 }));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 2 }));
   }
 });
 
