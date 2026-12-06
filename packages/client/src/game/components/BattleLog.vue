@@ -28,11 +28,11 @@ const listEl = ref<HTMLElement>();
 type PlayerFilter = 'all' | 'me' | 'opponent';
 const playerFilter = ref<PlayerFilter>('all');
 const showDraws = ref(true);
-const playerFilterOptions: Array<{ value: PlayerFilter; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'me', label: 'You' },
-  { value: 'opponent', label: 'Opponent' }
-];
+// const playerFilterOptions: Array<{ value: PlayerFilter; label: string }> = [
+//   { value: 'all', label: 'All' },
+//   { value: 'me', label: 'You' },
+//   { value: 'opponent', label: 'Opponent' }
+// ];
 
 // Grouping by turn
 type LogItem = {
