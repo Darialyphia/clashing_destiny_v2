@@ -1,0 +1,53 @@
+import dedent from 'dedent';
+import type { MinionBlueprint } from '../../../card-blueprint';
+import { defaultCardArt } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
+import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
+import { FACTION_IDS } from '../../../factions/factions';
+import { InstantAttackModifier } from '../../../../modifier/modifiers/instant-attack.modifier';
+
+export const godPalmBlackTiger: MinionBlueprint = {
+  id: 'god-palm-black-tiger',
+  name: 'God Palm Black Tiger',
+  description: dedent /*html*/ `
+  <rt-keyword>Backstab 2</rt-keyword>, <rt-keyword>Instant Attack</rt-keyword>.
+  <rt-trigger>On Kill</rt-trigger> Ready me.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('minions/god-palm-black-tiger'),
+  kind: CARD_KINDS.MINION,
+  rarity: RARITIES.LEGENDARY,
+  manaCost: 6,
+  manaSupply: 2,
+  level: 3,
+  exp: 1,
+  factionId: FACTION_IDS.SONGHAI,
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  atk: 3,
+  maxHp: 5,
+  commandment: 2,
+  canPlay: () => true,
+  abilities: [],
+  async onInit(game, card) {
+    await card.modifiers.add(new BackstabModifier(game, card, { amount: 2 }));
+    await card.modifiers.add(new InstantAttackModifier(game, card));
+
+    await card.modifiers.add(
+      new OnKillModifier(game, card, {
+        async handler() {
+          await card.wakeUp();
+        }
+      })
+    );
+  },
+  async onPlay() {},
+  aiHints: {
+    shouldPlay: () => 1,
+    shouldAttack: () => 1,
+    shouldMove: () => 1,
+    getThreatScore: () => 1
+  }
+};

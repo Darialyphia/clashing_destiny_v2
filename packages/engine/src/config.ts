@@ -1,3 +1,5 @@
+import { WIN_CONDITION_KEYS, type WinConditionKey } from './game/victory-conditions';
+
 export type Config = {
   MAX_MAIN_DECK_SIZE: number;
   MAX_LOCATION_CARDS: number;
@@ -12,20 +14,14 @@ export type Config = {
   START_OF_GAME_MULLIGANED_CARDS: number;
   CARDS_MULLIGANED_PER_TURN: number;
 
-  PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN: number;
-  PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN: number;
-
   SHUFFLE_DECK_ON_GAME_START: boolean;
 
   BATTLEFIELD_SLOTS: number;
   BASE_SLOTS: number;
 
-  MAX_MANA: number;
-  MANA_REGEN_PER_TURN: number;
-
+  DEFAULT_WIN_CONDITION_KEY: WinConditionKey;
   VICTORY_POINTS_TO_WIN: number;
-
-  MAX_RESOURCE_ACTIONS_PER_TURN: number;
+  MAX_TURNS: number;
 
   DEFINITIVE_PASSES: boolean;
 
@@ -35,8 +31,6 @@ export type Config = {
   SHOULD_CREATE_CHAIN_ON_SCORE: boolean;
   SHOULD_ROTATE_LOCATIONS: boolean;
   SHOULD_PAY_MANA: boolean;
-  SHOULD_REVEAL_SUPPLIED_CARDS: boolean;
-  CAN_BANISH_FROM_SUPPLY_FOR_EXP: boolean;
 
   EFFECT_CHAIN: boolean;
 
@@ -45,11 +39,15 @@ export type Config = {
 
   SECRET_UPFRONT_COST: number;
 
+  NEED_LEVEL_TO_PLAY: boolean;
   STARTING_PLAYER_LEVEL: number;
   MAX_PLAYER_LEVEL: number;
   EXP_GAINED_PER_TURN: number;
   EXP_TO_REACH_LEVEL: Record<number, number>;
   AUTO_LEVEL_UP: boolean;
+
+  // lets the runScript input change the game: tutorials, puzzles and the sandbox only, never matchmade games
+  ALLOW_SCRIPTED_INPUTS: boolean;
 };
 
 export const defaultConfig: Config = {
@@ -57,27 +55,21 @@ export const defaultConfig: Config = {
   MAX_LOCATION_CARDS: 4,
   MAX_MAIN_DECK_CARD_COPIES: 2,
 
-  INITIAL_HAND_SIZE: 6,
+  INITIAL_HAND_SIZE: 5,
   MAX_HAND_SIZE: 10,
   SHUFFLE_DECK_ON_GAME_START: true,
-  CARDS_DRAWN_PER_TURN: 6,
+  CARDS_DRAWN_PER_TURN: 5,
   CARD_DRAW_MODE: 'threshold',
 
   CARDS_MULLIGANED_PER_TURN: 2,
-  START_OF_GAME_MULLIGANED_CARDS: 2,
-
-  PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN: 0,
-  PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN: 0,
+  START_OF_GAME_MULLIGANED_CARDS: 3,
 
   BATTLEFIELD_SLOTS: 3,
   BASE_SLOTS: 6,
 
-  MAX_MANA: 20,
-
-  MANA_REGEN_PER_TURN: 5,
+  DEFAULT_WIN_CONDITION_KEY: WIN_CONDITION_KEYS.FIRST_TO_VP_THRESHOLD,
   VICTORY_POINTS_TO_WIN: 7,
-
-  MAX_RESOURCE_ACTIONS_PER_TURN: 1,
+  MAX_TURNS: 8,
 
   DEFINITIVE_PASSES: false,
 
@@ -87,8 +79,6 @@ export const defaultConfig: Config = {
   SHOULD_CREATE_CHAIN_ON_SCORE: false,
   SHOULD_ROTATE_LOCATIONS: true,
   SHOULD_PAY_MANA: true,
-  SHOULD_REVEAL_SUPPLIED_CARDS: false,
-  CAN_BANISH_FROM_SUPPLY_FOR_EXP: false,
 
   EFFECT_CHAIN: false,
 
@@ -97,6 +87,7 @@ export const defaultConfig: Config = {
 
   SECRET_UPFRONT_COST: 1,
 
+  NEED_LEVEL_TO_PLAY: false,
   STARTING_PLAYER_LEVEL: 1,
   MAX_PLAYER_LEVEL: 5,
   EXP_GAINED_PER_TURN: 1,
@@ -106,5 +97,7 @@ export const defaultConfig: Config = {
     4: 1,
     5: 1
   },
-  AUTO_LEVEL_UP: true
+  AUTO_LEVEL_UP: true,
+
+  ALLOW_SCRIPTED_INPUTS: false
 };

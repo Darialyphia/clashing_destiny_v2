@@ -118,7 +118,7 @@ export class UiController {
       new DOMSelector('.mana-cost', this.DOMSelectors.highlightedCard.selector),
     highlightedCardSupply: () =>
       new DOMSelector('.supply', this.DOMSelectors.highlightedCard.selector),
-    supplyZone: (playerId: string) => new DOMSelector(`supply-zone-${playerId}`),
+    reserveZone: (playerId: string) => new DOMSelector(`reserve-zone-${playerId}`),
     mainDeck: (playerId: string) => new DOMSelector(`main-deck-${playerId}`),
     currentMana: (playerId: string) => new DOMSelector(`current-mana-${playerId}`),
     playerLevel: (playerId: string) => new DOMSelector(`player-level-${playerId}`)
@@ -129,7 +129,7 @@ export class UiController {
     playerInfos: true,
     passButton: true,
     victoryPoints: true,
-    supplyZone: true,
+    reserveZone: true,
     mana: true,
     initiativeIndicator: true,
     playerLevel: true,

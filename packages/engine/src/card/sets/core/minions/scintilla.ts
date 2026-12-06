@@ -19,7 +19,7 @@ export const scintilla: MinionBlueprint = {
   art: defaultCardArt('minions/scintilla'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -27,7 +27,7 @@ export const scintilla: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 3,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [

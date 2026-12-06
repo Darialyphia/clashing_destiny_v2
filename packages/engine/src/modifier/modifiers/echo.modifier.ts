@@ -7,6 +7,14 @@ import type { ModifierMixin } from '../modifier-mixin';
 import { Modifier } from '../modifier.entity';
 import { FleetingModifier } from './fleeting.modifier';
 
+export class EchoedModifier<T extends AnyCard> extends Modifier<T> {
+  constructor(game: Game, source: AnyCard) {
+    super('echoed', game, source, {
+      isUnique: true,
+      mixins: []
+    });
+  }
+}
 export class EchoModifier<T extends AnyCard> extends Modifier<T> {
   constructor(game: Game, source: AnyCard, options?: { mixins: ModifierMixin<T>[] }) {
     super(KEYWORDS.ECHO.id, game, source, {
@@ -24,6 +32,7 @@ export class EchoModifier<T extends AnyCard> extends Modifier<T> {
             );
 
             await clone.modifiers.remove(EchoModifier);
+            await clone.modifiers.add(new EchoedModifier(this.game, this.target));
             await clone.modifiers.add(new FleetingModifier(this.game, this.target));
             await clone.addToHand();
           }

@@ -102,7 +102,7 @@ export class SpellCard extends Card<
     return {
       ...this.serializeBase(),
       manaCost: this.manaCost,
-      baseManaCost: this.manaCost,
+      baseManaCost: this.blueprint.manaCost,
       targets: this.targets ? serializeTargets(this.targets) : null,
       speed: this.speed
     };

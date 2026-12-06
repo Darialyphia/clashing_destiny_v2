@@ -1,12 +1,12 @@
 import dedent from 'dedent';
-import { isDefined } from '@game/shared';
 import type { LocationBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { LocationCard } from '../../../entities/location.entity';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
 
 export const tutorialMistveilMarsh: LocationBlueprint = {
   id: 'tutorial-mistveil-marsh',
@@ -14,7 +14,7 @@ export const tutorialMistveilMarsh: LocationBlueprint = {
   collectable: false,
   name: 'Mistveil Marsh',
   description: dedent /*html*/ `
-    Minions here have +2 influence.
+    When a minion scores here, its owner draws a card.
   `,
   setId: CARD_SETS.TUTORIAL,
   rarity: RARITIES.TOKEN,
@@ -29,24 +29,19 @@ export const tutorialMistveilMarsh: LocationBlueprint = {
         card,
         {
           mixins: [
-            new CardAuraModifierMixin(game, card, {
-              isElligible(candidate) {
-                return card
-                  .battlefield!.allSpaces.map(space => space.card)
-                  .filter(isDefined)
-                  .some(c => c.equals(candidate));
-              },
-              getModifiers() {
-                return [
-                  new SimpleCommandmentBuffModifier(
-                    'tutorial-mistveil-marsh-aura',
-                    game,
+            new GameEventModifierMixin(game, {
+              eventName: GAME_EVENTS.AFTER_SCORE,
+              filter: event =>
+                isMinion(event.data.card) && event.data.locationCard.equals(card),
+              async handler(event) {
+                await game.emit(
+                  GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                  new CardEffectTriggeredEvent({
                     card,
-                    {
-                      amount: 2
-                    }
-                  )
-                ];
+                    message: 'Mistveil Marsh effect triggered'
+                  })
+                );
+                await event.data.card.player.cardManager.draw(1);
               }
             })
           ]

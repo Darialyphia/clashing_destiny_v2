@@ -96,7 +96,7 @@ const { mutate: logout } = useLogout();
 
 .boosters {
   display: block;
-  width: 314px;
+  /* width: 314px; */
   height: 219px;
   background-image: url('@/assets/ui/card/v3/boosters.png');
   background-size: cover;

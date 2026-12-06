@@ -11,7 +11,7 @@ import BoardCard from '../BoardCard/index.vue';
 import PassButton from '../PassButton.vue';
 import type { PlayerClockState } from '@/game/composables/useGameSocket';
 import Battlefield from '../Battlefield.vue';
-import SupplyZone from '../SupplyZone.vue';
+import ReserveZone from '../ReserveZone.vue';
 import PlayerLevel from '../PlayerLevel.vue';
 
 const { clocks } = defineProps<{
@@ -172,12 +172,12 @@ const opponentHasInitiative = computed(() => {
       </div>
     </div>
 
-    <div class="my-supply-zone">
-      <SupplyZone :player="myPlayer" />
+    <div class="my-reserve-zone">
+      <ReserveZone :player="myPlayer" />
     </div>
 
-    <div class="opponent-supply-zone">
-      <SupplyZone :player="opponent" />
+    <div class="opponent-reserve-zone">
+      <ReserveZone :player="opponent" />
     </div>
 
     <PlayerLevel class="my-level" :player="myPlayer" />
@@ -389,18 +389,7 @@ const opponentHasInitiative = computed(() => {
   }
 }
 
-.my-supply-zone {
-  position: absolute;
-  bottom: 10px;
-  left: -40px;
-}
-.opponent-supply-zone {
-  position: absolute;
-  top: 15px;
-  left: -40px;
-}
-
-/* under / above the supply zones, as experience comes from banishing supplied cards */
+/* under / above the reserve zones */
 .my-level {
   position: absolute;
   bottom: -80px;
@@ -410,6 +399,17 @@ const opponentHasInitiative = computed(() => {
   position: absolute;
   top: -70px;
   left: -65px;
+}
+
+.my-reserve-zone {
+  position: absolute;
+  bottom: 10px;
+  left: -40px;
+}
+.opponent-reserve-zone {
+  position: absolute;
+  top: 15px;
+  left: -40px;
 }
 
 .secret-zone {

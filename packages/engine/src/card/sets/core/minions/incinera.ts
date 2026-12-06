@@ -3,7 +3,6 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
-import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { isDefined } from '@game/shared';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';

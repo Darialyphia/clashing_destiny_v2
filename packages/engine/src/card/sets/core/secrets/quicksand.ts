@@ -21,7 +21,7 @@ export const quicksand = defineSecretBlueprint({
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
   manaCost: 2,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
@@ -47,9 +47,9 @@ export const quicksand = defineSecretBlueprint({
     await target.modifiers.add(new RootedModifier(game, card));
     await target.modifiers.add(
       new SimpleStatsBuffModifier('quicksand-debuff', game, card, {
+        cmd: -1,
         atk: -1,
-        hp: -1,
-        cmd: 0,
+        hp: 0,
         mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
       })
     );

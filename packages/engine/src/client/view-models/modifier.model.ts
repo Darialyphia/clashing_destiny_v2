@@ -36,6 +36,11 @@ export class ModifierViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedModifier {
+    return this.data;
+  }
+
   clone() {
     return new ModifierViewModel(this.data, this.getEntities(), this.getClient());
   }

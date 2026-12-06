@@ -9,7 +9,7 @@ const { manaSupply, exp } = defineProps<{
 
 <template>
   <div class="card-supply-exp parallax">
-    <div class="value supply" :title="`Gives ${manaSupply} mana when supplied`">
+    <div class="value supply" :title="`Gives ${manaSupply} mana while in your hand at the start of the turn`">
       <span
         v-if="isDefined(manaSupply)"
         class="dual-text"

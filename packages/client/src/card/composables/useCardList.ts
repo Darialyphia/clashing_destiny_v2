@@ -8,14 +8,14 @@ import {
   type Rarity
 } from '@game/engine/src/card/card.enums';
 import { CARD_SET_DICTIONARY } from '@game/engine/src/card/sets';
-import { isFunction, isString } from '@game/shared';
+import { isDefined, isFunction, isString } from '@game/shared';
 import type { Ref, ComputedRef, InjectionKey } from 'vue';
 import { api, type CardId } from '@game/api';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
 import { useUrlSearchParams } from '@vueuse/core';
 import {
+  FACTION_IDS,
   FACTION_ORDER,
-  isEligibleForDeckFaction,
   type FactionId
 } from '@game/engine/src/card/factions/factions';
 
@@ -42,6 +42,10 @@ export type CardListContext = {
   hasRarityFilter(rarity: Rarity): boolean;
   toggleRarityFilter(rarity: Rarity): void;
   clearRarityFilter(): void;
+
+  hasFactionFilter(faction: FactionId): boolean;
+  toggleFactionFilter(faction: FactionId): void;
+  clearFactionFilter(): void;
 
   manaCostFilter: Ref<{ min: number; max: number } | null>;
 
@@ -71,6 +75,7 @@ export const provideCardList = () => {
 
   const kindFilter = ref(new Set<CardKind>());
   const rarityFilter = ref(new Set<Rarity>());
+  const factionFilter = ref(new Set<FactionId>());
   const manaCostFilter = ref<{ min: number; max: number } | null>(null);
   const includeUnowned = ref(false);
   const foilFilter = ref(true);
@@ -79,6 +84,7 @@ export const provideCardList = () => {
   const urlParams = useUrlSearchParams<{
     kinds?: string;
     rarities?: string;
+    factions?: string;
     manaMin?: string;
     manaMax?: string;
     includeUnowned?: string;
@@ -104,6 +110,10 @@ export const provideCardList = () => {
       urlParams.rarities,
       Object.values(RARITIES)
     );
+    factionFilter.value = parseFilterSet(
+      urlParams.factions,
+      Object.values(FACTION_IDS)
+    );
 
     const min = Number(urlParams.manaMin);
     const max =
@@ -113,29 +123,25 @@ export const provideCardList = () => {
         ? { min, max }
         : null;
     includeUnowned.value = urlParams.includeUnowned === 'true';
+    foilFilter.value = !isDefined(urlParams.foil) || urlParams.foil === 'true';
   };
 
   const syncFiltersToUrl = () => {
     urlParams.kinds = [...kindFilter.value].join(',') || undefined;
     urlParams.rarities = [...rarityFilter.value].join(',') || undefined;
+    urlParams.factions = [...factionFilter.value].join(',') || undefined;
     urlParams.manaMin = manaCostFilter.value?.min.toString();
     urlParams.manaMax =
       manaCostFilter.value?.max === Infinity
         ? undefined
         : manaCostFilter.value?.max.toString();
     urlParams.includeUnowned = includeUnowned.value ? 'true' : undefined;
-    urlParams.foil = foilFilter.value ? 'true' : undefined;
+    urlParams.foil = foilFilter.value ? 'true' : 'false';
   };
 
   restoreFiltersFromUrl();
   watch(
-    [
-      kindFilter,
-      rarityFilter,
-      manaCostFilter,
-      includeUnowned,
-      foilFilter
-    ],
+    [kindFilter, rarityFilter, factionFilter, manaCostFilter, includeUnowned, foilFilter],
     syncFiltersToUrl,
     { deep: true }
   );
@@ -177,13 +183,6 @@ export const provideCardList = () => {
         };
       })
       .filter(({ card, isFoil }) => {
-        if (
-          deckFactionId.value &&
-          !isEligibleForDeckFaction(card, deckFactionId.value)
-        ) {
-          return false;
-        }
-
         if (kindFilter.value.size > 0 && !kindFilter.value.has(card.kind)) {
           return false;
         }
@@ -193,6 +192,14 @@ export const provideCardList = () => {
           !rarityFilter.value.has(card.rarity)
         ) {
           return false;
+        }
+
+        if (factionFilter.value.size > 0) {
+          // cards without a faction (Locations) never match a faction filter
+          const factionId = 'factionId' in card ? card.factionId : null;
+          if (!factionId || !factionFilter.value.has(factionId)) {
+            return false;
+          }
         }
 
         if (manaCostFilter.value !== null) {
@@ -305,6 +312,20 @@ export const provideCardList = () => {
     },
     clearRarityFilter: () => {
       rarityFilter.value.clear();
+    },
+
+    hasFactionFilter(faction: FactionId) {
+      return factionFilter.value.has(faction);
+    },
+    toggleFactionFilter(faction: FactionId) {
+      if (factionFilter.value.has(faction)) {
+        factionFilter.value.delete(faction);
+      } else {
+        factionFilter.value.add(faction);
+      }
+    },
+    clearFactionFilter: () => {
+      factionFilter.value.clear();
     },
 
     manaCostFilter

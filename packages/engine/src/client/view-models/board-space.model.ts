@@ -38,6 +38,11 @@ export class BoardSpaceViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedBoardSpace {
+    return this.data;
+  }
+
   clone() {
     return new BoardSpaceViewModel(this.data, this.getEntities(), this.getClient());
   }

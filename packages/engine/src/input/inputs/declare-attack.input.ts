@@ -42,6 +42,10 @@ export class DeclareAttackInput extends Input<typeof schema> {
       this.game.combatSystem.state === COMBAT_STEPS.DECLARE_ATTACKER,
       new AlreadyInCombatError()
     );
+    const isOnSameLocation = this.attacker.potentialAttackTargets.some(minion =>
+      minion.equals(this.target!)
+    );
+    assert(isOnSameLocation, new IllegalAttackTargetError());
 
     await this.game.combatSystem.declareAttacker(this.attacker);
     await this.game.combatSystem.declareAttackTarget(this.target);

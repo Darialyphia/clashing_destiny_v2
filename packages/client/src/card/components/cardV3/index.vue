@@ -20,7 +20,7 @@ import FoilGoldenGlare from '../foil/FoilGoldenGlare.vue';
 import FoilGlitter from '../foil/FoilGlitter.vue';
 import FoilBrightShine from '../foil/FoilBrightShine.vue';
 import ManaCost from './ManaCost.vue';
-import CardLevel from './CardLevel.vue';
+// import CardLevel from './CardLevel.vue';
 import Stats from './Stats.vue';
 import CardName from './CardName.vue';
 import Description from './Description.vue';
@@ -54,6 +54,7 @@ const {
     kind: CardKind;
     manaCost?: number | string | null;
     manaSupply?: number | string | null;
+    baseManaSupply?: number | string | null;
     baseManaCost?: number | string | null;
     level?: number | null;
     exp?: number | null;
@@ -157,10 +158,12 @@ const _animationSequence = computed(() => {
           :cost="card.manaCost"
           :baseCost="card.baseManaCost ?? card.manaCost"
           :mana-supply="card.manaSupply"
+          :base-mana-supply="card.baseManaSupply ?? card.manaSupply"
         />
         <!-- <CardSupplyExp
           v-if="isDefined(card.manaSupply) || isDefined(card.exp)"
           :mana-supply="card.manaSupply"
+          :base-mana-supply="card.baseManaSupply ?? card.manaSupply"
           :exp="card.exp"
         /> -->
         <FactionCrest v-if="isDefined(card.faction)" :faction="card.faction" />
@@ -188,7 +191,7 @@ const _animationSequence = computed(() => {
           <FoilCRT v-if="card.art.foil.crt" />
           <FoilBluespark v-if="card.art.foil.blueSpark" />
         </template>
-        <CardLevel v-if="isDefined(card.level)" :level="card.level" />
+        <!--<CardLevel v-if="isDefined(card.level)" :level="card.level" />-->
 
         <CardRarity :rarity="card.rarity" />
 

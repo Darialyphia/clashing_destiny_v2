@@ -73,7 +73,10 @@ describe('Tutorial', () => {
 
   it('resets to an authored checkpoint', async () => {
     const reset = vi.fn();
-    const game = { dispatch: vi.fn() } as unknown as Game;
+    const game = {
+      dispatch: vi.fn(),
+      inputSystem: { serialize: vi.fn(() => []) }
+    } as unknown as Game;
     const tutorial = new Tutorial(game, { root: createStep() });
 
     await tutorial.initialize(client);

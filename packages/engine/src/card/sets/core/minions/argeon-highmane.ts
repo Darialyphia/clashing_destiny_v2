@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
@@ -8,20 +8,21 @@ import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const argeonHighmane: MinionBlueprint = {
   id: 'argeon-highmane',
   name: 'Argeon Highmane',
   description: dedent /*html*/ `
-  <rt-keyword>Shield</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> My allies here have <rt-keyword>Intimidate 1</rt-keyword>.
+  <rt-keyword>Loyalty 1</rt-keyword>, <rt-keyword>Shield</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location> My allies here have <rt-keyword>Intimidate</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/argeon-highmane'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 5,
+  manaCost: 8,
   manaSupply: 2,
   level: 3,
   exp: 1,
@@ -34,16 +35,22 @@ export const argeonHighmane: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
     await card.modifiers.add(new ShieldModifier(game, card));
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('argeon-highmane-aura', game, card, {
         mixins: [
           new CardAuraModifierMixin(game, card, {
             isElligible(candidate) {
-              return candidate.isAlly(card) && candidate.location === card.location;
+              // the Location and Secret here are allies too: only minions can have Intimidate
+              return (
+                isMinion(candidate) &&
+                candidate.isAlly(card) &&
+                candidate.location === card.location
+              );
             },
             getModifiers() {
-              return [new IntimidateModifier(game, card, { level: 1 })];
+              return [new IntimidateModifier(game, card)];
             }
           })
         ]

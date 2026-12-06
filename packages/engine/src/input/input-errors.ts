@@ -234,3 +234,21 @@ export class CannotScoreError extends InputError {
     super('This minion cannot score');
   }
 }
+
+export class ScriptedInputsDisabledError extends InputError {
+  constructor() {
+    super('Scripted inputs are not allowed in this game.');
+  }
+}
+
+export class UnknownScriptError extends InputError {
+  constructor(scriptId: string) {
+    super(`Unknown script: ${scriptId}`);
+  }
+}
+
+export class InvalidScriptArgsError extends InputError {
+  constructor(message: string) {
+    super(`Invalid script arguments: ${message}`);
+  }
+}

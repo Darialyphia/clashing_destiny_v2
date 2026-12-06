@@ -85,23 +85,6 @@ export class PlayCardPhase
     );
   }
 
-  get hasBeenSupplied() {
-    return this._card.location === CARD_LOCATIONS.SUPPLY;
-  }
-
-  async supply() {
-    await this._player.supplyCard(this._card);
-
-    if (this.isPlayingCard) {
-      const interactionContext = this.game.interaction.getContext();
-      await interactionContext.ctx.cancel(this._player);
-    } else {
-      await this.game.gamePhaseSystem.sendTransition(
-        GAME_PHASE_TRANSITIONS.CANCEL_PLAYING_CARD
-      );
-    }
-  }
-
   private async onCancelDuringPlay() {
     this._isPlayingCard = false;
     this.card.isPlayedFromHand = false;
@@ -109,9 +92,7 @@ export class PlayCardPhase
   }
 
   async cancel(player: Player) {
-    if (!this.hasBeenSupplied) {
-      await this.card.addToHand(this.indexInHand);
-    }
+    await this.card.addToHand(this.indexInHand);
     assert(player.equals(this._player), new InvalidPlayerError());
 
     await this.game.emit(

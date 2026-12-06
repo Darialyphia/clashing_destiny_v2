@@ -237,7 +237,7 @@ export class ArtifactCard extends Card<
     return {
       ...this.serializeBase(),
       manaCost: this.manaCost,
-      baseManaCost: this.manaCost,
+      baseManaCost: this.blueprint.manaCost,
       maxDurability: this.maxDurability,
       remainingDurability: this.remainingDurability,
       unplayableReason: this.unplayableReason,

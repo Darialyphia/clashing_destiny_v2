@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import { isDefined } from '@game/shared';
 
-const { cost, baseCost, manaSupply } = defineProps<{
+const { cost, baseCost, manaSupply, baseManaSupply } = defineProps<{
   cost: number | string;
   baseCost: number | string;
   manaSupply?: number | string | null;
+  baseManaSupply?: number | string | null;
 }>();
 
+// a lower cost is a bonus
 const costStatus = computed(() => {
   if (!isDefined(baseCost) || baseCost === cost) return '';
 
   return cost < baseCost ? 'buffed' : 'debuffed';
+});
+
+// a higher Supply is a bonus
+const supplyStatus = computed(() => {
+  if (!isDefined(manaSupply) || !isDefined(baseManaSupply)) return '';
+  if (baseManaSupply === manaSupply) return '';
+
+  return manaSupply > baseManaSupply ? 'buffed' : 'debuffed';
 });
 </script>
 
@@ -24,7 +34,7 @@ const costStatus = computed(() => {
       {{ cost }}
     </div>
   </div>
-  <div class="supply parallax">
+  <div class="supply parallax" :class="supplyStatus">
     <div
       v-if="isDefined(manaSupply)"
       class="dual-text"
@@ -52,12 +62,15 @@ const costStatus = computed(() => {
   place-items: center;
   z-index: 0;
   color: transparent;
-  .buffed {
-    color: var(--green-2);
-  }
-  .debuffed {
-    color: var(--red-3);
-  }
+}
+
+.buffed {
+  --top-color: var(--green-2);
+  --bottom-color: var(--green-6);
+}
+.debuffed {
+  --top-color: var(--red-3);
+  --bottom-color: var(--red-6);
 }
 
 .supply {

@@ -1,0 +1,68 @@
+import dedent from 'dedent';
+import type { MinionBlueprint } from '../../../card-blueprint';
+import { defaultCardArt, isMinion } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { FACTION_IDS } from '../../../factions/factions';
+import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import type { MinionCard } from '../../../entities/minion.entity';
+
+export const swordOfAkrane: MinionBlueprint = {
+  id: 'sword-of-akrane',
+  name: 'Sword of Akrane',
+  description: dedent /*html*/ `
+  <rt-location locations="battlefield"></rt-location> My allies here have +0/+1/+0.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('minions/sword-of-akrane'),
+  kind: CARD_KINDS.MINION,
+  rarity: RARITIES.RARE,
+  manaCost: 4,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  atk: 2,
+  maxHp: 4,
+  commandment: 2,
+  canPlay: () => true,
+  abilities: [],
+  async onInit(game, card) {
+    await card.modifiers.add(
+      new WhileOnBattlefieldModifier<MinionCard>('sword-of-akrane', game, card, {
+        mixins: [
+          new CardAuraModifierMixin(game, card, {
+            isElligible(candidate) {
+              return (
+                isMinion(candidate) &&
+                !candidate.equals(card) &&
+                candidate.isAlly(card) &&
+                candidate.location === card.location
+              );
+            },
+            getModifiers() {
+              return [
+                new SimpleStatsBuffModifier('sword-of-akrane-atk-buff', game, card, {
+                  cmd: 0,
+                  atk: 1,
+                  hp: 0
+                })
+              ];
+            }
+          })
+        ]
+      })
+    );
+  },
+  async onPlay() {},
+  aiHints: {
+    shouldPlay: () => 1,
+    shouldAttack: () => 1,
+    shouldMove: () => 1,
+    getThreatScore: () => 1
+  }
+};

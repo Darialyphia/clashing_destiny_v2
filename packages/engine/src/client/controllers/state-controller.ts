@@ -21,6 +21,7 @@ import {
 import { AbilityViewModel } from '../view-models/ability.model';
 import { BoardSpaceViewModel } from '../view-models/board-space.model';
 import { CARD_LOCATIONS } from '../../card/card.enums';
+import { hashEntities } from '../../utils/state-hash';
 
 export type GameClientState = Override<
   SerializedOmniscientState | SerializedPlayerState,
@@ -182,10 +183,6 @@ export class ClientStateController {
       return this.onInteractionAfterChangeState(event);
     }
 
-    if (event.eventName === GAME_EVENTS.PLAYER_AFTER_ADD_SUPPLY) {
-      return this.onPlayerAfterAddSupply(event);
-    }
-
     if (event.eventName === GAME_EVENTS.CARD_AFTER_CHANGE_LOCATION) {
       return this.onCardAfterChangeLocation(event);
     }
@@ -233,6 +230,16 @@ export class ClientStateController {
     this.state = { ...this.state };
   }
 
+  serializeEntities(): EntityDictionary {
+    return Object.fromEntries(
+      Object.entries(this.state.entities).map(([id, vm]) => [id, vm.serialize()])
+    );
+  }
+
+  get hash() {
+    return hashEntities(this.serializeEntities());
+  }
+
   getCard(id: string): CardViewModel | null {
     const entity = this.state.entities[id];
     if (entity && entity instanceof CardViewModel) {
@@ -241,33 +248,24 @@ export class ClientStateController {
     return null;
   }
 
-  private async onPlayerAfterAddSupply(event: {
-    event: SerializedEvent<'PLAYER_AFTER_ADD_SUPPLY'>;
-  }) {
-    const card = this.buildViewModel(event.event.card) as CardViewModel;
-    this.state.entities[card.id] = card;
-  }
-
-  // cards going from the supply zone or the main deck to the hand are animated before the snapshot is done processing,
+  // cards going from the main deck or the reserve to the hand are animated before the snapshot is done processing,
   // so they need to already be in the hand for the animation to know where they land
   private async onCardAfterChangeLocation(event: {
     event: SerializedEvent<'CARD_AFTER_CHANGE_LOCATION'>;
   }) {
     const { card: cardId, player: playerId, from, to } = event.event;
 
-    if (to === CARD_LOCATIONS.HAND && from === CARD_LOCATIONS.SUPPLY) {
-      for (const id of this.state.players) {
-        const player = this.state.entities[id] as PlayerViewModel;
-        if (player.boardSide.supply.includes(cardId)) {
-          this.state.entities[id] = player.removeFromSupplyZone(cardId).clone();
-        }
-      }
-      this.addToHand(playerId, cardId);
-    }
-
     if (to === CARD_LOCATIONS.HAND && from === CARD_LOCATIONS.MAIN_DECK) {
       const player = this.state.entities[playerId] as PlayerViewModel;
       this.state.entities[playerId] = player.updateMainDeckSize(-1).clone();
+      this.addToHand(playerId, cardId);
+    }
+
+    if (to === CARD_LOCATIONS.HAND && from === CARD_LOCATIONS.RESERVE) {
+      const player = this.state.entities[playerId] as PlayerViewModel;
+      this.state.entities[playerId] = player
+        .update({ reserveSize: Math.max(0, player.reserveSize - 1) })
+        .clone();
       this.addToHand(playerId, cardId);
     }
 

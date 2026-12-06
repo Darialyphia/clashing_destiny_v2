@@ -5,8 +5,10 @@ import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import {
   useOpenBoosterPack,
+  useRerollBoosterPackCard,
   useUnopenedBoosterPacks
 } from './composables/useBoosterPack';
+import type { BoosterPackId } from '@game/api';
 import { assets } from '@/assets';
 import BackButton from '@/shared/components/BackButton.vue';
 import DraggedBoosterPack from './DraggedBoosterPack.vue';
@@ -29,9 +31,41 @@ const { mutate: openPack, isLoading: isOpeningPack } = useOpenBoosterPack(
       blueprint: CARDS_DICTIONARY[card.blueprintId],
       isFoil: card.isFoil
     }));
+    openedPackId.value = data.packId;
+    isRerollUsed.value = false;
     pendingPack.value = null;
   }
 );
+
+const openedPackId = ref<BoosterPackId | null>(null);
+const isRerollUsed = ref(false);
+
+const { mutate: rerollPackCard, isLoading: isRerollPending } =
+  useRerollBoosterPackCard();
+
+const onReroll = async (slot: number) => {
+  const packId = openedPackId.value;
+  if (!packId || isRerollUsed.value || isRerollPending.value) return;
+  isRerollUsed.value = true;
+  // Start the request now so it overlaps the flip down.
+  const request = rerollPackCard({ packId, slot });
+
+  await contentRef.value?.playRerollAnimation(slot, async () => {
+    const result = await request;
+    // The mutation resolves to undefined on error: give the reroll back.
+    if (!result) {
+      if (openedPackId.value === packId) isRerollUsed.value = false;
+      return false;
+    }
+    if (result.packId !== openedPackId.value) return false;
+    // Replace the slot in place: swapping the whole array would restart the reveal.
+    latestPackOpened.value[result.slot] = {
+      blueprint: CARDS_DICTIONARY[result.card.blueprintId],
+      isFoil: result.card.isFoil
+    };
+    return true;
+  });
+};
 const latestPackOpened = ref<
   Array<{
     blueprint: CardBlueprint;
@@ -90,7 +124,9 @@ useEventListener('pointerup', async (e: PointerEvent) => {
       :is-dragging-pack="!!draggedPack"
       :is-pack-over-drop-zone="isPackOverDropZone"
       :pending-pack-bg="pendingPack ? packBg(pendingPack) : null"
+      :can-reroll="!!openedPackId && !isRerollUsed"
       class="h-screen"
+      @reroll="onReroll"
     >
       <template #done>
         <div class="flex flex-col gap-8">

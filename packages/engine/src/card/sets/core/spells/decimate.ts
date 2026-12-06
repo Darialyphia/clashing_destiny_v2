@@ -16,7 +16,7 @@ export const decimate: SpellBlueprint = {
   art: defaultCardArt('spells/decimate'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 4,
+  manaCost: 7,
   manaSupply: 2,
   level: 4,
   exp: 1,

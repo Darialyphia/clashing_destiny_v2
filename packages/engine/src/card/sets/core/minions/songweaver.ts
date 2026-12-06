@@ -17,7 +17,7 @@ export const songweaver: MinionBlueprint = {
   art: defaultCardArt('minions/songweaver'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,

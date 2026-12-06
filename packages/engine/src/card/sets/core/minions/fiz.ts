@@ -8,21 +8,20 @@ import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/inte
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
-import { LevelTogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 
 export const fiz: MinionBlueprint = {
   id: 'fiz',
   name: 'Fiz',
   description: dedent /*html*/ `
   <rt-trigger>On Engage</rt-trigger>: I gain "Cannot be attacked" this turn.
-  <rt-level-bonus level="3"></rt-level-bonus><rt-trigger>On Score</rt-trigger>: Move me to your base.
+  <rt-trigger>On Score</rt-trigger>: Move me to your base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/fiz'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -63,8 +62,7 @@ export const fiz: MinionBlueprint = {
           );
           if (!emptySpaceInBase) return;
           await card.moveToSpace(emptySpaceInBase);
-        },
-        mixins: [new LevelTogglableModifierMixin(game, 3)]
+        }
       })
     );
   },

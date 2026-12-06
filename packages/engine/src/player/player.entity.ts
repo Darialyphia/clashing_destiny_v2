@@ -1,3 +1,4 @@
+import type { DeckFactionId } from '../card/factions/factions';
 import { CardManagerComponent } from '../card/components/card-manager.component';
 import { type Game } from '../game/game';
 import { assert, isDefined, type MaybePromise, type Serializable } from '@game/shared';
@@ -15,12 +16,16 @@ import { isMinion } from '../card/card-utils';
 import { match } from 'ts-pattern';
 import { BoardSide, type SerializedBoardSide } from '../board/board-side.entity';
 import { GAME_EVENTS } from '../game/game.events';
-import { PlayerAddSupplyEvent, PlayerGainVictoryPointEvent } from './player.events';
+import { PlayerGainVictoryPointEvent } from './player.events';
 
 export type PlayerOptions = {
   id: string;
   name: string;
-  deck: { cards: { blueprintId: string; isFoil: boolean }[] };
+  deck: {
+    cards: { blueprintId: string; isFoil: boolean }[];
+    // the faction the deck is built for; without one, no card is Off-faction
+    factionId?: DeckFactionId | null;
+  };
 };
 
 export type SerializedPlayer = {
@@ -29,6 +34,8 @@ export type SerializedPlayer = {
   name: string;
   hand: Array<{ cardId: string; isLocked: boolean; isRevealed: boolean }>;
   handSize: number;
+  // the opponent sees how many cards are in the Reserve, not which
+  reserveSize: number;
   discardPile: string[];
   banishPile: string[];
   remainingCardsInMainDeck: number;
@@ -103,6 +110,11 @@ export class Player
     return this._victoryPoints;
   }
 
+  // sets the total without gain events, for scripted setups
+  setVictoryPoints(total: number) {
+    this._victoryPoints = total;
+  }
+
   async gainVictoryPoints(amount: number) {
     await this.game.emit(
       GAME_EVENTS.PLAYER_BEFORE_GAIN_VICTORY_POINT,
@@ -124,17 +136,6 @@ export class Player
   }
 
   get cardsDrawnForTurn() {
-    const isFirstTurn = this.game.turnSystem.elapsedTurns === 0;
-
-    if (isFirstTurn) {
-      return this.interceptors.cardsDrawnForTurn.getValue(
-        this.game.interaction.isInteractive(this)
-          ? this.game.config.PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN
-          : this.game.config.PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN,
-        {}
-      );
-    }
-
     const base = match(this.game.config.CARD_DRAW_MODE)
       .with('fixed', () => this.game.config.CARDS_DRAWN_PER_TURN)
       .with('threshold', () =>
@@ -253,23 +254,8 @@ export class Player
     return this.mana >= amount;
   }
 
-  async supplyCard(card: AnyCard) {
-    await this.game.emit(
-      GAME_EVENTS.PLAYER_BEFORE_ADD_SUPPLY,
-      new PlayerAddSupplyEvent({ player: this, card })
-    );
-
-    await card.removeFromCurrentLocation();
-    if (this.game.config.SHOULD_REVEAL_SUPPLIED_CARDS) {
-      await card.reveal();
-    }
-    await this.cardManager.sendToSupply(card);
-    await this.manaManager.gain(card.manaSupply);
-
-    await this.game.emit(
-      GAME_EVENTS.PLAYER_AFTER_ADD_SUPPLY,
-      new PlayerAddSupplyEvent({ player: this, card })
-    );
+  get deckFactionId(): DeckFactionId | null {
+    return this.options.deck.factionId ?? null;
   }
 
   get level() {
@@ -292,21 +278,6 @@ export class Player
     await this.levelManager.levelUp();
   }
 
-  // banishes a card from the supply to gain its experience
-  async banishFromSupplyForExp(card: AnyCard) {
-    const exp = card.exp;
-    await card.sendToBanishPile();
-    await this.gainExp(exp);
-  }
-
-  async recollectSupply() {
-    const supply = Array.from(this.cardManager.supply);
-    for (const card of supply) {
-      await card.addToHand();
-      await card.hide();
-    }
-  }
-
   serialize() {
     return {
       id: this.id,
@@ -318,6 +289,7 @@ export class Player
         isRevealed: card.isRevealed
       })),
       handSize: this.cardManager.hand.length,
+      reserveSize: this.cardManager.reserve.size,
       discardPile: [...this.cardManager.discardPile].map(card => card.id),
       banishPile: [...this.cardManager.banishPile].map(card => card.id),
       remainingCardsInMainDeck: this.cardManager.mainDeck.cards.length,

@@ -16,7 +16,7 @@ export const firestormMantra: SpellBlueprint<LocationCard> = {
   art: defaultCardArt('spells/firestorm-mantra'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

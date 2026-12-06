@@ -678,15 +678,14 @@ onUnmounted(() => {
               <p class="text-sm">
                 To play a card, you must have enough mana to pay for its
                 <strong>Mana Cost</strong>
-                . You gain mana by putting a card into your
-                <span class="game-term mana">Supply Zone</span>
-                . It gives you mana equal to its
-                <strong>Mana Supply</strong>
-                for this turn. .
+                . At the start of each turn, after drawing, your mana is set to
+                the total
+                <strong>Supply</strong>
+                of the cards in your hand.
               </p>
               <p class="text-sm text-slate-400">
-                At the start of the next turn, you recollect cards in your
-                Supply to your hand.
+                Cards you draw or play later in the turn don't change your
+                mana. Unspent mana is lost at the end of the turn.
               </p>
             </div>
           </div>
@@ -980,7 +979,7 @@ onUnmounted(() => {
                 Players gain
                 <span class="game-term mana">Mana</span>
                 equal to the
-                <span class="game-term supply">Mana Supply</span>
+                <span class="game-term supply">Supply</span>
                 of all cards in their hand.
               </li>
             </ul>

@@ -28,7 +28,7 @@ export const swornDefender: MinionBlueprint = {
   art: defaultCardArt('minions/sworn-defender'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,

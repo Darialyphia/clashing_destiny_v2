@@ -73,6 +73,9 @@ export const provideCollectionPage = () => {
     hasRarityFilter,
     toggleRarityFilter,
     clearRarityFilter,
+    hasFactionFilter,
+    toggleFactionFilter,
+    clearFactionFilter,
     manaCostFilter,
     includeUnowned,
     foilFilter,
@@ -97,7 +100,7 @@ export const provideCollectionPage = () => {
   watch(
     selectedDeck,
     newDeck => {
-      // while editing a deck, the card list only shows the cards that can go in it
+      // while editing a deck, Off-faction cards show their reduced Supply
       deckFactionId.value = newDeck?.factionId ?? null;
 
       if (!newDeck) {
@@ -223,6 +226,9 @@ export const provideCollectionPage = () => {
     hasRarityFilter,
     toggleRarityFilter,
     clearRarityFilter,
+    hasFactionFilter,
+    toggleFactionFilter,
+    clearFactionFilter,
     manaCostFilter,
     textFilter,
     deckFactionId,

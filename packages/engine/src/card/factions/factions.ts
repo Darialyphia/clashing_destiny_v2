@@ -43,8 +43,9 @@ export const FACTION_ORDER = Object.fromEntries(
 ) as Record<FactionId, number>;
 
 /**
- * Whether a card can be put in a deck of the given faction.
- * Neutral cards and cards without a faction (Locations) fit in every deck.
+ * Whether a card belongs to a deck of the given faction, i.e. is not Off-faction there.
+ * Neutral cards and cards without a faction (Locations) belong to every deck.
+ * Any card can still be put in any deck: Off-faction cards have 1 less Supply.
  */
 export const isEligibleForDeckFaction = (card: object, deckFactionId: FactionId) => {
   const factionId = 'factionId' in card ? (card.factionId as FactionId | null) : null;

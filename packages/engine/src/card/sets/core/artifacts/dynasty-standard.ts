@@ -3,6 +3,7 @@ import type { ArtifactBlueprint } from '../../../card-blueprint';
 import {
   battlefieldTargetingRules,
   defaultCardArt,
+  isMinion,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
@@ -24,7 +25,7 @@ export const dynastyStandard: ArtifactBlueprint = {
   art: defaultCardArt('artifacts/dynasty-standard'),
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,
@@ -40,7 +41,7 @@ export const dynastyStandard: ArtifactBlueprint = {
       description: dedent /*html*/ `
       This turn, allies at a battlefield have +0/+2/+0. This loses 1 durability."
       `,
-      manaCost: 1,
+      manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
       shouldExhaust: true,
       getTargets: (game, card) =>
@@ -61,7 +62,12 @@ export const dynastyStandard: ArtifactBlueprint = {
               new UntilEndOfTurnModifierMixin(game),
               new CardAuraModifierMixin(game, card, {
                 isElligible(candidate) {
-                  return candidate.isAlly(card) && candidate.location === target.location;
+                  // the Location and Secret there are allies too: only minions get the buff
+                  return (
+                    isMinion(candidate) &&
+                    candidate.isAlly(card) &&
+                    candidate.location === target.location
+                  );
                 },
                 getModifiers() {
                   return [

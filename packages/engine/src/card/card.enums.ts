@@ -100,8 +100,7 @@ export const CARD_LOCATIONS = {
   BASE: 'base',
   LEFT_BATTLEFIELD: 'left_battlefield',
   RIGHT_BATTLEFIELD: 'right_battlefield',
-  RESERVE: 'reserve',
-  SUPPLY: 'supply'
+  RESERVE: 'reserve'
 } as const;
 export type CardLocation = Values<typeof CARD_LOCATIONS>;
 

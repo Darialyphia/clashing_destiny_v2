@@ -19,7 +19,7 @@ export const zephyr: MinionBlueprint = {
   art: defaultCardArt('minions/zephyr'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -60,6 +60,8 @@ export const zephyr: MinionBlueprint = {
         if (!target) return;
 
         await card.modifiers.remove(EmpoweredModifier);
+
+        await card.player.boardSide.swapMinionPositions(card, target);
 
         const enemies = card.player.enemyMinions.filter(
           minion => minion.location === card.location

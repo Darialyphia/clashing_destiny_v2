@@ -34,7 +34,7 @@ import { COMBAT_STEPS, EFFECT_TYPE, INTERACTION_STATES } from '../../game/game.e
 import { nanoid } from 'nanoid';
 import type { BoardSpace } from '../../board/board-space.entity';
 import { GAME_EVENTS } from '../../game/game.events';
-import type { FactionId } from '../factions/factions';
+import { isEligibleForDeckFaction, type FactionId } from '../factions/factions';
 
 export type CardOptions<T extends CardBlueprint = CardBlueprint> = {
   id: string;
@@ -55,7 +55,6 @@ export type CardInterceptors = {
   offFactionManaCostIncrease: Interceptable<number>;
   speed: Interceptable<CardSpeed>;
   shouldCreateChainWhenPlayed: Interceptable<boolean, AnyCard>;
-  canBeSupplied: Interceptable<boolean>;
   exp: Interceptable<number>;
 };
 
@@ -71,7 +70,6 @@ export const makeCardInterceptors = (): CardInterceptors => ({
   offFactionManaCostIncrease: new Interceptable(),
   speed: new Interceptable(),
   shouldCreateChainWhenPlayed: new Interceptable(),
-  canBeSupplied: new Interceptable(),
   exp: new Interceptable()
 });
 
@@ -90,6 +88,7 @@ export type SerializedCard = {
   modifiers: string[];
   manaCost: number | null;
   manaSupply: number | null;
+  baseManaSupply: number | null;
   keywords: string[];
   unplayableReason: string | null;
   level: number | null;
@@ -99,7 +98,6 @@ export type SerializedCard = {
   position: string | null;
   speed: CardSpeed;
   isFoil: boolean;
-  canBeSupplied: boolean;
   faction: FactionId | null;
 };
 
@@ -182,10 +180,6 @@ export abstract class Card<
     return this._isRevealed;
   }
 
-  get canBeSupplied() {
-    return this.interceptors.canBeSupplied.getValue(true, {});
-  }
-
   async reveal() {
     if (this.isRevealed) return;
     await this.game.emit(
@@ -230,7 +224,12 @@ export abstract class Card<
     if ('manaCost' in this.blueprint) {
       const base = this.blueprint.manaCost;
 
-      return Math.max(0, this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0);
+      const cost = this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0;
+      const offFactionIncrease = this.isOffFaction
+        ? this.interceptors.offFactionManaCostIncrease.getValue(0, {})
+        : 0;
+
+      return Math.max(0, cost + offFactionIncrease);
     }
     return 0;
   }
@@ -252,9 +251,23 @@ export abstract class Card<
     if ('manaSupply' in this.blueprint) {
       const base = this.blueprint.manaSupply;
 
-      return Math.max(0, this.interceptors.manaSupply.getValue(base ?? null, {}) ?? 0);
+      const supply = this.interceptors.manaSupply.getValue(base ?? null, {}) ?? 0;
+      const offFactionPenalty = this.isOffFaction ? 1 : 0;
+
+      return Math.max(0, supply - offFactionPenalty);
     }
     return 0;
+  }
+
+  /**
+   * Off-faction is measured against the Deck Faction of the player who has the card,
+   * so a card taken or generated into another player's possession can become Off-faction.
+   */
+  get isOffFaction(): boolean {
+    const deckFactionId = this.player.deckFactionId;
+    if (!deckFactionId) return false;
+
+    return !isEligibleForDeckFaction(this.blueprint, deckFactionId);
   }
 
   get factionId(): FactionId | null {
@@ -272,6 +285,7 @@ export abstract class Card<
   }
 
   get meetsLevelRequirement() {
+    if (!this.game.config.NEED_LEVEL_TO_PLAY) return true;
     return this.player.level >= this.level;
   }
 
@@ -382,39 +396,41 @@ export abstract class Card<
   }
 
   removeFromCurrentLocation() {
-    if (!this.location) {
+    // resolve location and controller before clearing the player interceptor:
+    // a card controlled by another player (ex: Dominate Will) is located in
+    // that player's zones, not its original owner's
+    const location = this.location;
+    if (!location) {
       return;
     }
+    const player = this.player;
     this.interceptors.player.clear();
-    match(this.location)
+    match(location)
       .with(CARD_LOCATIONS.HAND, () => {
-        this.player.cardManager.removeFromHand(this);
+        player.cardManager.removeFromHand(this);
       })
       .with(CARD_LOCATIONS.DISCARD_PILE, () => {
-        this.player.cardManager.removeFromDiscardPile(this);
+        player.cardManager.removeFromDiscardPile(this);
       })
       .with(CARD_LOCATIONS.BANISH_PILE, () => {
-        this.player.cardManager.removeFromBanishPile(this);
+        player.cardManager.removeFromBanishPile(this);
       })
       .with(CARD_LOCATIONS.MAIN_DECK, () => {
-        this.player.cardManager.mainDeck.pluck(this);
+        player.cardManager.mainDeck.pluck(this);
       })
       .with(CARD_LOCATIONS.LOCATION_DECK, () => {
-        this.player.cardManager.locationDeck.pluck(this as any);
+        player.cardManager.locationDeck.pluck(this as any);
       })
       .with(
         CARD_LOCATIONS.BASE,
         CARD_LOCATIONS.LEFT_BATTLEFIELD,
         CARD_LOCATIONS.RIGHT_BATTLEFIELD,
         () => {
-          this.player.boardSide.remove(this);
+          player.boardSide.remove(this);
         }
       )
       .with(CARD_LOCATIONS.RESERVE, () => {
-        this.player.cardManager.removeFromReserve(this);
-      })
-      .with(CARD_LOCATIONS.SUPPLY, () => {
-        this.player.cardManager.removeFromSupply(this);
+        player.cardManager.removeFromReserve(this);
       })
       .exhaustive();
   }
@@ -422,12 +438,6 @@ export abstract class Card<
   async sendToDiscardPile() {
     await this.changeLocation(CARD_LOCATIONS.DISCARD_PILE, () =>
       this.originalPlayer.cardManager.sendToDiscardPile(this)
-    );
-  }
-
-  async sendToSupply() {
-    await this.changeLocation(CARD_LOCATIONS.SUPPLY, () =>
-      this.originalPlayer.cardManager.sendToSupply(this)
     );
   }
 
@@ -572,6 +582,7 @@ export abstract class Card<
         .map(modifier => modifier.id),
       manaCost: 'manaCost' in this.blueprint ? this.manaCost : null,
       manaSupply: 'manaSupply' in this.blueprint ? this.manaSupply : null,
+      baseManaSupply: 'manaSupply' in this.blueprint ? this.blueprint.manaSupply : null,
       keywords: this.keywords.map(keyword => keyword.id),
       unplayableReason: this.unplayableReason,
       level: 'level' in this.blueprint ? this.level : null,
@@ -580,7 +591,6 @@ export abstract class Card<
       isRevealed: this.isRevealed,
       position: this.position?.id ?? null,
       speed: this.speed,
-      canBeSupplied: this.canBeSupplied,
       faction: this.factionId
     };
   }

@@ -26,7 +26,7 @@ export const dominionObelysk: MinionBlueprint = {
   art: defaultCardArt('minions/dominion-obelysk'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 3,
   exp: 1,
@@ -43,17 +43,21 @@ export const dominionObelysk: MinionBlueprint = {
       label: 'Summon Wind Dervish',
       description: 'Summon a Wind Dervish in your base.',
       shouldExhaust: true,
-      canUse: game => emptyBoardSpaceTargetRules.canPlay(game, space => space.isInBase),
+      canUse: (game, card) =>
+        emptyBoardSpaceTargetRules.canPlay(
+          game,
+          space => space.isInBase && space.player.equals(card.player)
+        ),
       getTargets: (game, card) =>
         emptyBoardSpaceTargetRules.getTargets({
           game,
           card,
           label: 'Select an empty space in your base',
           canCancel: true,
-          predicate: space => space.isInBase,
+          predicate: space => space.isInBase && space.player.equals(card.player),
           timeoutFallback: emptyBoardSpaceTargetRules.defaultTimeoutFallback(
             game,
-            space => space.isInBase
+            space => space.isInBase && space.player.equals(card.player)
           )
         }),
       manaCost: 1,

@@ -14,6 +14,7 @@ import { DecraftExtraCardsUseCase } from './usecases/decraftExtraCards.usecase';
 import type { DependenciesMap } from '../shared/container';
 import { BoosterPackMapper } from './mappers/boosterPack.mapper';
 import { UpgradeToFoilUseCase } from './usecases/upgradeToFoil.usecase';
+import { RerollBoosterPackCardUseCase } from './usecases/rerollBoosterPackCard.usecase';
 
 export const queryDependencies = {
   [CardReadRepository.INJECTION_KEY]: { resolver: asClass(CardReadRepository) },
@@ -39,6 +40,9 @@ export const mutationDependencies = {
     resolver: asClass(PurchaseBoosterPacksUseCase)
   },
   [OpenBoosterPackUseCase.INJECTION_KEY]: { resolver: asClass(OpenBoosterPackUseCase) },
+  [RerollBoosterPackCardUseCase.INJECTION_KEY]: {
+    resolver: asClass(RerollBoosterPackCardUseCase)
+  },
   [CraftCardUseCase.INJECTION_KEY]: { resolver: asClass(CraftCardUseCase) },
   [DecraftCardUseCase.INJECTION_KEY]: { resolver: asClass(DecraftCardUseCase) },
   [DecraftExtraCardsUseCase.INJECTION_KEY]: {

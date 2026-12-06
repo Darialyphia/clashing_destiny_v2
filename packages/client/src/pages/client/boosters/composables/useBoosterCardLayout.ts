@@ -96,6 +96,7 @@ export function useBoosterCardLayout(
 
   return {
     cardStyles,
-    allRevealed
+    allRevealed,
+    isFinalLayout
   };
 }

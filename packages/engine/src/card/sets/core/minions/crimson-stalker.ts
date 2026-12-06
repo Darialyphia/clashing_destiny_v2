@@ -27,7 +27,7 @@ export const crimsonStalker: MinionBlueprint = {
   art: defaultCardArt('minions/crimson-stalker'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -81,26 +81,6 @@ export const crimsonStalker: MinionBlueprint = {
               await card.wakeUp();
             }
           })
-        ]
-      })
-    );
-
-    await card.modifiers.add(
-      new SimpleStatsBuffModifier('chakri-avatar-empowered-buff', game, card, {
-        atk: 2,
-        hp: 1,
-        cmd: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
-      })
-    );
-
-    await card.modifiers.add(
-      new IntimidateModifier(game, card, {
-        level: 2,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]
       })
     );

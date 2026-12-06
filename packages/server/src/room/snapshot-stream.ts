@@ -1,6 +1,6 @@
 import type { Game } from '@game/engine/src/game/game';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
-import type { IoSocket } from '../io';
+import type { IoSocket, ReceivedEvents } from '../io';
 import type { TurnTimers } from './turn-timers';
 
 export type SnapshotViewer =
@@ -12,23 +12,39 @@ export type SnapshotViewer =
  * Returns a function that stops the stream.
  */
 export const attachViewer = (engine: Game, socket: IoSocket, viewer: SnapshotViewer) => {
-  const snapshot =
-    viewer.kind === 'omniscient'
-      ? engine.snapshotSystem.getLatestOmniscientSnapshot()
-      : engine.snapshotSystem.getLatestSnapshotForPlayer(viewer.playerId);
-
-  socket.emit('gameInitialState', {
-    snapshot,
-    history: engine.inputSystem.serialize()
+  const getFullState = () => ({
+    snapshot:
+      viewer.kind === 'omniscient'
+        ? engine.snapshotSystem.getLatestOmniscientSnapshot()
+        : engine.snapshotSystem.getLatestSnapshotForPlayer(viewer.playerId),
+    history: engine.inputSystem.serialize(),
+    events:
+      viewer.kind === 'omniscient'
+        ? engine.snapshotSystem.getOmniscientEventLog()
+        : engine.snapshotSystem.getEventLogForPlayer(viewer.playerId)
   });
+
+  socket.emit('gameInitialState', getFullState());
+
+  const onResync: ReceivedEvents['gameResync'] = ack => {
+    if (typeof ack !== 'function') return;
+    ack(getFullState());
+  };
+  socket.on('gameResync', onResync);
 
   const onSnapshot: Parameters<Game['subscribeOmniscient']>[0] = snapshot => {
     socket.emit('gameSnapshot', snapshot);
   };
 
-  return viewer.kind === 'omniscient'
-    ? engine.subscribeOmniscient(onSnapshot)
-    : engine.subscribeForPlayer(viewer.playerId, onSnapshot);
+  const unsubscribe =
+    viewer.kind === 'omniscient'
+      ? engine.subscribeOmniscient(onSnapshot)
+      : engine.subscribeForPlayer(viewer.playerId, onSnapshot);
+
+  return () => {
+    unsubscribe();
+    socket.off('gameResync', onResync);
+  };
 };
 
 /**

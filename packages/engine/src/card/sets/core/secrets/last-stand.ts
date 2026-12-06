@@ -10,14 +10,14 @@ export const lastStand = defineSecretBlueprint({
   id: 'last-stand',
   name: 'Last Stand',
   description: dedent /*html*/ `
-  When an ally minion is attacked and destroyed at this battlefield, gain influence here equal to its Commandment.
+  When an ally minion is attacked and destroyed at this battlefield, gain influence here equal to its Influence.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/last-stand'),
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

@@ -9,10 +9,8 @@ import { MinionCard } from '../../../entities/minion.entity';
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
-import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 
 export const solarius: MinionBlueprint = {
   id: 'solarius',
@@ -25,7 +23,7 @@ export const solarius: MinionBlueprint = {
   art: defaultCardArt('minions/solarius'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

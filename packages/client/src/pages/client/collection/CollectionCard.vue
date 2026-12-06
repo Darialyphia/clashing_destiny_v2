@@ -21,7 +21,8 @@ const {
   selectCard,
   selectedCard,
   addCardToDeck,
-  playCardAddDeniedSound
+  playCardAddDeniedSound,
+  deckFactionId
 } = useCollectionPage();
 
 const canAddCard = computed(() => {
@@ -90,6 +91,7 @@ useDoubleTap(root, () => {
   <div ref="root" class="relative">
     <BlueprintCard
       :blueprint="card.card"
+      :deck-faction-id="isEditingDeck ? deckFactionId : null"
       show-stats
       :is-foil="card.isFoil"
       class="collection-card"

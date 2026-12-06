@@ -16,9 +16,8 @@ const networkAdapter: NetworkAdapter = {
   subscribe(cb) {
     socket.value.on('gameSnapshot', cb);
   },
-  sync(lastSnapshotId) {
-    console.log('TODO: sync snapshots from sandbox worker', lastSnapshotId);
-    return Promise.resolve([]);
+  resync() {
+    return socket.value.emitWithAck('gameResync');
   }
 };
 
@@ -33,7 +32,7 @@ const { client } = provideGameClient({
 });
 
 socket.value.on('gameInitialState', async state => {
-  await client.value.initialize(state.snapshot, state.history);
+  await client.value.initialize(state.snapshot, state.history, state.events);
 });
 
 const clocks = ref<{

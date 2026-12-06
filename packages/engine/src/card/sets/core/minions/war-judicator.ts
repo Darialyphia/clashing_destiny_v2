@@ -10,7 +10,7 @@ export const warJudicator: MinionBlueprint = {
   id: 'war-judicator',
   name: 'War Judicator',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 5</rt-keyword>: draw a card and increase its supply by 1.
+  <rt-keyword>Zeal 4</rt-keyword>: draw a card and increase its supply by 1.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -25,14 +25,14 @@ export const warJudicator: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 6,
+  maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('war-judicator-zeal', game, card, {
-        amount: 5,
+        amount: 4,
         zealedModifiers: [],
         onGainZeal: async () => {
           const [drawnCard] = await card.player.cardManager.draw(1);

@@ -60,6 +60,11 @@ export class CardViewModel {
     return this;
   }
 
+  // the serialized entity this view model wraps, used to check for drift from the server state
+  serialize(): SerializedCard {
+    return this.data;
+  }
+
   clone() {
     return new CardViewModel(this.data, this.getEntities(), this.getClient());
   }
@@ -156,6 +161,10 @@ export class CardViewModel {
       return this.data.manaSupply as number;
     }
     return null;
+  }
+
+  get baseManaSupply() {
+    return this.data.baseManaSupply;
   }
 
   get baseManaCost() {
@@ -409,6 +418,14 @@ export class CardViewModel {
   get canMove() {
     if ('canMove' in this.data) {
       return this.data.canMove as boolean;
+    }
+
+    return false;
+  }
+
+  get hasMovedThisTurn() {
+    if ('hasMovedThisTurn' in this.data) {
+      return this.data.hasMovedThisTurn as boolean;
     }
 
     return false;

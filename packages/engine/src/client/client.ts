@@ -24,6 +24,8 @@ import { EFFECT_CHAIN_STATES } from '../game/effect-chain';
 import { OptimisticStateManager } from './controllers/optimistic-state.controller';
 import { GAME_PHASES } from '../game/game.enums';
 import { Logger } from '../utils/logger';
+import { hashValue } from '../utils/state-hash';
+import type { SerializedStarEvent } from '../game/game.events';
 
 export const GAME_TYPES = {
   LOCAL: 'local',
@@ -45,12 +47,18 @@ export type OnSnapshotUpdateCallback = (
   snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>
 ) => MaybePromise<void>;
 
+export type ResyncPayload = {
+  snapshot: GameStateSnapshot<SerializedOmniscientState | SerializedPlayerState>;
+  history: SerializedInput[];
+  // every event since the start of the game, see GameSnapshotSystem.getEventLogForPlayer
+  events?: SerializedStarEvent[];
+};
+
 export type NetworkAdapter = {
   dispatch: InputDispatcher;
   subscribe(cb: OnSnapshotUpdateCallback): void;
-  sync: (
-    lastSnapshotId: number
-  ) => Promise<Array<GameStateSnapshot<PatchBasedSnapshotDiff>>>;
+  // fetches the latest full state for this client, used when its patched state can't be trusted anymore
+  resync: () => Promise<ResyncPayload>;
 };
 
 export type FxAdapter = {
@@ -101,9 +109,16 @@ export class GameClient {
   // but must only subscribe to the network once, or it would receive every snapshot multiple times
   private isSubscribedToNetwork = false;
 
+  // while waiting for a full state, incoming snapshots are dropped: the full state will include them
+  private isResyncing = false;
+
   history: SerializedInput[] = [];
 
+  // every event that happened before the snapshot the client was initialized with
+  pastEvents: SerializedStarEvent[] = [];
+
   private emitter = new TypedEventEmitter<{
+    initialized: { pastEvents: SerializedStarEvent[] };
     update: EmptyObject;
     updateCompleted: GameStateSnapshot<PatchBasedSnapshotDiff>;
   }>('sequential');
@@ -192,6 +207,7 @@ export class GameClient {
         });
       }
 
+      if (this.isResyncing) return;
       this.queue.push(snapshot);
       if (this._processingUpdate || !this.isReady) return;
       await this.processQueue();
@@ -200,12 +216,14 @@ export class GameClient {
 
   async initialize(
     snapshot: GameStateSnapshot<SerializedOmniscientState | SerializedPlayerState>,
-    history: SerializedInput[] = []
+    history: SerializedInput[] = [],
+    pastEvents: SerializedStarEvent[] = []
   ) {
     this.logger.debug('Initializing Game Client', 'Initial Snapshot:', snapshot);
 
     this.isReady = false;
     this.history = history;
+    this.pastEvents = pastEvents;
     this.lastSnapshotId = -1;
     this.snapshots.clear();
     this.queue = [];
@@ -220,14 +238,47 @@ export class GameClient {
     this.stateManager.initialize(snapshot.state);
 
     this.isReady = true;
+    await this.emitter.emit('initialized', { pastEvents });
     if (this.queue.length > 0) {
       await this.processQueue();
     }
   }
 
-  async onInvalidSnapshot() {
+  private async resync(reason: string) {
+    if (this.isResyncing) return;
+    this.logger.warn(`Resyncing game state: ${reason}`);
+    this.isResyncing = true;
     this.queue = [];
-    await this.sync();
+
+    try {
+      const previousEntities = this.stateManager.serializeEntities();
+      const { snapshot, history, events } = await this.networkAdapter.resync();
+      if (snapshot.kind === 'state') {
+        this.logDivergedEntities(previousEntities, snapshot.state.entities);
+      }
+      await this.initialize(snapshot, history, events);
+      await this.emitter.emit('update', {});
+    } catch (err) {
+      this.logger.error('Failed to resync game state', err);
+    } finally {
+      this.isResyncing = false;
+    }
+  }
+
+  // helps tracking down what causes the client state to drift from the server's.
+  // the server state may be a few snapshots ahead, so some listed entities may just have changed since
+  private logDivergedEntities(
+    clientEntities: Record<string, unknown>,
+    serverEntities: Record<string, unknown>
+  ) {
+    const ids = new Set([...Object.keys(clientEntities), ...Object.keys(serverEntities)]);
+    const diverged = [...ids].filter(
+      id => hashValue(clientEntities[id]) !== hashValue(serverEntities[id])
+    );
+    this.logger.warn(
+      'Diverged entities',
+      diverged.map(id => ({ id, client: clientEntities[id], server: serverEntities[id] }))
+    );
   }
 
   triggerStateUpdate() {
@@ -246,7 +297,7 @@ export class GameClient {
       this.logger.warn(
         `Missing snapshots, latest is ${this.lastSnapshotId}, received is ${snapshot.id}`
       );
-      return await this.onInvalidSnapshot();
+      return await this.resync('missing snapshots');
     }
 
     this.lastSnapshotId = snapshot.id;
@@ -269,6 +320,9 @@ export class GameClient {
 
       if (isStateSnapshot) {
         this.stateManager.update(snapshot.state);
+        if (snapshot.hash && this.stateManager.hash !== snapshot.hash) {
+          return await this.resync(`state hash mismatch on snapshot ${snapshot.id}`);
+        }
         this.optimisticStateManager.onUpdate();
       }
 
@@ -279,6 +333,12 @@ export class GameClient {
     } catch (err) {
       this.logger.error(`Error processing snapshot ${snapshot.id}`, err);
     }
+  }
+
+  // called every time the client is (re)initialized: first load, resync, sandbox rewind, tutorial retry...
+  onInitialized(cb: (payload: { pastEvents: SerializedStarEvent[] }) => void) {
+    this.emitter.on('initialized', cb);
+    return () => this.emitter.off('initialized', cb);
   }
 
   onUpdate(cb: () => void) {
@@ -310,11 +370,6 @@ export class GameClient {
       check();
       this.emitter.on('updateCompleted', check);
     });
-  }
-
-  private async sync() {
-    const snapshots = await this.networkAdapter.sync(this.lastSnapshotId);
-    this.queue.push(...snapshots);
   }
 
   dispatch(input: SerializedInput) {
@@ -460,18 +515,6 @@ export class GameClient {
       payload: {
         playerId: this.playerId,
         minionId
-      }
-    });
-  }
-
-  supplyCard() {
-    this.optimisticStateManager.finishPlayingCard();
-    this.ui.unselect();
-    this.ui.stopDraggingCard();
-    this.dispatch({
-      type: 'supplyCard',
-      payload: {
-        playerId: this.playerId
       }
     });
   }

@@ -1,5 +1,6 @@
 import { GAME_STATUS, type GameId, type GameStatus } from '@game/api';
 import { Game, type GameOptions } from '@game/engine/src/game/game';
+import { withoutScriptedInputs } from '@game/engine/src/game/scripts/game-script';
 import type { Ioserver, IoSocket } from '../io';
 import { TypedEventEmitter } from '@game/engine/src/utils/typed-emitter';
 import type { EmptyObject } from '@game/shared';
@@ -68,7 +69,8 @@ export class Room {
   ) {
     const playerIds = this.options.game.players.map(p => p.userId);
 
-    this.engine = new Game(this.options.initialState);
+    // matchmade games never accept scripted inputs, whatever the stored options say
+    this.engine = new Game(withoutScriptedInputs(this.options.initialState));
     this.engine.logger.addLogger(consoleLogger);
     this.turnTimers = new TurnTimers(this.engine, {
       playerIds,

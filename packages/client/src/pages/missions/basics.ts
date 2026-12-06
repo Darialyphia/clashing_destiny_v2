@@ -1,46 +1,84 @@
 import type { MinionCard } from '@game/engine/src/card/entities/minion.entity';
 import type { TutorialMission } from '.';
 import { makeTutorialDeck } from './utils';
-import { isDefined, waitFor } from '@game/shared';
+import { SPEAKERS } from './speakers';
+import { waitFor } from '@game/shared';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
-import { GAME_EVENTS } from '@game/engine/src/game/game.events';
-import { GAME_PHASES } from '@game/engine/src/game/game.enums';
-import { match } from 'ts-pattern';
+import type { TutorialContext } from '@game/engine/src/tutorial/v2/tutorial';
 import {
+  cardInHandElement,
   emptyBaseSpaceElement,
+  findCardOf,
+  findMinionOf,
   getEmptyBaseSpaces,
-  isFreePlayFailed,
+  hasRunOutOfTurns,
+  hasTurnStarted,
+  highlight,
+  locationElement,
   minionSpaceElement,
-  startFreePlay,
+  passButtonElement,
+  startGoal,
+  startTutorialAi,
   suggestedBattlefieldSpaceElement,
-  validateMovingMinion
+  TUTORIAL_AI_PROFILES,
+  validateMovingMinion,
+  validatePassing,
+  validatePlayingCard,
+  validateScoringWith
 } from '../../tutorial/tutorial-utils';
+
+const SCORE_WITH_LIEUTENANT = 'Drag the Lieutenant onto the Outpost to score.';
+
+const PUZZLE_OBJECTIVE = 'Have more influence than Kaleos when the turn ends';
+
+/**
+ * Mission 1: The Outpost, see docs/tutorial-plan.md (Mission 1).
+ * Teaches moving, scoring, influence, Victory Points, initiative, passing, playing a minion
+ * and attacking an exhausted enemy, then ends with a one-turn puzzle.
+ * Initiative alternates every turn: the player acts first on turns 1 and 3, Kaleos on turns 2 and 4.
+ */
+
+const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
+
+const lieutenant = (ctx: TutorialContext) =>
+  findMinionOf(ctx, 'player1', 'tutorial-lieutenant')!;
+
+// drawn on turn 2
+const adept = (ctx: TutorialContext) =>
+  findCardOf(ctx, 'player1', 'tutorial-windblade-adept') as
+    | MinionCard
+    | undefined;
+
+// the Initiate that holds the Outpost from the start. The puzzle brings a second one
+const firstInitiate = (ctx: TutorialContext) =>
+  findCardOf(ctx, 'player2', 'tutorial-xaan-initiate') as MinionCard;
+
+// the Shrine Keeper of turn 2. The puzzle brings a second one
+const firstKeeper = (ctx: TutorialContext) =>
+  findCardOf(ctx, 'player2', 'tutorial-shrine-keeper') as MinionCard;
+
+const outpostElement = (ctx: TutorialContext) => locationElement(ctx, LEFT);
 
 export const basicsTutorial: TutorialMission = {
   id: 'basics',
-  name: 'Mission 1: Basics',
-  nextMission: 'resources',
+  name: 'Mission 1: The Outpost',
+  nextMission: 'steel-and-shadow',
   options: {
     gameOptions: {
       players: [
         {
           id: 'p1',
-          name: 'You',
+          name: 'Argeon Highmane',
+          // no cards to draw: the steps give the player each card when the mission needs it
           deck: {
-            cards: makeTutorialDeck([
-              ['tutorial-windblade-adept', 20],
-              ['tutorial-silverguard-outpost', 1]
-            ])
+            cards: makeTutorialDeck([['tutorial-silverguard-outpost', 1]])
           }
         },
         {
           id: 'p2',
-          name: 'Opponent',
+          name: 'Kaleos Xaan',
           deck: {
-            cards: makeTutorialDeck([
-              ['bloodbound-invader', 20],
-              ['tutorial-silverguard-outpost', 1]
-            ])
+            cards: makeTutorialDeck([['tutorial-silverguard-outpost', 1]])
           }
         }
       ],
@@ -50,85 +88,75 @@ export const basicsTutorial: TutorialMission = {
         config: {
           SHOULD_ROTATE_LOCATIONS: false,
           SHUFFLE_DECK_ON_GAME_START: false,
+          CARD_DRAW_MODE: 'fixed',
           CARDS_DRAWN_PER_TURN: 1,
           CARDS_MULLIGANED_PER_TURN: 0,
           INITIAL_HAND_SIZE: 0,
-          PLAYER_1_CARDS_DRAWN_ON_FIRST_TURN: 0,
-          PLAYER_2_CARDS_DRAWN_ON_FIRST_TURN: 0,
           START_OF_GAME_MULLIGANED_CARDS: 0,
           VICTORY_POINTS_TO_WIN: 2,
+          MAX_TURNS: 4,
           SHOULD_PAY_MANA: false
         }
       }
     },
-    boardType: 'single-no-supply',
+    boardType: 'single',
     meta: {},
     steps: [
+      // Turn 1, the player acts first
       {
         id: 0,
         canRetry: () => false,
         failedCondition: () => false,
         meta: {},
         async setup(ctx) {
-          ctx.client.ui.displayedElements.supplyZone = false;
-          ctx.client.ui.displayedElements.passButton = false;
-          ctx.client.ui.displayedElements.victoryPoints = false;
-          ctx.client.ui.displayedElements.initiativeIndicator = false;
-          ctx.client.ui.displayedElements.battleLog = false;
-          ctx.client.ui.displayedElements.mana = false;
+          const { displayedElements } = ctx.client.ui;
+          displayedElements.reserveZone = false;
+          displayedElements.mana = false;
+          displayedElements.playerLevel = false;
+          displayedElements.battleLog = false;
+          // revealed during the mission
+          displayedElements.passButton = false;
+          displayedElements.victoryPoints = false;
+          displayedElements.initiativeIndicator = false;
 
-          const [allyUnit] =
-            ctx.game.playerSystem.player1.cardManager.mainDeck.draw(1);
-          const [enemyUnit] =
-            ctx.game.playerSystem.player2.cardManager.mainDeck.draw(1);
-          await (allyUnit as MinionCard).playImmediatelyAt(
-            ctx.game.playerSystem.player1.boardSide.base[2],
-            { shouldExhaust: false }
-          );
-          await (enemyUnit as MinionCard).playImmediatelyAt(
-            ctx.game.playerSystem.player2.boardSide.base[2],
-            { shouldExhaust: false }
-          );
-          // the player can move it to any space of the battlefield, so later steps find it here rather than by position
-          ctx.meta.firstMinion = allyUnit;
-          await ctx.game.snapshotSystem.takeSnapshot();
+          const { player1, player2 } = ctx.game.playerSystem;
+          await ctx.script('summonMinion', {
+            playerId: player1.id,
+            blueprintId: 'tutorial-lieutenant',
+            spaceId: player1.boardSide.base[2].id,
+            exhausted: false
+          });
+          await ctx.script('summonMinion', {
+            playerId: player2.id,
+            blueprintId: 'tutorial-xaan-initiate',
+            spaceId: player2.boardSide.leftBattlefield.spaces[1].id,
+            exhausted: false
+          });
         },
         teardown() {},
         solveCondition(ctx) {
-          return (ctx.meta.firstMinion as MinionCard).isOnBattlefield;
+          return lieutenant(ctx).isOnBattlefield;
         },
         validateInput(input, ctx) {
-          return validateMovingMinion(
-            ctx.meta.firstMinion,
-            input,
-            ctx,
-            CARD_LOCATIONS.LEFT_BATTLEFIELD
-          );
+          return validateMovingMinion(lieutenant(ctx), input, ctx, LEFT);
         },
         textBoxes: [
           {
-            text: 'The Bloodbound invaders are trying to take over our outpost!',
-            right: '22%',
-            bottom: '45%',
+            text: 'This outpost belongs to the Songhai now, Highmane.',
+            speaker: SPEAKERS.kaleos,
+            anchor: { type: 'screen', right: '22%', top: '35%' },
             canManuallyAdvance: true
           },
           {
-            text: 'Drag your minion to the battlefield to defend it!',
-            right: '22%',
-            bottom: '45%',
+            text: 'Not while I stand! Send me in, Commander: <b>MOVE</b> me to the battlefield.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
+            advanceCondition: () => false,
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.firstMinion),
-              // the space facing the enemy's
-              to: ctx =>
-                suggestedBattlefieldSpaceElement(
-                  ctx,
-                  CARD_LOCATIONS.LEFT_BATTLEFIELD,
-                  1
-                )
+              from: ctx => minionSpaceElement(ctx, lieutenant(ctx)),
+              // the space facing the Initiate
+              to: ctx => suggestedBattlefieldSpaceElement(ctx, LEFT, 1)
             }
           }
         ]
@@ -141,49 +169,32 @@ export const basicsTutorial: TutorialMission = {
         async setup() {},
         teardown() {},
         solveCondition(ctx) {
-          return (
-            ctx.game.playerSystem.player1.boardSide.leftBattlefield
-              .commandmentScore === 2
-          );
+          return lieutenant(ctx).isExhausted;
         },
-        validateInput(input) {
-          if (input.type !== 'score') {
-            return {
-              isValid: false,
-              reason: 'You should score to strengthen your position'
-            };
-          }
-          return {
-            isValid: true
-          };
+        validateInput(input, ctx) {
+          return validateScoringWith(
+            lieutenant(ctx),
+            input,
+            SCORE_WITH_LIEUTENANT
+          );
         },
         textBoxes: [
           {
-            text: 'Your opponent moved in too! <b>SCORE</b> to strengthen your position: drag your minion onto the outpost.',
-            right: '22%',
-            bottom: '45%',
+            text: 'Now plant our banner: drag me onto the Outpost to <b>SCORE</b>.',
+            speaker: SPEAKERS.lieutenant,
+            // on the left: the influence counters are on the right of the battlefield
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
-            // shows once the opponent has moved, which gives the initiative back
+            advanceCondition: () => false,
+            // moving gave Kaleos the initiative: the box shows once he has waited
             hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
-              await waitFor(1500);
-              const enemyMinion = ctx.game.playerSystem.player2.boardSide
-                .base[2].card as MinionCard;
-              await enemyMinion.moveManually(
-                CARD_LOCATIONS.LEFT_BATTLEFIELD,
-                1
-              );
+              await waitFor(800);
+              await ctx.opponent.pass();
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.firstMinion),
-              to: ctx =>
-                ctx.client.ui.DOMSelectors.cardOnBoard(
-                  ctx.game.playerSystem.player1.boardSide.leftBattlefield
-                    .locationCard!.id
-                ).element!
+              from: ctx => minionSpaceElement(ctx, lieutenant(ctx)),
+              to: outpostElement
             }
           }
         ]
@@ -195,100 +206,64 @@ export const basicsTutorial: TutorialMission = {
         meta: {},
         async setup() {},
         teardown() {},
+        // the pass gives Kaleos the initiative
         solveCondition(ctx) {
           return ctx.game.turnSystem.initiativePlayer.equals(
             ctx.game.playerSystem.player2
           );
         },
         validateInput(input) {
-          if (input.type !== 'pass') {
-            return {
-              isValid: false,
-              reason: 'Pass to end the turn.'
-            };
-          }
-          return {
-            isValid: true
-          };
+          return validatePassing(input);
         },
         textBoxes: [
           {
-            text: 'Scoring gave you <b>INFLUENCE</b> on the battlefield...',
-            right: '22%',
-            bottom: '45%',
+            text: 'My 2 <b>INFLUENCE</b> counts on the Outpost now. Scoring <b>EXHAUSTS</b> me for the turn.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
               await waitFor(500);
-              ctx.client.ui.highlightedElement =
+              highlight(
+                ctx,
                 ctx.client.ui.DOMSelectors.influence(
                   ctx.game.playerSystem.player1.id,
-                  'left_battlefield'
-                ).element!;
+                  LEFT
+                ).element
+              );
             }
           },
           {
-            text: "...equal to your minion's influence. Scoring also <b>EXHAUSTS</b> the minion: it can't act again this turn.",
-            right: '22%',
-            bottom: '45%',
+            text: 'Kaleos scored too: 2 against 2. Each action hands the <b>INITIATIVE</b> to the other side.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: true,
-            onEnter(ctx) {
-              const card = ctx.meta.firstMinion as MinionCard;
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardCommandment(card.id).element;
-            }
-          },
-          {
-            text: 'At the end of the turn, the player with the most influence gains a <b>VICTORY POINT</b>. Fill up your gauge to win!',
-            left: '-5%',
-            bottom: '25%',
-            canManuallyAdvance: true,
-            async onEnter(ctx) {
-              ctx.client.ui.displayedElements.victoryPoints = true;
-              ctx.client.ui.displayedElements.passButton = true;
-              ctx.client.ui.displayedElements.initiativeIndicator = true;
-
-              await waitFor(100);
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.victoryPoints(
-                  ctx.game.playerSystem.player1.id
-                ).element!;
-            }
-          },
-          {
-            text: 'Your opponent scored too: you are tied. Players take turns, one action at a time: each action gives the <b>INITIATIVE</b> to the other player.',
-            right: '22%',
-            bottom: '45%',
             hideDuringOpponentInitiative: true,
-            canManuallyAdvance: true,
             async onEnter(ctx) {
-              ctx.client.ui.highlightedElement = null;
-              await waitFor(1000);
-              ctx.game.dispatch({
-                type: 'score',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  minionId:
-                    ctx.game.playerSystem.player2.boardSide.leftBattlefield
-                      .spaces[1].card!.id
-                }
-              });
+              highlight(ctx, null);
+              ctx.client.ui.displayedElements.initiativeIndicator = true;
+              await waitFor(800);
+              await ctx.opponent.score(firstInitiate(ctx).id);
             }
           },
           {
-            text: "You have nothing else to do, so let's <b>PASS</b>. When both players pass in a row, the turn ends.",
-            left: '0%',
-            bottom: '35%',
-            canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
+            text: 'Nothing left to do, so <b>PASS</b>. When both sides pass in a row, the turn ends.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: {
+              type: 'element',
+              element: passButtonElement,
+              placement: 'top'
             },
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
             async onEnter(ctx) {
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.passButton.element!;
+              ctx.client.ui.displayedElements.passButton = true;
+              await waitFor(100);
+              highlight(ctx, passButtonElement(ctx));
             }
           }
         ]
       },
+      // Turn 2, Kaleos acts first
       {
         id: 3,
         canRetry: () => false,
@@ -297,81 +272,67 @@ export const basicsTutorial: TutorialMission = {
         async setup() {},
         teardown() {},
         solveCondition(ctx) {
-          return ctx.game.playerSystem.player1.minionsInBase.length > 0;
+          return adept(ctx)?.location === CARD_LOCATIONS.BASE;
         },
         validateInput(input, ctx) {
-          const gamePhaseState = ctx.game.gamePhaseSystem.getState();
-          if (gamePhaseState === 'main_phase') {
-            if (input.type !== 'declarePlayCard') {
-              return {
-                isValid: false,
-                reason: 'Play the Windblade Adept in your hand.'
-              };
-            }
-          } else {
-            const isEmptyBaseSpace =
-              input.type === 'selectSpaceOnBoard' &&
-              getEmptyBaseSpaces(ctx).some(
-                space => space.id === input.payload.id
-              );
-            if (
-              !isEmptyBaseSpace &&
-              input.type !== 'cancelInteraction' &&
-              input.type !== 'cancelPlayingCard'
-            ) {
-              return {
-                isValid: false,
-                reason: 'Drag your minion onto your base.'
-              };
-            }
-          }
-          return {
-            isValid: true
-          };
+          const card = adept(ctx);
+          // it is drawn once Kaleos has opened the turn
+          if (!card) return { isValid: false, reason: 'Wait for Kaleos.' };
+          return validatePlayingCard(card, input, ctx, getEmptyBaseSpaces(ctx));
         },
         textBoxes: [
           {
-            text: 'Your opponent passed too, so the turn is over. You were tied, so no one gained a Victory Point. Influence resets every turn.',
-            right: '22%',
-            bottom: '45%',
+            text: 'Kaleos passed too: the turn is over. A tie wins no Victory Point, and influence resets.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: true,
-            onEnter(ctx) {
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardOnBoard(
-                  ctx.game.playerSystem.player1.boardSide.leftBattlefield
-                    .locationCard!.id
-                ).element!;
-              ctx.game.dispatch({
-                type: 'pass',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id
-                }
+            // the box shows once Kaleos has opened the next turn
+            hideDuringOpponentInitiative: true,
+            async onEnter(ctx) {
+              highlight(ctx, null);
+              const { player1, player2 } = ctx.game.playerSystem;
+              await waitFor(600);
+              await ctx.opponent.pass();
+              // drawn at the start of the turn: the decks are empty, so nothing else is
+              await ctx.script('addCardToHand', {
+                playerId: player1.id,
+                blueprintId: 'tutorial-windblade-adept'
               });
+              await ctx.script('addCardToHand', {
+                playerId: player2.id,
+                blueprintId: 'tutorial-shrine-keeper'
+              });
+              await waitFor(1000);
+              await ctx.opponent.score(firstInitiate(ctx).id);
             }
           },
           {
-            text: 'You drew a new minion! Drag it onto your <b>Base</b> to play it: minions always enter play there.',
-            right: '22%',
-            bottom: '45%',
-            canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
+            text: 'Who acts first changes every turn. This time Kaleos went first, and scored.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
+            canManuallyAdvance: true,
             async onEnter(ctx) {
-              ctx.client.ui.highlightedElement = null;
-              await ctx.game.turnSystem.pass(ctx.game.playerSystem.player2);
-              await ctx.game.snapshotSystem.takeSnapshot();
+              highlight(
+                ctx,
+                ctx.client.ui.DOMSelectors.influence(
+                  ctx.game.playerSystem.player2.id,
+                  LEFT
+                ).element
+              );
+            }
+          },
+          {
+            text: 'A recruit joins us! <b>PLAY</b> the Windblade Adept: drag it onto our Base, where soldiers enter.',
+            speaker: SPEAKERS.lieutenant,
+            // on the right: on the left, the box would cover the Base spaces the gesture points to
+            anchor: { type: 'card', card: lieutenant, placement: 'right' },
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            onEnter(ctx) {
+              highlight(ctx, null);
             },
             gesture: {
-              from(ctx) {
-                const cardInHand =
-                  ctx.game.playerSystem.player1.cardManager.hand[0];
-                if (!cardInHand) return null;
-                return ctx.client.ui.DOMSelectors.cardInHand(
-                  cardInHand.id,
-                  ctx.game.playerSystem.player1.id
-                ).element!;
-              },
+              from: ctx => cardInHandElement(ctx, adept(ctx)!),
               to: emptyBaseSpaceElement
             }
           }
@@ -382,57 +343,43 @@ export const basicsTutorial: TutorialMission = {
         canRetry: () => false,
         failedCondition: () => false,
         meta: {},
-        async setup(ctx) {
-          ctx.meta.secondMinion =
-            ctx.game.playerSystem.player1.minionsInBase[0];
-        },
+        async setup() {},
         teardown() {},
         solveCondition(ctx) {
-          return (ctx.meta.secondMinion as MinionCard).isOnBattlefield;
+          return lieutenant(ctx).isExhausted;
         },
         validateInput(input, ctx) {
-          return validateMovingMinion(
-            ctx.meta.secondMinion,
+          return validateScoringWith(
+            lieutenant(ctx),
             input,
-            ctx,
-            CARD_LOCATIONS.LEFT_BATTLEFIELD
+            SCORE_WITH_LIEUTENANT
           );
         },
         textBoxes: [
           {
-            text: 'Your opponent played a minion of their own. Move yours to the battlefield to prepare for the assault.',
-            right: '22%',
-            bottom: '45%',
-            canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
-            hideDuringOpponentInitiative: true,
+            text: 'Then take <i>this</i>!',
+            speaker: SPEAKERS.kaleos,
+            anchor: { type: 'screen', right: '22%', top: '35%' },
+            canManuallyAdvance: true,
             async onEnter(ctx) {
+              const { player2 } = ctx.game.playerSystem;
+              await waitFor(800);
+              // not awaited: playing the card waits for its space to be selected
+              void ctx.opponent.playCard(firstKeeper(ctx).id);
               await waitFor(500);
-              ctx.game.dispatch({
-                type: 'declarePlayCard',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  id: ctx.game.playerSystem.player2.cardManager.hand[0].id
-                }
-              });
-              await waitFor(500);
-              ctx.game.dispatch({
-                type: 'selectSpaceOnBoard',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  id: ctx.game.playerSystem.player2.boardSide.base[2].id
-                }
-              });
-            },
+              await ctx.opponent.selectSpace(player2.boardSide.base[2].id);
+            }
+          },
+          {
+            text: 'A Shrine Keeper: it fights poorly but scores a lot. Match his 2: <b>SCORE</b> with me.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            hideDuringOpponentInitiative: true,
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.secondMinion),
-              to: ctx =>
-                suggestedBattlefieldSpaceElement(
-                  ctx,
-                  CARD_LOCATIONS.LEFT_BATTLEFIELD
-                )
+              from: ctx => minionSpaceElement(ctx, lieutenant(ctx)),
+              to: outpostElement
             }
           }
         ]
@@ -445,52 +392,30 @@ export const basicsTutorial: TutorialMission = {
         async setup() {},
         teardown() {},
         solveCondition(ctx) {
-          return (ctx.meta.firstMinion as MinionCard).isExhausted;
+          return !!adept(ctx)?.isOnBattlefield;
         },
         validateInput(input, ctx) {
-          if (input.type !== 'declareAttack') {
-            return {
-              isValid: false,
-              reason: 'Attack the enemy Bloodbound Invader.'
-            };
-          }
-          if (input.payload.attackerId !== ctx.meta.firstMinion.id) {
-            return {
-              isValid: false,
-              reason: 'Attack with the minion the pointer starts from.'
-            };
-          }
-          return {
-            isValid: true
-          };
+          return validateMovingMinion(adept(ctx)!, input, ctx, LEFT);
         },
         textBoxes: [
           {
-            text: 'Your opponent scored again, so its minion is now exhausted. Drag your first minion onto it to <b>ATTACK</b>!',
-            right: '22%',
-            bottom: '45%',
+            text: 'Reporting for duty! <b>MOVE</b> me to the battlefield, Commander.',
+            speaker: SPEAKERS.windbladeAdept,
+            anchor: { type: 'card', card: adept, placement: 'left' },
             canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
+            advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
-              await waitFor(1000);
-              ctx.game.dispatch({
-                type: 'score',
-                payload: {
-                  playerId: ctx.game.playerSystem.player2.id,
-                  minionId:
-                    ctx.game.playerSystem.player2.boardSide.leftBattlefield
-                      .spaces[1].card!.id
-                }
-              });
+              await waitFor(800);
+              const space =
+                ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces.find(
+                  space => space.isEmpty
+                )!;
+              await ctx.opponent.move(firstKeeper(ctx).id, LEFT, space.index);
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.firstMinion),
-              to: ctx =>
-                ctx.client.ui.DOMSelectors.boardSpace('p2-left_battlefield-1')
-                  .element!
+              from: ctx => minionSpaceElement(ctx, adept(ctx)!),
+              to: ctx => suggestedBattlefieldSpaceElement(ctx, LEFT)
             }
           }
         ]
@@ -503,78 +428,37 @@ export const basicsTutorial: TutorialMission = {
         async setup() {},
         teardown() {},
         solveCondition(ctx) {
-          return !isDefined(
-            ctx.game.playerSystem.player2.boardSide.leftBattlefield.spaces[1]
-              .card
-          );
+          return !firstKeeper(ctx).isOnBoard;
         },
         validateInput(input, ctx) {
-          if (input.type !== 'declareAttack') {
-            return {
-              isValid: false,
-              reason: 'Attack the enemy Bloodbound Invader.'
-            };
-          }
-          if (input.payload.attackerId !== ctx.meta.secondMinion.id) {
-            return {
-              isValid: false,
-              reason: 'Attack with the minion the pointer starts from.'
-            };
+          if (
+            input.type === 'declareAttack' &&
+            input.payload.attackerId === adept(ctx)!.id &&
+            input.payload.targetId === firstKeeper(ctx).id
+          ) {
+            return { isValid: true };
           }
           return {
-            isValid: true
+            isValid: false,
+            reason:
+              'Drag the Windblade Adept onto the Shrine Keeper to attack it.'
           };
         },
         textBoxes: [
           {
-            text: "Attacking deals damage equal to your minion's <b>ATTACK</b>...",
-            right: '22%',
-            bottom: '45%',
-            canManuallyAdvance: true,
-            async onEnter(ctx) {
-              await waitFor(2000);
-              const card = ctx.meta.firstMinion as MinionCard;
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardAttack(card.id).element;
-            }
-          },
-          {
-            text: '...and a minion is destroyed once its damage reaches its <b>HEALTH</b>.',
-            right: '22%',
-            bottom: '45%',
-            canManuallyAdvance: true,
-            onEnter(ctx) {
-              const card = ctx.meta.firstMinion as MinionCard;
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardHp(card.id).element;
-            }
-          },
-          {
-            text: "Attacking exhausts a minion, but moving doesn't. Your opponent sent another minion: attack it with your other one!",
-            right: '22%',
-            bottom: '45%',
+            text: 'It has spent itself scoring: exhausted, it cannot fight back. <b>ATTACK</b> it with our Adept!',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'right' },
             canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
-            // shows once the opponent has moved, which gives the initiative back
+            advanceCondition: () => false,
             hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
-              ctx.client.ui.highlightedElement = null;
-              await waitFor(500);
-              const enemyMinion = ctx.game.playerSystem.player2.boardSide
-                .base[2].card as MinionCard;
-              await enemyMinion.moveManually(
-                CARD_LOCATIONS.LEFT_BATTLEFIELD,
-                1
-              );
-              await ctx.game.snapshotSystem.takeSnapshot();
+              await waitFor(800);
+              await ctx.opponent.score(firstKeeper(ctx).id);
             },
             gesture: {
-              from: ctx => minionSpaceElement(ctx, ctx.meta.secondMinion),
-              to: ctx =>
-                ctx.client.ui.DOMSelectors.boardSpace('p2-left_battlefield-1')
-                  .element!
+              from: ctx => minionSpaceElement(ctx, adept(ctx)!),
+              to: ctx => minionSpaceElement(ctx, firstKeeper(ctx))
             }
           }
         ]
@@ -582,130 +466,109 @@ export const basicsTutorial: TutorialMission = {
       {
         id: 7,
         canRetry: () => false,
+        failedCondition: () => false,
         meta: {},
         async setup() {},
         teardown() {},
-        solveCondition(ctx) {
-          return (
-            ctx.game.playerSystem.player1.boardSide.leftBattlefield
-              .commandmentScore === 3
-          );
-        },
-        failedCondition: ctx => {
-          const minions = ctx.game.playerSystem.player1.minions;
-          if (minions.length < 3) return false;
-
-          return (
-            minions.every(m => m.isExhausted) &&
-            ctx.game.playerSystem.player1.boardSide.leftBattlefield
-              .commandmentScore !== 3
-          );
-        },
+        solveCondition: hasTurnStarted(3),
         validateInput(input) {
-          if (input.type === 'pass') {
-            return {
-              isValid: false,
-              reason:
-                'Try to score with your Silverguard Knight before passing.'
-            };
-          }
-          return {
-            isValid: true
-          };
+          return validatePassing(input);
         },
         textBoxes: [
           {
-            text: 'Ouch, your minion took damage this time! The enemy was <b>READY</b> (not exhausted), so it struck back. Keep that in mind!',
-            right: '22%',
-            bottom: '45%',
+            text: 'It fell, but its influence stays until the turn ends: Kaleos leads 6 to 2.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: true,
+            // Kaleos has nothing left to do
+            hideDuringOpponentInitiative: true,
             async onEnter(ctx) {
-              await waitFor(2000);
-              // only its id is used: after a retry, this is the card of the game before the retry
-              const card = ctx.meta.secondMinion as MinionCard;
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.cardHp(card.id).element;
+              await waitFor(800);
+              await ctx.opponent.pass();
+              await waitFor(500);
+              highlight(
+                ctx,
+                ctx.client.ui.DOMSelectors.influence(
+                  ctx.game.playerSystem.player2.id,
+                  LEFT
+                ).element
+              );
             }
           },
           {
-            text: 'Your opponent is still ahead in influence, but here comes a <b>Silverguard Knight</b> with 3 influence! Play it, move it to the battlefield and score with it.',
-            right: '22%',
-            bottom: '45%',
-            canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
+            // sets up the puzzle, where the Keeper must fall before it scores
+            text: 'Lesson learned: next time, we strike a Keeper <i>before</i> it scores.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
+            canManuallyAdvance: true,
+            onEnter(ctx) {
+              highlight(ctx, null);
+            }
+          },
+          {
+            text: 'We cannot catch up this turn. Kaleos has passed: <b>PASS</b> too and the turn ends.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: {
+              type: 'element',
+              element: passButtonElement,
+              placement: 'top'
             },
-            async onEnter(ctx) {
-              ctx.client.ui.highlightedElement = null;
-              const card = await ctx.game.playerSystem.player1.generateCard(
-                'tutorial-silverguard-knight',
-                false
-              );
-              await card.addToHand();
-              await ctx.game.snapshotSystem.takeSnapshot();
-              await ctx.game.dispatch({
-                type: 'pass',
-                payload: { playerId: ctx.game.playerSystem.player2.id }
-              });
-
-              const unsub = ctx.game.on(
-                GAME_EVENTS.TURN_INITATIVE_CHANGE,
-                async event => {
-                  if (
-                    event.data.newInitiativePlayer ===
-                    ctx.game.playerSystem.player2
-                  ) {
-                    await waitFor(300);
-                    ctx.game.dispatch({
-                      type: 'pass',
-                      payload: { playerId: ctx.game.playerSystem.player2.id }
-                    });
-                  }
-                }
-              );
-              ctx.game.once(GAME_EVENTS.TURN_START, unsub);
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            onEnter(ctx) {
+              highlight(ctx, passButtonElement(ctx));
             }
           }
         ]
       },
+      // Turn 3, the player acts first
       {
         id: 8,
         canRetry: () => false,
+        failedCondition: () => false,
         meta: {},
-        async setup() {},
+        setup(ctx) {
+          ctx.client.ui.displayedElements.victoryPoints = true;
+        },
         teardown() {},
         solveCondition(ctx) {
-          return (
-            ctx.game.turnSystem.elapsedTurns === 2 &&
-            ctx.game.gamePhaseSystem.getState() === GAME_PHASES.MAIN
+          return lieutenant(ctx).isExhausted;
+        },
+        validateInput(input, ctx) {
+          return validateScoringWith(
+            lieutenant(ctx),
+            input,
+            SCORE_WITH_LIEUTENANT
           );
-        },
-        failedCondition() {
-          return false;
-        },
-        validateInput(input) {
-          if (input.type !== 'pass') {
-            return {
-              isValid: false,
-              reason: 'Pass to end the turn.'
-            };
-          }
-          return {
-            isValid: true
-          };
         },
         textBoxes: [
           {
-            text: 'Good job, you have more influence! <b>PASS</b> to end the turn and gain a Victory Point.',
-            left: '0%',
-            bottom: '35%',
+            text: 'Kaleos won that turn, and a <b>VICTORY POINT</b>. Win 2 turns and the Outpost is ours.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
+            canManuallyAdvance: true,
+            async onEnter(ctx) {
+              await waitFor(500);
+              highlight(
+                ctx,
+                ctx.client.ui.DOMSelectors.victoryPoints(
+                  ctx.game.playerSystem.player2.id
+                ).element
+              );
+            }
+          },
+          {
+            text: 'We act first this turn. Let us take it back: <b>SCORE</b> with me.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
+            advanceCondition: () => false,
             onEnter(ctx) {
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.passButton.element!;
+              highlight(ctx, null);
+            },
+            gesture: {
+              from: ctx => minionSpaceElement(ctx, lieutenant(ctx)),
+              to: outpostElement
             }
           }
         ]
@@ -713,240 +576,149 @@ export const basicsTutorial: TutorialMission = {
       {
         id: 9,
         canRetry: () => false,
+        failedCondition: () => false,
         meta: {},
-        async setup(ctx) {
-          startFreePlay(ctx);
-        },
+        async setup() {},
         teardown() {},
-        solveCondition() {
-          return false;
+        solveCondition(ctx) {
+          return adept(ctx)!.isExhausted;
         },
-        failedCondition: isFreePlayFailed,
-        validateInput() {
-          return {
-            isValid: true
-          };
+        validateInput(input, ctx) {
+          return validateScoringWith(
+            adept(ctx)!,
+            input,
+            'Drag the Windblade Adept onto the Outpost to score.'
+          );
         },
         textBoxes: [
           {
-            text: 'One more Victory Point and you win! But the enemy called for reinforcements...',
-            left: '0%',
-            bottom: '35%',
+            text: 'My turn! <b>SCORE</b> with me: our 4 against his 2.',
+            speaker: SPEAKERS.windbladeAdept,
+            anchor: { type: 'card', card: adept, placement: 'left' },
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            hideDuringOpponentInitiative: true,
+            async onEnter(ctx) {
+              await waitFor(800);
+              await ctx.opponent.score(firstInitiate(ctx).id);
+            },
+            gesture: {
+              from: ctx => minionSpaceElement(ctx, adept(ctx)!),
+              to: outpostElement
+            }
+          }
+        ]
+      },
+      {
+        id: 10,
+        canRetry: () => false,
+        failedCondition: () => false,
+        meta: {},
+        async setup() {},
+        teardown() {},
+        solveCondition: hasTurnStarted(4),
+        validateInput(input) {
+          return validatePassing(input);
+        },
+        textBoxes: [
+          {
+            text: '4 against 2, and Kaleos has passed. <b>PASS</b> to end the turn and claim the Victory Point.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: {
+              type: 'element',
+              element: passButtonElement,
+              placement: 'top'
+            },
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            hideDuringOpponentInitiative: true,
+            async onEnter(ctx) {
+              await waitFor(800);
+              await ctx.opponent.pass();
+              highlight(ctx, passButtonElement(ctx));
+            }
+          }
+        ]
+      },
+      // Turn 4, Kaleos acts first: the puzzle, against the tutorial AI
+      {
+        id: 11,
+        canRetry: () => true,
+        meta: {},
+        setup(ctx) {
+          startGoal(ctx);
+          ctx.objective.show(
+            ctx.retryCount > 0
+              ? `${PUZZLE_OBJECTIVE}. Hint: strike the Shrine Keeper before it scores.`
+              : PUZZLE_OBJECTIVE
+          );
+        },
+        teardown(ctx) {
+          ctx.meta.stopOpponentAi?.();
+        },
+        // winning the turn gives the second Victory Point, which ends the game
+        solveCondition: () => false,
+        failedCondition: ctx => hasRunOutOfTurns(ctx),
+        validateInput: () => ({ isValid: true }),
+        textBoxes: [
+          {
+            text: 'One Victory Point each: whoever wins this turn takes the Outpost.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: { type: 'card', card: lieutenant, placement: 'left' },
             canManuallyAdvance: true,
             async onEnter(ctx) {
-              ctx.client.ui.highlightedElement =
-                ctx.client.ui.DOMSelectors.victoryPoints(
-                  ctx.game.playerSystem.player1.id
-                ).element!;
-              const p1 = ctx.game.playerSystem.player1;
-              // setup opponent hand
-              const p2 = ctx.game.playerSystem.player2;
-
-              const executor = await p2.generateCard<MinionCard>(
-                'bloodbound-executor',
-                false
-              );
-              const shaman = await p2.generateCard<MinionCard>(
-                'bloodbound-shaman',
-                false
-              );
-              await executor.playImmediatelyAt(p2.boardSide.base[0], {
-                shouldExhaust: false
+              const { player1, player2 } = ctx.game.playerSystem;
+              await ctx.script('summonMinion', {
+                playerId: player2.id,
+                blueprintId: 'tutorial-xaan-initiate',
+                spaceId: player2.boardSide.base[0].id,
+                exhausted: false
               });
-              await shaman.playImmediatelyAt(p2.boardSide.base[1], {
-                shouldExhaust: false
+              await ctx.script('summonMinion', {
+                playerId: player2.id,
+                blueprintId: 'tutorial-shrine-keeper',
+                spaceId: player2.boardSide.base[1].id,
+                exhausted: false
               });
-
-              // setup player hand
-              const silverGuardKnight = await p1.generateCard(
-                'tutorial-silverguard-knight',
-                false
+              await ctx.script('addCardToHand', {
+                playerId: player1.id,
+                blueprintId: 'tutorial-silverguard-knight'
+              });
+              // stopped by the teardown: a retry would otherwise leave it acting on top of the new one
+              ctx.meta.stopOpponentAi = startTutorialAi(ctx, {
+                battlefields: [LEFT],
+                profiles: {
+                  'tutorial-xaan-initiate': TUTORIAL_AI_PROFILES.scorer,
+                  'tutorial-shrine-keeper': TUTORIAL_AI_PROFILES.scorer
+                },
+                playPriority: () => null
+              });
+              await waitFor(500);
+              highlight(
+                ctx,
+                ctx.client.ui.DOMSelectors.victoryPoints(player1.id).element
               );
-
-              await silverGuardKnight.addToHand();
-
-              await ctx.game.snapshotSystem.takeSnapshot();
-
-              ctx.client.onUpdateCompleted(async () => {
-                const shouldPlay = ctx.game.activePlayers
-                  .map(p => p.id)
-                  .includes(p2.id);
-                if (!shouldPlay) {
-                  return;
-                }
-                await waitFor(500);
-                match(ctx.game.interaction.getContext())
-                  // AI is playing a card, just pick whatever empty base slot available
-                  .with({ state: 'select_space_on_board' }, async () => {
-                    await waitFor(1000);
-                    const emptySpace = p2.boardSide.base.find(
-                      space => space.isEmpty
-                    )!;
-                    return ctx.game.dispatch({
-                      type: 'selectSpaceOnBoard',
-                      payload: {
-                        playerId: p2.id,
-                        id: emptySpace.id
-                      }
-                    });
-                  })
-                  .with({ state: 'idle' }, () => {
-                    // first play all cards in hand. This gives the player clear information of what they are facing
-                    if (p2.cardManager.hand.length > 0) {
-                      const card = p2.cardManager.hand[0];
-                      return ctx.game.dispatch({
-                        type: 'declarePlayCard',
-                        payload: {
-                          playerId: p2.id,
-                          id: card.id
-                        }
-                      });
-                    }
-                    // then move all minions to the battlefield
-                    const [minionInBase] = p2.boardSide.base
-                      .map(space => space.card)
-                      .filter(isDefined);
-                    if (minionInBase) {
-                      const emptySpace =
-                        p2.boardSide.leftBattlefield.spaces.find(
-                          space => space.isEmpty
-                        );
-                      if (emptySpace) {
-                        console.log('AI dispatch move', minionInBase.id);
-                        return ctx.game.dispatch({
-                          type: 'move',
-                          payload: {
-                            playerId: p2.id,
-                            cardId: minionInBase.id,
-                            index: emptySpace.index,
-                            zone: emptySpace.position.zone
-                          }
-                        });
-                      }
-                    }
-                    const availableMinionsInBatlefield =
-                      p2.boardSide.leftBattlefield.spaces
-                        .map(space => space.card)
-                        .filter(isDefined)
-                        .filter(minion => !minion.isExhausted);
-
-                    const executor = availableMinionsInBatlefield.find(
-                      minion => minion.blueprintId === 'bloodbound-executor'
-                    ) as MinionCard;
-                    if (executor) {
-                      /*
-                      executor always attacks:
-                      - prioritizing a minion it can kill
-                      - exhausted minions
-                      */
-                      const availableTargets =
-                        p1.boardSide.leftBattlefield.spaces
-                          .map(space => space.card)
-                          .filter(isDefined) as MinionCard[];
-                      const attackTarget = availableTargets.sort((a, b) => {
-                        const canKillA = a.remainingHp <= executor.atk;
-                        const canKillB = b.remainingHp <= executor.atk;
-                        if (canKillA && !canKillB) return -1;
-                        if (!canKillA && canKillB) return 1;
-                        if (a.isExhausted && !b.isExhausted) return -1;
-                        if (!a.isExhausted && b.isExhausted) return 1;
-                        return 0;
-                      })[0];
-                      if (attackTarget) {
-                        return ctx.game.dispatch({
-                          type: 'declareAttack',
-                          payload: {
-                            playerId: p2.id,
-                            attackerId: executor.id,
-                            targetId: attackTarget.id
-                          }
-                        });
-                      }
-                    }
-                    const shaman = availableMinionsInBatlefield.find(
-                      minion => minion.blueprintId === 'bloodbound-shaman'
-                    ) as MinionCard;
-                    if (shaman) {
-                      // shaman always scores
-                      return ctx.game.dispatch({
-                        type: 'score',
-                        payload: {
-                          playerId: p2.id,
-                          minionId: shaman.id
-                        }
-                      });
-                    }
-                    const invader = availableMinionsInBatlefield.find(
-                      minion => minion.blueprintId === 'bloodbound-invader'
-                    ) as MinionCard;
-                    if (invader) {
-                      console.log('AI found invader', invader.id);
-                      // invader always scores if AI has lower influence, otherwise attacks with same rules as executor
-                      const isLosing = p2.boardSide.leftBattlefield.isLosing;
-                      if (isLosing) {
-                        return ctx.game.dispatch({
-                          type: 'score',
-                          payload: {
-                            playerId: p2.id,
-                            minionId: invader.id
-                          }
-                        });
-                      } else {
-                        const availableTargets =
-                          p1.boardSide.leftBattlefield.spaces
-                            .map(space => space.card)
-                            .filter(isDefined) as MinionCard[];
-                        const attackTarget = availableTargets.sort((a, b) => {
-                          const canKillA = a.remainingHp <= invader.atk;
-                          const canKillB = b.remainingHp <= invader.atk;
-                          if (canKillA && !canKillB) return -1;
-                          if (!canKillA && canKillB) return 1;
-                          if (a.isExhausted && !b.isExhausted) return -1;
-                          if (!a.isExhausted && b.isExhausted) return 1;
-                          return 0;
-                        })[0];
-                        if (attackTarget) {
-                          return ctx.game.dispatch({
-                            type: 'declareAttack',
-                            payload: {
-                              playerId: p2.id,
-                              attackerId: invader.id,
-                              targetId: attackTarget.id
-                            }
-                          });
-                        }
-                      }
-                    }
-                    console.log('AI dispatch pass');
-                    return ctx.game.dispatch({
-                      type: 'pass',
-                      payload: {
-                        playerId: p2.id
-                      }
-                    });
-                  })
-                  .otherwise(() => {
-                    ctx.game.dispatch({
-                      type: 'pass',
-                      payload: {
-                        playerId: p2.id
-                      }
-                    });
-                  });
-              });
             }
           },
           {
-            // shown right away after a retry, so it holds the hint
-            text: "You're on your own now! Have more influence than the enemy when the turn ends. Choose wisely which minions attack and which score.",
-            right: '22%',
-            bottom: '45%',
-            canManuallyAdvance: false,
-            advanceCondition() {
-              return false;
-            },
+            text: 'My reinforcements have arrived, Highmane. The Outpost is mine.',
+            speaker: SPEAKERS.kaleos,
+            anchor: { type: 'screen', right: '22%', top: '35%' },
+            canManuallyAdvance: true,
             onEnter(ctx) {
-              ctx.client.ui.highlightedElement = null;
+              highlight(ctx, null);
+            }
+          },
+          {
+            // shown right away after a retry
+            text: 'A Silverguard Knight joins us. Your call, Commander: win this turn and the Outpost is ours.',
+            speaker: SPEAKERS.lieutenant,
+            // it stays for the whole turn: in a corner, off the board
+            anchor: { type: 'screen', left: '2%', bottom: '8%' },
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            onEnter(ctx) {
+              highlight(ctx, null);
             }
           }
         ]

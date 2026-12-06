@@ -165,7 +165,19 @@ export class DeckBuilderViewModel {
         ) {
           return a.blueprint.name.localeCompare(b.blueprint.name);
         }
-        // @ts-expect-error - We know these are the only possible types at this point
+        if (
+          a.blueprint.kind !== CARD_KINDS.LOCATION &&
+          b.blueprint.kind === CARD_KINDS.LOCATION
+        ) {
+          return -1;
+        }
+        if (
+          a.blueprint.kind === CARD_KINDS.LOCATION &&
+          b.blueprint.kind !== CARD_KINDS.LOCATION
+        ) {
+          return 1;
+        }
+        // @ts-expect-error
         return a.blueprint.manaCost - b.blueprint.manaCost;
       });
   }
