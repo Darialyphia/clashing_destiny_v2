@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import backgroundUrl from '@/assets/backgrounds/pack-opening.png';
 import { seededRandom } from './textures';
 
-const BACKGROUND = '#07060c';
+/** The backdrop's dominant hue: shown until it loads, and what the distance fades into. */
+const BACKGROUND = '#1d1b3d';
 
 const LIGHT_CONE_VERTEX = /* glsl */ `
   uniform float uHeight;
@@ -32,7 +34,7 @@ const LIGHT_CONE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** The dark backdrop: fog, floor, distant ruins, the volumetric light from above and the dust motes. */
+/** The dark backdrop: the painted hall, fog, the light pool on the floor, the volumetric light from above and the dust motes. */
 export const createAtmosphere = (
   scene: THREE.Scene,
   glowTexture: THREE.Texture,
@@ -41,33 +43,46 @@ export const createAtmosphere = (
   scene.background = new THREE.Color(BACKGROUND);
   scene.fog = new THREE.FogExp2(BACKGROUND, 0.05);
 
+  // the painted hall behind the altar, covering the screen whatever its shape
+  let aspect = 1;
+  const backdrop = new THREE.TextureLoader().load(backgroundUrl, () => {
+    fitBackdrop();
+    scene.background = backdrop;
+  });
+  backdrop.colorSpace = THREE.SRGBColorSpace;
+  const fitBackdrop = () => {
+    const image = backdrop.image as HTMLImageElement | undefined;
+    if (!image?.width) return;
+    const imageAspect = image.width / image.height;
+    if (aspect > imageAspect) {
+      backdrop.repeat.set(1, imageAspect / aspect);
+    } else {
+      backdrop.repeat.set(aspect / imageAspect, 1);
+    }
+    backdrop.offset.set(
+      (1 - backdrop.repeat.x) / 2,
+      (1 - backdrop.repeat.y) / 2
+    );
+  };
+
+  // only the light falling on the floor shows, added over the painted floor,
+  // fading out softly around the altar so it leaves no edge on the painting
   const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(40, 64),
-    new THREE.MeshStandardMaterial({ color: '#14111c', roughness: 1 })
+    new THREE.CircleGeometry(10, 64),
+    new THREE.MeshStandardMaterial({
+      color: '#14111c',
+      map: glowTexture,
+      roughness: 1,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false
+    })
   );
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  // broken pillars fading into the fog, for depth
   const random = seededRandom(21);
-  const pillarMaterial = new THREE.MeshStandardMaterial({
-    color: '#1c1826',
-    roughness: 1
-  });
-  for (let i = 0; i < 8; i++) {
-    const side = i % 2 === 0 ? -1 : 1;
-    const height = 4 + random() * 6;
-    const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.55, height, 10),
-      pillarMaterial
-    );
-    pillar.position.set(
-      side * (5 + random() * 6),
-      height / 2,
-      -5 - random() * 9
-    );
-    scene.add(pillar);
-  }
 
   const ambient = new THREE.AmbientLight('#3a3158', 1.1);
   scene.add(ambient);
@@ -139,6 +154,11 @@ export const createAtmosphere = (
   };
 
   return {
+    /** Fits the backdrop to the screen's width over height. */
+    resize(nextAspect: number) {
+      aspect = nextAspect;
+      fitBackdrop();
+    },
     /** Dims the environment, from 0 (fully lit) to 1 (dark), e.g. for a legendary reveal. */
     setDim(amount: number) {
       const light = 1 - amount;
@@ -147,6 +167,10 @@ export const createAtmosphere = (
       spot.intensity = lit.spot * light;
       coneMaterial.uniforms.uIntensity.value = lit.cone * light;
       motes.material.opacity = lit.motes * (1 - amount * 0.6);
+      scene.backgroundIntensity = 1 - amount * 0.75;
+    },
+    dispose() {
+      backdrop.dispose();
     },
     update(time: number, delta: number) {
       coneMaterial.uniforms.uTime.value = time;

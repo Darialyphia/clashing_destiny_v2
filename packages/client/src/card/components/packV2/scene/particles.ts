@@ -25,11 +25,11 @@ const createPoints = (
 
 /** Motes of energy spiralling into the pack while it charges. */
 export const createEnergyField = (glowTexture: THREE.Texture) => {
-  const COUNT = 180;
+  const COUNT = 260;
   const { points, positions, colors, geometry, material } = createPoints(
     COUNT,
     glowTexture,
-    0.09
+    0.24
   );
   const particles = Array.from({ length: COUNT }, () => ({
     angle: Math.random() * Math.PI * 2,
@@ -61,8 +61,10 @@ export const createEnergyField = (glowTexture: THREE.Texture) => {
         positions[i * 3 + 1] = center.y + particle.height * closeness;
         positions[i * 3 + 2] =
           center.z + Math.sin(particle.angle) * particle.radius * 0.6;
-        // brighter as they get close to the pack
-        const brightness = energy * (1.4 - closeness);
+        // clearly visible from the start, brighter as the charge rises and as they get close to the pack
+        const fadeIn = Math.min(1, energy * 5);
+        const brightness =
+          fadeIn * (0.9 + energy * 1.3) * (1.7 - closeness * 0.8);
         colors[i * 3] = color.r * brightness;
         colors[i * 3 + 1] = color.g * brightness;
         colors[i * 3 + 2] = color.b * brightness;

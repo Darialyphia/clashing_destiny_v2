@@ -10,7 +10,7 @@ export const ALTAR_RADIUS = 1.75;
 
 /**
  * The rune-carved altar in the middle of the scene: the drop zone.
- * Its glow eases towards the color and intensity it is given.
+ * Its glow eases towards the color and intensity it is given, and it comes alive when a pack hovers it.
  */
 export const createAltar = (glowTexture: THREE.Texture) => {
   const group = new THREE.Group();
@@ -53,8 +53,9 @@ export const createAltar = (glowTexture: THREE.Texture) => {
   slab.position.y = ALTAR_TOP_Y - 0.09;
   group.add(slab);
 
+  const runeRing = createRuneRingTexture();
   const runeMaterial = new THREE.MeshBasicMaterial({
-    map: createRuneRingTexture(),
+    map: runeRing,
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -68,16 +69,52 @@ export const createAltar = (glowTexture: THREE.Texture) => {
   runes.position.y = ALTAR_TOP_Y + 0.005;
   group.add(runes);
 
-  const haloMaterial = new THREE.SpriteMaterial({
-    map: glowTexture,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    transparent: true
+  // copies of the rune ring rippling outwards while a pack hovers the altar
+  const ripples = Array.from({ length: 2 }, () => {
+    const material = new THREE.MeshBasicMaterial({
+      map: runeRing,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0
+    });
+    const mesh = new THREE.Mesh(runes.geometry, material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = ALTAR_TOP_Y + 0.01;
+    mesh.visible = false;
+    group.add(mesh);
+    return { mesh, material };
   });
-  const halo = new THREE.Sprite(haloMaterial);
-  halo.position.y = ALTAR_TOP_Y + 0.3;
-  halo.scale.set(6, 3, 1);
-  group.add(halo);
+
+  // motes rising from the rim of the rune ring while a pack hovers the altar
+  const MOTE_COUNT = 90;
+  const MOTE_HEIGHT = 2.6;
+  const motePositions = new Float32Array(MOTE_COUNT * 3);
+  const moteColors = new Float32Array(MOTE_COUNT * 3);
+  const moteGeometry = new THREE.BufferGeometry();
+  moteGeometry.setAttribute(
+    'position',
+    new THREE.BufferAttribute(motePositions, 3)
+  );
+  moteGeometry.setAttribute('color', new THREE.BufferAttribute(moteColors, 3));
+  const moteMaterial = new THREE.PointsMaterial({
+    map: glowTexture,
+    size: 0.16,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const updraft = new THREE.Points(moteGeometry, moteMaterial);
+  updraft.frustumCulled = false;
+  updraft.visible = false;
+  group.add(updraft);
+  const motes = Array.from({ length: MOTE_COUNT }, () => ({
+    angle: Math.random() * Math.PI * 2,
+    radius: ALTAR_RADIUS * (0.55 + Math.random() * 0.4),
+    rise: Math.random(),
+    speed: 0.35 + Math.random() * 0.5
+  }));
 
   const light = new THREE.PointLight('white', 0, 8, 1.6);
   light.position.y = ALTAR_TOP_Y + 0.8;
@@ -88,6 +125,9 @@ export const createAltar = (glowTexture: THREE.Texture) => {
   let intensity = 0.3;
   let targetIntensity = 0.3;
   let flare = 0;
+  let hover = 0;
+  let targetHover = 0;
+  let runeAngle = 0;
 
   return {
     group,
@@ -100,23 +140,64 @@ export const createAltar = (glowTexture: THREE.Texture) => {
     flare(amount = 1) {
       flare = Math.max(flare, amount);
     },
-    update(time: number, delta: number) {
+    /** Whether a held pack hovers the altar: the runes spin up, ripple and lift motes. */
+    setHover(isHovered: boolean) {
+      targetHover = isHovered ? 1 : 0;
+    },
+    update(time: number, delta: number, reducedMotion: boolean) {
       const ease = 1 - Math.exp(-delta * 4);
       color.lerp(targetColor, ease);
       intensity += (targetIntensity - intensity) * ease;
       flare *= Math.exp(-delta * 3);
+      hover += (targetHover - hover) * (1 - Math.exp(-delta * 8));
 
       const lit = intensity + flare;
-      const pulse = 1 + Math.sin(time * 2.2) * 0.08;
-      runes.rotation.z = time * 0.05;
+      // a faster, stronger heartbeat while hovered
+      const pulse =
+        1 + Math.sin(time * (2.2 + hover * 4)) * (0.08 + hover * 0.12);
+      const motion = reducedMotion ? 0 : hover;
+      runeAngle += delta * (0.05 + motion * 0.9);
+      runes.rotation.z = runeAngle;
+      runes.scale.setScalar(1 + hover * 0.05);
       runeMaterial.color.copy(color).multiplyScalar((0.25 + lit * 1.6) * pulse);
+
+      ripples.forEach(({ mesh, material }, i) => {
+        mesh.visible = motion > 0.01;
+        if (!mesh.visible) return;
+        const progress = (time * 0.9 + i / ripples.length) % 1;
+        mesh.scale.setScalar(1 + progress * 0.45);
+        mesh.rotation.z = -runeAngle * (1.5 + i);
+        material.color.copy(color);
+        material.opacity = motion * (1 - progress) ** 1.5 * 0.9;
+      });
+
+      updraft.visible = motion > 0.01;
+      if (updraft.visible) {
+        motes.forEach((mote, i) => {
+          mote.rise += delta * mote.speed;
+          mote.angle += delta * (0.6 + mote.speed);
+          if (mote.rise >= 1) {
+            mote.rise = 0;
+            mote.angle = Math.random() * Math.PI * 2;
+          }
+          // drawn inwards as they rise
+          const radius = mote.radius * (1 - mote.rise * 0.45);
+          motePositions[i * 3] = Math.cos(mote.angle) * radius;
+          motePositions[i * 3 + 1] = ALTAR_TOP_Y + mote.rise * MOTE_HEIGHT;
+          motePositions[i * 3 + 2] = Math.sin(mote.angle) * radius;
+          const brightness = motion * Math.sin(mote.rise * Math.PI) * 1.8;
+          moteColors[i * 3] = color.r * brightness;
+          moteColors[i * 3 + 1] = color.g * brightness;
+          moteColors[i * 3 + 2] = color.b * brightness;
+        });
+        moteGeometry.attributes.position.needsUpdate = true;
+        moteGeometry.attributes.color.needsUpdate = true;
+      }
+
       columnSideMaterial.emissive.copy(color);
       columnSideMaterial.emissiveIntensity = lit * 1.4 * pulse;
-      haloMaterial.color.copy(color);
-      haloMaterial.opacity = Math.min(1, 0.1 + lit * 0.55);
-      halo.scale.set(5 + lit * 3, 2.5 + lit * 1.5, 1);
       light.color.copy(color);
-      light.intensity = lit * 18;
+      light.intensity = lit * (18 + hover * 10);
     }
   };
 };

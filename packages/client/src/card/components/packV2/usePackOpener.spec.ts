@@ -385,6 +385,59 @@ describe('usePackOpener', () => {
     expect(opener.phase.value).toBe('charging');
   });
 
+  it('sucks the current cards into the altar as soon as the next pack is picked up', async () => {
+    const { source, opener } = await openToArc();
+
+    opener.pickUp();
+
+    expect(opener.phase.value).toBe('clearing');
+    expect(opener.canPickUp.value).toBe(true);
+    expect(source.open).not.toHaveBeenCalledWith('b');
+
+    await vi.advanceTimersByTimeAsync(CLEAR_DURATION);
+    expect(opener.cards.value).toEqual([]);
+    expect(opener.phase.value).toBe('idle');
+  });
+
+  it('charges a pack dropped while the cards are still being sucked in once they are gone', async () => {
+    const { stage, opener } = await openToArc();
+    vi.mocked(stage.startCharge).mockClear();
+
+    opener.pickUp();
+    await vi.advanceTimersByTimeAsync(CLEAR_DURATION / 2);
+    opener.drop(pack('b'));
+
+    expect(stage.startCharge).toHaveBeenCalledWith(pack('b'));
+    expect(opener.phase.value).toBe('clearing');
+
+    await vi.advanceTimersByTimeAsync(CLEAR_DURATION / 2);
+    expect(opener.cards.value).toEqual([]);
+    expect(opener.phase.value).toBe('charging');
+  });
+
+  it('opens a pack dropped after the cards were cleared by picking it up', async () => {
+    const { opener, respond } = await openToArc();
+
+    opener.pickUp();
+    await vi.advanceTimersByTimeAsync(CLEAR_DURATION);
+    opener.drop(pack('b'));
+    expect(opener.phase.value).toBe('charging');
+
+    await respond('b', [card(RARITIES.LEGENDARY)]);
+    await vi.advanceTimersByTimeAsync(4000 + DEAL_DURATION);
+    expect(opener.phase.value).toBe('arc');
+  });
+
+  it('keeps the cards while a reroll waits on the server when a pack is picked up', async () => {
+    const { opener } = await openToGrid();
+    opener.reroll(0);
+
+    opener.pickUp();
+
+    expect(opener.phase.value).toBe('grid');
+    expect(opener.cards.value).toHaveLength(8);
+  });
+
   it('reseals the next pack when it fails to open while the cards are sucked in', async () => {
     const { stage, opener, onOpenError, fail } = await openToArc();
 

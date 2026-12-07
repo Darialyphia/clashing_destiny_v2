@@ -107,10 +107,13 @@ export const usePackOpener = ({
   const isSkippable = computed(
     () => phase.value === 'charging' || phase.value === 'dealing'
   );
+  /** The cards are being cleared for a pack that was picked up and not dropped yet. */
+  const isClearingForPickUp = ref(false);
   // clearing the cards for the next pack waits for a pending reroll
   const canPickUp = computed(
     () =>
       phase.value === 'idle' ||
+      isClearingForPickUp.value ||
       (isShowingCards.value && rerollingIndex.value === null)
   );
 
@@ -146,10 +149,28 @@ export const usePackOpener = ({
   /** Ends the anticipations running, when a reveal all is hurried. */
   const hurryAnticipations = new Set<() => void>();
 
-  const clearCards = async () => {
-    phase.value = 'clearing';
-    await wait(CLEAR_DURATION);
-    cards.value = [];
+  let clearing: Promise<void> | null = null;
+  /** Sucks the cards on show into the altar, or joins the clearing already running. */
+  const clearCards = () => {
+    clearing ??= (async () => {
+      phase.value = 'clearing';
+      await wait(CLEAR_DURATION);
+      cards.value = [];
+      clearing = null;
+    })();
+    return clearing;
+  };
+
+  /** A pack was picked up from the stack: the cards on show make way for it at once. */
+  const pickUp = async () => {
+    if (!isShowingCards.value || rerollingIndex.value !== null) return;
+    clearTimeout(settleTimeout);
+    isClearingForPickUp.value = true;
+    await clearCards();
+    // dropped on the altar meanwhile: the opening goes on from there
+    if (!isClearingForPickUp.value) return;
+    isClearingForPickUp.value = false;
+    phase.value = 'idle';
   };
 
   const charge = async (
@@ -199,6 +220,7 @@ export const usePackOpener = ({
   /** Opens a pack dropped on the altar. */
   const drop = async (pack: UnopenedBoosterPack) => {
     if (!canPickUp.value) return;
+    isClearingForPickUp.value = false;
     hiddenPackIds.value.add(pack.id);
     isSkipRequested = false;
     chargeRarity.value = null;
@@ -209,7 +231,7 @@ export const usePackOpener = ({
     stage.startCharge(pack);
 
     clearTimeout(settleTimeout);
-    if (cards.value.length) await clearCards();
+    if (clearing || cards.value.length) await clearCards();
     const opened = await charge(pack, request);
     if (opened) {
       openedPackType.value = pack.type;
@@ -392,6 +414,7 @@ export const usePackOpener = ({
     isSkippable,
     canReroll,
     rerollingIndex,
+    pickUp,
     drop,
     skip,
     flip,

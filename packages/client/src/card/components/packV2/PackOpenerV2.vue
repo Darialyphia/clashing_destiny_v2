@@ -238,6 +238,7 @@ const onPickUp = (pack: UnopenedBoosterPack, event: PointerEvent) => {
   scene.value.setStackAnchor(stackRef.value?.anchor() ?? pointOf(event));
   scene.value.pickUp(pack, pointOf(event));
   audio.play(PACK_SOUND_CUES.DRAG_PICKUP);
+  void opener.pickUp();
 };
 
 let isPackOverAltar = false;

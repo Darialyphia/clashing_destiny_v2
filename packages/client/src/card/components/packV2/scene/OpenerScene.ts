@@ -158,6 +158,7 @@ export class OpenerScene {
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
     this.camera.aspect = width / height;
+    this.atmosphere.resize(this.camera.aspect);
     // back away on narrow screens so the altar still fits
     const distance = 9.5 * Math.max(1, 1.4 / this.camera.aspect);
     this.camera.position.set(0, 3.3, distance);
@@ -223,7 +224,19 @@ export class OpenerScene {
   }
 
   setAltarHover(isHovered: boolean) {
+    const isEntering = isHovered && !this.isAltarHovered;
     this.isAltarHovered = isHovered;
+    this.altar.setHover(isHovered);
+    if (isEntering && !this.reducedMotion) {
+      // the altar answers the pack as it comes over it
+      this.altar.flare(0.7);
+      this.sparks.emit(
+        new THREE.Vector3(0, ALTAR_TOP_Y + 0.1, 0),
+        NEUTRAL_COLOR,
+        45,
+        3
+      );
+    }
   }
 
   /** Tints the altar with the rarity of what is on show, or lets it rest. */
@@ -489,8 +502,13 @@ export class OpenerScene {
     this.pack.setEnergy(visibleEnergy, this.chargeColor, {
       hasCracks: !this.reducedMotion
     });
+    // the held pack resonates with the altar it hovers
+    const resonance =
+      state.name === 'held' && this.isAltarHovered
+        ? 0.35 + Math.sin(time * 6) * 0.1
+        : 0;
     this.packGlow.material.color.copy(this.chargeColor);
-    this.packGlow.material.opacity = visibleEnergy * 0.9;
+    this.packGlow.material.opacity = Math.max(visibleEnergy * 0.9, resonance);
     this.packGlow.scale.setScalar(2.5 + visibleEnergy * 2.5);
     this.energyField.update(
       delta,
@@ -520,7 +538,7 @@ export class OpenerScene {
     const time = this.sceneTime;
     this.updatePack(time, delta);
     this.updateAltarGlow();
-    this.altar.update(time, delta);
+    this.altar.update(time, delta, this.reducedMotion);
     this.atmosphere.setDim(this.dim);
     this.atmosphere.update(time, delta);
     this.sparks.update(delta);
@@ -691,6 +709,7 @@ export class OpenerScene {
     this.energyField.dispose();
     this.sparks.dispose();
     this.glowTexture.dispose();
+    this.atmosphere.dispose();
     this.scene.traverse(object => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
         object.geometry.dispose();
