@@ -575,8 +575,7 @@ export class OpenerScene {
     this.sparks.emit(position, white, 14, 1.4);
 
     if (rarity === 'common') {
-      // a crisp white burst and a subtle camera nudge
-      this.revealFx.flash(position, white, 3.2, 0.35);
+      // a few more particles and a subtle camera nudge, no glow
       this.sparks.emit(position, white, 24, 2.6);
       this.nudgeCamera(-0.07, 0.45);
     }

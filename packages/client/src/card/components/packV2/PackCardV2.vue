@@ -176,8 +176,8 @@ const leakStrength = computed(
       :key="`front-${revealCount}`"
       class="reveal-fx is-front"
     >
-      <div class="burst" />
       <template v-if="rarity !== 'common'">
+        <div class="burst" />
         <div class="shockwave" />
         <div v-if="rarity !== 'rare'" class="shockwave is-second" />
       </template>
@@ -496,7 +496,7 @@ const leakStrength = computed(
   }
 }
 
-/* every flip: a crisp white burst */
+/* rare and up: a burst of light in the rarity's color */
 @keyframes burst {
   from {
     opacity: 0.95;
@@ -519,14 +519,6 @@ const leakStrength = computed(
   );
   mix-blend-mode: screen;
   animation: burst 0.45s var(--ease-out-3) calc(var(--flip-duration) * 0.2) both;
-  .rarity-common & {
-    background: radial-gradient(
-      closest-side,
-      white,
-      hsl(0 0% 100% / 0.4) 40%,
-      transparent
-    );
-  }
 }
 
 /* rare and up: a shockwave ring in the rarity's color */

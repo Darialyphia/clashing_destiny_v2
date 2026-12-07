@@ -567,7 +567,12 @@ const isStackEmpty = computed(
   color: white;
   font-size: var(--font-size-3);
   opacity: 0;
-  transform: translateZ(2px);
+  /*
+   * A flipped foil card tilts towards the cursor (up to 15° on each axis), and its
+   * bottom edge comes up to ~50px towards the camera: the button sits in front of
+   * that, or the card takes its clicks.
+   */
+  transform: translateZ(64px);
   transition: opacity 0.2s;
   .card-slot:hover &,
   &:focus-visible {
