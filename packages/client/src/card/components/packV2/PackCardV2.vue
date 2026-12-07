@@ -17,6 +17,11 @@ const { card, isInteractive, isReducedMotion, isDissolving } = defineProps<{
   isDissolving?: boolean;
 }>();
 
+const emit = defineEmits<{
+  /** the pointer came over the face-down card */
+  hover: [];
+}>();
+
 const tilt = ref({ x: 0, y: 0 });
 // the cursor over the card, from -0.5 to 0.5 on each axis
 const pointer = ref({ x: 0, y: 0 });
@@ -30,6 +35,7 @@ const onPointerMove = (event: PointerEvent) => {
   // lean towards the cursor
   tilt.value = { x: y * 22, y: -x * 22 };
   pointer.value = { x, y };
+  if (!isHovered.value) emit('hover');
   isHovered.value = true;
 };
 
@@ -111,7 +117,9 @@ const leakStrength = computed(
       '--pointer-x': pointer.x,
       '--pointer-y': pointer.y,
       filter:
-        isDissolving && !isReducedMotion ? `url(#${dissolve.filterId})` : undefined
+        isDissolving && !isReducedMotion
+          ? `url(#${dissolve.filterId})`
+          : undefined
     }"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"

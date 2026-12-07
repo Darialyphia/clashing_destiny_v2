@@ -18,6 +18,8 @@ import type {
 } from './packOpener.types';
 import { arcSlots, gridSlots, slotTransform } from './packLayout';
 import { OpenerScene, type ScreenPoint } from './scene/OpenerScene';
+import { PACK_SOUND_CUES, STINGERS } from './audio/packAudio';
+import { usePackAudio } from './audio/usePackAudio';
 import { CLEAR_DURATION, DEAL_DURATION, usePackOpener } from './usePackOpener';
 import {
   revealRarity,
@@ -98,12 +100,30 @@ const playCardImpact = (rarity: RevealRarity) => {
   cardsLayer.value?.animate(keyframes, { duration: ms, easing: 'ease-out' });
 };
 
+const audio = usePackAudio();
+
+const playRevealSounds = (reveal: CardReveal) => {
+  audio.play(STINGERS[revealRarity(reveal.rarity)]);
+  if (reveal.isFoil) audio.play(PACK_SOUND_CUES.FOIL_SHIMMER);
+  if (reveal.upgradedFrom) audio.play(PACK_SOUND_CUES.RARITY_UPGRADE);
+};
+
 const stage: OpenerStage = {
-  startCharge: pack => scene.value?.startCharge(pack),
+  startCharge: pack => {
+    scene.value?.startCharge(pack);
+    audio.play(PACK_SOUND_CUES.CHARGE_LOOP);
+  },
   setChargeRarity: (rarity, remainingMs) =>
     scene.value?.setChargeRarity(rarity, remainingMs),
-  tear: () => scene.value?.tear(),
-  reseal: async () => scene.value?.reseal(),
+  tear: () => {
+    scene.value?.tear();
+    audio.stop(PACK_SOUND_CUES.CHARGE_LOOP);
+    audio.play(PACK_SOUND_CUES.TEAR);
+  },
+  reseal: async () => {
+    audio.stop(PACK_SOUND_CUES.CHARGE_LOOP);
+    await scene.value?.reseal();
+  },
   anticipateReveal: (slot: number, reveal: CardReveal) => {
     scene.value?.anticipateReveal(slotCenter(slot), reveal);
     if (revealRarity(reveal.rarity) === 'legendary') {
@@ -113,6 +133,7 @@ const stage: OpenerStage = {
   },
   revealCard: (slot: number, reveal: CardReveal) => {
     scene.value?.revealCard(slotCenter(slot), reveal);
+    playRevealSounds(reveal);
     const rarity = revealRarity(reveal.rarity);
     playCardImpact(rarity);
     if (rarity === 'legendary') {
@@ -148,7 +169,7 @@ const opener = usePackOpener({
     });
   }
 });
-defineExpose({ opener });
+defineExpose({ opener, audio });
 const {
   phase,
   cards,
@@ -216,15 +237,24 @@ const onPickUp = (pack: UnopenedBoosterPack, event: PointerEvent) => {
   heldPack.value = pack;
   scene.value.setStackAnchor(stackRef.value?.anchor() ?? pointOf(event));
   scene.value.pickUp(pack, pointOf(event));
+  audio.play(PACK_SOUND_CUES.DRAG_PICKUP);
+};
+
+let isPackOverAltar = false;
+const setAltarHover = (isOver: boolean) => {
+  if (isOver && !isPackOverAltar) audio.play(PACK_SOUND_CUES.HOVER_OVER_ALTAR);
+  isPackOverAltar = isOver;
+  scene.value?.setAltarHover(isOver);
 };
 
 const onDropPack = async (event: PointerEvent) => {
   const pack = heldPack.value;
   if (!pack || !scene.value) return;
   heldPack.value = null;
-  scene.value.setAltarHover(false);
+  setAltarHover(false);
 
   if (scene.value.isOverAltar(pointOf(event)) && canPickUp.value) {
+    audio.play(PACK_SOUND_CUES.DROP);
     void opener.drop(pack);
     return;
   }
@@ -249,7 +279,7 @@ useEventListener(
   (event: PointerEvent) => {
     if (heldPack.value && scene.value) {
       scene.value.dragTo(pointOf(event));
-      scene.value.setAltarHover(scene.value.isOverAltar(pointOf(event)));
+      setAltarHover(scene.value.isOverAltar(pointOf(event)));
     }
     if (isSweeping) {
       const slot = slotAt(pointOf(event));
@@ -279,6 +309,7 @@ const onStagePointerDown = (event: PointerEvent) => {
 
   if (isSkippable.value || isRevealingAll.value) {
     isFastDeal.value = true;
+    stopDealSounds();
     opener.skip();
     return;
   }
@@ -299,9 +330,43 @@ const parallax = ref({ x: 0, y: 0 });
 
 // the cards mount at the pack and fly to their slot on the next frame
 const hasLanded = ref(false);
+
+// a card-deal sound as each card leaves the pack
+let dealSoundTimeouts: ReturnType<typeof setTimeout>[] = [];
+const stopDealSounds = () => {
+  dealSoundTimeouts.forEach(clearTimeout);
+  dealSoundTimeouts = [];
+};
+const playDealSounds = () => {
+  stopDealSounds();
+  // skipped already: the cards land at once
+  if (isFastDeal.value) {
+    audio.play(PACK_SOUND_CUES.CARD_DEAL);
+    return;
+  }
+  dealSoundTimeouts = cards.value.map((_, index) =>
+    setTimeout(
+      () => audio.play(PACK_SOUND_CUES.CARD_DEAL),
+      index * DEAL_STAGGER
+    )
+  );
+};
+onBeforeUnmount(stopDealSounds);
+
+watch(rerollingIndex, index => {
+  if (index !== null) audio.play(PACK_SOUND_CUES.REROLL_DISSOLVE);
+});
+
+const onRevealAll = () => {
+  if (!canRevealAll.value) return;
+  audio.play(PACK_SOUND_CUES.REVEAL_ALL);
+  void opener.revealAll();
+};
+
 watch(phase, async (next, previous) => {
   if (next === 'charging') isFastDeal.value = false;
   if (next === 'dealing') {
+    playDealSounds();
     hasLanded.value = false;
     await nextTick();
     requestAnimationFrame(() =>
@@ -425,6 +490,7 @@ const isStackEmpty = computed(
             :is-interactive="isShowingCards"
             :is-reduced-motion="isReducedMotion"
             :is-dissolving="rerollingIndex === index"
+            @hover="audio.play(PACK_SOUND_CUES.CARD_HOVER)"
           />
           <button
             v-if="canReroll && card.isFlipped"
@@ -455,7 +521,7 @@ const isStackEmpty = computed(
           size="sm"
           variant="info"
           text="Reveal all"
-          @click="opener.revealAll()"
+          @click="onRevealAll"
         />
       </div>
     </Transition>

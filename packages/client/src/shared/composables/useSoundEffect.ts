@@ -31,22 +31,28 @@ export type SoundEffectOptions = {
   fadeIn?: number;
 };
 
+const SCALE_FACTOR = 0.35;
+
+/** The sound effects' volume from the user settings, from 0 to 1, times `multiplier`. */
+export const useSfxVolume = (multiplier = 1) => {
+  const { settings: userSettings } = useUserSettings();
+  return computed(() =>
+    Math.min(
+      1,
+      (userSettings.value.sound.sfxVolume[0] / 100) * SCALE_FACTOR * multiplier
+    )
+  );
+};
+
 export const useSoundEffect = (
   sound: MaybeRef<string | undefined>,
   options: SoundEffectOptions = {}
 ) => {
-  const SCALE_FACTOR = 0.35;
-  const { settings: userSettings } = useUserSettings();
+  const volume = useSfxVolume(options.volume);
 
   const howl = ref() as Ref<Howl | undefined>;
 
-  const getVolume = () =>
-    Math.min(
-      1,
-      (userSettings.value.sound.sfxVolume[0] / 100) *
-        SCALE_FACTOR *
-        (options.volume ?? 1)
-    );
+  const getVolume = () => volume.value;
 
   let activeLoop: { howl: Howl; playbackId: number } | null = null;
 

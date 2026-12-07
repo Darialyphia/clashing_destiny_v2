@@ -7,6 +7,7 @@ import {
   type FakePackConfig
 } from '@/card/components/packV2/fakePackSource';
 import type { PackOpener } from '@/card/components/packV2/usePackOpener';
+import type { PackAudio } from '@/card/components/packV2/audio/packAudio';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import PlaygroundControls from './PlaygroundControls.vue';
 import { PACK_RARITIES } from './playgroundPresets';
@@ -47,6 +48,7 @@ const isReducedMotionForced = ref(false);
 
 const openerRef = useTemplateRef<InstanceType<typeof PackOpenerV2>>('opener');
 const opener = computed<PackOpener | undefined>(() => openerRef.value?.opener);
+const audio = computed<PackAudio | undefined>(() => openerRef.value?.audio);
 </script>
 
 <template>
@@ -57,11 +59,12 @@ const opener = computed<PackOpener | undefined>(() => openerRef.value?.opener);
       :force-reduced-motion="isReducedMotionForced"
     />
     <PlaygroundControls
-      v-if="opener"
+      v-if="opener && audio"
       v-model:is-reduced-motion-forced="isReducedMotionForced"
       v-model:config="config"
       :pool="pool"
       :opener="opener"
+      :audio="audio"
     />
   </div>
 </template>

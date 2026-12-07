@@ -3,12 +3,19 @@ import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import UiSwitch from '@/ui/components/UiSwitch.vue';
 import type { FakePackConfig } from '@/card/components/packV2/fakePackSource';
 import type { PackOpener } from '@/card/components/packV2/usePackOpener';
+import {
+  LOOPING_PACK_SOUND_CUES,
+  PACK_SOUND_CUES,
+  type PackAudio,
+  type PackSoundCue
+} from '@/card/components/packV2/audio/packAudio';
 import CardChoiceEditor from './CardChoiceEditor.vue';
 import { SLOT_PRESETS } from './playgroundPresets';
 
-const { pool, opener } = defineProps<{
+const { pool, opener, audio } = defineProps<{
   pool: CardBlueprint[];
   opener: PackOpener;
+  audio: PackAudio;
 }>();
 /** the fake packs' contents and the fake server's answers: edited in place */
 const config = defineModel<FakePackConfig>('config', { required: true });
@@ -63,6 +70,23 @@ const replayReroll = () => {
   opener.replay.giveRerollBack();
   void opener.reroll(selectedSlot.value);
 };
+
+// --- sounds -------------------------------------------------------------------------
+
+const ONE_SHOT_CUES = Object.values(PACK_SOUND_CUES).filter(
+  cue => !LOOPING_PACK_SOUND_CUES.has(cue)
+);
+const playingLoops = ref(new Set<PackSoundCue>());
+const toggleLoop = (cue: PackSoundCue) => {
+  if (playingLoops.value.has(cue)) {
+    audio.stop(cue);
+    playingLoops.value.delete(cue);
+  } else {
+    audio.play(cue);
+    playingLoops.value.add(cue);
+  }
+};
+onBeforeUnmount(() => playingLoops.value.forEach(cue => audio.stop(cue)));
 
 const hasCards = computed(() => cards.value.length > 0);
 const isInArcOrGrid = computed(
@@ -184,6 +208,26 @@ const isInArcOrGrid = computed(
           <UiSwitch v-model="config.rerollFails" />
           Reroll fails
         </label>
+      </section>
+
+      <section>
+        <h3>Sounds</h3>
+        <div class="buttons">
+          <button
+            v-for="cue in LOOPING_PACK_SOUND_CUES"
+            :key="cue"
+            @click="toggleLoop(cue)"
+          >
+            {{ playingLoops.has(cue) ? 'Stop' : 'Start' }} {{ cue }}
+          </button>
+          <button
+            v-for="cue in ONE_SHOT_CUES"
+            :key="cue"
+            @click="audio.play(cue)"
+          >
+            {{ cue }}
+          </button>
+        </div>
       </section>
 
       <section>
