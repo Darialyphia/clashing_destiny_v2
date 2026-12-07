@@ -10,6 +10,8 @@ const { card, isInteractive, isReducedMotion } = defineProps<{
   /** whether the face-down card reacts to hover */
   isInteractive: boolean;
   isReducedMotion: boolean;
+  /** the card fades away while its reroll waits on the server */
+  isDissolving?: boolean;
 }>();
 
 const tilt = ref({ x: 0, y: 0 });
@@ -52,7 +54,8 @@ const leakStrength = computed(
       'is-hovered': isHovered,
       'is-interactive': isInteractive && !card.isFlipped,
       'is-reduced-motion': isReducedMotion,
-      'is-foil': card.isFoil
+      'is-foil': card.isFoil,
+      'is-dissolving': isDissolving
     }"
     :data-pack-slot="slotIndex"
     :style="{
@@ -91,6 +94,14 @@ const leakStrength = computed(
   user-select: none;
   &.is-interactive {
     cursor: pointer;
+  }
+  /* a plain fade: the dissolve effect comes with the reveal ladder */
+  transition:
+    opacity 0.6s var(--ease-in-2),
+    filter 0.6s var(--ease-in-2);
+  &.is-dissolving {
+    opacity: 0;
+    filter: blur(4px) brightness(2);
   }
 }
 

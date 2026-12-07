@@ -16,11 +16,13 @@ export const useOpenBoosterPack = (
   });
 };
 
-export const useRerollBoosterPackCard = () => {
+/** Toasts its own errors, unless `showErrorToast` is false for a caller that reports them itself. */
+export const useRerollBoosterPackCard = ({ showErrorToast = true } = {}) => {
   const { add: addToast } = useToast();
 
   return useAuthedMutation(api.cards.rerollPackCard, {
     onError: error => {
+      if (!showErrorToast) return;
       addToast({
         title: 'Could not reroll this card',
         description: error.message,

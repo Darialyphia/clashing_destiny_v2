@@ -18,11 +18,15 @@ import { arcSlots, gridSlots, slotTransform } from './packLayout';
 import { OpenerScene, type ScreenPoint } from './scene/OpenerScene';
 import { CLEAR_DURATION, DEAL_DURATION, usePackOpener } from './usePackOpener';
 
-const { source } = defineProps<{ source: BoosterPackSource }>();
+const { source, forceReducedMotion = false } = defineProps<{
+  source: BoosterPackSource;
+  /** plays as if the player preferred reduced motion (dev playground) */
+  forceReducedMotion?: boolean;
+}>();
 
 const reducedMotionPreference = usePreferredReducedMotion();
 const isReducedMotion = computed(
-  () => reducedMotionPreference.value === 'reduce'
+  () => forceReducedMotion || reducedMotionPreference.value === 'reduce'
 );
 
 const sceneContainer = useTemplateRef('sceneContainer');
@@ -47,8 +51,16 @@ const opener = usePackOpener({
       description: error instanceof Error ? error.message : undefined,
       variant: 'error'
     });
+  },
+  onRerollError: error => {
+    addToast({
+      title: 'Could not reroll this card',
+      description: error instanceof Error ? error.message : undefined,
+      variant: 'error'
+    });
   }
 });
+defineExpose({ opener });
 const {
   phase,
   cards,
@@ -56,7 +68,11 @@ const {
   canPickUp,
   chargeRarity,
   isShowingCards,
-  isSkippable
+  isSkippable,
+  canReroll,
+  rerollingIndex,
+  canRevealAll,
+  isRevealingAll
 } = opener;
 
 onMounted(() => {
@@ -105,7 +121,6 @@ const onDropPack = async (event: PointerEvent) => {
   scene.value.setAltarHover(false);
 
   if (scene.value.isOverAltar(pointOf(event)) && canPickUp.value) {
-    isFastDeal.value = false;
     void opener.drop(pack);
     return;
   }
@@ -158,13 +173,13 @@ const onStagePointerDown = (event: PointerEvent) => {
   // the press picked a pack up from the stack
   if (heldPack.value) return;
 
-  if (isSkippable.value) {
+  if (isSkippable.value || isRevealingAll.value) {
     isFastDeal.value = true;
     opener.skip();
     return;
   }
 
-  if (phase.value === 'arc') {
+  if (isShowingCards.value) {
     isSweeping = true;
     // touch captures the pointer where it went down: release it so the sweep reaches every card
     (event.target as Element).releasePointerCapture?.(event.pointerId);
@@ -181,6 +196,7 @@ const parallax = ref({ x: 0, y: 0 });
 // the cards mount at the pack and fly to their slot on the next frame
 const hasLanded = ref(false);
 watch(phase, async (next, previous) => {
+  if (next === 'charging') isFastDeal.value = false;
   if (next === 'dealing') {
     hasLanded.value = false;
     await nextTick();
@@ -293,9 +309,18 @@ const isStackEmpty = computed(
           <PackCardV2
             :card="card"
             :slot-index="index"
-            :is-interactive="phase === 'arc'"
+            :is-interactive="isShowingCards"
             :is-reduced-motion="isReducedMotion"
+            :is-dissolving="rerollingIndex === index"
           />
+          <button
+            v-if="canReroll && card.isFlipped"
+            class="reroll-button"
+            @pointerdown.stop
+            @click="opener.reroll(index)"
+          >
+            Reroll
+          </button>
         </div>
       </div>
     </div>
@@ -309,6 +334,17 @@ const isStackEmpty = computed(
         Drag a pack onto the altar
       </p>
       <p v-else-if="phase === 'charging'" class="hint is-faint">Tap to skip</p>
+    </Transition>
+
+    <Transition name="hint">
+      <div v-if="canRevealAll" class="reveal-all" @pointerdown.stop>
+        <FancyButton
+          size="sm"
+          variant="info"
+          text="Reveal all"
+          @click="opener.revealAll()"
+        />
+      </div>
     </Transition>
 
     <div class="back-button">
@@ -392,6 +428,37 @@ const isStackEmpty = computed(
   &.is-faint {
     font-size: var(--font-size-2);
     opacity: 0.5;
+  }
+}
+
+.reveal-all {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  translate: -50% 0;
+  opacity: 0.8;
+}
+
+.reroll-button {
+  position: absolute;
+  left: 50%;
+  bottom: var(--size-5);
+  translate: -50% 0;
+  padding: var(--size-1) var(--size-4);
+  border: solid 1px hsl(from var(--rarity-epic) h s l / 0.8);
+  border-radius: var(--radius-round);
+  background: hsl(0 0% 0% / 0.75);
+  color: white;
+  font-size: var(--font-size-3);
+  opacity: 0;
+  transform: translateZ(2px);
+  transition: opacity 0.2s;
+  .card-slot:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    opacity: 1;
   }
 }
 

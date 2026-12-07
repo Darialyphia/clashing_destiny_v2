@@ -18,6 +18,8 @@ export interface BoosterPackSource {
   packs: Readonly<Ref<UnopenedBoosterPack[] | undefined>>;
   /** Opens a pack. Rejects if the pack could not be opened. */
   open(packId: string): Promise<OpenedBoosterPack>;
+  /** Rerolls the card in `slot` of an opened pack. Rejects if the card could not be rerolled. */
+  reroll(packId: string, slot: number): Promise<BoosterPackCardEntry>;
 }
 
 /** The visuals the opening sequence drives: the three.js scene in the app, a fake in tests. */
