@@ -19,7 +19,7 @@ import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
 import { Icon } from '@iconify/vue';
 import { useBattleLogHighlight } from '../../composables/useBattleLogHighlight';
 import { useDropTargetHover } from '../../composables/useDropTargetHover';
-import secretTriggeredMark from '@/assets/ui/secret-triggered.png';
+import { assets } from '@/assets';
 
 const {
   card,
@@ -183,7 +183,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
     <Transition name="secret-triggered">
       <img
         v-if="isSecretTriggering"
-        :src="secretTriggeredMark"
+        :src="assets['ui/secret-triggered'].path"
         class="secret-triggered-mark"
         alt=""
       />
@@ -383,7 +383,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
 
 .secret-triggered-mark {
   position: absolute;
-  top: 50%;
+  top: -50%;
   left: 50%;
   z-index: 2;
   width: calc(16px * 3);
