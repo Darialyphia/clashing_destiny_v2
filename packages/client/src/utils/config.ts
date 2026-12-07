@@ -64,5 +64,13 @@ export const config = {
   AMBIENT_LIGHT_COLOR: 'hsla(39, 37%, 29%, 25%)',
   AMBIENT_LIGHT_BLEND_MODE: BLEND_MODES.OVERLAY,
 
-  ISO_TILES_ROTATION_SPEED: 0.3
+  ISO_TILES_ROTATION_SPEED: 0.3,
+
+  /**
+   * Which booster pack opener the booster page shows (A/B testing).
+   * `?opener=v1` or `?opener=v2` on the page overrides it.
+   */
+  BOOSTER_OPENER_VERSION: 'v1' as BoosterOpenerVersion
 };
+
+export type BoosterOpenerVersion = 'v1' | 'v2';

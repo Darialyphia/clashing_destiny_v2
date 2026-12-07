@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import BoosterPackOpener from '@/card/components/pack/BoosterPackOpener.vue';
+import BoosterPackOpenerV2 from '@/card/components/packV2/BoosterPackOpenerV2.vue';
+import { config, type BoosterOpenerVersion } from '@/utils/config';
 
 definePage({
   name: 'Boosters',
@@ -8,11 +10,19 @@ definePage({
     wrapperClass: 'page-blur'
   }
 });
+
+const route = useRoute();
+const openerVersion = computed<BoosterOpenerVersion>(() => {
+  const override = route.query.opener;
+  if (override === 'v1' || override === 'v2') return override;
+  return config.BOOSTER_OPENER_VERSION;
+});
 </script>
 
 <template>
   <div class="page">
-    <BoosterPackOpener />
+    <BoosterPackOpenerV2 v-if="openerVersion === 'v2'" />
+    <BoosterPackOpener v-else />
   </div>
 </template>
 

@@ -1,0 +1,33 @@
+import type { Ref } from 'vue';
+import type { BoosterPackCardEntry } from '@/card/composables/useBoosterPackApi';
+import type { Rarity } from '@game/engine/src/card/card.enums';
+
+/** An unopened Booster Pack waiting in the stack. */
+export type UnopenedBoosterPack = { id: string; icon: string };
+
+export type OpenedBoosterPack = {
+  packId: string;
+  cards: BoosterPackCardEntry[];
+};
+
+/**
+ * Where the opener gets its packs from: the real Convex calls, or fake packs in the dev playground.
+ */
+export interface BoosterPackSource {
+  /** The unopened packs, or undefined while they load. */
+  packs: Readonly<Ref<UnopenedBoosterPack[] | undefined>>;
+  /** Opens a pack. Rejects if the pack could not be opened. */
+  open(packId: string): Promise<OpenedBoosterPack>;
+}
+
+/** The visuals the opening sequence drives: the three.js scene in the app, a fake in tests. */
+export interface OpenerStage {
+  /** Snaps the held pack onto the altar and starts the build-up in a neutral color. */
+  startCharge(pack: UnopenedBoosterPack): void;
+  /** Switches the build-up to the best rarity in the pack; the tear comes in `remainingMs`. */
+  setChargeRarity(rarity: Rarity, remainingMs: number): void;
+  /** Tears the top off the pack and bursts the cards out. */
+  tear(): void;
+  /** Reseals the pack and flies it back to the stack. */
+  reseal(): Promise<void>;
+}

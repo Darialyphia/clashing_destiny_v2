@@ -5,7 +5,7 @@ import UiModal from '@/ui/components/UiModal.vue';
 import UiButton from '@/ui/components/UiButton.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import GodlIcon from '@/player/components/GodlIcon.vue';
-import { usePurchaseBoosterPacks } from '../../../card/composables/useBoosterPack';
+import { usePurchaseBoosterPacks } from '../../../card/composables/useBoosterPackApi';
 
 const { pack } = defineProps<{
   pack: BoosterPackCatalogEntry | null;

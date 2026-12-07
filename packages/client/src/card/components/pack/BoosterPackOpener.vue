@@ -7,7 +7,7 @@ import {
   useOpenBoosterPack,
   useRerollBoosterPackCard,
   useUnopenedBoosterPacks
-} from '../../composables/useBoosterPack';
+} from '../../composables/useBoosterPackApi';
 import type { BoosterPackId } from '@game/api';
 import { assets } from '@/assets';
 import BackButton from '@/shared/components/BackButton.vue';

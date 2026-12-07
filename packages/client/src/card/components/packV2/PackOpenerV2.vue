@@ -1,0 +1,424 @@
+<script setup lang="ts">
+import {
+  useEventListener,
+  usePreferredReducedMotion,
+  useWindowSize
+} from '@vueuse/core';
+import BackButton from '@/shared/components/BackButton.vue';
+import FancyButton from '@/ui/components/FancyButton.vue';
+import { useToast } from '@/ui/composables/useToast';
+import PackCardV2 from './PackCardV2.vue';
+import PackStackV2 from './PackStackV2.vue';
+import type {
+  OpenerStage,
+  BoosterPackSource,
+  UnopenedBoosterPack
+} from './packOpener.types';
+import { arcSlots, gridSlots, slotTransform } from './packLayout';
+import { OpenerScene, type ScreenPoint } from './scene/OpenerScene';
+import { CLEAR_DURATION, DEAL_DURATION, usePackOpener } from './usePackOpener';
+
+const { source } = defineProps<{ source: BoosterPackSource }>();
+
+const reducedMotionPreference = usePreferredReducedMotion();
+const isReducedMotion = computed(
+  () => reducedMotionPreference.value === 'reduce'
+);
+
+const sceneContainer = useTemplateRef('sceneContainer');
+const scene = shallowRef<OpenerScene | null>(null);
+
+const stage: OpenerStage = {
+  startCharge: pack => scene.value?.startCharge(pack),
+  setChargeRarity: (rarity, remainingMs) =>
+    scene.value?.setChargeRarity(rarity, remainingMs),
+  tear: () => scene.value?.tear(),
+  reseal: async () => scene.value?.reseal()
+};
+
+const { add: addToast } = useToast();
+const opener = usePackOpener({
+  source,
+  stage,
+  isReducedMotion: () => isReducedMotion.value,
+  onOpenError: error => {
+    addToast({
+      title: 'Could not open this booster pack',
+      description: error instanceof Error ? error.message : undefined,
+      variant: 'error'
+    });
+  }
+});
+const {
+  phase,
+  cards,
+  stackPacks,
+  canPickUp,
+  chargeRarity,
+  isShowingCards,
+  isSkippable
+} = opener;
+
+onMounted(() => {
+  scene.value = new OpenerScene(sceneContainer.value!, {
+    reducedMotion: () => isReducedMotion.value
+  });
+});
+onBeforeUnmount(() => {
+  scene.value?.dispose();
+});
+
+watch(
+  [scene, () => source.packs.value],
+  ([scene, packs]) => {
+    packs?.forEach(pack => scene?.preloadPack(pack));
+  },
+  { immediate: true }
+);
+
+// --- dragging a pack from the stack -------------------------------------------------
+
+const stackRef = useTemplateRef('stack');
+const heldPack = ref<UnopenedBoosterPack | null>(null);
+const returningPackId = ref<string | null>(null);
+
+const hiddenStackPackIds = computed(() =>
+  [heldPack.value?.id, returningPackId.value].filter((id): id is string => !!id)
+);
+
+const pointOf = (event: PointerEvent): ScreenPoint => ({
+  x: event.clientX,
+  y: event.clientY
+});
+
+const onPickUp = (pack: UnopenedBoosterPack, event: PointerEvent) => {
+  if (!canPickUp.value || heldPack.value || !scene.value) return;
+  heldPack.value = pack;
+  scene.value.setStackAnchor(stackRef.value?.anchor() ?? pointOf(event));
+  scene.value.pickUp(pack, pointOf(event));
+};
+
+const onDropPack = async (event: PointerEvent) => {
+  const pack = heldPack.value;
+  if (!pack || !scene.value) return;
+  heldPack.value = null;
+  scene.value.setAltarHover(false);
+
+  if (scene.value.isOverAltar(pointOf(event)) && canPickUp.value) {
+    isFastDeal.value = false;
+    void opener.drop(pack);
+    return;
+  }
+  returningPackId.value = pack.id;
+  await scene.value.returnToStack();
+  returningPackId.value = null;
+};
+
+// --- flipping cards: click, or hold and sweep ---------------------------------------
+
+let isSweeping = false;
+
+const slotAt = ({ x, y }: ScreenPoint) => {
+  const element = document
+    .elementFromPoint(x, y)
+    ?.closest<HTMLElement>('[data-pack-slot]');
+  return element ? Number(element.dataset.packSlot) : null;
+};
+
+useEventListener(
+  'pointermove',
+  (event: PointerEvent) => {
+    if (heldPack.value && scene.value) {
+      scene.value.dragTo(pointOf(event));
+      scene.value.setAltarHover(scene.value.isOverAltar(pointOf(event)));
+    }
+    if (isSweeping) {
+      const slot = slotAt(pointOf(event));
+      if (slot !== null) opener.flip(slot);
+    }
+    parallax.value = {
+      x: event.clientX / window.innerWidth - 0.5,
+      y: event.clientY / window.innerHeight - 0.5
+    };
+  },
+  { passive: true }
+);
+
+const onPointerUp = (event: PointerEvent) => {
+  isSweeping = false;
+  void onDropPack(event);
+};
+useEventListener('pointerup', onPointerUp);
+useEventListener('pointercancel', onPointerUp);
+
+// --- tap to skip, or press and sweep to flip -----------------------------------------
+
+const isFastDeal = ref(false);
+const onStagePointerDown = (event: PointerEvent) => {
+  // the press picked a pack up from the stack
+  if (heldPack.value) return;
+
+  if (isSkippable.value) {
+    isFastDeal.value = true;
+    opener.skip();
+    return;
+  }
+
+  if (phase.value === 'arc') {
+    isSweeping = true;
+    // touch captures the pointer where it went down: release it so the sweep reaches every card
+    (event.target as Element).releasePointerCapture?.(event.pointerId);
+    const slot = slotAt(pointOf(event));
+    if (slot !== null) opener.flip(slot);
+  }
+};
+
+// --- card layout --------------------------------------------------------------------
+
+const { width, height } = useWindowSize();
+const parallax = ref({ x: 0, y: 0 });
+
+// the cards mount at the pack and fly to their slot on the next frame
+const hasLanded = ref(false);
+watch(phase, async (next, previous) => {
+  if (next === 'dealing') {
+    hasLanded.value = false;
+    await nextTick();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        hasLanded.value = true;
+      })
+    );
+  }
+  if (next === 'clearing') {
+    setTimeout(() => scene.value?.flareAltar(), CLEAR_DURATION * 0.7);
+  }
+  if (previous === 'dealing' && next === 'arc') hasLanded.value = true;
+});
+
+watch([isShowingCards, chargeRarity], () => {
+  scene.value?.setAltarRarity(isShowingCards.value ? chargeRarity.value : null);
+});
+
+const relativeToCenter = (point: ScreenPoint) => ({
+  x: point.x - width.value / 2,
+  y: point.y - height.value / 2
+});
+
+const slots = computed(() => {
+  const viewport = { width: width.value, height: height.value };
+  return phase.value === 'grid'
+    ? gridSlots(cards.value.length, viewport)
+    : arcSlots(cards.value.length, viewport);
+});
+
+const DEAL_STAGGER = 70;
+
+const cardStyles = computed(() => {
+  const count = cards.value.length;
+  return cards.value.map((_, index) => {
+    if (phase.value === 'dealing' && !hasLanded.value && scene.value) {
+      const origin = relativeToCenter(scene.value.packOrigin);
+      return {
+        transform: `translate3d(${origin.x}px, ${origin.y}px, 0) rotateZ(${(index - count / 2) * 8}deg) scale(0.12)`,
+        opacity: 0,
+        transition: 'none'
+      };
+    }
+
+    if (phase.value === 'clearing' && isReducedMotion.value) {
+      // no motion: the cards fade where they are
+      return {
+        transform: slotTransform(slots.value[index]),
+        opacity: 0,
+        transition: `opacity ${CLEAR_DURATION}ms`
+      };
+    }
+
+    if (phase.value === 'clearing' && scene.value) {
+      const altar = relativeToCenter(scene.value.altarCenter);
+      return {
+        transform: `translate3d(${altar.x}px, ${altar.y}px, -200px) rotateZ(540deg) scale(0)`,
+        opacity: 0,
+        transition: `transform ${CLEAR_DURATION}ms var(--ease-in-3) ${index * 25}ms, opacity ${CLEAR_DURATION}ms var(--ease-in-3)`
+      };
+    }
+
+    const slot = slots.value[index];
+    let transition = `transform 0.8s var(--ease-spring-3) ${index * 40}ms`;
+    if (phase.value === 'dealing') {
+      const duration = isFastDeal.value
+        ? 250
+        : DEAL_DURATION - DEAL_STAGGER * (count - 1);
+      const delay = isFastDeal.value ? 0 : index * DEAL_STAGGER;
+      transition = `transform ${duration}ms cubic-bezier(0.2, 1.25, 0.35, 1) ${delay}ms, opacity 200ms linear ${delay}ms`;
+    }
+    if (isReducedMotion.value) transition = 'transform 0.3s, opacity 0.3s';
+    return {
+      transform: slotTransform(slot),
+      opacity: 1,
+      transition
+    };
+  });
+});
+
+const rigStyle = computed(() => {
+  if (phase.value !== 'arc' || isReducedMotion.value) return {};
+  return {
+    transform: `rotateX(${-parallax.value.y * 6}deg) rotateY(${parallax.value.x * 8}deg)`
+  };
+});
+
+const isStackEmpty = computed(
+  () => !!source.packs.value && stackPacks.value.length === 0
+);
+</script>
+
+<template>
+  <div
+    class="pack-opener"
+    :class="{ 'is-holding': !!heldPack }"
+    @pointerdown="onStagePointerDown"
+  >
+    <div ref="sceneContainer" class="scene" />
+
+    <div class="cards-layer">
+      <div class="cards-rig" :style="rigStyle">
+        <div
+          v-for="(card, index) in cards"
+          :key="`${index}-${card.blueprint.id}`"
+          class="card-slot"
+          :style="cardStyles[index]"
+        >
+          <PackCardV2
+            :card="card"
+            :slot-index="index"
+            :is-interactive="phase === 'arc'"
+            :is-reduced-motion="isReducedMotion"
+          />
+        </div>
+      </div>
+    </div>
+
+    <Transition name="hint">
+      <p
+        v-if="phase === 'idle' && !isStackEmpty"
+        class="hint dual-text"
+        data-text="Drag a pack onto the altar"
+      >
+        Drag a pack onto the altar
+      </p>
+      <p v-else-if="phase === 'charging'" class="hint is-faint">Tap to skip</p>
+    </Transition>
+
+    <div class="back-button">
+      <BackButton />
+    </div>
+
+    <div class="stack-area">
+      <PackStackV2
+        v-if="!isStackEmpty"
+        ref="stack"
+        :packs="stackPacks"
+        :hidden-pack-ids="hiddenStackPackIds"
+        :is-disabled="!canPickUp"
+        @pick-up="onPickUp"
+      />
+      <div v-else-if="phase === 'idle' || phase === 'grid'" class="empty">
+        <p>You have no pack to open right now.</p>
+        <FancyButton
+          size="md"
+          variant="info"
+          text="Buy more packs"
+          :to="{ name: 'Shop' }"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="postcss">
+.pack-opener {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  &.is-holding {
+    cursor: grabbing;
+  }
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.cards-layer {
+  position: absolute;
+  inset: 0;
+  perspective: 1400px;
+  pointer-events: none;
+}
+
+.cards-rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-out-3);
+}
+
+.card-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin-left: calc(var(--card-v3-width) * -1);
+  margin-top: calc(var(--card-v3-height) * -1);
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  will-change: transform;
+  &:hover {
+    z-index: 1;
+  }
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  translate: -50% 0;
+  font-size: var(--font-size-5);
+  pointer-events: none;
+  white-space: nowrap;
+  &.is-faint {
+    font-size: var(--font-size-2);
+    opacity: 0.5;
+  }
+}
+
+.hint-enter-active,
+.hint-leave-active {
+  transition: opacity 0.4s;
+}
+.hint-enter-from,
+.hint-leave-to {
+  opacity: 0;
+}
+
+.back-button {
+  position: absolute;
+  top: var(--size-6);
+  left: var(--size-6);
+}
+
+.stack-area {
+  position: absolute;
+  left: var(--size-8);
+  bottom: var(--size-8);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+}
+</style>
