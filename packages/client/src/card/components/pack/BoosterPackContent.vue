@@ -5,7 +5,7 @@ import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import {
   provideBoosterPack,
   type BoosterPackCardEntry
-} from './composables/useBoosterPack';
+} from '../../composables/useBoosterPack';
 
 const props = defineProps<{
   cards: BoosterPackCardEntry[];
