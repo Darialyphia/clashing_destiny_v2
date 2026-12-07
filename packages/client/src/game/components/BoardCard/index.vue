@@ -20,6 +20,9 @@ import { Icon } from '@iconify/vue';
 import { useBattleLogHighlight } from '../../composables/useBattleLogHighlight';
 import { useDropTargetHover } from '../../composables/useDropTargetHover';
 import { assets } from '@/assets';
+import DissolveFilter from '@/shared/components/DissolveFilter.vue';
+import { useBurnDissolve } from '@/shared/composables/vfx/useBurnDissolve';
+import { usePreferredReducedMotion } from '@vueuse/core';
 
 const {
   card,
@@ -72,6 +75,39 @@ onMounted(() => {
 const unitEl = useTemplateRef('unit');
 const playFx = useTemplateRef('playFx');
 
+// The HP shown drops on impact: the state only catches up once the whole action has played out,
+// and hands over a new card then, which drops the override.
+const hpOverride = ref<number | null>(null);
+watch(
+  () => card,
+  () => {
+    hpOverride.value = null;
+  }
+);
+const onDamaged = (amount: number) => {
+  if (card.hp === null) return;
+  hpOverride.value = Math.max(0, (hpOverride.value ?? card.hp) - amount);
+};
+
+// a destroyed card burns away, as a rerolled card does in a booster pack
+const BURN_DURATION = 700;
+const burn = useBurnDissolve();
+const isBurning = ref(false);
+// a different pattern for each card, so two cards destroyed together do not burn alike
+const burnSeed = Math.floor(Math.random() * 1000);
+const reducedMotion = usePreferredReducedMotion();
+const vanish = async () => {
+  if (reducedMotion.value === 'reduce') {
+    await unitEl.value?.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 350,
+      fill: 'forwards'
+    }).finished;
+    return;
+  }
+  isBurning.value = true;
+  await burn.play(BURN_DURATION);
+};
+
 const {
   isBeingPlayed,
   isSecretTriggering,
@@ -80,13 +116,28 @@ const {
   isTakingDamage,
   isGettingHealed,
   latestDamageAmount,
+  latestDamageDirection,
+  damageHitCount,
   latestHealAmount
 } = useBoardCardFxEvents(card, unitEl, {
   onPlay: (el, options) => playFx.value?.play(el, options),
   onAttack: playAttackAnimationSequence,
   onDestroy: playDeathAnimationSequence,
+  onVanish: vanish,
   onHit: playHitSequence,
+  onDamaged,
   onSequenceEnd: addOnAnimationSequenceEndCallback
+});
+
+const damageNumberStyle = computed(() => {
+  const amount = latestDamageAmount.value ?? 0;
+  // away from the blow and up, or straight up when it came from nowhere on the board
+  const direction = latestDamageDirection.value ?? { x: 0, y: 0 };
+  return {
+    '--damage-scale': 1 + Math.min(amount, 10) * 0.08,
+    '--fly-x': `${direction.x * 28}px`,
+    '--fly-y': `${direction.y * 16 - 26}px`
+  };
 });
 
 const shouldScaleSprite = computed(() => {
@@ -143,6 +194,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         'is-attackable': canAttack
       }
     ]"
+    :style="isBurning ? { filter: `url(#${burn.filterId})` } : undefined"
     @mouseup="onMouseup"
     @mouseenter="onMouseenter"
     @mouseleave="onMouseleave"
@@ -168,7 +220,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         :pixel-scale="pixelScale"
         :overrides="{
           atk: card.atk,
-          hp: card.hp,
+          hp: hpOverride ?? card.hp,
           commandment: card.commandment
         }"
         :animation-sequence="animationSequence"
@@ -205,14 +257,28 @@ onUnmounted(() => dropTargetHover.leave(card.id));
       :latest-heal-amount="latestHealAmount"
     />
 
+    <!-- reaches far past the card: its sprite and the damage it took overflow it -->
+    <DissolveFilter
+      v-if="isBurning"
+      :id="burn.filterId"
+      :progress="burn.progress.value"
+      :noise-frequency="0.09"
+      :seed="burnSeed"
+      :region="100"
+    />
+
     <Transition>
       <div class="heal" v-if="latestHealAmount">{{ latestHealAmount }}</div>
     </Transition>
-    <Transition>
-      <div class="damage" v-if="latestDamageAmount">
-        {{ latestDamageAmount }}
-      </div>
-    </Transition>
+    <!-- pops, bigger for a bigger hit, then flies away from the blow -->
+    <div
+      v-if="latestDamageAmount"
+      :key="damageHitCount"
+      class="damage"
+      :style="damageNumberStyle"
+    >
+      {{ latestDamageAmount }}
+    </div>
   </div>
 </template>
 
@@ -281,28 +347,6 @@ onUnmounted(() => dropTargetHover.leave(card.id));
     }
   }
 
-  &.is-attacking {
-    animation: unit-attack 0.2s linear;
-  }
-
-  &.is-taking-damage {
-    &:deep(.sprite) {
-      animation:
-        unit-take-damage 0.3s ease-in-out,
-        unit-take-damage-shake 0.3s linear;
-    }
-
-    /* &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-color: red;
-      opacity: 0.8;
-      mix-blend-mode: multiply;
-      pointer-events: none;
-    } */
-  }
-
   &.is-getting-healed {
     &:deep(.sprite) {
       animation: unit-get-healed 0.3s ease-in-out;
@@ -341,8 +385,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
   }
 }
 
-.heal,
-.damage {
+.heal {
   z-index: 1;
   position: absolute;
   inset: 0;
@@ -377,8 +420,54 @@ onUnmounted(() => dropTargetHover.leave(card.id));
   color: var(--green-9);
 }
 
+@keyframes damage-pop {
+  0% {
+    opacity: 0;
+    transform: translateZ(3px) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: translateZ(3px) scale(calc(var(--damage-scale) * 1.45));
+  }
+  24% {
+    transform: translateZ(3px) scale(var(--damage-scale));
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(3px) translate(var(--fly-x), var(--fly-y))
+      scale(calc(var(--damage-scale) * 0.85));
+  }
+}
+
 .damage {
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  font-size: var(--font-size-7);
+  font-weight: var(--font-weight-9);
+  -webkit-text-stroke: 8px black;
+  paint-order: stroke fill;
+  translate: 0 -75px;
   color: var(--red-9);
+  animation: damage-pop 1s var(--ease-out-3) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-out 1s ease-in both;
+  }
+}
+
+@keyframes fade-out {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .secret-triggered-mark {
@@ -469,38 +558,10 @@ onUnmounted(() => dropTargetHover.leave(card.id));
   }
 }
 
-@keyframes unit-attack {
-  to {
-    transform: rotateY(360deg);
-  }
-}
-
-@keyframes unit-take-damage {
-  50% {
-    filter: sepia(100%) hue-rotate(-40deg) brightness(75%) saturate(180%)
-      drop-shadow(0 0 10px red);
-  }
-}
-
 @keyframes unit-get-healed {
   50% {
     filter: sepia(0%) hue-rotate(30deg) brightness(125%) saturate(180%)
       drop-shadow(0 0 10px lime);
-  }
-}
-
-@keyframes unit-take-damage-shake {
-  0%,
-  100% {
-    transform: none;
-  }
-  20%,
-  60% {
-    transform: translateX(-5px);
-  }
-  40%,
-  80% {
-    transform: translateX(5px);
   }
 }
 </style>

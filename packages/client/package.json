@@ -12,7 +12,8 @@
     "debug-transforms": "vite --debug transform",
     "type-check": "vue-tsc --build --force",
     "lint": "eslint . --fix",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "test": "vitest"
   },
   "dependencies": {
     "@convex-vue/core": "^0.0.4",
@@ -55,6 +56,7 @@
     "reka-ui": "^2.0.2",
     "socket.io-client": "^4.8.1",
     "stats.js": "^0.17.0",
+    "three": "^0.187.0",
     "ts-pattern": "^5.5.0",
     "vee-validate": "^4.15.1",
     "vite-plugin-markdown": "^2.2.0",
@@ -76,6 +78,7 @@
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^20.16.11",
     "@types/stats.js": "^0.17.3",
+    "@types/three": "^0.187.0",
     "@unocss/postcss": "^0.63.6",
     "@vitejs/plugin-vue": "^5.1.4",
     "@vue/eslint-config-prettier": "^10.0.0",
@@ -95,6 +98,7 @@
     "unplugin-vue-router": "^0.10.8",
     "vite": "^5.4.8",
     "vite-plugin-vue-devtools": "^7.4.6",
+    "vitest": "^2.1.9",
     "vue-tsc": "^2.1.6"
   }
 }

@@ -6,22 +6,17 @@ import {
   type InjectionKey,
   type Ref
 } from 'vue';
-import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
+import type { BoosterPackCardEntry } from './useBoosterPackApi';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import { useBoosterPixiEffects } from './useBoosterPixiEffects';
 import { useBoosterDealingState } from './useBoosterDealingState';
 import { useBoosterRevealState } from './useBoosterRevealState';
 import { useBoosterCardLayout } from './useBoosterCardLayout';
-import { useAuthedMutation, useAuthedQuery } from '@/auth/composables/useAuth';
-import { api, type OpenBoosterPackOutput } from '@game/api';
-import { useToast } from '@/ui/composables/useToast';
 
 export type DealingStatus = 'waiting' | 'dealing' | 'done';
 
-export interface BoosterPackCardEntry {
-  blueprint: CardBlueprint;
-  isFoil: boolean;
-}
+// The card entry lives with the Convex calls, so the v2 opener can use it without the v1 composables.
+export type { BoosterPackCardEntry } from './useBoosterPackApi';
 
 export type BoosterPackContext = {
   cards: ComputedRef<BoosterPackCardEntry[]>;
@@ -152,35 +147,3 @@ export const provideBoosterPack = ({
 };
 
 export const useBoosterPack = () => useSafeInject(BOOSTER_PACK_INJECTION_KEY);
-
-export const useOpenBoosterPack = (
-  onSuccess?: (data: OpenBoosterPackOutput) => void
-) => {
-  return useAuthedMutation(api.cards.openPack, {
-    onSuccess
-  });
-};
-
-export const useRerollBoosterPackCard = () => {
-  const { add: addToast } = useToast();
-
-  return useAuthedMutation(api.cards.rerollPackCard, {
-    onError: error => {
-      addToast({
-        title: 'Could not reroll this card',
-        description: error.message,
-        variant: 'error'
-      });
-    }
-  });
-};
-
-export const useUnopenedBoosterPacks = () => {
-  return useAuthedQuery(api.cards.unopenedPacks, {});
-};
-
-export const usePurchaseBoosterPacks = (onSuccess?: () => void) => {
-  return useAuthedMutation(api.cards.purchasePacks, {
-    onSuccess
-  });
-};

@@ -86,6 +86,17 @@ const onSequenceEnd = (e: { animationSequence: string[] }) => {
   emit('artSequenceEnd', e);
 };
 on('sequenceEnd', onSequenceEnd);
+
+// counts the HP drops, so the HP stat bumps again on each one
+const hpHitCount = ref(0);
+watch(
+  () => card.hp,
+  (hp, previousHp) => {
+    if (isDefined(hp) && isDefined(previousHp) && hp < previousHp) {
+      hpHitCount.value++;
+    }
+  }
+);
 </script>
 
 <template>
@@ -148,8 +159,10 @@ on('sequenceEnd', onSequenceEnd);
 
         <div
           v-if="isDefined(card.hp)"
+          :key="`hp-${hpHitCount}`"
           class="stat hp"
           :class="{
+            'is-hit': hpHitCount > 0,
             buffed: isDefined(card.baseMaxHp) && card.hp > card.baseMaxHp,
             debuffed: isDefined(card.maxHp) && card.hp < card.maxHp
           }"
@@ -292,7 +305,41 @@ on('sequenceEnd', onSequenceEnd);
   --dual-text-offset-x: calc(-8px * var(--pixel-scale));
 }
 
+/* the HP stat bumps and flares red when it drops */
+@keyframes hp-hit {
+  0% {
+    scale: 1;
+  }
+  20% {
+    scale: 1.7;
+    rotate: -8deg;
+    filter: brightness(1.8) drop-shadow(0 0 4px red);
+  }
+  45% {
+    scale: 1.2;
+    rotate: 5deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+    filter: none;
+  }
+}
+
+@keyframes hp-hit-flare {
+  20% {
+    filter: brightness(1.8) drop-shadow(0 0 4px red);
+  }
+}
+
 .hp {
+  &.is-hit {
+    z-index: 1;
+    animation: hp-hit 0.5s var(--ease-out-3);
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: hp-hit-flare;
+    }
+  }
   background-image: url('@/assets/ui/card/v3/health.png');
   right: calc(1px * var(--pixel-scale));
   bottom: calc(1px * var(--pixel-scale));
