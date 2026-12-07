@@ -37,7 +37,11 @@ const card = (rarity: Rarity, isFoil = false): BoosterPackCardEntry => ({
   isFoil
 });
 
-const pack = (id: string): UnopenedBoosterPack => ({ id, icon: 'core' });
+const pack = (id: string): UnopenedBoosterPack => ({
+  id,
+  type: 'CORE_STANDARD',
+  icon: 'core'
+});
 
 const setup = ({ reducedMotion = false } = {}) => {
   const requests = new Map<

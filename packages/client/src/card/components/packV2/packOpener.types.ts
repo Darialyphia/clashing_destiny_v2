@@ -4,7 +4,12 @@ import type { Rarity } from '@game/engine/src/card/card.enums';
 import type { CardReveal } from './revealLadder';
 
 /** An unopened Booster Pack waiting in the stack. */
-export type UnopenedBoosterPack = { id: string; icon: string };
+export type UnopenedBoosterPack = {
+  id: string;
+  /** its pack type, e.g. CORE_STANDARD: the rates it was rolled with */
+  type: string;
+  icon: string;
+};
 
 export type OpenedBoosterPack = {
   packId: string;

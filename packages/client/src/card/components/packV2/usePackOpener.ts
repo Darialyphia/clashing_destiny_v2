@@ -88,6 +88,8 @@ export const usePackOpener = ({
   const chargeRarity = ref<Rarity | null>(null);
   const cards = ref<OpenerCard[]>([]);
   const openedPackId = ref<string | null>(null);
+  /** The pack type of the latest pack opened: the cards on the table came from it. */
+  const openedPackType = ref<string | null>(null);
   const isRerollUsed = ref(false);
   /** The slot whose card is dissolving while its reroll request waits on the server. */
   const rerollingIndex = ref<number | null>(null);
@@ -209,7 +211,10 @@ export const usePackOpener = ({
     clearTimeout(settleTimeout);
     if (cards.value.length) await clearCards();
     const opened = await charge(pack, request);
-    if (opened) await deal(opened);
+    if (opened) {
+      openedPackType.value = pack.type;
+      await deal(opened);
+    }
   };
 
   const cardReveal = (card: OpenerCard): CardReveal => {
@@ -381,6 +386,7 @@ export const usePackOpener = ({
     chargeRarity,
     cards,
     stackPacks,
+    openedPackType,
     canPickUp,
     isShowingCards,
     isSkippable,

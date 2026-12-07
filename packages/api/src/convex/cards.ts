@@ -10,6 +10,7 @@ import { GetUnopenedPacksUseCase } from './card/usecases/getUnopenedPacks.usecas
 import { PurchaseBoosterPacksUseCase } from './card/usecases/purchaseBoosterPacks.usecase';
 import { OpenBoosterPackUseCase } from './card/usecases/openBoosterPack.usecase';
 import { RerollBoosterPackCardUseCase } from './card/usecases/rerollBoosterPackCard.usecase';
+import { GetBoosterPackRatesUseCase } from './card/usecases/getBoosterPackRates.usecase';
 import { CraftCardUseCase } from './card/usecases/craftCard.usecase';
 import { DecraftCardUseCase } from './card/usecases/decraftCard.usecase';
 import { DecraftExtraCardsUseCase } from './card/usecases/decraftExtraCards.usecase';
@@ -47,6 +48,19 @@ export const unopenedPacks = queryWithContainer({
     );
 
     return usecase.execute();
+  }
+});
+
+export const packRates = queryWithContainer({
+  args: {
+    packType: v.string()
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<GetBoosterPackRatesUseCase>(
+      GetBoosterPackRatesUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ packType: args.packType });
   }
 });
 

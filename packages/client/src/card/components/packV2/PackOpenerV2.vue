@@ -9,6 +9,8 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import { useToast } from '@/ui/composables/useToast';
 import PackCardV2 from './PackCardV2.vue';
 import PackStackV2 from './PackStackV2.vue';
+import BoosterPackRatesModal from './BoosterPackRatesModal.vue';
+import { BOOSTER_PACKS_CATALOG } from '@game/api';
 import type {
   OpenerStage,
   BoosterPackSource,
@@ -151,6 +153,7 @@ const {
   phase,
   cards,
   stackPacks,
+  openedPackType,
   canPickUp,
   chargeRarity,
   isShowingCards,
@@ -160,6 +163,21 @@ const {
   canRevealAll,
   isRevealingAll
 } = opener;
+
+// --- the published rates ------------------------------------------------------------
+
+/**
+ * The rates shown are those of the Booster Pack on the table, else of the next one in the
+ * stack, else of the first pack type on sale: they stay available with no pack to open.
+ */
+const ratesPackType = computed(
+  () =>
+    openedPackType.value ??
+    stackPacks.value[0]?.type ??
+    Object.values(BOOSTER_PACKS_CATALOG).find(pack => pack.enabled)?.id ??
+    null
+);
+const isRatesModalOpened = ref(false);
 
 onMounted(() => {
   scene.value = new OpenerScene(sceneContainer.value!, {
@@ -446,6 +464,21 @@ const isStackEmpty = computed(
       <BackButton />
     </div>
 
+    <!-- the modal sits in a portal: nothing in it flips, skips or picks up anything -->
+    <div v-if="ratesPackType" class="rates-button" @pointerdown.stop>
+      <FancyButton
+        size="sm"
+        variant="info"
+        text="Rates"
+        @click="isRatesModalOpened = true"
+      />
+    </div>
+    <BoosterPackRatesModal
+      v-if="ratesPackType"
+      v-model:is-opened="isRatesModalOpened"
+      :pack-type="ratesPackType"
+    />
+
     <div class="stack-area">
       <PackStackV2
         v-if="!isStackEmpty"
@@ -596,6 +629,12 @@ const isStackEmpty = computed(
   position: absolute;
   top: var(--size-6);
   left: var(--size-6);
+}
+
+.rates-button {
+  position: absolute;
+  top: var(--size-6);
+  right: var(--size-6);
 }
 
 .stack-area {

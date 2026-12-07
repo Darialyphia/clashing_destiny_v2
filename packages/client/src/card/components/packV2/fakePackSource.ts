@@ -43,6 +43,8 @@ export const createFakePackSource = (
   let packCount = 0;
   const freshPack = (): UnopenedBoosterPack => ({
     id: `fake-pack-${++packCount}`,
+    // its Rates modal shows the real rates of the core pack
+    type: 'CORE_STANDARD',
     icon: 'core'
   });
   const packs = ref(Array.from({ length: stackSize }, freshPack));

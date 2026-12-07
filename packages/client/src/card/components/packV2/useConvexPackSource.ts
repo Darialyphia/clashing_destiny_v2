@@ -29,6 +29,7 @@ export const useConvexPackSource = (): BoosterPackSource => {
     packs: computed(() =>
       unopenedPacks.value?.packs.map(pack => ({
         id: pack.id,
+        type: pack.type,
         icon: pack.icon
       }))
     ),

@@ -7,6 +7,7 @@ import {
 import type {
   BoosterPack,
   BoosterPackContents as EngineBoosterPackContents,
+  BoosterPackRates,
   RerollRates,
   RerollResult
 } from '@game/engine/src/card/booster/booster';
@@ -34,7 +35,12 @@ export type BoosterPackCatalogEntry = {
   rerollRates: RerollRates;
   getContents: () => BoosterPackContents;
   rerollCard: (contents: EngineBoosterPackContents, slot: number) => RerollResult;
+  /** the published Pull Rates and Reroll Rates, from the same weights its packs are rolled with */
+  getRates: () => BoosterPackRates;
 };
+
+// shared by a pack type's packs and its published Pull Rates, so they never drift apart
+const evenRarityWeights = () => 1;
 
 export const BOOSTER_PACKS_CATALOG = {
   CORE_STANDARD: {
@@ -72,7 +78,7 @@ export const BOOSTER_PACKS_CATALOG = {
         packSize: this.packSize,
         foilChance: this.foilChance,
         blueprintWeightModifier: () => 1,
-        rarityWeightModifier: () => 1
+        rarityWeightModifier: evenRarityWeights
       });
     },
     rerollCard(contents, slot) {
@@ -80,6 +86,12 @@ export const BOOSTER_PACKS_CATALOG = {
         foilChance: this.foilChance,
         blueprintWeightModifier: () => 1,
         rerollRates: this.rerollRates
+      });
+    },
+    getRates() {
+      return StandardBoosterPack.getRates({
+        rerollRates: this.rerollRates,
+        rarityWeightModifier: evenRarityWeights
       });
     }
   }

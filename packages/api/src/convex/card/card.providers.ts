@@ -15,6 +15,7 @@ import type { DependenciesMap } from '../shared/container';
 import { BoosterPackMapper } from './mappers/boosterPack.mapper';
 import { UpgradeToFoilUseCase } from './usecases/upgradeToFoil.usecase';
 import { RerollBoosterPackCardUseCase } from './usecases/rerollBoosterPackCard.usecase';
+import { GetBoosterPackRatesUseCase } from './usecases/getBoosterPackRates.usecase';
 
 export const queryDependencies = {
   [CardReadRepository.INJECTION_KEY]: { resolver: asClass(CardReadRepository) },
@@ -23,7 +24,10 @@ export const queryDependencies = {
   [BoosterPackReadRepository.INJECTION_KEY]: {
     resolver: asClass(BoosterPackReadRepository)
   },
-  [GetUnopenedPacksUseCase.INJECTION_KEY]: { resolver: asClass(GetUnopenedPacksUseCase) }
+  [GetUnopenedPacksUseCase.INJECTION_KEY]: { resolver: asClass(GetUnopenedPacksUseCase) },
+  [GetBoosterPackRatesUseCase.INJECTION_KEY]: {
+    resolver: asClass(GetBoosterPackRatesUseCase)
+  }
 } as const satisfies DependenciesMap;
 
 export const mutationDependencies = {

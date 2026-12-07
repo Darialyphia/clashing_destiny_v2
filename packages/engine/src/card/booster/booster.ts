@@ -18,6 +18,17 @@ export type RerollRates = Partial<
   Record<RerollableRarity, Partial<Record<RerollableRarity, number>>>
 >;
 
+/** The chance of each rarity, in percent. A rarity it can't land on is left out. */
+export type RarityPercentages = Partial<Record<RerollableRarity, number>>;
+
+/** The published rates of a Booster Pack type, in percent. */
+export type BoosterPackRates = {
+  /** the Pull Rates, per slot type */
+  pullRates: { standard: RarityPercentages; guaranteedRare: RarityPercentages };
+  /** the Reroll Rates, per rarity of the card being rerolled */
+  rerollRates: Record<RerollableRarity, RarityPercentages>;
+};
+
 export type RerollOptions = Pick<BoosterPackOptions, 'foilChance' | 'blueprintWeightModifier'> & {
   rerollRates: RerollRates;
 };
