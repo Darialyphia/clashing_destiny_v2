@@ -1,11 +1,24 @@
 import { waitFor } from '@game/shared';
-import { until } from '@vueuse/core';
+import { until, usePreferredReducedMotion } from '@vueuse/core';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
-import { useFxEvent } from '../../composables/useGameClient';
+import { useFxEvent, useGameUi } from '../../composables/useGameClient';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
+import {
+  burstParticles,
+  createLunge,
+  flashHit,
+  getLocalOffset,
+  knockBack,
+  normalize,
+  raiseAbove,
+  STRUCK_LEVEL,
+  type Direction
+} from './combatFx';
 
 const SECRET_TRIGGERED_MARK_DURATION = 1000;
+// the longest a hit's particles fly
+const STRUCK_RAISE_DURATION = 700;
 
 type SequenceEndCallback = (ctx: { animationSequence: string[] }) => void;
 
@@ -16,7 +29,9 @@ export const useBoardCardFxEvents = (
     onPlay,
     onAttack,
     onDestroy,
+    onVanish,
     onHit,
+    onDamaged,
     onSequenceEnd
   }: {
     onPlay: (
@@ -25,7 +40,11 @@ export const useBoardCardFxEvents = (
     ) => Promise<void> | undefined;
     onAttack: () => void;
     onDestroy: () => void;
+    /** once its death animation has played, the destroyed card leaves the board */
+    onVanish: () => Promise<void>;
     onHit: () => void;
+    /** at the moment of impact */
+    onDamaged: (amount: number) => void;
     onSequenceEnd: (cb: SequenceEndCallback) => () => void;
   }
 ) => {
@@ -43,76 +62,116 @@ export const useBoardCardFxEvents = (
     });
   });
 
+  const ui = useGameUi();
+  const reducedMotion = usePreferredReducedMotion();
+  const isMotionReduced = () => reducedMotion.value === 'reduce';
+  const boardCardElement = (cardId: string) =>
+    document.querySelector<HTMLElement>(
+      ui.value.DOMSelectors.cardOnBoard(cardId).selector
+    );
+
+  // --- dealing combat damage: the attacker lunges at its target ---------------------------
+
   const isAttacking = ref(false);
   const dealDamageSound = useSoundEffect('attack');
   const attackSwingSound = useSoundEffect('attack-swing');
-  useFxEvent(FX_EVENTS.CARD_BEFORE_DEAL_COMBAT_DAMAGE, event => {
+  let lunge: ReturnType<typeof createLunge> | undefined;
+  useFxEvent(FX_EVENTS.CARD_BEFORE_DEAL_COMBAT_DAMAGE, async event => {
     if (event.card !== card.id) return;
-
     if (!unitEl.value) return;
-    const _unitEl = unitEl.value;
+    const target = boardCardElement(event.target);
 
-    return new Promise<void>(resolve => {
-      onAttack();
-
+    isAttacking.value = true;
+    lunge?.snapBack();
+    lunge =
+      target && !isMotionReduced()
+        ? createLunge(
+            unitEl.value,
+            target,
+            ui.value.DOMSelectors.boardInner.element
+          )
+        : undefined;
+    // it draws back and dashes at its target...
+    await lunge?.windUp();
+    attackSwingSound.value?.play();
+    await lunge?.strike();
+    // ...attacks it there, and holds while the target takes the hit
+    await new Promise<void>(resolve => {
       const stop = onSequenceEnd(() => {
-        isAttacking.value = true;
-        attackSwingSound.value?.play();
-        attackSwingSound.value?.onDone(() => {
-          dealDamageSound.value?.play();
-        });
-
-        _unitEl.addEventListener(
-          'animationend',
-          () => {
-            isAttacking.value = false;
-          },
-          { once: true }
-        );
-
-        until(isAttacking)
-          .toBe(false)
-          .then(() => {
-            stop();
-            resolve();
-          });
+        stop();
+        resolve();
       });
+      onAttack();
     });
+    dealDamageSound.value?.play();
   });
+
+  useFxEvent(FX_EVENTS.CARD_AFTER_DEAL_COMBAT_DAMAGE, async event => {
+    if (event.card !== card.id) return;
+    lunge?.snapBack();
+    lunge = undefined;
+    isAttacking.value = false;
+  });
+  // a card leaving the board mid-lunge never hears its attack end: its containers must not stay raised
+  onUnmounted(() => lunge?.snapBack());
+
+  // --- taking damage: a flash, a knockback, a burst of blood and the number -----------------
 
   const isTakingDamage = ref(false);
   const latestDamageAmount = ref<number | null>(null);
+  // away from the blow, in the card's own pixels: the damage number flies that way
+  const latestDamageDirection = ref<Direction | null>(null);
+  // counts the hits, so a second hit within the first one's number pops a new one
+  const damageHitCount = ref(0);
+  let clearDamageTimeout: ReturnType<typeof setTimeout> | undefined;
   const hitsSound = useSoundEffect('hit');
   const hitSound2 = useSoundEffect('hit-2');
   useFxEvent(FX_EVENTS.CARD_BEFORE_TAKE_DAMAGE, async event => {
     if (event.card !== card.id) return;
-
-    latestDamageAmount.value = event.amount;
-    setTimeout(() => {
-      latestDamageAmount.value = null;
-    }, 1000);
-
     if (!unitEl.value) return;
+    const el = unitEl.value;
+    const sprite = el.querySelector<HTMLElement>('.sprite');
+    const source = boardCardElement(event.source);
+    const direction =
+      source && source !== el ? normalize(getLocalOffset(source, el)) : null;
+    const amount = event.amount;
+
+    isTakingDamage.value = true;
     hitsSound.value?.play();
     hitSound2.value?.play();
-    isTakingDamage.value = true;
-    unitEl.value.addEventListener(
-      'animationend',
-      () => {
-        isTakingDamage.value = false;
-      },
-      { once: true }
-    );
 
-    await until(isTakingDamage).toBe(false);
-    return new Promise(resolve => {
-      onHit();
+    latestDamageAmount.value = amount;
+    latestDamageDirection.value = direction;
+    damageHitCount.value++;
+    clearTimeout(clearDamageTimeout);
+    clearDamageTimeout = setTimeout(() => {
+      latestDamageAmount.value = null;
+    }, 1000);
+    onDamaged(amount);
+
+    if (!isMotionReduced()) {
+      // its particles and knockback spill over its neighbours
+      const lower = raiseAbove(
+        el,
+        ui.value.DOMSelectors.boardInner.element,
+        STRUCK_LEVEL
+      );
+      setTimeout(lower, STRUCK_RAISE_DURATION);
+      if (amount > 0) burstParticles(el, amount, direction);
+      void knockBack(el, direction ?? { x: 0, y: 1 }, amount);
+    }
+    await flashHit(sprite);
+    isTakingDamage.value = false;
+
+    await new Promise<void>(resolve => {
       const stop = onSequenceEnd(() => {
-        resolve();
         stop();
+        resolve();
       });
+      onHit();
     });
   });
+  onUnmounted(() => clearTimeout(clearDamageTimeout));
 
   const isGettingHealed = ref(false);
   const latestHealAmount = ref<number | null>(null);
@@ -170,23 +229,15 @@ export const useBoardCardFxEvents = (
 
   useFxEvent(FX_EVENTS.CARD_BEFORE_DESTROY, async event => {
     if (event.card !== card.id) return;
-    return new Promise(resolve => {
-      onDestroy();
-
+    // a card without a death animation ends its sequence at once: listen first
+    await new Promise<void>(resolve => {
       const stop = onSequenceEnd(() => {
         stop();
-        const sprite = unitEl.value?.querySelector('.sprite') as HTMLElement;
-        if (sprite) {
-          sprite.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 350,
-            fill: 'forwards'
-          });
-          waitFor(500).then(resolve);
-        } else {
-          resolve();
-        }
+        resolve();
       });
+      onDestroy();
     });
+    await onVanish();
   });
 
   // a secret's "!" mark: the FX queue waits for it, so the full card (see TriggeredSecret.vue) only shows after
@@ -207,6 +258,8 @@ export const useBoardCardFxEvents = (
     isTakingDamage,
     isGettingHealed,
     latestDamageAmount,
+    latestDamageDirection,
+    damageHitCount,
     latestHealAmount
   };
 };

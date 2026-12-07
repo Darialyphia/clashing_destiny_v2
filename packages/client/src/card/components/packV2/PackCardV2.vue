@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import DissolveFilter from '@/shared/components/DissolveFilter.vue';
+import { useBurnDissolve } from '@/shared/composables/vfx/useBurnDissolve';
 import { REROLL_DISSOLVE_DURATION, type OpenerCard } from './usePackOpener';
 import { rarityCssColor } from './rarityColor';
 import { rarityRank } from './packRarity';
@@ -65,32 +67,17 @@ const SPARKLES = Array.from({ length: 14 }, (_, i) => ({
 
 // --- the reroll's dissolve: noise eats the card from its thinnest parts --------------
 
-const dissolveId = `pack-card-dissolve-${useId()}`;
-const dissolve = ref(0);
-let dissolveFrame = 0;
+const dissolve = useBurnDissolve();
 watch(
   () => isDissolving,
   isDissolving => {
-    cancelAnimationFrame(dissolveFrame);
     if (!isDissolving || isReducedMotion) {
-      dissolve.value = 0;
+      dissolve.reset();
       return;
     }
-    const startedAt = performance.now();
-    const step = (now: number) => {
-      dissolve.value = Math.min(
-        1,
-        (now - startedAt) / REROLL_DISSOLVE_DURATION
-      );
-      if (dissolve.value < 1) dissolveFrame = requestAnimationFrame(step);
-    };
-    dissolveFrame = requestAnimationFrame(step);
+    dissolve.play(REROLL_DISSOLVE_DURATION);
   }
 );
-onBeforeUnmount(() => cancelAnimationFrame(dissolveFrame));
-// the noise sits around 0.25 to 0.75: sweep the threshold just past both ends
-const dissolveThreshold = computed(() => 0.15 + dissolve.value * 0.75);
-const DISSOLVE_SHARPNESS = 14;
 
 const leakColor = computed(() => rarityCssColor(card.blueprint.rarity));
 // the rarer the card, the more light leaks from its edges
@@ -124,7 +111,7 @@ const leakStrength = computed(
       '--pointer-x': pointer.x,
       '--pointer-y': pointer.y,
       filter:
-        isDissolving && !isReducedMotion ? `url(#${dissolveId})` : undefined
+        isDissolving && !isReducedMotion ? `url(#${dissolve.filterId})` : undefined
     }"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
@@ -200,58 +187,10 @@ const leakStrength = computed(
       Rarity up!
     </p>
 
-    <svg class="dissolve-filter" aria-hidden="true">
-      <filter :id="dissolveId" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence
-          type="fractalNoise"
-          baseFrequency="0.035"
-          numOctaves="3"
-          seed="4"
-          result="noise"
-        />
-        <!-- the noise's red channel becomes the alpha the threshold cuts -->
-        <feColorMatrix
-          in="noise"
-          type="matrix"
-          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"
-          result="field"
-        />
-        <feComponentTransfer in="field" result="kept">
-          <feFuncA
-            type="linear"
-            :slope="DISSOLVE_SHARPNESS"
-            :intercept="-DISSOLVE_SHARPNESS * dissolveThreshold"
-          />
-        </feComponentTransfer>
-        <feComponentTransfer in="field" result="edge">
-          <feFuncA
-            type="linear"
-            :slope="DISSOLVE_SHARPNESS"
-            :intercept="-DISSOLVE_SHARPNESS * (dissolveThreshold - 0.07)"
-          />
-        </feComponentTransfer>
-        <feComposite
-          in="SourceGraphic"
-          in2="kept"
-          operator="in"
-          result="card"
-        />
-        <!-- a burning rim where the card is about to vanish -->
-        <feFlood flood-color="#ffd27a" result="ember" />
-        <feComposite in="ember" in2="edge" operator="in" result="glow" />
-        <feComposite in="glow" in2="kept" operator="out" result="rim" />
-        <feComposite
-          in="rim"
-          in2="SourceAlpha"
-          operator="in"
-          result="burning"
-        />
-        <feMerge>
-          <feMergeNode in="card" />
-          <feMergeNode in="burning" />
-        </feMerge>
-      </filter>
-    </svg>
+    <DissolveFilter
+      :id="dissolve.filterId"
+      :progress="dissolve.progress.value"
+    />
   </div>
 </template>
 
@@ -314,12 +253,6 @@ const leakStrength = computed(
   from {
     opacity: 0;
   }
-}
-
-.dissolve-filter {
-  position: absolute;
-  width: 0;
-  height: 0;
 }
 
 /*
