@@ -52,6 +52,8 @@ const { claimableGifts, isClaiming, claimAll } = provideGiftsPage();
   height: 100dvh;
   padding: var(--size-6) var(--size-8) var(--size-6);
   overflow: hidden;
+  background: url('@/assets/backgrounds/main-menu-overlay.png');
+  background-size: 100% 100%;
 }
 
 .back-button {
