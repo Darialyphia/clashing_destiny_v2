@@ -66,6 +66,38 @@ export const createGlowTexture = () => {
   return toTexture(canvas);
 };
 
+/** Thin beams of light fanning out from the center, white on transparent: the god-rays of a legendary reveal. */
+export const createGodRayTexture = () => {
+  const size = 512;
+  const { canvas, ctx } = createCanvas(size, size);
+  const random = seededRandom(7);
+  const center = size / 2;
+  ctx.globalCompositeOperation = 'lighter';
+  const RAYS = 26;
+  for (let i = 0; i < RAYS; i++) {
+    const angle = (i / RAYS) * Math.PI * 2 + random() * 0.15;
+    const width = 0.025 + random() * 0.06;
+    const length = center * (0.6 + random() * 0.4);
+    const gradient = ctx.createRadialGradient(
+      center,
+      center,
+      0,
+      center,
+      center,
+      length
+    );
+    gradient.addColorStop(0, `rgba(255,255,255,${0.5 + random() * 0.4})`);
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.arc(center, center, length, angle - width, angle + width);
+    ctx.closePath();
+    ctx.fill();
+  }
+  return toTexture(canvas);
+};
+
 /** The carved circle of runes on top of the altar, white on transparent: the material tints it. */
 export const createRuneRingTexture = () => {
   const size = 1024;

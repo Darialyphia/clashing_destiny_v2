@@ -1,6 +1,7 @@
 import type { Ref } from 'vue';
 import type { BoosterPackCardEntry } from '@/card/composables/useBoosterPackApi';
 import type { Rarity } from '@game/engine/src/card/card.enums';
+import type { CardReveal } from './revealLadder';
 
 /** An unopened Booster Pack waiting in the stack. */
 export type UnopenedBoosterPack = { id: string; icon: string };
@@ -32,4 +33,8 @@ export interface OpenerStage {
   tear(): void;
   /** Reseals the pack and flies it back to the stack. */
   reseal(): Promise<void>;
+  /** The beat before an epic or legendary flip: the card in `slot` trembles or rises as time slows. */
+  anticipateReveal(slot: number, reveal: CardReveal): void;
+  /** The card in `slot` flips: plays its tier of the reveal ladder. */
+  revealCard(slot: number, reveal: CardReveal): void;
 }

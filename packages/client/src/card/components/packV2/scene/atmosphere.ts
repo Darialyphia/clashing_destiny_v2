@@ -69,7 +69,8 @@ export const createAtmosphere = (
     scene.add(pillar);
   }
 
-  scene.add(new THREE.AmbientLight('#3a3158', 1.1));
+  const ambient = new THREE.AmbientLight('#3a3158', 1.1);
+  scene.add(ambient);
   const rim = new THREE.DirectionalLight('#6b4fd8', 1.2);
   rim.position.set(-4, 6, -6);
   scene.add(rim);
@@ -129,7 +130,24 @@ export const createAtmosphere = (
   );
   scene.add(motes);
 
+  const lit = {
+    ambient: ambient.intensity,
+    rim: rim.intensity,
+    spot: spot.intensity,
+    cone: coneMaterial.uniforms.uIntensity.value as number,
+    motes: motes.material.opacity
+  };
+
   return {
+    /** Dims the environment, from 0 (fully lit) to 1 (dark), e.g. for a legendary reveal. */
+    setDim(amount: number) {
+      const light = 1 - amount;
+      ambient.intensity = lit.ambient * light;
+      rim.intensity = lit.rim * light;
+      spot.intensity = lit.spot * light;
+      coneMaterial.uniforms.uIntensity.value = lit.cone * light;
+      motes.material.opacity = lit.motes * (1 - amount * 0.6);
+    },
     update(time: number, delta: number) {
       coneMaterial.uniforms.uTime.value = time;
       // dust drifts slowly upwards and sways

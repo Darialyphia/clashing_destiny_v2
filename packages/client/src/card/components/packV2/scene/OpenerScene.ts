@@ -6,12 +6,14 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { gsap } from 'gsap';
 import type { Rarity } from '@game/engine/src/card/card.enums';
 import { assets } from '@/assets';
-import type { OpenerStage, UnopenedBoosterPack } from '../packOpener.types';
+import type { UnopenedBoosterPack } from '../packOpener.types';
+import { revealTier, type CardReveal } from '../revealLadder';
 import { rarityColor } from '../rarityColor';
 import { ALTAR_RADIUS, ALTAR_TOP_Y, createAltar } from './altar';
 import { createAtmosphere } from './atmosphere';
 import { createPackMesh } from './packMesh';
 import { createEnergyField, createSparkBurst } from './particles';
+import { createRevealFx } from './revealFx';
 import { createGlowTexture } from './textures';
 
 export type ScreenPoint = { x: number; y: number };
@@ -27,6 +29,13 @@ const DRAG_TILT = 0.06;
 const MAX_DRAG_TILT = 0.7;
 /** Before the server answers, the build-up creeps towards this much energy. */
 const ENERGY_BEFORE_RESPONSE = 0.45;
+/** The plane the reveal effects play on: where the DOM cards appear to be. */
+const CARD_PLANE = DRAG_PLANE;
+const BASE_BLOOM = 0.8;
+/** The hues of a foil's rainbow refraction burst. */
+const RAINBOW = [0, 45, 110, 180, 220, 285].map(hue =>
+  new THREE.Color().setHSL(hue / 360, 1, 0.65)
+);
 
 const packImageUrl = (pack: UnopenedBoosterPack) =>
   assets[`ui/packs/${pack.icon}`]?.path;
@@ -51,7 +60,7 @@ type PackState =
  * The full-screen three.js scene behind the cards: the altar, its atmosphere and the 3D pack.
  * It plays the opening sequence for the opener, and the drag for the pack stack.
  */
-export class OpenerScene implements OpenerStage {
+export class OpenerScene {
   private renderer: THREE.WebGLRenderer;
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
@@ -76,6 +85,14 @@ export class OpenerScene implements OpenerStage {
   private altarRarity: Rarity | null = null;
   private stackAnchor: ScreenPoint = { x: 0, y: 0 };
   private cameraNudge = new THREE.Vector3();
+  private revealFx = createRevealFx(this.scene, this.glowTexture);
+  /** Slows the scene down during a legendary reveal: 1 is normal speed. */
+  private timeScale = 1;
+  private sceneTime = 0;
+  /** How dark the environment is: 0 fully lit, 1 dark. */
+  private dim = 0;
+  /** The screen shake's amplitude, in world units: decays on its own. */
+  private shake = 0;
 
   constructor(
     private container: HTMLElement,
@@ -118,7 +135,12 @@ export class OpenerScene implements OpenerStage {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.55, 0.7);
+    this.bloom = new UnrealBloomPass(
+      new THREE.Vector2(1, 1),
+      BASE_BLOOM,
+      0.55,
+      0.7
+    );
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -154,7 +176,11 @@ export class OpenerScene implements OpenerStage {
     };
   }
 
-  private toDragPlane({ x, y }: ScreenPoint) {
+  private toDragPlane(point: ScreenPoint) {
+    return this.toPlane(point, DRAG_PLANE);
+  }
+
+  private toPlane({ x, y }: ScreenPoint, plane: THREE.Plane) {
     const rect = this.container.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((x - rect.left) / rect.width) * 2 - 1,
@@ -163,7 +189,7 @@ export class OpenerScene implements OpenerStage {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(ndc, this.camera);
     const point = new THREE.Vector3();
-    raycaster.ray.intersectPlane(DRAG_PLANE, point);
+    raycaster.ray.intersectPlane(plane, point);
     return point;
   }
 
@@ -368,7 +394,7 @@ export class OpenerScene implements OpenerStage {
     gsap.fromTo(
       this.bloom,
       { strength: 2.2 },
-      { strength: 0.8, duration: 0.8 }
+      { strength: BASE_BLOOM, duration: 0.8 }
     );
     gsap.fromTo(
       this.cameraNudge,
@@ -489,23 +515,170 @@ export class OpenerScene implements OpenerStage {
   }
 
   private tick() {
-    const delta = Math.min(this.clock.getDelta(), 0.1);
-    const time = this.clock.elapsedTime;
+    const realDelta = Math.min(this.clock.getDelta(), 0.1);
+    // time slows during a legendary reveal
+    const delta = realDelta * this.timeScale;
+    this.sceneTime += delta;
+    const time = this.sceneTime;
     this.updatePack(time, delta);
     this.updateAltarGlow();
     this.altar.update(time, delta);
+    this.atmosphere.setDim(this.dim);
     this.atmosphere.update(time, delta);
     this.sparks.update(delta);
+    this.revealFx.update(time, delta);
 
     const base = this.camera.position.clone();
     this.camera.position.add(this.cameraNudge);
+    if (this.shake > 0.001 && !this.reducedMotion) {
+      this.camera.position.x += (Math.random() - 0.5) * this.shake;
+      this.camera.position.y += (Math.random() - 0.5) * this.shake;
+    }
+    this.shake *= Math.exp(-realDelta * 5);
     this.composer.render(delta);
     this.camera.position.copy(base);
+  }
+
+  // --- the reveal ladder ------------------------------------------------------------
+
+  /**
+   * The beat before an epic or legendary flip, at the card's screen point.
+   * A legendary slows time and dims the environment until it flips.
+   */
+  anticipateReveal(point: ScreenPoint, reveal: CardReveal) {
+    if (this.reducedMotion) return;
+    const tier = revealTier(reveal.rarity);
+    const color = new THREE.Color(rarityColor(reveal.rarity));
+    const position = this.toPlane(point, CARD_PLANE);
+    this.setAltarRarity(reveal.rarity);
+    if (tier === 'epic') {
+      this.altar.flare(0.5);
+      this.sparks.emit(position, color, 30, 0.8);
+    }
+    if (tier === 'legendary') {
+      gsap.killTweensOf(this, 'timeScale,dim');
+      gsap.to(this, { timeScale: 0.2, dim: 0.8, duration: 0.7 });
+      this.altar.flare(0.8);
+    }
+  }
+
+  /** A card flips at this screen point: plays the scene's share of its tier of the ladder. */
+  revealCard(point: ScreenPoint, reveal: CardReveal) {
+    // the altar takes the color of the latest reveal
+    this.setAltarRarity(reveal.rarity);
+    // reduced motion: the colors and the stinger tell the rarity
+    if (this.reducedMotion) return;
+    const tier = revealTier(reveal.rarity);
+    const color = new THREE.Color(rarityColor(reveal.rarity));
+    const position = this.toPlane(point, CARD_PLANE);
+    const white = new THREE.Color('white');
+
+    // every flip: a particle puff
+    this.sparks.emit(position, white, 14, 1.4);
+
+    if (tier === 'common') {
+      // a crisp white burst and a subtle camera nudge
+      this.revealFx.flash(position, white, 3.2, 0.35);
+      this.sparks.emit(position, white, 24, 2.6);
+      this.nudgeCamera(-0.07, 0.45);
+    }
+    if (tier === 'rare') {
+      this.revealFx.flash(position, color, 5, 0.5);
+      this.revealFx.flash(position, white, 2.5, 0.25);
+      this.sparks.emit(position, color, 80, 3.6);
+      this.pulseBloom(1.3, 0.6);
+      this.nudgeCamera(-0.12, 0.5);
+    }
+    if (tier === 'epic') {
+      this.revealFx.flash(position, color, 7, 0.7);
+      this.revealFx.flash(position, white, 3.5, 0.3);
+      this.revealFx.lightPillar(position, color);
+      this.sparks.emit(position, color, 140, 4.5);
+      this.pulseBloom(2, 1);
+      this.altar.flare(1.2);
+      // a small punch-in: the camera dives towards the card, then eases back
+      gsap.killTweensOf(this.cameraNudge);
+      gsap
+        .timeline()
+        .to(this.cameraNudge, { z: -0.7, duration: 0.18, ease: 'power3.out' })
+        .to(
+          this.cameraNudge,
+          { z: 0, duration: 0.9, ease: 'power2.inOut' },
+          '+=0.25'
+        );
+    }
+    if (tier === 'legendary') {
+      gsap.killTweensOf(this, 'timeScale,dim');
+      // time catches up, the room comes back to light after the blast
+      gsap.to(this, { timeScale: 1, duration: 1.6, ease: 'power2.in' });
+      gsap.to(this, {
+        dim: 0,
+        duration: 2.4,
+        delay: 0.6,
+        ease: 'power1.inOut'
+      });
+      this.revealFx.flash(position, white, 4, 0.35);
+      this.revealFx.flash(position, color, 8, 1.2);
+      this.revealFx.godRays(position, color);
+      this.sparks.emit(position, color, 260, 6.5);
+      this.sparks.emit(position, white, 90, 4);
+      this.sparks.emit(position, new THREE.Color('#ffdd88'), 120, 2.5);
+      this.revealFx.emitEmbers(position, color, 6);
+      this.pulseBloom(2.1, 1.8);
+      this.altar.flare(3);
+      this.shake = 0.22;
+      this.nudgeCamera(-0.4, 1);
+    }
+
+    if (reveal.isFoil) {
+      // the rainbow refraction burst
+      RAINBOW.forEach(hue => this.sparks.emit(position, hue, 18, 3.2));
+      this.revealFx.flash(position, RAINBOW[4], 4.5, 0.6);
+    }
+
+    if (reveal.upgradedFrom) {
+      // the old rarity bursts away as the new one takes its place
+      this.sparks.emit(
+        position,
+        new THREE.Color(rarityColor(reveal.upgradedFrom)),
+        60,
+        5
+      );
+      this.revealFx.flash(position, color, 9, 0.9);
+      this.altar.flare(2);
+    }
+  }
+
+  /** Ends the effects that outlast a reveal, e.g. when the cards are sucked into the altar. */
+  clearReveals() {
+    this.revealFx.stopEmbers();
+    gsap.killTweensOf(this, 'timeScale,dim');
+    gsap.to(this, { timeScale: 1, dim: 0, duration: 0.4 });
+  }
+
+  private nudgeCamera(z: number, duration: number) {
+    gsap.killTweensOf(this.cameraNudge);
+    gsap.fromTo(
+      this.cameraNudge,
+      { z },
+      { z: 0, duration, ease: 'elastic.out(1, 0.5)' }
+    );
+  }
+
+  private pulseBloom(strength: number, duration: number) {
+    gsap.killTweensOf(this.bloom);
+    gsap.fromTo(
+      this.bloom,
+      { strength: Math.max(strength, this.bloom.strength) },
+      { strength: BASE_BLOOM, duration, ease: 'power2.out' }
+    );
   }
 
   dispose() {
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
+    gsap.killTweensOf(this);
+    this.revealFx.dispose();
     gsap.killTweensOf([
       this.bloom,
       this.cameraNudge,

@@ -17,6 +17,7 @@ import type {
 import { arcSlots, gridSlots, slotTransform } from './packLayout';
 import { OpenerScene, type ScreenPoint } from './scene/OpenerScene';
 import { CLEAR_DURATION, DEAL_DURATION, usePackOpener } from './usePackOpener';
+import { revealTier, type CardReveal, type RevealTier } from './revealLadder';
 
 const { source, forceReducedMotion = false } = defineProps<{
   source: BoosterPackSource;
@@ -32,12 +33,86 @@ const isReducedMotion = computed(
 const sceneContainer = useTemplateRef('sceneContainer');
 const scene = shallowRef<OpenerScene | null>(null);
 
+const root = useTemplateRef('root');
+const cardsLayer = useTemplateRef('cardsLayer');
+
+const slotCenter = (slot: number): ScreenPoint => {
+  const rect = root.value
+    ?.querySelector(`[data-pack-slot="${slot}"]`)
+    ?.getBoundingClientRect();
+  if (!rect) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+};
+
+/** The slot a legendary reveal holds the spotlight on: the other cards dim. */
+const spotlightSlot = ref<number | null>(null);
+let spotlightTimeout: ReturnType<typeof setTimeout> | undefined;
+
+// The DOM cards follow the scene's camera: a nudge, a punch-in or a shake.
+const CARD_IMPACTS: Record<RevealTier, { keyframes: Keyframe[]; ms: number }> =
+  {
+    common: {
+      keyframes: [{ scale: 1 }, { scale: 1.006, offset: 0.25 }, { scale: 1 }],
+      ms: 300
+    },
+    rare: {
+      keyframes: [{ scale: 1 }, { scale: 1.012, offset: 0.25 }, { scale: 1 }],
+      ms: 450
+    },
+    epic: {
+      keyframes: [
+        { scale: 1 },
+        { scale: 1.05, offset: 0.15, easing: 'ease-in-out' },
+        { scale: 1.05, offset: 0.35, easing: 'ease-in-out' },
+        { scale: 1 }
+      ],
+      ms: 1300
+    },
+    legendary: {
+      keyframes: [
+        { translate: '0 0', scale: 1 },
+        ...Array.from({ length: 9 }, (_, i) => {
+          const amplitude = 14 * (1 - i / 9);
+          const x = (i % 2 ? 1 : -1) * amplitude * (0.6 + ((i * 37) % 5) / 10);
+          const y = (i % 3 ? -1 : 1) * amplitude * 0.6;
+          return { translate: `${x}px ${y}px`, scale: 1.03 - i * 0.003 };
+        }),
+        { translate: '0 0', scale: 1 }
+      ],
+      ms: 700
+    }
+  };
+
+const playCardImpact = (tier: RevealTier) => {
+  if (isReducedMotion.value) return;
+  const { keyframes, ms } = CARD_IMPACTS[tier];
+  cardsLayer.value?.animate(keyframes, { duration: ms, easing: 'ease-out' });
+};
+
 const stage: OpenerStage = {
   startCharge: pack => scene.value?.startCharge(pack),
   setChargeRarity: (rarity, remainingMs) =>
     scene.value?.setChargeRarity(rarity, remainingMs),
   tear: () => scene.value?.tear(),
-  reseal: async () => scene.value?.reseal()
+  reseal: async () => scene.value?.reseal(),
+  anticipateReveal: (slot: number, reveal: CardReveal) => {
+    scene.value?.anticipateReveal(slotCenter(slot), reveal);
+    if (revealTier(reveal.rarity) === 'legendary') {
+      clearTimeout(spotlightTimeout);
+      spotlightSlot.value = slot;
+    }
+  },
+  revealCard: (slot: number, reveal: CardReveal) => {
+    scene.value?.revealCard(slotCenter(slot), reveal);
+    const tier = revealTier(reveal.rarity);
+    playCardImpact(tier);
+    if (tier === 'legendary') {
+      clearTimeout(spotlightTimeout);
+      spotlightTimeout = setTimeout(() => {
+        spotlightSlot.value = null;
+      }, 1800);
+    }
+  }
 };
 
 const { add: addToast } = useToast();
@@ -207,6 +282,9 @@ watch(phase, async (next, previous) => {
     );
   }
   if (next === 'clearing') {
+    scene.value?.clearReveals();
+    clearTimeout(spotlightTimeout);
+    spotlightSlot.value = null;
     setTimeout(() => scene.value?.flareAltar(), CLEAR_DURATION * 0.7);
   }
   if (previous === 'dealing' && next === 'arc') hasLanded.value = true;
@@ -292,18 +370,24 @@ const isStackEmpty = computed(
 
 <template>
   <div
+    ref="root"
     class="pack-opener"
     :class="{ 'is-holding': !!heldPack }"
     @pointerdown="onStagePointerDown"
   >
     <div ref="sceneContainer" class="scene" />
 
-    <div class="cards-layer">
+    <div ref="cardsLayer" class="cards-layer">
       <div class="cards-rig" :style="rigStyle">
         <div
           v-for="(card, index) in cards"
           :key="`${index}-${card.blueprint.id}`"
           class="card-slot"
+          :class="{
+            'is-out-of-spotlight':
+              spotlightSlot !== null && spotlightSlot !== index,
+            'is-in-spotlight': spotlightSlot === index
+          }"
           :style="cardStyles[index]"
         >
           <PackCardV2
@@ -414,6 +498,27 @@ const isStackEmpty = computed(
   will-change: transform;
   &:hover {
     z-index: 1;
+  }
+  &.is-in-spotlight {
+    z-index: 2;
+  }
+  /*
+   * The room dims around a legendary reveal. A shade in front of the card, since a
+   * filter or an opacity on the card would flatten its 3D flip.
+   */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 6%;
+    background: hsl(250 40% 3% / 0.7);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateZ(4px);
+    transition: opacity 0.6s var(--ease-out-2);
+  }
+  &.is-out-of-spotlight::after {
+    opacity: 1;
   }
 }
 

@@ -13,6 +13,7 @@ import {
   SETTLE_DELAY,
   usePackOpener
 } from './usePackOpener';
+import { revealTiming } from './revealLadder';
 import type {
   OpenedBoosterPack,
   OpenerStage,
@@ -38,7 +39,7 @@ const card = (rarity: Rarity, isFoil = false): BoosterPackCardEntry => ({
 
 const pack = (id: string): UnopenedBoosterPack => ({ id, icon: 'core' });
 
-const setup = () => {
+const setup = ({ reducedMotion = false } = {}) => {
   const requests = new Map<
     string,
     ReturnType<typeof deferred<OpenedBoosterPack>>
@@ -61,11 +62,19 @@ const setup = () => {
     startCharge: vi.fn(),
     setChargeRarity: vi.fn(),
     tear: vi.fn(),
-    reseal: vi.fn(() => Promise.resolve())
+    reseal: vi.fn(() => Promise.resolve()),
+    anticipateReveal: vi.fn(),
+    revealCard: vi.fn()
   };
   const onOpenError = vi.fn();
   const onRerollError = vi.fn();
-  const opener = usePackOpener({ source, stage, onOpenError, onRerollError });
+  const opener = usePackOpener({
+    source,
+    stage,
+    onOpenError,
+    onRerollError,
+    isReducedMotion: () => reducedMotion
+  });
 
   const respond = async (packId: string, cards: BoosterPackCardEntry[]) => {
     requests.get(packId)!.resolve({ packId, cards });
@@ -219,8 +228,12 @@ describe('usePackOpener', () => {
     expect(opener.stackPacks.value.map(p => p.id)).toEqual(['a', 'b']);
   });
 
-  const openToArc = async (packId = 'a', cards = EIGHT_COMMONS) => {
-    const ctx = setup();
+  const openToArc = async (
+    packId = 'a',
+    cards = EIGHT_COMMONS,
+    options: Parameters<typeof setup>[0] = {}
+  ) => {
+    const ctx = setup(options);
     ctx.opener.drop(pack(packId));
     await ctx.respond(packId, cards);
     ctx.opener.skip();
@@ -235,6 +248,82 @@ describe('usePackOpener', () => {
 
     expect(opener.cards.value[2].isFlipped).toBe(true);
     expect(opener.cards.value.filter(c => c.isFlipped)).toHaveLength(1);
+  });
+
+  describe('reveal ladder', () => {
+    it('makes an epic card tremble a beat before it flips', async () => {
+      const { stage, opener } = await openToArc('a', [
+        card(RARITIES.COMMON),
+        card(RARITIES.EPIC, true)
+      ]);
+      const { anticipationMs } = revealTiming(RARITIES.EPIC);
+      expect(anticipationMs).toBeGreaterThan(0);
+
+      opener.flip(1);
+      expect(opener.cards.value[1]).toMatchObject({
+        isAnticipating: true,
+        isFlipped: false
+      });
+      expect(stage.anticipateReveal).toHaveBeenCalledWith(1, {
+        rarity: RARITIES.EPIC,
+        isFoil: true
+      });
+
+      await vi.advanceTimersByTimeAsync(anticipationMs);
+      expect(opener.cards.value[1]).toMatchObject({
+        isAnticipating: false,
+        isFlipped: true
+      });
+      expect(stage.revealCard).toHaveBeenCalledWith(1, {
+        rarity: RARITIES.EPIC,
+        isFoil: true
+      });
+    });
+
+    it('flips an epic card at once with reduced motion', async () => {
+      const { stage, opener } = await openToArc('a', [card(RARITIES.EPIC)], {
+        reducedMotion: true
+      });
+
+      opener.flip(0);
+
+      expect(opener.cards.value[0].isFlipped).toBe(true);
+      expect(stage.anticipateReveal).not.toHaveBeenCalled();
+    });
+
+    it('lets the last reveal play out before settling into the grid', async () => {
+      const { opener } = await openToArc('a', [
+        card(RARITIES.LEGENDARY),
+        card(RARITIES.COMMON)
+      ]);
+      opener.flip(1);
+      opener.flip(0);
+      await vi.advanceTimersByTimeAsync(
+        revealTiming(RARITIES.LEGENDARY).anticipationMs
+      );
+
+      await vi.advanceTimersByTimeAsync(SETTLE_DELAY);
+      expect(opener.phase.value).toBe('arc');
+      await vi.advanceTimersByTimeAsync(
+        revealTiming(RARITIES.LEGENDARY).lingerMs - SETTLE_DELAY
+      );
+      expect(opener.phase.value).toBe('grid');
+    });
+
+    it('does not flip a card whose pack was cleared during its anticipation', async () => {
+      const { stage, opener } = await openToArc('a', [
+        card(RARITIES.LEGENDARY),
+        card(RARITIES.COMMON)
+      ]);
+      opener.flip(0);
+
+      opener.drop(pack('b'));
+      await vi.advanceTimersByTimeAsync(
+        revealTiming(RARITIES.LEGENDARY).anticipationMs
+      );
+
+      expect(stage.revealCard).not.toHaveBeenCalled();
+    });
   });
 
   it('does not flip cards while they are still flying', async () => {
@@ -355,12 +444,37 @@ describe('usePackOpener', () => {
     it('reveals the new card on its own after a beat face-down', async () => {
       const { opener, respondReroll } = await openToGrid();
       opener.reroll(3);
-      await respondReroll(card(RARITIES.EPIC));
+      await respondReroll(card(RARITIES.RARE));
 
       await vi.advanceTimersByTimeAsync(REROLL_REVEAL_DELAY - 1);
       expect(opener.cards.value[3].isFlipped).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
       expect(opener.cards.value[3].isFlipped).toBe(true);
+    });
+
+    it('reveals a rerolled card with the upgrade flourish when its rarity went up', async () => {
+      const { stage, opener, respondReroll } = await openToGrid();
+      opener.reroll(3);
+      await respondReroll(card(RARITIES.RARE, true));
+      await vi.advanceTimersByTimeAsync(REROLL_REVEAL_DELAY);
+
+      expect(stage.revealCard).toHaveBeenLastCalledWith(3, {
+        rarity: RARITIES.RARE,
+        isFoil: true,
+        upgradedFrom: RARITIES.COMMON
+      });
+    });
+
+    it('reveals a rerolled card of the same rarity without the upgrade flourish', async () => {
+      const { stage, opener, respondReroll } = await openToGrid();
+      opener.reroll(3);
+      await respondReroll(card(RARITIES.COMMON));
+      await vi.advanceTimersByTimeAsync(REROLL_REVEAL_DELAY);
+
+      expect(stage.revealCard).toHaveBeenLastCalledWith(3, {
+        rarity: RARITIES.COMMON,
+        isFoil: false
+      });
     });
 
     it('does not reveal a card of the next pack in place of the rerolled one', async () => {
@@ -430,6 +544,9 @@ describe('usePackOpener', () => {
       await respondReroll(card(RARITIES.LEGENDARY));
 
       opener.flip(5);
+      await vi.advanceTimersByTimeAsync(
+        revealTiming(RARITIES.LEGENDARY).anticipationMs
+      );
 
       expect(opener.cards.value[5].isFlipped).toBe(true);
       await vi.advanceTimersByTimeAsync(SETTLE_DELAY);
@@ -474,7 +591,18 @@ describe('usePackOpener', () => {
 
       await vi.advanceTimersByTimeAsync(REVEAL_ALL_BEAT);
       expect(order).toEqual([1, 4, 6, 7, 3]);
-      await vi.advanceTimersByTimeAsync(REVEAL_ALL_BEAT * 3);
+      await vi.advanceTimersByTimeAsync(REVEAL_ALL_BEAT);
+      expect(order).toEqual([1, 4, 6, 7, 3, 5]);
+      // the epic and the legendary each keep their beat, then their anticipation
+      await vi.advanceTimersByTimeAsync(
+        REVEAL_ALL_BEAT + revealTiming(RARITIES.EPIC).anticipationMs
+      );
+      expect(order).toEqual([1, 4, 6, 7, 3, 5, 0]);
+      await vi.advanceTimersByTimeAsync(
+        REVEAL_ALL_BEAT + revealTiming(RARITIES.LEGENDARY).anticipationMs - 1
+      );
+      expect(order).toEqual([1, 4, 6, 7, 3, 5, 0]);
+      await vi.advanceTimersByTimeAsync(1);
       expect(order).toEqual([1, 4, 6, 7, 3, 5, 0, 2]);
     });
 

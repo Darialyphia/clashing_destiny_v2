@@ -79,7 +79,8 @@ export const createEnergyField = (glowTexture: THREE.Texture) => {
 
 /** A pool of short-lived sparks thrown outwards, e.g. when the pack tears. */
 export const createSparkBurst = (glowTexture: THREE.Texture) => {
-  const COUNT = 320;
+  // enough for a legendary foil reveal on top of a reveal-all ripple
+  const COUNT = 900;
   const { points, positions, colors, geometry, material } = createPoints(
     COUNT,
     glowTexture,

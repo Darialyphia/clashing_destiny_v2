@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import type { Rarity } from '@game/engine/src/card/card.enums';
+import { RARITIES, type Rarity } from '@game/engine/src/card/card.enums';
 import type {
   OpenedBoosterPack,
   OpenerStage,
@@ -8,6 +8,7 @@ import type {
 } from './packOpener.types';
 import type { BoosterPackCardEntry } from '@/card/composables/useBoosterPackApi';
 import { bestRarity, buildUpDuration, rarityRank } from './packRarity';
+import { revealTiming, type CardReveal } from './revealLadder';
 
 /**
  * - idle: nothing on the altar
@@ -27,14 +28,19 @@ export type OpenerPhase =
 
 export type OpenerCard = BoosterPackCardEntry & {
   isFlipped: boolean;
+  /** The card is in the beat before its flip (epic and legendary). */
+  isAnticipating: boolean;
   /** The rarity of the card this one replaced, when it came from a reroll. */
   rerolledFrom?: Rarity;
 };
 
 /** How long the cards take to fly from the torn pack into the arc. */
 export const DEAL_DURATION = 1200;
-/** The beat between the last flip and the cards settling into the grid, so the last reveal can land. */
-export const SETTLE_DELAY = 1500;
+/**
+ * The beat between the last flip and the cards settling into the grid, so the last reveal can land.
+ * A rarer last card lingers longer: see `revealTiming`.
+ */
+export const SETTLE_DELAY = revealTiming(RARITIES.COMMON).lingerMs;
 /** How long the previous cards take to be sucked into the altar. */
 export const CLEAR_DURATION = 700;
 /** The shortest time the rerolled card takes to dissolve, even when the server answers sooner. */
@@ -48,11 +54,11 @@ export const REVEAL_ALL_BEAT = 900;
 /** The beat a rare-or-better card keeps once a reveal all is hurried. */
 export const REVEAL_ALL_HURRIED_BEAT = 300;
 
-/** The face-down cards in reveal-all order: commons first, then by ascending rarity, the best card last. */
+/** The face-down cards not yet flipping, in reveal-all order: commons first, then by ascending rarity, the best card last. */
 const revealAllOrder = (cards: OpenerCard[]) =>
   cards
     .map((card, index) => ({ card, index }))
-    .filter(({ card }) => !card.isFlipped)
+    .filter(({ card }) => !card.isFlipped && !card.isAnticipating)
     .sort(
       (a, b) =>
         rarityRank(a.card.blueprint.rarity) -
@@ -126,6 +132,7 @@ export const usePackOpener = ({
     if (isRevealingAll.value) {
       isRevealAllHurried = true;
       hurryBeat?.();
+      hurryAnticipations.forEach(hurry => hurry());
       return;
     }
     if (!isSkippable.value) return;
@@ -134,6 +141,8 @@ export const usePackOpener = ({
   };
 
   let settleTimeout: ReturnType<typeof setTimeout> | undefined;
+  /** Ends the anticipations running, when a reveal all is hurried. */
+  const hurryAnticipations = new Set<() => void>();
 
   const clearCards = async () => {
     phase.value = 'clearing';
@@ -175,7 +184,11 @@ export const usePackOpener = ({
     stage.tear();
     openedPackId.value = opened.packId;
     isRerollUsed.value = false;
-    cards.value = opened.cards.map(c => ({ ...c, isFlipped: false }));
+    cards.value = opened.cards.map(c => ({
+      ...c,
+      isFlipped: false,
+      isAnticipating: false
+    }));
     phase.value = 'dealing';
     await waitUnlessSkipped(DEAL_DURATION);
     phase.value = 'arc';
@@ -199,15 +212,54 @@ export const usePackOpener = ({
     if (opened) await deal(opened);
   };
 
-  const flip = (index: number) => {
+  const cardReveal = (card: OpenerCard): CardReveal => {
+    const reveal: CardReveal = {
+      rarity: card.blueprint.rarity,
+      isFoil: card.isFoil
+    };
+    if (
+      card.rerolledFrom &&
+      rarityRank(card.rerolledFrom) < rarityRank(card.blueprint.rarity)
+    ) {
+      reveal.upgradedFrom = card.rerolledFrom;
+    }
+    return reveal;
+  };
+
+  /** Flips a face-down card, after the beat its rarity calls for. Resolves once it flipped. */
+  const flip = async (index: number) => {
     const card = cards.value[index];
     if (!isShowingCards.value || !card || card.isFlipped) return;
+    if (card.isAnticipating) return;
+    const reveal = cardReveal(card);
+    const { anticipationMs, lingerMs } = revealTiming(reveal.rarity, {
+      reducedMotion: isReducedMotion()
+    });
+
+    if (anticipationMs > 0 && !isRevealAllHurried) {
+      card.isAnticipating = true;
+      stage.anticipateReveal(index, reveal);
+      await new Promise<void>(resolve => {
+        const timeout = setTimeout(done, anticipationMs);
+        function done() {
+          clearTimeout(timeout);
+          hurryAnticipations.delete(done);
+          resolve();
+        }
+        hurryAnticipations.add(done);
+      });
+      card.isAnticipating = false;
+      // the next pack may have been dropped meanwhile
+      if (cards.value[index] !== card || !isShowingCards.value) return;
+    }
+
     card.isFlipped = true;
+    stage.revealCard(index, reveal);
 
     if (phase.value === 'arc' && cards.value.every(c => c.isFlipped)) {
       settleTimeout = setTimeout(() => {
         phase.value = 'grid';
-      }, SETTLE_DELAY);
+      }, lingerMs);
     }
   };
 
@@ -271,9 +323,10 @@ export const usePackOpener = ({
       isFirst = false;
       // a card may have been flipped by hand during the beat
       const [current] = revealAllOrder(cards.value);
-      if (current !== undefined) flip(current);
+      if (current !== undefined) await flip(current);
     }
     isRevealingAll.value = false;
+    isRevealAllHurried = false;
   };
 
   const reroll = async (index: number) => {
@@ -296,6 +349,7 @@ export const usePackOpener = ({
     cards.value[index] = {
       ...result.value,
       isFlipped: false,
+      isAnticipating: false,
       rerolledFrom: previous.blueprint.rarity
     };
     const rerolled = cards.value[index];
