@@ -39,6 +39,8 @@ export const SETTLE_DELAY = 1500;
 export const CLEAR_DURATION = 700;
 /** The shortest time the rerolled card takes to dissolve, even when the server answers sooner. */
 export const REROLL_DISSOLVE_DURATION = 600;
+/** How long the new card shows its rarity leak face-down before it flips on its own. */
+export const REROLL_REVEAL_DELAY = 800;
 /** The gap between two commons in the reveal-all ripple. */
 export const REVEAL_ALL_RIPPLE = 90;
 /** The beat before each rare-or-better card in a reveal all. */
@@ -296,6 +298,10 @@ export const usePackOpener = ({
       isFlipped: false,
       rerolledFrom: previous.blueprint.rarity
     };
+    const rerolled = cards.value[index];
+    await wait(REROLL_REVEAL_DELAY);
+    // the next pack may have been dropped meanwhile
+    if (cards.value[index] === rerolled) flip(index);
   };
 
   /** Replays for the dev playground, which plays any part of the opening again on demand. */

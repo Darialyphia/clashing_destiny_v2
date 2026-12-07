@@ -6,6 +6,7 @@ import {
   CLEAR_DURATION,
   DEAL_DURATION,
   REROLL_DISSOLVE_DURATION,
+  REROLL_REVEAL_DELAY,
   REVEAL_ALL_BEAT,
   REVEAL_ALL_HURRIED_BEAT,
   REVEAL_ALL_RIPPLE,
@@ -349,6 +350,32 @@ describe('usePackOpener', () => {
         rerolledFrom: RARITIES.COMMON
       });
       expect(opener.phase.value).toBe('grid');
+    });
+
+    it('reveals the new card on its own after a beat face-down', async () => {
+      const { opener, respondReroll } = await openToGrid();
+      opener.reroll(3);
+      await respondReroll(card(RARITIES.EPIC));
+
+      await vi.advanceTimersByTimeAsync(REROLL_REVEAL_DELAY - 1);
+      expect(opener.cards.value[3].isFlipped).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(opener.cards.value[3].isFlipped).toBe(true);
+    });
+
+    it('does not reveal a card of the next pack in place of the rerolled one', async () => {
+      const { opener, respond, respondReroll } = await openToGrid();
+      opener.reroll(3);
+      await respondReroll(card(RARITIES.EPIC));
+
+      opener.drop(pack('b'));
+      await vi.advanceTimersByTimeAsync(CLEAR_DURATION);
+      opener.skip();
+      await respond('b', EIGHT_COMMONS);
+      expect(opener.phase.value).toBe('arc');
+      await vi.advanceTimersByTimeAsync(REROLL_REVEAL_DELAY);
+
+      expect(opener.cards.value.every(c => !c.isFlipped)).toBe(true);
     });
 
     it('offers a single reroll per pack, once the cards are in the grid', async () => {
