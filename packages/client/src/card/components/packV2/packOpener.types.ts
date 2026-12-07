@@ -35,6 +35,6 @@ export interface OpenerStage {
   reseal(): Promise<void>;
   /** The beat before an epic or legendary flip: the card in `slot` trembles or rises as time slows. */
   anticipateReveal(slot: number, reveal: CardReveal): void;
-  /** The card in `slot` flips: plays its tier of the reveal ladder. */
+  /** The card in `slot` flips: plays its rarity's step of the reveal ladder. */
   revealCard(slot: number, reveal: CardReveal): void;
 }

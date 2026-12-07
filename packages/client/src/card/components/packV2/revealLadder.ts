@@ -1,13 +1,17 @@
 import type { Rarity } from '@game/engine/src/card/card.enums';
 import { rarityRank } from './packRarity';
 
-/** One step of the reveal ladder, from common (0) to legendary (3). */
-export type RevealTier = 'common' | 'rare' | 'epic' | 'legendary';
+/** The rarity a card reveals as, one step of the reveal ladder: tokens and basics reveal as commons. */
+export type RevealRarity = 'common' | 'rare' | 'epic' | 'legendary';
 
-const TIERS: RevealTier[] = ['common', 'rare', 'epic', 'legendary'];
+const REVEAL_RARITIES: RevealRarity[] = ['common', 'rare', 'epic', 'legendary'];
 
-export const revealTier = (rarity: Rarity): RevealTier =>
-  TIERS[rarityRank(rarity)];
+export const revealRarity = (rarity: Rarity): RevealRarity =>
+  REVEAL_RARITIES[rarityRank(rarity)];
+
+/** Whether a reroll turned a card of rarity `from` into a rarer one. */
+export const isRarityUpgrade = (from: Rarity | undefined, to: Rarity) =>
+  !!from && rarityRank(from) < rarityRank(to);
 
 /** What a flip reveals: the scene and the card play the ladder from it. */
 export type CardReveal = {
@@ -24,7 +28,7 @@ export type CardReveal = {
  */
 type RevealTiming = { anticipationMs: number; lingerMs: number };
 
-const TIMINGS: Record<RevealTier, RevealTiming> = {
+const TIMINGS: Record<RevealRarity, RevealTiming> = {
   common: { anticipationMs: 0, lingerMs: 1500 },
   rare: { anticipationMs: 0, lingerMs: 1500 },
   epic: { anticipationMs: 550, lingerMs: 1800 },
@@ -36,6 +40,6 @@ export const revealTiming = (
   rarity: Rarity,
   { reducedMotion = false }: { reducedMotion?: boolean } = {}
 ): RevealTiming => {
-  const timing = TIMINGS[revealTier(rarity)];
+  const timing = TIMINGS[revealRarity(rarity)];
   return reducedMotion ? { ...timing, anticipationMs: 0 } : timing;
 };

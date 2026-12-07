@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 import type { Rarity } from '@game/engine/src/card/card.enums';
 import { assets } from '@/assets';
 import type { UnopenedBoosterPack } from '../packOpener.types';
-import { revealTier, type CardReveal } from '../revealLadder';
+import { revealRarity, type CardReveal } from '../revealLadder';
 import { rarityColor } from '../rarityColor';
 import { ALTAR_RADIUS, ALTAR_TOP_Y, createAltar } from './altar';
 import { createAtmosphere } from './atmosphere';
@@ -29,8 +29,6 @@ const DRAG_TILT = 0.06;
 const MAX_DRAG_TILT = 0.7;
 /** Before the server answers, the build-up creeps towards this much energy. */
 const ENERGY_BEFORE_RESPONSE = 0.45;
-/** The plane the reveal effects play on: where the DOM cards appear to be. */
-const CARD_PLANE = DRAG_PLANE;
 const BASE_BLOOM = 0.8;
 /** The hues of a foil's rainbow refraction burst. */
 const RAINBOW = [0, 45, 110, 180, 220, 285].map(hue =>
@@ -547,49 +545,49 @@ export class OpenerScene {
    */
   anticipateReveal(point: ScreenPoint, reveal: CardReveal) {
     if (this.reducedMotion) return;
-    const tier = revealTier(reveal.rarity);
+    const rarity = revealRarity(reveal.rarity);
     const color = new THREE.Color(rarityColor(reveal.rarity));
-    const position = this.toPlane(point, CARD_PLANE);
+    const position = this.toPlane(point, DRAG_PLANE);
     this.setAltarRarity(reveal.rarity);
-    if (tier === 'epic') {
+    if (rarity === 'epic') {
       this.altar.flare(0.5);
       this.sparks.emit(position, color, 30, 0.8);
     }
-    if (tier === 'legendary') {
-      gsap.killTweensOf(this, 'timeScale,dim');
+    if (rarity === 'legendary') {
+      this.killTimeTweens();
       gsap.to(this, { timeScale: 0.2, dim: 0.8, duration: 0.7 });
       this.altar.flare(0.8);
     }
   }
 
-  /** A card flips at this screen point: plays the scene's share of its tier of the ladder. */
+  /** A card flips at this screen point: plays the scene's share of its step of the reveal ladder. */
   revealCard(point: ScreenPoint, reveal: CardReveal) {
     // the altar takes the color of the latest reveal
     this.setAltarRarity(reveal.rarity);
     // reduced motion: the colors and the stinger tell the rarity
     if (this.reducedMotion) return;
-    const tier = revealTier(reveal.rarity);
+    const rarity = revealRarity(reveal.rarity);
     const color = new THREE.Color(rarityColor(reveal.rarity));
-    const position = this.toPlane(point, CARD_PLANE);
+    const position = this.toPlane(point, DRAG_PLANE);
     const white = new THREE.Color('white');
 
     // every flip: a particle puff
     this.sparks.emit(position, white, 14, 1.4);
 
-    if (tier === 'common') {
+    if (rarity === 'common') {
       // a crisp white burst and a subtle camera nudge
       this.revealFx.flash(position, white, 3.2, 0.35);
       this.sparks.emit(position, white, 24, 2.6);
       this.nudgeCamera(-0.07, 0.45);
     }
-    if (tier === 'rare') {
+    if (rarity === 'rare') {
       this.revealFx.flash(position, color, 5, 0.5);
       this.revealFx.flash(position, white, 2.5, 0.25);
       this.sparks.emit(position, color, 80, 3.6);
       this.pulseBloom(1.3, 0.6);
       this.nudgeCamera(-0.12, 0.5);
     }
-    if (tier === 'epic') {
+    if (rarity === 'epic') {
       this.revealFx.flash(position, color, 7, 0.7);
       this.revealFx.flash(position, white, 3.5, 0.3);
       this.revealFx.lightPillar(position, color);
@@ -607,8 +605,8 @@ export class OpenerScene {
           '+=0.25'
         );
     }
-    if (tier === 'legendary') {
-      gsap.killTweensOf(this, 'timeScale,dim');
+    if (rarity === 'legendary') {
+      this.killTimeTweens();
       // time catches up, the room comes back to light after the blast
       gsap.to(this, { timeScale: 1, duration: 1.6, ease: 'power2.in' });
       gsap.to(this, {
@@ -652,8 +650,13 @@ export class OpenerScene {
   /** Ends the effects that outlast a reveal, e.g. when the cards are sucked into the altar. */
   clearReveals() {
     this.revealFx.stopEmbers();
-    gsap.killTweensOf(this, 'timeScale,dim');
+    this.killTimeTweens();
     gsap.to(this, { timeScale: 1, dim: 0, duration: 0.4 });
+  }
+
+  /** Stops the slowing of time and the dimming of a legendary reveal. */
+  private killTimeTweens() {
+    gsap.killTweensOf(this, 'timeScale,dim');
   }
 
   private nudgeCamera(z: number, duration: number) {

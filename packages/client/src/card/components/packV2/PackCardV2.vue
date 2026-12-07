@@ -3,7 +3,7 @@ import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import { REROLL_DISSOLVE_DURATION, type OpenerCard } from './usePackOpener';
 import { rarityCssColor } from './rarityColor';
 import { rarityRank } from './packRarity';
-import { revealTier } from './revealLadder';
+import { isRarityUpgrade, revealRarity } from './revealLadder';
 
 const { card, isInteractive, isReducedMotion, isDissolving } = defineProps<{
   card: OpenerCard;
@@ -39,11 +39,9 @@ const onPointerLeave = () => {
 
 // --- the reveal ladder: one-shot effects each time the card flips ------------------
 
-const tier = computed(() => revealTier(card.blueprint.rarity));
-const isUpgrade = computed(
-  () =>
-    !!card.rerolledFrom &&
-    rarityRank(card.rerolledFrom) < rarityRank(card.blueprint.rarity)
+const rarity = computed(() => revealRarity(card.blueprint.rarity));
+const isUpgrade = computed(() =>
+  isRarityUpgrade(card.rerolledFrom, card.blueprint.rarity)
 );
 /** Counts the flips, so the one-shot effects mount again for a replayed reveal. */
 const revealCount = ref(0);
@@ -105,7 +103,7 @@ const leakStrength = computed(
   <div
     class="pack-card"
     :class="[
-      `tier-${tier}`,
+      `rarity-${rarity}`,
       {
         'is-flipped': card.isFlipped,
         'is-anticipating': card.isAnticipating,
@@ -132,7 +130,7 @@ const leakStrength = computed(
     @pointerleave="onPointerLeave"
   >
     <!-- the held glow of a rare-or-better card, behind it -->
-    <div v-if="card.isFlipped && tier !== 'common'" class="aura" />
+    <div v-if="card.isFlipped && rarity !== 'common'" class="aura" />
 
     <!-- one-shot effects behind the card -->
     <div
@@ -140,8 +138,8 @@ const leakStrength = computed(
       :key="`behind-${revealCount}`"
       class="reveal-fx is-behind"
     >
-      <div v-if="tier === 'legendary'" class="god-rays" />
-      <div v-if="tier === 'legendary'" class="god-rays is-counter" />
+      <div v-if="rarity === 'legendary'" class="god-rays" />
+      <div v-if="rarity === 'legendary'" class="god-rays is-counter" />
       <div v-if="card.isFoil" class="refraction" />
     </div>
 
@@ -179,9 +177,9 @@ const leakStrength = computed(
       class="reveal-fx is-front"
     >
       <div class="burst" />
-      <template v-if="tier !== 'common'">
+      <template v-if="rarity !== 'common'">
         <div class="shockwave" />
-        <div v-if="tier !== 'rare'" class="shockwave is-second" />
+        <div v-if="rarity !== 'rare'" class="shockwave is-second" />
       </template>
       <template v-if="card.isFoil">
         <div
@@ -269,11 +267,11 @@ const leakStrength = computed(
     cursor: pointer;
   }
   --flip-duration: 0.75s;
-  &.tier-epic {
+  &.rarity-epic {
     --flip-duration: 0.95s;
   }
   /* time slows for a legendary */
-  &.tier-legendary {
+  &.rarity-legendary {
     --flip-duration: 1.5s;
   }
   &.is-reduced-motion {
@@ -333,7 +331,7 @@ const leakStrength = computed(
   height: 100%;
   transform-style: preserve-3d;
   transition: transform 1.4s var(--ease-in-out-3);
-  .is-anticipating.tier-legendary & {
+  .is-anticipating.rarity-legendary & {
     transform: translateY(-6%) translateZ(220px);
     transition: transform 1.2s var(--ease-out-3);
   }
@@ -379,7 +377,7 @@ const leakStrength = computed(
     --tremble: 3px;
     animation: tremble 0.09s linear infinite;
   }
-  .is-anticipating.tier-legendary & {
+  .is-anticipating.rarity-legendary & {
     --tremble: 2px;
     animation-duration: 0.07s;
   }
@@ -521,7 +519,7 @@ const leakStrength = computed(
   );
   mix-blend-mode: screen;
   animation: burst 0.45s var(--ease-out-3) calc(var(--flip-duration) * 0.2) both;
-  .tier-common & {
+  .rarity-common & {
     background: radial-gradient(
       closest-side,
       white,
@@ -563,7 +561,7 @@ const leakStrength = computed(
     animation-delay: calc(var(--flip-duration) * 0.3 + 0.15s);
     animation-duration: 0.9s;
   }
-  .tier-legendary & {
+  .rarity-legendary & {
     animation-duration: 1.1s;
   }
 }
@@ -597,13 +595,13 @@ const leakStrength = computed(
     0 0 50px 8px hsl(from var(--leak-color) h s l / 0.5);
   animation: aura-in 0.8s var(--ease-out-3) calc(var(--flip-duration) * 0.4)
     both;
-  .tier-epic & {
+  .rarity-epic & {
     box-shadow:
       0 0 22px 4px var(--leak-color),
       0 0 70px 14px hsl(from var(--leak-color) h s l / 0.55);
   }
   /* a legendary's aura lingers and breathes */
-  .tier-legendary & {
+  .rarity-legendary & {
     box-shadow:
       0 0 26px 6px var(--leak-color),
       0 0 90px 24px hsl(from var(--leak-color) h s l / 0.6),

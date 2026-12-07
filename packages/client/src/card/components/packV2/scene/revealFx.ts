@@ -136,7 +136,9 @@ export const createRevealFx = (
 
   // --- the god-rays of a legendary reveal --------------------------------------------
   const godRayTexture = createGodRayTexture();
+  // a wide ray in the rarity's color, and a narrower, paler one turning the other way
   const rays = [additiveSprite(godRayTexture), additiveSprite(godRayTexture)];
+  const RAY_SPINS = [0.08, -0.12];
   rays.forEach(ray => {
     ray.visible = false;
     group.add(ray);
@@ -258,8 +260,7 @@ export const createRevealFx = (
     update(time: number, delta: number) {
       pillarMaterial.uniforms.uTime.value = time;
       rays.forEach((ray, index) => {
-        if (ray.visible)
-          ray.material.rotation += delta * (index ? -0.12 : 0.08);
+        if (ray.visible) ray.material.rotation += delta * RAY_SPINS[index];
       });
 
       emberSources = emberSources.filter(source => {
@@ -306,6 +307,8 @@ export const createRevealFx = (
         ...rays.flatMap(ray => [ray.scale, ray.material])
       ]);
       godRayTexture.dispose();
+      pillar.geometry.dispose();
+      pillarMaterial.dispose();
       [...flashes, ...rays].forEach(sprite => sprite.material.dispose());
       emberGeometry.dispose();
       emberMaterial.dispose();
@@ -313,5 +316,3 @@ export const createRevealFx = (
     }
   };
 };
-
-export type RevealFx = ReturnType<typeof createRevealFx>;

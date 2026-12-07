@@ -8,7 +8,7 @@ import type {
 } from './packOpener.types';
 import type { BoosterPackCardEntry } from '@/card/composables/useBoosterPackApi';
 import { bestRarity, buildUpDuration, rarityRank } from './packRarity';
-import { revealTiming, type CardReveal } from './revealLadder';
+import { isRarityUpgrade, revealTiming, type CardReveal } from './revealLadder';
 
 /**
  * - idle: nothing on the altar
@@ -217,10 +217,7 @@ export const usePackOpener = ({
       rarity: card.blueprint.rarity,
       isFoil: card.isFoil
     };
-    if (
-      card.rerolledFrom &&
-      rarityRank(card.rerolledFrom) < rarityRank(card.blueprint.rarity)
-    ) {
+    if (isRarityUpgrade(card.rerolledFrom, card.blueprint.rarity)) {
       reveal.upgradedFrom = card.rerolledFrom;
     }
     return reveal;
@@ -229,8 +226,8 @@ export const usePackOpener = ({
   /** Flips a face-down card, after the beat its rarity calls for. Resolves once it flipped. */
   const flip = async (index: number) => {
     const card = cards.value[index];
-    if (!isShowingCards.value || !card || card.isFlipped) return;
-    if (card.isAnticipating) return;
+    if (!isShowingCards.value || !card || card.isFlipped || card.isAnticipating)
+      return;
     const reveal = cardReveal(card);
     const { anticipationMs, lingerMs } = revealTiming(reveal.rarity, {
       reducedMotion: isReducedMotion()
