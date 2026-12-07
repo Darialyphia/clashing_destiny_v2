@@ -15,6 +15,8 @@ const { card, isInteractive, isReducedMotion } = defineProps<{
 }>();
 
 const tilt = ref({ x: 0, y: 0 });
+// the cursor over the card, from -0.5 to 0.5 on each axis
+const pointer = ref({ x: 0, y: 0 });
 const isHovered = ref(false);
 
 const onPointerMove = (event: PointerEvent) => {
@@ -24,11 +26,13 @@ const onPointerMove = (event: PointerEvent) => {
   const y = (event.clientY - rect.top) / rect.height - 0.5;
   // lean towards the cursor
   tilt.value = { x: y * 22, y: -x * 22 };
+  pointer.value = { x, y };
   isHovered.value = true;
 };
 
 const onPointerLeave = () => {
   tilt.value = { x: 0, y: 0 };
+  pointer.value = { x: 0, y: 0 };
   isHovered.value = false;
 };
 
@@ -62,7 +66,9 @@ const leakStrength = computed(
       '--leak-color': leakColor,
       '--leak-strength': leakStrength,
       '--tilt-x': `${tilt.x}deg`,
-      '--tilt-y': `${tilt.y}deg`
+      '--tilt-y': `${tilt.y}deg`,
+      '--pointer-x': pointer.x,
+      '--pointer-y': pointer.y
     }"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
@@ -77,7 +83,11 @@ const leakStrength = computed(
         />
         <div class="back-overlay">
           <div class="leak" />
-          <div v-if="card.isFoil" class="foil-shimmer" />
+          <template v-if="card.isFoil">
+            <div class="foil foil-holo" />
+            <div class="foil foil-glitter" />
+            <div class="foil foil-glint" />
+          </template>
         </div>
       </div>
     </div>
@@ -157,10 +167,15 @@ const leakStrength = computed(
   pointer-events: none;
   transform: rotateY(180deg) translateZ(1px);
   backface-visibility: hidden;
+  /*
+   * The transform isolates this layer: its blend modes only see what is
+   * inside it, not the card's own back. So it draws the back again, for the
+   * leak and the foil to blend with.
+   */
+  background: url('@/assets/ui/card/v3/card-back.png') center / cover;
   .is-reduced-motion & {
     /* no flip: the back fades away over the face */
     transform: none;
-    background: url('@/assets/ui/card/v3/card-back.png') center / cover;
     transition: opacity 0.5s;
   }
   .is-reduced-motion.is-flipped & {
@@ -198,35 +213,132 @@ const leakStrength = computed(
   }
 }
 
-@keyframes foil-shimmer {
-  from {
-    background-position: 0% 0%;
-  }
+/*
+ * The foil back is three layers, each masked to the card back:
+ * - holo: a faint iridescent tint over the mid-tones and the gold.
+ *   It drifts slowly, and follows the cursor while the card is hovered.
+ * - glitter: sparse sparkles that twinkle.
+ * - glint: a narrow white highlight that sweeps across now and then.
+ * Every moving background is one unrepeated tile larger than the card: a
+ * repeating tile would show hard seams where its edges meet.
+ */
+@property --foil-drift {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --foil-sweep {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+
+@keyframes foil-drift {
+  from,
   to {
-    background-position: 200% 200%;
+    --foil-drift: 20%;
+  }
+  50% {
+    --foil-drift: 80%;
   }
 }
 
-.foil-shimmer {
+@keyframes foil-sweep {
+  from {
+    --foil-sweep: 100%;
+  }
+  35%,
+  to {
+    --foil-sweep: 0%;
+  }
+}
+
+@keyframes foil-twinkle {
+  from,
+  to {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.foil {
   position: absolute;
   inset: 0;
   mask: url('@/assets/ui/card/v3/card-back.png') center / cover;
-  background: linear-gradient(
-    125deg,
-    transparent 20%,
-    hsl(0 100% 70% / 0.55) 30%,
-    hsl(60 100% 70% / 0.55) 37%,
-    hsl(140 100% 70% / 0.55) 44%,
-    hsl(200 100% 70% / 0.55) 51%,
-    hsl(280 100% 70% / 0.55) 58%,
-    transparent 68%
-  );
-  background-size: 200% 200%;
-  mix-blend-mode: color-dodge;
-  animation: foil-shimmer 3s linear infinite;
   .is-reduced-motion & {
     animation: none;
-    background-position: 50% 50%;
+  }
+}
+
+.foil-holo {
+  /* clamped: past 0% or 100% the tile would leave an edge of the card bare */
+  --holo-x: clamp(0%, var(--foil-drift) + var(--pointer-x) * 60%, 100%);
+  --holo-y: clamp(0%, var(--foil-drift) + var(--pointer-y) * 60%, 100%);
+  /*
+   * several narrow bands so a card always shows a few hues at once;
+   * overlay tints the mid-tones and the gold without lifting the dark field
+   */
+  background: linear-gradient(
+      115deg,
+      hsl(330 90% 65%),
+      hsl(45 95% 62%),
+      hsl(150 80% 58%),
+      hsl(195 90% 62%),
+      hsl(265 85% 68%),
+      hsl(330 90% 65%),
+      hsl(45 95% 62%),
+      hsl(150 80% 58%),
+      hsl(195 90% 62%),
+      hsl(265 85% 68%),
+      hsl(330 90% 65%),
+      hsl(45 95% 62%),
+      hsl(150 80% 58%),
+      hsl(195 90% 62%),
+      hsl(265 85% 68%),
+      hsl(330 90% 65%)
+    )
+    var(--holo-x) var(--holo-y) / 300% 300% no-repeat;
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+  animation: foil-drift 14s ease-in-out infinite;
+  transition: opacity 0.3s;
+  .is-hovered & {
+    opacity: 0.55;
+  }
+  .is-reduced-motion & {
+    --foil-drift: 50%;
+  }
+}
+
+.foil-glitter {
+  /* the contrast keeps only the brightest specks of the texture */
+  background: url('@/assets/fx/glitter.png') center / 280px;
+  mix-blend-mode: screen;
+  filter: brightness(0.55) contrast(6);
+  opacity: 0.35;
+  animation: foil-twinkle 5s ease-in-out infinite;
+  .is-reduced-motion & {
+    opacity: 0.3;
+  }
+}
+
+.foil-glint {
+  background: linear-gradient(
+      115deg,
+      transparent 42%,
+      hsl(45 100% 96% / 0.15) 46%,
+      hsl(0 0% 100% / 0.55) 50%,
+      hsl(45 100% 96% / 0.15) 54%,
+      transparent 58%
+    )
+    var(--foil-sweep) var(--foil-sweep) / 300% 300% no-repeat;
+  mix-blend-mode: overlay;
+  animation: foil-sweep 5s cubic-bezier(0.45, 0, 0.25, 1) infinite 1s;
+  .is-reduced-motion & {
+    display: none;
   }
 }
 </style>

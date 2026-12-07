@@ -70,7 +70,7 @@ export const config = {
    * Which booster pack opener the booster page shows (A/B testing).
    * `?opener=v1` or `?opener=v2` on the page overrides it.
    */
-  BOOSTER_OPENER_VERSION: 'v1' as BoosterOpenerVersion
+  BOOSTER_OPENER_VERSION: 'v2' as BoosterOpenerVersion
 };
 
 export type BoosterOpenerVersion = 'v1' | 'v2';
