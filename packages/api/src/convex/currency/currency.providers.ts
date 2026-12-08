@@ -13,6 +13,7 @@ import { WalletMapper } from './mappers/wallet.mapper';
 import { CurrencyService } from './services/currency.service';
 import { AwardGameRewardsUseCase } from './usecases/awardGameRewards.usecase';
 import { CurrencySubscribers } from './currency.subscribers';
+import { GrantPremiumPurchaseUseCase } from './usecases/grantPremiumPurchase.usecase';
 
 export const queryDependencies = {
   [WalletReadRepository.INJECTION_KEY]: { resolver: asClass(WalletReadRepository) },
@@ -31,6 +32,9 @@ export const mutationDependencies = {
   [AwardCurrencyUseCase.INJECTION_KEY]: { resolver: asClass(AwardCurrencyUseCase) },
   [AwardGameRewardsUseCase.INJECTION_KEY]: {
     resolver: asClass(AwardGameRewardsUseCase)
+  },
+  [GrantPremiumPurchaseUseCase.INJECTION_KEY]: {
+    resolver: asClass(GrantPremiumPurchaseUseCase)
   },
   [CurrencySubscribers.INJECTION_KEY]: {
     resolver: asClass(CurrencySubscribers),

@@ -7,6 +7,7 @@ import { AwardCurrencyUseCase } from './currency/usecases/awardCurrency.usecase'
 import { CreateMissingWalletsUseCase } from './currency/usecases/createMissingWallets.usecase';
 import { CURRENCY_SOURCE_VALIDATOR } from './currency/currency.schemas';
 import { AwardGameRewardsUseCase } from './currency/usecases/awardGameRewards.usecase';
+import { GrantPremiumPurchaseUseCase } from './currency/usecases/grantPremiumPurchase.usecase';
 // import { CreateMissingWalletsUseCase } from './currency/usecases/createMissingWallets.usecase';
 
 export const balance = queryWithContainer({
@@ -86,6 +87,20 @@ export const awardGameRewards = internalMutationWithContainer({
       AwardGameRewardsUseCase.INJECTION_KEY
     );
     return useCase.execute({ gameId: args.gameId });
+  }
+});
+
+export const grantPremiumPurchase = internalMutationWithContainer({
+  args: {
+    userId: v.id('users'),
+    amount: v.number(),
+    checkoutSessionId: v.string()
+  },
+  handler: async (container, args) => {
+    const useCase = container.resolve<GrantPremiumPurchaseUseCase>(
+      GrantPremiumPurchaseUseCase.INJECTION_KEY
+    );
+    return useCase.execute(args);
   }
 });
 

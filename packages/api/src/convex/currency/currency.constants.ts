@@ -12,6 +12,7 @@ export const CURRENCY_SOURCES = {
   ADMIN_GRANT: 'admin_grant', // (disputes, manual adjustments, support tickets...)
   BOOSTER_PACK_PURCHASE: 'booster_pack_purchase', // deprecated
   SHOP_PURCHASE: 'shop_purchase', // purchase made in the shop
+  PREMIUM_PURCHASE: 'premium_purchase', // premium currency bought with real money through Stripe
   SHOP_OFFER_CONTENT: 'shop_offer_content', // content of a shop offer
   DECRAFTING: 'decrafting', // decrafting items into crafting shards
   CRAFTING: 'crafting' // crafting items using crafting shards

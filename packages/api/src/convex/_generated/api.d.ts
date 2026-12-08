@@ -14,6 +14,7 @@ import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
 import type * as currency from "../currency.js";
 import type * as currency_gameRewards from "../currency/gameRewards.js";
+import type * as currency_premiumPurchase from "../currency/premiumPurchase.js";
 import type * as currency_spendingAmount from "../currency/spendingAmount.js";
 import type * as deck_premadeDecks from "../deck/premadeDecks.js";
 import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPremadeDeck.js";
@@ -23,6 +24,7 @@ import type * as friends from "../friends.js";
 import type * as game_gameRatings from "../game/gameRatings.js";
 import type * as games from "../games.js";
 import type * as gifts from "../gifts.js";
+import type * as http from "../http.js";
 import type * as init from "../init.js";
 import type * as lobbies from "../lobbies.js";
 import type * as lobby_usecases_setupLobbyGame from "../lobby/usecases/setupLobbyGame.js";
@@ -36,6 +38,7 @@ import type * as shared_eventEmitter from "../shared/eventEmitter.js";
 import type * as shop from "../shop.js";
 import type * as shop_catalog from "../shop/catalog.js";
 import type * as shop_shopPurchase from "../shop/shopPurchase.js";
+import type * as stripe from "../stripe.js";
 import type * as tutorial from "../tutorial.js";
 import type * as usecase from "../usecase.js";
 import type * as users from "../users.js";
@@ -59,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   cards: typeof cards;
   currency: typeof currency;
   "currency/gameRewards": typeof currency_gameRewards;
+  "currency/premiumPurchase": typeof currency_premiumPurchase;
   "currency/spendingAmount": typeof currency_spendingAmount;
   "deck/premadeDecks": typeof deck_premadeDecks;
   "deck/usecases/grantPremadeDeck": typeof deck_usecases_grantPremadeDeck;
@@ -68,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   "game/gameRatings": typeof game_gameRatings;
   games: typeof games;
   gifts: typeof gifts;
+  http: typeof http;
   init: typeof init;
   lobbies: typeof lobbies;
   "lobby/usecases/setupLobbyGame": typeof lobby_usecases_setupLobbyGame;
@@ -81,6 +86,7 @@ declare const fullApi: ApiFromModules<{
   shop: typeof shop;
   "shop/catalog": typeof shop_catalog;
   "shop/shopPurchase": typeof shop_shopPurchase;
+  stripe: typeof stripe;
   tutorial: typeof tutorial;
   usecase: typeof usecase;
   users: typeof users;
@@ -120,4 +126,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
+  stripe: import("@convex-dev/stripe/_generated/component.js").ComponentApi<"stripe">;
 };

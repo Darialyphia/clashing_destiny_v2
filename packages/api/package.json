@@ -20,6 +20,7 @@
   "dependencies": {
     "@casl/ability": "^6.5.0",
     "@convex-dev/migrations": "^0.3.6",
+    "@convex-dev/stripe": "^0.2.0",
     "@game/engine": "*",
     "@game/shared": "*",
     "@hathora/cloud-sdk-typescript": "^2.2.4",

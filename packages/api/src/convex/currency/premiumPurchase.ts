@@ -1,0 +1,45 @@
+// Stripe price id -> amount of premium currency that price buys
+export type PremiumPacks = Record<string, number>;
+
+const isPositiveInteger = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0;
+
+export const parsePremiumPacks = (raw: string | undefined): PremiumPacks => {
+  if (!raw) return {};
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('STRIPE_PREMIUM_PACKS must be a JSON object of priceId -> amount');
+  }
+  for (const [priceId, amount] of Object.entries(parsed)) {
+    if (!isPositiveInteger(amount)) {
+      throw new Error(`STRIPE_PREMIUM_PACKS: invalid amount for ${priceId}`);
+    }
+  }
+  return parsed as PremiumPacks;
+};
+
+export interface PremiumPurchase {
+  userId: string;
+  amount: number;
+  checkoutSessionId: string;
+}
+
+export interface CheckoutSessionLike {
+  id: string;
+  mode: string;
+  payment_status: string;
+  metadata: Record<string, string> | null;
+}
+
+// metadata is written server-side when the checkout session is created, so it can be trusted
+export const premiumPurchaseFromCheckoutSession = (
+  session: CheckoutSessionLike
+): PremiumPurchase | null => {
+  if (session.mode !== 'payment' || session.payment_status !== 'paid') return null;
+
+  const userId = session.metadata?.userId;
+  const amount = Number(session.metadata?.premiumAmount);
+  if (!userId || !isPositiveInteger(amount)) return null;
+
+  return { userId, amount, checkoutSessionId: session.id };
+};
