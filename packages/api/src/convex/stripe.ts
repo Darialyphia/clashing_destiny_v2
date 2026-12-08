@@ -37,7 +37,6 @@ export const createPaymentCheckout = action({
     const user: { userId: Id<'users'>; email: string; username: string } | null =
       await ctx.runQuery(internal.stripe.getSessionUser, { sessionId });
     if (!user) throw new AppError('Unauthorized');
-
     const premiumAmount = parsePremiumPacks(process.env.STRIPE_PREMIUM_PACKS)[priceId];
     if (!premiumAmount) throw new AppError('Invalid price');
 

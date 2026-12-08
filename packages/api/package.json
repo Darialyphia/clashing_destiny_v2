@@ -28,7 +28,7 @@
     "@types/event-emitter": "^0.3.5",
     "argon2": "^0.44.0",
     "awilix": "^12.0.5",
-    "convex": "^1.13.2",
+    "convex": "^1.51.1",
     "convex-helpers": "^0.1.48",
     "dayjs": "^1.11.23",
     "event-emitter": "^0.3.5",
