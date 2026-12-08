@@ -20,6 +20,7 @@ import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPrem
 import type * as decks from "../decks.js";
 import type * as friend_conversation from "../friend/conversation.js";
 import type * as friends from "../friends.js";
+import type * as game_gameRatings from "../game/gameRatings.js";
 import type * as games from "../games.js";
 import type * as gifts from "../gifts.js";
 import type * as init from "../init.js";
@@ -64,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   decks: typeof decks;
   "friend/conversation": typeof friend_conversation;
   friends: typeof friends;
+  "game/gameRatings": typeof game_gameRatings;
   games: typeof games;
   gifts: typeof gifts;
   init: typeof init;

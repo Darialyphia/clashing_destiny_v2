@@ -9,7 +9,9 @@ export class GamePlayerMapper {
       _id: gamePlayer.id,
       gameId: gamePlayer.gameId,
       userId: gamePlayer.userId,
-      deckId: gamePlayer.deckId
+      deckId: gamePlayer.deckId,
+      mmrBefore: gamePlayer.mmrBefore,
+      mmrAfter: gamePlayer.mmrAfter
     };
   }
 }

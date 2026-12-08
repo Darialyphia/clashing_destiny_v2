@@ -3,6 +3,8 @@ import { Entity } from '../../shared/entity';
 import type { Override } from '@game/shared';
 import { Username } from '../username';
 import { Email } from '../../utils/email';
+import { MMR_SETTINGS } from '../../game/game.constants';
+import type { Rating } from '../../game/gameRatings';
 
 export type UserId = Id<'users'>;
 export type UserDoc = Doc<'users'>;
@@ -35,6 +37,20 @@ export class User extends Entity<UserId, UserData> {
 
   get mmr() {
     return this.data.mmr;
+  }
+
+  get rating(): Rating {
+    return {
+      mmr: this.data.mmr,
+      deviation: this.data.mmrDeviation ?? MMR_SETTINGS.INITIAL_DEVIATION,
+      volatility: this.data.mmrVolatility ?? MMR_SETTINGS.INITIAL_VOLATILITY
+    };
+  }
+
+  updateRating(rating: Rating) {
+    this.data.mmr = rating.mmr;
+    this.data.mmrDeviation = rating.deviation;
+    this.data.mmrVolatility = rating.volatility;
   }
 
   get slug() {

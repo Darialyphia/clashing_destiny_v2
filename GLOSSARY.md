@@ -56,6 +56,10 @@ _Avoid_: Coins, money
 A game whose players were paired by matchmaking, as opposed to a Lobby game or a Friendly Challenge; the only kind of game that gives Gold.
 _Avoid_: Ladder game
 
+**MMR**:
+A player's skill rating, shown to players and used by matchmaking to pair players of similar skill; computed with Glicko-2 and changed only by Matchmaking Games that end with a winner. In code, a player's **Rating** is their MMR together with the Glicko-2 deviation and volatility behind it.
+_Avoid_: Elo, rank, ladder points
+
 **Game Reward**:
 The Gold a finished Matchmaking Game gives each of its players, more for the winner; capped per player and per UTC day, and not given for games that end too early.
 _Avoid_: Match bonus, game payout

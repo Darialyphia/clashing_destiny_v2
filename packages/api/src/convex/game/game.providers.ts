@@ -14,6 +14,7 @@ import { GetLiveGamesUseCase } from './usecases/getLiveGames.usecase';
 import { GetGameInfosUseCase } from './usecases/getGameInfos.usecase';
 import { FinishGameUseCase } from './usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './usecases/markGameReady.usecase';
+import { UpdateGameRatingsUseCase } from './usecases/updateGameRatings.usecase';
 import type { DependenciesMap } from '../shared/container';
 
 export const queryDependencies: DependenciesMap = {
@@ -37,5 +38,8 @@ export const mutationDependencies: DependenciesMap = {
   [MarkGameReadyUseCase.INJECTION_KEY]: { resolver: asClass(MarkGameReadyUseCase) },
   [StartGameUseCase.INJECTION_KEY]: { resolver: asClass(StartGameUseCase) },
   [FinishGameUseCase.INJECTION_KEY]: { resolver: asClass(FinishGameUseCase) },
-  [SetupRankedGameUsecase.INJECTION_KEY]: { resolver: asClass(SetupRankedGameUsecase) }
+  [SetupRankedGameUsecase.INJECTION_KEY]: { resolver: asClass(SetupRankedGameUsecase) },
+  [UpdateGameRatingsUseCase.INJECTION_KEY]: {
+    resolver: asClass(UpdateGameRatingsUseCase)
+  }
 };

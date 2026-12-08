@@ -31,3 +31,11 @@ export const GAME_TYPES = {
 } as const;
 
 export type GameType = Values<typeof GAME_TYPES>;
+
+// Glicko-2 settings: new players start uncertain (high deviation) so their MMR converges fast
+export const MMR_SETTINGS = {
+  INITIAL_DEVIATION: 350,
+  INITIAL_VOLATILITY: 0.06,
+  // constrains how fast volatility changes; Glickman recommends 0.3 to 1.2
+  TAU: 0.5
+} as const;

@@ -7,7 +7,10 @@ export const userSchemas = {
     username: v.string(),
     slug: v.string(),
     passwordHash: v.string(),
-    mmr: v.number()
+    mmr: v.number(),
+    // Glicko-2 state behind mmr; optional because users created before it was stored don't have it
+    mmrDeviation: v.optional(v.number()),
+    mmrVolatility: v.optional(v.number())
   })
     .index('by_username', ['username'])
     .index('by_slug', ['slug'])

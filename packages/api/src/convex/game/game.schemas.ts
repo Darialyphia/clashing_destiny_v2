@@ -35,7 +35,10 @@ export const gameSchemas = {
   gamePlayers: defineTable({
     userId: v.id('users'),
     deckId: v.id('decks'),
-    gameId: v.id('games')
+    gameId: v.id('games'),
+    // set once a matchmaking game is rated
+    mmrBefore: v.optional(v.number()),
+    mmrAfter: v.optional(v.number())
   })
     .index('by_user_id', ['userId'])
     .index('by_game_id', ['gameId'])

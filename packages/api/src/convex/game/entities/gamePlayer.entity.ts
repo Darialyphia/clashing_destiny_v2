@@ -19,4 +19,21 @@ export class GamePlayer extends Entity<
   get gameId() {
     return this.data.gameId;
   }
+
+  get mmrBefore() {
+    return this.data.mmrBefore;
+  }
+
+  get mmrAfter() {
+    return this.data.mmrAfter;
+  }
+
+  get isRated() {
+    return this.data.mmrAfter !== undefined;
+  }
+
+  recordMmrChange(before: number, after: number) {
+    this.data.mmrBefore = before;
+    this.data.mmrAfter = after;
+  }
 }

@@ -14,6 +14,7 @@ import { GetGameInfosUseCase } from './game/usecases/getGameInfos.usecase';
 import { ensureValidApiKey } from './auth/auth.utils';
 import { FinishGameUseCase } from './game/usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './game/usecases/markGameReady.usecase';
+import { UpdateGameRatingsUseCase } from './game/usecases/updateGameRatings.usecase';
 
 export const internalCancel = internalMutationWithContainer({
   args: { gameId: v.id('games') },
@@ -122,5 +123,16 @@ export const setupRankedGame = internalMutationWithContainer({
         { deckId: DeckId; userId: UserId }
       ]
     });
+  }
+});
+
+export const updateRatings = internalMutationWithContainer({
+  args: { gameId: v.id('games') },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<UpdateGameRatingsUseCase>(
+      UpdateGameRatingsUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ gameId: input.gameId });
   }
 });

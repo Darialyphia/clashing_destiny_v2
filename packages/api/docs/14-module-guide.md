@@ -118,7 +118,8 @@ export const GAME_STATUS = {
 ### Cross-Module Interactions
 
 - Listens to `PlayersPairedEvent` from Matchmaking
-- Emits `GameEndedEvent` for User stats
+- Emits `GameEndedEvent`, which Currency listens to for game rewards
+- Listens to its own `GameEndedEvent` to update both players' MMR (Glicko-2, `gameRatings.ts`) after a Matchmaking Game
 
 ## Deck Module
 

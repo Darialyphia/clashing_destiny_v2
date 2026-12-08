@@ -66,7 +66,9 @@ const { mutate: logout } = useLogout();
       v-if="me"
       :name="me.username"
       class="flex gap-3 absolute top-4 left-8"
-    />
+    >
+      <div class="mmr">MMR {{ Math.round(me.mmr) }}</div>
+    </PlayerBadge>
 
     <PlayerCurrencies class="absolute top-6 right-8" />
 
@@ -127,6 +129,13 @@ const { mutate: logout } = useLogout();
     opacity: 0;
     scale: 0;
   }
+}
+
+.mmr {
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-6);
+  color: var(--orange-2);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .bottom-menu {

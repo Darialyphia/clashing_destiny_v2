@@ -31,6 +31,7 @@
     "convex-helpers": "^0.1.48",
     "dayjs": "^1.11.23",
     "event-emitter": "^0.3.5",
+    "glicko2": "^1.2.4",
     "jose": "^6.0.13",
     "lodash-es": "^4.17.21",
     "lucia": "^3.2.0",
