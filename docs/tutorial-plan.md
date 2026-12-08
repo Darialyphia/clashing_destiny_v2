@@ -267,6 +267,12 @@ Lines marked **L** are the Lieutenant's; lines marked **K** are Kaleos's. Dialog
 - Played against the tutorial AI with Kaleos's curated deck.
 - A loss offers a retry from the start of free play.
 
+**As built** (`final-clash.ts`), where it differs from the beats above:
+- Turn 1 is free play A: a gentle Kaleos (he only scores, and only on his Xaan Gardens, the right battlefield) and a retry if no battlefield is won.
+- The Locations in play are Moonlit Pass and Xaan Gardens on turn 1, then Mistveil Marsh (turn 2) and Sunforge Arena (turn 3), as the rotation brings them. Each is explained as it comes in; the Location deck beat points at Mistveil Marsh, since the board has no Location deck pile to point at.
+- The board starts empty, like a real game: the opening replace is the first action.
+- Argeon can't be afforded on the Regalia's turn: Kaleos's "Enough games" closes turn 2, Argeon joins the Reserve (Mission 3), and is played first thing on turn 3. Kaleos answers with his own card, as free play starts.
+
 ---
 
 ## 7. Tutorial card set
@@ -376,4 +382,4 @@ Each item is roughly one issue.
 - The Lieutenant's name and portrait.
 - Final stats of the tutorial card set: tune by playing each free play several times.
 - Whether a skirmish retry should restart from the start of the skirmish or from the start of the last turn played. The plan assumes the former, because a lost position may be unwinnable from the last turn.
-- How much of Mission 5's guidance should survive retries: a returning player probably wants the beats skipped.
+- ~~How much of Mission 5's guidance should survive retries.~~ Settled: none. A retry only restarts the free play that failed (turn 1, or the rest of the match from turn 3), with its intro dialogue skipped; the guided beats of turns 1–3 are never played twice.

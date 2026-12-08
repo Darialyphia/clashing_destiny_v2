@@ -184,6 +184,7 @@ const validateKeepingHand = (input: SerializedInput, ctx: TutorialContext) =>
 export const twoFrontsTutorial: TutorialMission = {
   id: 'two-fronts',
   name: 'Mission 4: Two Fronts',
+  nextMission: 'final-clash',
   options: {
     gameOptions: {
       players: [

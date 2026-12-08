@@ -324,25 +324,22 @@ export const cardInHandElement = (ctx: TutorialContext, card: AnyCard) => {
 };
 
 /**
- * Calls onRead once the player has kept the mouse on a card of their hand for delayMs, long enough to read it.
- * Listens on the document, as the hand redraws its cards. The card is looked up on each hover, so it may reach
- * the hand after this is called. Returns a function that stops listening.
+ * Calls onRead once the player has kept the mouse on a card for delayMs, long enough to read it.
+ * Listens on the document, as the hand and the board redraw their cards. The card is looked up on each hover,
+ * so it may arrive after this is called. Returns a function that stops listening.
  */
-export const onCardInHandRead = (
+const onCardRead = (
   ctx: TutorialContext,
   card: (ctx: TutorialContext) => Nullable<AnyCard>,
+  getSelector: (card: AnyCard) => string,
   onRead: () => void,
-  delayMs = 1500
+  delayMs: number
 ) => {
   let timeout: ReturnType<typeof setTimeout> | null = null;
   const isOnCard = (target: EventTarget | null) => {
     const current = card(ctx);
     if (!current || !(target instanceof Element)) return false;
-    const { selector } = ctx.client.ui.DOMSelectors.cardInHand(
-      current.id,
-      ctx.game.playerSystem.player1.id
-    );
-    return target.closest(selector) !== null;
+    return target.closest(getSelector(current)) !== null;
   };
   const onMouseOver = (event: MouseEvent) => {
     if (timeout || !isOnCard(event.target)) return;
@@ -362,6 +359,40 @@ export const onCardInHandRead = (
     if (timeout) clearTimeout(timeout);
   };
 };
+
+// a card of the player's hand, see onCardRead
+export const onCardInHandRead = (
+  ctx: TutorialContext,
+  card: (ctx: TutorialContext) => Nullable<AnyCard>,
+  onRead: () => void,
+  delayMs = 1500
+) =>
+  onCardRead(
+    ctx,
+    card,
+    current =>
+      ctx.client.ui.DOMSelectors.cardInHand(
+        current.id,
+        ctx.game.playerSystem.player1.id
+      ).selector,
+    onRead,
+    delayMs
+  );
+
+// a card on the board, a Location for instance, see onCardRead
+export const onCardOnBoardRead = (
+  ctx: TutorialContext,
+  card: (ctx: TutorialContext) => Nullable<AnyCard>,
+  onRead: () => void,
+  delayMs = 1500
+) =>
+  onCardRead(
+    ctx,
+    card,
+    current => ctx.client.ui.DOMSelectors.cardOnBoard(current.id).selector,
+    onRead,
+    delayMs
+  );
 
 export const cardOnBoardElement = (ctx: TutorialContext, card: AnyCard) =>
   ctx.client.ui.DOMSelectors.cardOnBoard(card.id).element;
@@ -435,7 +466,7 @@ export const goToNextStepOnCardChoice = (ctx: TutorialContext) => {
 };
 
 // the cards player 1 is asked to choose from, in the order of the choice's indices
-const getCardChoicesOfPlayer1 = (ctx: TutorialContext) => {
+export const getCardChoicesOfPlayer1 = (ctx: TutorialContext) => {
   if (ctx.game.interaction.getState() !== INTERACTION_STATES.CHOOSING_CARDS) {
     return [];
   }

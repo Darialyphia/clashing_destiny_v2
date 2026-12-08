@@ -28,6 +28,11 @@ const startMission = async (missionId: string) => {
   // just enough of the client for the mission scripts: update notifications and DOM selectors that find nothing
   const listeners = new Set<(s: unknown) => void>();
   const selector = Object.assign(() => ({ element: null }), { element: null });
+  // hovers wait for mouse events on the document, which never come here: tests complete those steps directly
+  (globalThis as any).document ??= {
+    addEventListener() {},
+    removeEventListener() {}
+  };
   const fakeClient = {
     ui: {
       displayedElements: {} as Record<string, boolean>,
@@ -823,6 +828,281 @@ const supplyLinesSkirmish = (m: Mission) => {
   };
 };
 
+// The Final Clash: the opening replace, then the hover of the left Location, up to the light-guidance turn
+const playFinalClashOpening = async (m: Mission) => {
+  await replaceCards(m, ['tutorial-sunforge-ballista']);
+  await m.waitForStep(1);
+  await m.waitForP1Turn();
+  // the hover is a client event: skip it like the player reading the Location
+  await m.tutorial.next();
+  await m.waitForStep(2);
+};
+
+// The Final Clash, turn 1: the Lion to the left battlefield, where Moonlit Pass gives it +1 influence, and it scores.
+// Then it passes, and answers the replace of turn 2 by keeping every card
+const playFinalClashFirstTurn = async (m: Mission) => {
+  const lion = m.findInHand('tutorial-azurite-lion');
+  await playAnyCard(m, lion.id);
+  await m.waitForP1Turn();
+  await m.act({
+    type: 'move',
+    payload: {
+      playerId: m.p1().id,
+      cardId: lion.id,
+      zone: CARD_LOCATIONS.LEFT_BATTLEFIELD,
+      index: 0
+    }
+  });
+  await m.waitForP1Turn();
+  await m.act({
+    type: 'score',
+    payload: { playerId: m.p1().id, minionId: lion.id }
+  });
+  await passUntil(m, () => m.canP1Act() && isChoosingCards(m));
+  await replaceCards(m, []);
+};
+
+const isChoosingCards = (m: Mission) =>
+  m.game().interaction.getState() === INTERACTION_STATES.CHOOSING_CARDS;
+
+// player 1 passes whenever it has the initiative, until `until` holds. Unlike playFreePlay,
+// it also stops while a card choice waits for player 1, like the replace that starts a turn
+const passUntil = async (m: Mission, until: () => boolean) => {
+  while (!until()) {
+    await waitUntil(
+      'player 1 to act, or the condition',
+      () => until() || m.canP1Act()
+    );
+    if (until()) break;
+    if (isChoosingCards(m)) throw new Error('A card choice waits for player 1');
+    await m.act({ type: 'pass', payload: { playerId: m.p1().id } });
+  }
+};
+
+// The Final Clash, turns 2 and 3: the Regalia played and equipped to the Lion, then Argeon from the Reserve,
+// up to the free play of the rest of the match
+const playFinalClashToMatch = async (m: Mission) => {
+  await playFinalClashOpening(m);
+  await playFinalClashFirstTurn(m);
+  await m.waitForStep(3);
+  await m.waitForP1Turn();
+  const regalia = m.findInHand('tutorial-arclyte-regalia');
+  await playAnyCard(m, regalia.id);
+  await m.waitForStep(4);
+  await m.waitForP1Turn();
+  const lion = m
+    .p1()
+    .minions.find(c => c.blueprintId === 'tutorial-azurite-lion')!;
+  m.dispatch({
+    type: 'declareUseCardAbility',
+    payload: {
+      playerId: m.p1().id,
+      cardId: regalia.id,
+      abilityId: 'tutorial-arclyte-regalia-equip'
+    }
+  });
+  await m.waitForState(INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+  await m.act({
+    type: 'selectCardOnBoard',
+    payload: { playerId: m.p1().id, cardId: lion.id }
+  });
+  await m.waitForStep(5);
+  await waitUntil(
+    'Argeon in the Reserve',
+    () => m.p1().cardManager.reserve.size === 1
+  );
+  // the equipped Lion takes the left, which Kaleos leaves alone
+  await m.waitForP1Turn();
+  await m.act({
+    type: 'score',
+    payload: { playerId: m.p1().id, minionId: lion.id }
+  });
+  await passUntil(m, () => m.canP1Act() && isChoosingCards(m));
+  await replaceCards(m, []);
+  await m.waitForStep(6);
+  await m.waitForP1Turn();
+  await playAnyCard(m, m.findInHand('tutorial-argeon-highmane').id);
+  await m.waitForStep(7);
+};
+
+// one line per turn when SIM_LOG is set: Victory Points, then each minion as name@zone influence/attack/hp
+const describeMatch = (m: Mission) => {
+  const minions = (player: Player) =>
+    (player.minions as any[])
+      .map(
+        c =>
+          `${c.blueprintId.replace('tutorial-', '')}@${String(c.location)[0]}${c.commandment}/${c.atk}/${c.remainingHp}`
+      )
+      .join(' ');
+  return `vp ${m.p1().victoryPoints}-${m.p2().victoryPoints} | ${minions(m.p1())} || ${minions(m.p2())}`;
+};
+
+/**
+ * The Final Clash, the rest of the match against the tutorial AI, on both battlefields.
+ * careless plays its cheapest cards first, sends everyone to the left battlefield and scores as soon as it can.
+ * careful takes free kills (exhausted enemies), spends its removal on what it kills, gathers where it leads, and scores
+ * with minions no ready enemy can kill first.
+ */
+const finalClashMatch = (m: Mission) => {
+  const { score, attack } = playerActions(m);
+  const ZONES = [
+    CARD_LOCATIONS.LEFT_BATTLEFIELD,
+    CARD_LOCATIONS.RIGHT_BATTLEFIELD
+  ] as const;
+  type Zone = (typeof ZONES)[number];
+  const sideOf = (player: Player, zone: Zone) =>
+    zone === CARD_LOCATIONS.LEFT_BATTLEFIELD
+      ? player.boardSide.leftBattlefield
+      : player.boardSide.rightBattlefield;
+  const minionsOn = (player: Player, zone: Zone) =>
+    (player.minions as any[]).filter(c => c.location === zone);
+  const ready = (list: any[]) => list.filter(c => !c.isExhausted);
+  const hasBaseRoom = () => m.p1().boardSide.base.some(space => space.isEmpty);
+  // Quartermaster's Reserve and Secrets ask for choices these players don't make
+  const isPlayable = (c: any) =>
+    c.manaCost <= m.p1().mana &&
+    c.blueprintId !== 'tutorial-quartermaster' &&
+    c.kind !== 'SECRET' &&
+    (c.kind !== 'SPELL' || m.p2().minions.length > 0) &&
+    (c.kind !== 'MINION' || hasBaseRoom());
+  const affordable = () =>
+    (m.p1().cardManager.hand as any[]).filter(isPlayable);
+  const moveTo = (minion: any, zone: Zone) => () => {
+    const space = sideOf(m.p1(), zone).spaces.find(space => space.isEmpty)!;
+    return m.act({
+      type: 'move',
+      payload: {
+        playerId: m.p1().id,
+        cardId: minion.id,
+        zone,
+        index: space.index
+      }
+    });
+  };
+  const hasRoom = (zone: Zone) =>
+    sideOf(m.p1(), zone).spaces.some(space => space.isEmpty);
+  const canKill = (attacker: any, target: any) =>
+    attacker.atk >= target.remainingHp;
+  const survives = (attacker: any, target: any) =>
+    target.isExhausted || target.atk < attacker.remainingHp;
+  // a ready enemy on its battlefield that can kill it once it is exhausted
+  const isThreatened = (minion: any) =>
+    ready(minionsOn(m.p2(), minion.location)).some(
+      enemy => enemy.atk >= minion.remainingHp
+    );
+  const influenceLead = (zone: Zone) =>
+    sideOf(m.p1(), zone).commandmentScore -
+    sideOf(m.p2(), zone).commandmentScore;
+
+  const careless = () => {
+    const [cheapest] = affordable().sort((a, b) => a.manaCost - b.manaCost);
+    if (cheapest) return () => playAnyCard(m, cheapest.id);
+    const scorer = (m.p1().minionsInBattlefield as any[]).find(
+      c => !c.isExhausted && c.canScore
+    );
+    if (scorer) return () => score(scorer.id);
+    const mover = (m.p1().minionsInBase as any[]).find(c => c.canMoveManually);
+    if (mover && hasRoom(CARD_LOCATIONS.LEFT_BATTLEFIELD)) {
+      return moveTo(mover, CARD_LOCATIONS.LEFT_BATTLEFIELD);
+    }
+    return null;
+  };
+
+  // spells and On Enter damage: what 2 damage kills, Executioners first, then the most influence
+  const damageTargets = () =>
+    [...(m.p2().minions as any[])]
+      .sort(
+        (a, b) =>
+          Number(b.remainingHp <= 2) - Number(a.remainingHp <= 2) ||
+          Number(b.blueprintId === 'tutorial-executioner') -
+            Number(a.blueprintId === 'tutorial-executioner') ||
+          b.commandment - a.commandment
+      )
+      .map(c => c.id);
+  const careful = () => {
+    const [priciest] = affordable()
+      .filter(c => c.kind !== 'SPELL' || damageTargets().length > 0)
+      .sort((a, b) => b.manaCost - a.manaCost);
+    if (priciest) return () => playAnyCard(m, priciest.id, damageTargets());
+    // free kills first: exhausted enemies don't strike back
+    for (const freeOnly of [true, false]) {
+      for (const zone of ZONES) {
+        for (const minion of ready(minionsOn(m.p1(), zone))) {
+          const target = minionsOn(m.p2(), zone)
+            .filter(
+              enemy =>
+                (!freeOnly || enemy.isExhausted) &&
+                canKill(minion, enemy) &&
+                survives(minion, enemy) &&
+                minion.potentialAttackTargets.some((t: any) => t.equals(enemy))
+            )
+            .sort((a, b) => b.commandment - a.commandment)[0];
+          if (target) return () => attack(minion.id, target.id);
+        }
+      }
+    }
+    const scorers = (m.p1().minionsInBattlefield as any[]).filter(
+      c => !c.isExhausted && c.canScore
+    );
+    const [safe] = scorers
+      .filter(c => !isThreatened(c))
+      .sort((a, b) => b.commandment - a.commandment);
+    if (safe) return () => score(safe.id);
+    // the army gathers where it leads, or loses by the least: one battlefield held beats two lost
+    const mover = (m.p1().minionsInBase as any[]).find(c => c.canMoveManually);
+    const destination = [...ZONES]
+      .filter(hasRoom)
+      .sort((a, b) => influenceLead(b) - influenceLead(a))[0];
+    if (mover && destination) return moveTo(mover, destination);
+    // a threatened minion still scores where its influence flips or holds the battlefield
+    const [risky] = scorers
+      .filter(c => influenceLead(c.location) <= 0)
+      .sort((a, b) => b.commandment - a.commandment);
+    if (risky) return () => score(risky.id);
+    return null;
+  };
+
+  const strategies = { careless, careful };
+  return {
+    play: async (strategy: keyof typeof strategies) => {
+      const nextAction = strategies[strategy];
+      const isOver = () => isGameOver(m) || m.tutorial.status === 'failed';
+      let lastTurn = -1;
+      while (!isOver()) {
+        await waitUntil(
+          'player 1 to act, or the game to end',
+          () => isOver() || m.canP1Act(),
+          20_000
+        );
+        if (
+          process.env.SIM_LOG &&
+          m.game().turnSystem.elapsedTurns !== lastTurn
+        ) {
+          lastTurn = m.game().turnSystem.elapsedTurns;
+          console.log(`[${strategy}] turn ${lastTurn + 1} ${describeMatch(m)}`);
+        }
+        if (isOver()) break;
+        if (isChoosingCards(m)) {
+          await replaceCards(m, []);
+          continue;
+        }
+        const action = nextAction();
+        if (action) {
+          await action();
+        } else {
+          await playerActions(m).pass();
+        }
+      }
+      return {
+        status: m.tutorial.status,
+        winners: m.game().gamePhaseSystem.winners.map(p => p.id),
+        vp: [m.p1().victoryPoints, m.p2().victoryPoints],
+        turn: m.game().turnSystem.elapsedTurns
+      };
+    }
+  };
+};
+
 describe('tutorial missions', () => {
   it.each(missions.map(m => m.id))(
     '%s starts on step 0 without errors',
@@ -1109,4 +1389,99 @@ describe('tutorial missions', () => {
     ]);
     expect(m.errors).toEqual([]);
   }, 180_000);
+
+  it('final-clash (The Final Clash): the opening replace sends the Ballista back, under live rules with rotating Locations', async () => {
+    const m = await startMission('final-clash');
+    expect(m.game().config.VICTORY_POINTS_TO_WIN).toBe(7);
+    expect(m.game().config.MAX_TURNS).toBe(8);
+    expect(m.p1().minions).toHaveLength(0);
+    await m.waitForP1Action();
+    // keeping the Ballista is refused: the opening replace is the lesson
+    expect(
+      m.dispatch({
+        type: 'chooseCards',
+        payload: { playerId: m.p1().id, indices: [] }
+      }).isValid
+    ).toBe(false);
+    await playFinalClashOpening(m);
+    const hand = m.p1().cardManager.hand.map(c => c.blueprintId);
+    expect(hand).toHaveLength(5);
+    expect(hand).not.toContain('tutorial-sunforge-ballista');
+    expect(m.p1().boardSide.leftBattlefield.locationCard?.blueprintId).toBe(
+      'tutorial-moonlit-pass'
+    );
+    expect(m.p1().mana).toBe(10);
+    expect(m.errors).toEqual([]);
+  }, 60_000);
+
+  it('final-clash: turn 1 is retried until a battlefield is won', async () => {
+    const m = await startMission('final-clash');
+    await playFinalClashOpening(m);
+    expect(m.tutorial.objective).toBe('Win at least one battlefield this turn');
+    const turnStartBoard = describeBoard(m);
+
+    // careless: passes right away, Kaleos's scores win him the right
+    await passUntil(m, () => m.tutorial.status === 'failed');
+    await m.tutorial.retry();
+    await waitUntil(
+      'turn 1 board after retry',
+      () => describeBoard(m) === turnStartBoard
+    );
+    expect(m.tutorial.objective).toContain('Hint');
+
+    await playFinalClashFirstTurn(m);
+    await m.waitForStep(3);
+    expect(m.p1().victoryPoints).toBeGreaterThanOrEqual(1);
+    // the Locations rotated: Moonlit Pass slid right, Kaleos's Mistveil Marsh came in on the left
+    expect(m.p1().boardSide.rightBattlefield.locationCard?.blueprintId).toBe(
+      'tutorial-moonlit-pass'
+    );
+    expect(m.p2().boardSide.leftBattlefield.locationCard?.blueprintId).toBe(
+      'tutorial-mistveil-marsh'
+    );
+    expect(m.errors).toEqual([]);
+  }, 60_000);
+
+  it('final-clash: turns 2 and 3 teach the Regalia and bring Argeon and Kaleos onto the field', async () => {
+    const m = await startMission('final-clash');
+    await playFinalClashToMatch(m);
+    const lion = m
+      .p1()
+      .minions.find(c => c.blueprintId === 'tutorial-azurite-lion')!;
+    // +1 from the Regalia, +1 from Argeon's rally
+    expect(lion.commandment).toBeGreaterThanOrEqual(4);
+    await waitUntil('Kaleos Xaan on the field', () =>
+      m.p2().minions.some(c => c.blueprintId === 'tutorial-kaleos-xaan')
+    );
+    expect(m.tutorial.objective).toBe(
+      'Reach 7 Victory Points, or lead when turn 8 ends'
+    );
+    await waitUntil('every replay check', () => m.replayChecks.length === 8);
+    expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
+    expect(m.errors).toEqual([]);
+  }, 60_000);
+
+  it('final-clash: a careless player loses the match, the retry restores it, and a careful one wins it', async () => {
+    const m = await startMission('final-clash');
+    await playFinalClashToMatch(m);
+    const matchBoard = describeBoard(m);
+    const match = finalClashMatch(m);
+
+    // careless keeps up with Kaleos on one battlefield, but never wins the other: at best a draw, which fails the mission
+    const careless = await match.play('careless');
+    expect(careless.status).toBe('failed');
+    expect(careless.winners).toContain('p2');
+
+    await m.tutorial.retry();
+    await waitUntil(
+      'match board after retry',
+      () => describeBoard(m) === matchBoard
+    );
+    expect(m.tutorial.objective).toContain('Hint');
+
+    const careful = await match.play('careful');
+    expect(careful.winners).toEqual(['p1']);
+    expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
+    expect(m.errors).toEqual([]);
+  }, 400_000);
 });
