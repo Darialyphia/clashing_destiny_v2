@@ -18,6 +18,18 @@ export const parsePremiumPacks = (raw: string | undefined): PremiumPacks => {
   return parsed as PremiumPacks;
 };
 
+// everything checkout and the webhook need: without it, premium currency can't be sold
+export const isPremiumCurrencyConfigured = (
+  env: Record<string, string | undefined>
+): boolean => {
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET || !env.APP_URL) return false;
+  try {
+    return Object.keys(parsePremiumPacks(env.STRIPE_PREMIUM_PACKS)).length > 0;
+  } catch {
+    return false;
+  }
+};
+
 export interface PremiumPurchase {
   userId: string;
   amount: number;

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   parsePremiumPacks,
   premiumPurchaseFromCheckoutSession,
-  premiumRevocationTarget
+  premiumRevocationTarget,
+  isPremiumCurrencyConfigured
 } from '../src/convex/currency/premiumPurchase';
 
 describe('premiumRevocationTarget', () => {
@@ -116,6 +117,30 @@ describe('parsePremiumPacks', () => {
     'rejects %s',
     raw => {
       expect(() => parsePremiumPacks(raw)).toThrow();
+    }
+  );
+});
+
+describe('isPremiumCurrencyConfigured', () => {
+  const env = {
+    STRIPE_SECRET_KEY: 'sk_test_x',
+    STRIPE_WEBHOOK_SECRET: 'whsec_x',
+    STRIPE_PREMIUM_PACKS: '{"price_a":450}',
+    APP_URL: 'http://localhost:3000/client'
+  };
+
+  it('is enabled when every variable is set', () => {
+    expect(isPremiumCurrencyConfigured(env)).toBe(true);
+  });
+
+  it.each(Object.keys(env))('is disabled when %s is missing', key => {
+    expect(isPremiumCurrencyConfigured({ ...env, [key]: undefined })).toBe(false);
+  });
+
+  it.each(['{}', 'not json', '{"price_a":0}'])(
+    'is disabled when the packs are %s',
+    STRIPE_PREMIUM_PACKS => {
+      expect(isPremiumCurrencyConfigured({ ...env, STRIPE_PREMIUM_PACKS })).toBe(false);
     }
   );
 });

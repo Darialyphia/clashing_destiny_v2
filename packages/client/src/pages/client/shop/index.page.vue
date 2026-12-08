@@ -3,7 +3,7 @@ import { useMe } from '@/auth/composables/useMe';
 import BackButton from '@/shared/components/BackButton.vue';
 import { SHOP_CATEGORIES, type ShopCategory } from '@game/api';
 import ShopOffer from './ShopOffer.vue';
-import { useCatalogByCategory } from './useShop';
+import { useCatalogByCategory, usePremiumCurrencyEnabled } from './useShop';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
 import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
 import { Icon } from '@iconify/vue';
@@ -25,6 +25,11 @@ const selectedCategory = ref<ShopCategory>(SHOP_CATEGORIES.BOOSTER_PACKS);
 const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
 // gem packs are sold through Stripe, not the shop catalog, so they get their own client-side category
 const isGemsSelected = ref(false);
+// hidden while the deployment's Stripe configuration is incomplete
+const isPremiumCurrencyEnabled = usePremiumCurrencyEnabled();
+const showGems = computed(
+  () => isPremiumCurrencyEnabled.value && isGemsSelected.value
+);
 const selectCategory = (category: ShopCategory) => {
   selectedCategory.value = category;
   isGemsSelected.value = false;
@@ -76,10 +81,10 @@ onMounted(() => {
                 type="button"
                 class="category"
                 :class="{
-                  selected: !isGemsSelected && selectedCategory.id === category.id
+                  selected: !showGems && selectedCategory.id === category.id
                 }"
                 :aria-current="
-                  !isGemsSelected && selectedCategory.id === category.id
+                  !showGems && selectedCategory.id === category.id
                     ? 'page'
                     : undefined
                 "
@@ -89,12 +94,12 @@ onMounted(() => {
                 {{ category.name }}
               </button>
             </li>
-            <li>
+            <li v-if="isPremiumCurrencyEnabled">
               <button
                 type="button"
                 class="category"
-                :class="{ selected: isGemsSelected }"
-                :aria-current="isGemsSelected ? 'page' : undefined"
+                :class="{ selected: showGems }"
+                :aria-current="showGems ? 'page' : undefined"
                 @click="isGemsSelected = true"
               >
                 <span class="category-dot" aria-hidden="true" />
@@ -106,7 +111,7 @@ onMounted(() => {
       </aside>
 
       <section class="category-content">
-        <PremiumPacks v-if="isGemsSelected" />
+        <PremiumPacks v-if="showGems" />
         <div v-else-if="isLoading" class="loading-state">
           <UiSpinner size="8" />
           <span>Loading catalog...</span>

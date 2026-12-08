@@ -5,7 +5,10 @@ import { components, internal } from './_generated/api';
 import { SessionReadRepository } from './auth/repositories/session.repository';
 import type { Id } from './_generated/dataModel';
 import { AppError } from './utils/error';
-import { parsePremiumPacks } from './currency/premiumPurchase';
+import {
+  isPremiumCurrencyConfigured,
+  parsePremiumPacks
+} from './currency/premiumPurchase';
 import { getStripe } from './utils/stripe';
 
 const stripeClient = new StripeSubscriptions(components.stripe, {});
@@ -29,6 +32,14 @@ export const getSessionUser = internalQuery({
   }
 });
 
+// lets a deployment ship without Stripe configured: the client hides gem packs until it is
+export const premiumCurrencyStatus = query({
+  args: {},
+  handler: async (): Promise<{ premiumCurrencyEnabled: boolean }> => ({
+    premiumCurrencyEnabled: isPremiumCurrencyConfigured(process.env)
+  })
+});
+
 export const createPaymentCheckout = action({
   args: { sessionId: v.string(), priceId: v.string() },
   handler: async (
@@ -38,6 +49,9 @@ export const createPaymentCheckout = action({
     const user: { userId: Id<'users'>; email: string; username: string } | null =
       await ctx.runQuery(internal.stripe.getSessionUser, { sessionId });
     if (!user) throw new AppError('Unauthorized');
+    if (!isPremiumCurrencyConfigured(process.env)) {
+      throw new AppError('Premium currency is not available');
+    }
     const premiumAmount = parsePremiumPacks(process.env.STRIPE_PREMIUM_PACKS)[priceId];
     if (!premiumAmount) throw new AppError('Invalid price');
 

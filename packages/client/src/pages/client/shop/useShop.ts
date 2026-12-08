@@ -4,7 +4,12 @@ import {
   useAuthedQuery
 } from '@/auth/composables/useAuth';
 import { api, type PremiumPack, type ShopCategory } from '@game/api';
-import { useConvexAction } from '@convex-vue/core';
+import { useConvexAction, useConvexQuery } from '@convex-vue/core';
+
+export const usePremiumCurrencyEnabled = () => {
+  const { data } = useConvexQuery(api.stripe.premiumCurrencyStatus, {});
+  return computed(() => data.value?.premiumCurrencyEnabled ?? false);
+};
 
 export const useCatalogByCategory = (
   category: MaybeRefOrGetter<ShopCategory>
