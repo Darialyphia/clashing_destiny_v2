@@ -41,7 +41,9 @@ const lieutenantLine = computed(() =>
     <section
       :key="progress.nextMission.id"
       class="mission-card"
-      :style="{ '--bg': assets['backgrounds/ranked'].css }"
+      :style="{
+        '--bg': assets['backgrounds/battle-background-hirez-pixel'].css
+      }"
     >
       <p class="eyebrow">
         Mission {{ (nextMissionIndex ?? 0) + 1 }} of
@@ -57,7 +59,7 @@ const lieutenantLine = computed(() =>
       <p class="tagline">{{ progress.nextMission.tagline }}</p>
 
       <FancyButton
-        text="Play next mission"
+        text="Play"
         size="lg"
         class="play-button"
         :to="{
