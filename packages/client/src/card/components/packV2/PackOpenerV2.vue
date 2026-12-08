@@ -53,8 +53,27 @@ const slotCenter = (slot: number): ScreenPoint => {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 };
 
-/** The slot a legendary reveal holds the spotlight on: the other cards dim. */
+/**
+ * The slot a legendary reveal holds the spotlight on: the card moves to the center of
+ * the screen while the other cards dim, then goes back to its slot.
+ */
 const spotlightSlot = ref<number | null>(null);
+/** How long the spotlit card takes to reach the center: within the legendary's anticipation. */
+const SPOTLIGHT_MOVE_MS = 900;
+const isSpotlightMoving = computed(
+  () => spotlightSlot.value !== null && !isReducedMotion.value
+);
+
+/** Where a reveal plays on screen: a legendary's, at the center it moved to. */
+const revealPoint = (slot: number): ScreenPoint => {
+  if (isSpotlightMoving.value && spotlightSlot.value === slot) {
+    const rect = cardsLayer.value?.getBoundingClientRect();
+    if (rect) {
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+  }
+  return slotCenter(slot);
+};
 let spotlightTimeout: ReturnType<typeof setTimeout> | undefined;
 
 // The DOM cards follow the scene's camera: a nudge, a punch-in or a shake.
@@ -125,14 +144,14 @@ const stage: OpenerStage = {
     await scene.value?.reseal();
   },
   anticipateReveal: (slot: number, reveal: CardReveal) => {
-    scene.value?.anticipateReveal(slotCenter(slot), reveal);
     if (revealRarity(reveal.rarity) === 'legendary') {
       clearTimeout(spotlightTimeout);
       spotlightSlot.value = slot;
     }
+    scene.value?.anticipateReveal(revealPoint(slot), reveal);
   },
   revealCard: (slot: number, reveal: CardReveal) => {
-    scene.value?.revealCard(slotCenter(slot), reveal);
+    scene.value?.revealCard(revealPoint(slot), reveal);
     playRevealSounds(reveal);
     const rarity = revealRarity(reveal.rarity);
     playCardImpact(rarity);
@@ -434,6 +453,16 @@ const cardStyles = computed(() => {
     }
 
     const slot = slots.value[index];
+
+    // a legendary's reveal plays at the center of the screen, upright
+    if (isSpotlightMoving.value && spotlightSlot.value === index) {
+      return {
+        transform: `translate3d(0, 0, 0) rotateZ(0deg) scale(${slot.scale})`,
+        opacity: 1,
+        transition: `transform ${SPOTLIGHT_MOVE_MS}ms var(--ease-in-out-3)`
+      };
+    }
+
     let transition = `transform 0.8s var(--ease-spring-3) ${index * 40}ms`;
     if (phase.value === 'dealing') {
       const duration = isFastDeal.value
