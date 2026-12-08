@@ -21,6 +21,7 @@ provideAuth();
   <Tutorial
     v-if="mission"
     :key="mission.id"
+    :mission-id="mission.id"
     :options="mission.options"
     :next-mission="mission.nextMission"
   />

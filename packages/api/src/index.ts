@@ -53,3 +53,7 @@ export { FRIEND_MESSAGE_MAX_LENGTH } from './convex/friend/conversation';
 export type { GetFriendlyChallengesOutput as FriendlyChallenges } from './convex/friend/usecases/getFriendlyChallenges.usecase';
 export type { GetFriendsOutput as Friends } from './convex/friend/usecases/getFriends.usecase';
 export type { ConversationMessage } from './convex/friend/usecases/getConversation.usecase';
+export {
+  TUTORIAL_MISSION_IDS,
+  type TutorialMissionId
+} from './convex/tutorial/tutorial.constants';

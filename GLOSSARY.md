@@ -85,3 +85,13 @@ _Avoid_: Room, custom game
 **Private Lobby**:
 A Lobby that is not listed and cannot be joined; its players are seated when it is created, as when a Friendly Challenge is accepted.
 _Avoid_: Hidden lobby, invite-only lobby
+
+### Onboarding
+
+**Mission**:
+A scripted tutorial game against Kaleos that teaches one part of the rules; the five Missions are played in order.
+_Avoid_: Tutorial level, lesson
+
+**Onboarding**:
+The five Missions every new account must complete, by winning or skipping each one, before using the rest of the game.
+_Avoid_: First-time experience, FTUE

@@ -6,6 +6,7 @@ import ClientParallaxBackground from './ClientParallaxBackground.vue';
 import { provideUserSettings } from '@/shared/composables/useUserSettings.js';
 import FriendsButton from '@/friend/components/FriendsButton.vue';
 import { useFriendlyChallengeNotifications } from '@/friend/composables/useFriendlyChallengeNotifications';
+import OnboardingOverlay from '@/tutorial/onboarding/OnboardingOverlay.vue';
 
 definePage({
   name: 'Client',
@@ -31,6 +32,19 @@ const FRIENDS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame', 'Sandbox'];
 const isFriendsButtonVisible = computed(
   () => !FRIENDS_HIDDEN_ROUTES.includes(route.name as string)
 );
+
+// the tutorial screens stay reachable while onboarding missions remain,
+// and the overlay never covers a game or lobby the player is already in
+const ONBOARDING_ALLOWED_ROUTES = [
+  'TutorialHome',
+  'HowToPlay',
+  'CurrentGame',
+  'Lobby',
+  'WatchGame'
+];
+const isOnboardingOverlayEnabled = computed(
+  () => !ONBOARDING_ALLOWED_ROUTES.includes(route.name as string)
+);
 </script>
 
 <template>
@@ -52,6 +66,8 @@ const isFriendsButtonVisible = computed(
     <Transition>
       <FriendsButton v-if="isFriendsButtonVisible" class="friends-button" />
     </Transition>
+
+    <OnboardingOverlay v-if="isOnboardingOverlayEnabled" />
   </ClientParallaxBackground>
 </template>
 

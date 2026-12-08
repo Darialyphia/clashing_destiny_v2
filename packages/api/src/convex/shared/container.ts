@@ -21,6 +21,7 @@ import * as lobbyProviders from '../lobby/lobby.providers';
 import * as giftProviders from '../gift/gift.providers';
 import * as currencyProviders from '../currency/currency.providers';
 import * as shopProviders from '../shop/shop.providers';
+import * as tutorialProviders from '../tutorial/tutorial.providers';
 
 export type Dependency<T> = { resolver: Resolver<T>; eager?: boolean };
 export type DependenciesMap = Record<string, Dependency<any>>;
@@ -58,7 +59,8 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
     ...lobbyProviders.queryDependencies,
     ...giftProviders.queryDependencies,
     ...currencyProviders.queryDependencies,
-    ...shopProviders.queryDependencies
+    ...shopProviders.queryDependencies,
+    ...tutorialProviders.queryDependencies
   } as const satisfies DependenciesMap;
 
   return deps;
@@ -85,7 +87,8 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     ...lobbyProviders.mutationDependencies,
     ...giftProviders.mutationDependencies,
     ...currencyProviders.mutationDependencies,
-    ...shopProviders.mutationDependencies
+    ...shopProviders.mutationDependencies,
+    ...tutorialProviders.mutationDependencies
   } as const satisfies DependenciesMap;
 
   return deps;

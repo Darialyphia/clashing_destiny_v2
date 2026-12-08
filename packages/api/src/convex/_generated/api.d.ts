@@ -34,6 +34,7 @@ import type * as shared_eventEmitter from "../shared/eventEmitter.js";
 import type * as shop from "../shop.js";
 import type * as shop_catalog from "../shop/catalog.js";
 import type * as shop_shopPurchase from "../shop/shopPurchase.js";
+import type * as tutorial from "../tutorial.js";
 import type * as usecase from "../usecase.js";
 import type * as users from "../users.js";
 import type * as users_username from "../users/username.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   shop: typeof shop;
   "shop/catalog": typeof shop_catalog;
   "shop/shopPurchase": typeof shop_shopPurchase;
+  tutorial: typeof tutorial;
   usecase: typeof usecase;
   users: typeof users;
   "users/username": typeof users_username;

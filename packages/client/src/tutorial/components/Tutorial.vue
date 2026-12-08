@@ -10,8 +10,12 @@ import TutorialObjective from './TutorialObjective.vue';
 import SingleBattlefield from '@/game/components/MinionZone/SingleBattlefield.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
+import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
+import { useCompleteMission } from '../onboarding/useOnboarding';
+import { useToast } from '@/ui/composables/useToast';
 
-const { options, nextMission } = defineProps<{
+const { missionId, options, nextMission } = defineProps<{
+  missionId: string;
   options: Parameters<typeof provideTutorial>[0];
   nextMission?: string;
 }>();
@@ -20,6 +24,40 @@ const { client, currentStepError, start, retry, gameKey } =
   provideTutorial(options);
 provideUserSettings();
 onMounted(start);
+
+const { completeMission } = useCompleteMission();
+// a won mission is recorded as soon as the game ends, leaving mid-mission records nothing
+const stopGameOverListener = client.value.fx.on(FX_EVENTS.GAME_OVER, event => {
+  if (event.winners.includes(client.value.playerId)) {
+    void completeMission(missionId);
+  }
+});
+onUnmounted(stopGameOverListener);
+
+const router = useRouter();
+const { add: addToast } = useToast();
+const isSkipping = ref(false);
+const onSkip = async () => {
+  isSkipping.value = true;
+  try {
+    const isRecorded = await completeMission(missionId);
+    if (!isRecorded) {
+      addToast({
+        title: 'Could not skip the mission',
+        description: 'Your progress could not be saved, please try again.',
+        variant: 'error'
+      });
+      return;
+    }
+    await router.push(
+      nextMission
+        ? { name: 'TutorialMission', params: { id: nextMission } }
+        : { name: 'ClientHome' }
+    );
+  } finally {
+    isSkipping.value = false;
+  }
+};
 
 const isRetrying = ref(false);
 const onRetry = async () => {
@@ -40,6 +78,12 @@ const onRetry = async () => {
     :options="{ teachingMode: false }"
   >
     <template #menu>
+      <FancyButton
+        text="Skip Mission"
+        class="w-full"
+        :is-loading="isSkipping"
+        @click="onSkip"
+      />
       <FancyButton
         text="Quit"
         class="w-full"
