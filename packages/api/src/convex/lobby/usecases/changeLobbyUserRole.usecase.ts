@@ -62,6 +62,10 @@ export class ChangeLobbyUserRoleUseCase
       throw new AppError('You are not in this lobby');
     }
 
+    if (!lobby.canChangeRoles()) {
+      throw new AppError('Roles cannot be changed in a private lobby');
+    }
+
     const isOwner = lobby.isOwner(session.userId);
     const isChangingSelf = session.userId === input.targetUserId;
 

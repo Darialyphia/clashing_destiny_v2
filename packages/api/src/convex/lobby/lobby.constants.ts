@@ -15,4 +15,11 @@ export const LOBBY_USER_ROLES = {
 
 export type LobbyUserRole = Values<typeof LOBBY_USER_ROLES>;
 
+export const LOBBY_VISIBILITY = {
+  PUBLIC: 'PUBLIC',
+  PRIVATE: 'PRIVATE'
+} as const;
+
+export type LobbyVisibility = Values<typeof LOBBY_VISIBILITY>;
+
 export const MAX_PLAYERS_PER_LOBBY = 2;

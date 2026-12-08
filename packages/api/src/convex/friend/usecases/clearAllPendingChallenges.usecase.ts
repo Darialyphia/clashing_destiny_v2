@@ -1,4 +1,3 @@
-import { success } from 'zod';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
 import type { FriendlyChallengeRepository } from '../repositories/friendlyChallenge.repository';
@@ -30,10 +29,10 @@ export class ClearAllPendingChallengesUseCase
       await Promise.all(
         allChallenges.map(async challenge => {
           if (challenge.canCancel(userId)) {
-            await this.ctx.friendlyChallengeRepo.save(challenge);
             await this.ctx.friendlyChallengeRepo.delete(challenge.id);
           } else if (challenge.canDecline(userId)) {
             challenge.decline();
+            await this.ctx.friendlyChallengeRepo.save(challenge);
           }
         })
       );

@@ -148,21 +148,27 @@ export class FriendlyChallengeRepository {
     return FriendlyChallenge.from(doc);
   }
 
+  async getPendingBetweenUsersInEitherDirection(
+    userId1: Id<'users'>,
+    userId2: Id<'users'>
+  ) {
+    const challenges = await Promise.all([
+      this.getPendingChallengeBetweenUsers(userId1, userId2),
+      this.getPendingChallengeBetweenUsers(userId2, userId1)
+    ]);
+
+    return challenges.filter(challenge => challenge !== null);
+  }
+
   async create(input: {
     challengerId: Id<'users'>;
     challengedId: Id<'users'>;
     status: 'pending' | 'accepted' | 'declined';
-    challengerDeckId?: Id<'decks'>;
-    challengedDeckId?: Id<'decks'>;
-    gameId?: Id<'games'>;
   }) {
     return this.ctx.db.insert('friendlyChallenges', {
       challengerId: input.challengerId,
       challengedId: input.challengedId,
-      status: input.status,
-      challengerDeckId: input.challengerDeckId,
-      challengedDeckId: input.challengedDeckId,
-      gameId: input.gameId
+      status: input.status
     });
   }
 

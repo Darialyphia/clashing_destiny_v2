@@ -4,7 +4,8 @@ import {
   ToastTitle,
   ToastDescription,
   ToastViewport,
-  ToastClose
+  ToastClose,
+  ToastAction
 } from 'reka-ui';
 import { useToast } from '../composables/useToast';
 
@@ -29,11 +30,22 @@ const { toasts, remove } = useToast();
     <ToastDescription v-if="toast.description" class="ui-toast-description">
       {{ toast.description }}
     </ToastDescription>
+    <div v-if="toast.actions.length" class="ui-toast-actions">
+      <ToastAction
+        v-for="action in toast.actions"
+        :key="action.label"
+        :alt-text="action.label"
+        as-child
+      >
+        <button class="ui-toast-action" @click="action.onClick">
+          {{ action.label }}
+        </button>
+      </ToastAction>
+    </div>
     <ToastClose class="ui-toast-close" aria-label="Dismiss">×</ToastClose>
   </ToastRoot>
 
   <ToastViewport class="ui-toast-viewport" />
-  <div class="test" />
 </template>
 
 <style lang="postcss">
@@ -100,6 +112,25 @@ const { toasts, remove } = useToast();
   grid-column: 1 / -1;
   color: var(--text-2);
   font-size: var(--font-size-0);
+}
+
+.ui-toast-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--size-2);
+  justify-content: flex-end;
+  margin-top: var(--size-2);
+}
+
+.ui-toast-action {
+  padding: var(--size-1) var(--size-3);
+  border: var(--border-size-1) solid var(--border);
+  border-radius: var(--radius-2);
+  color: var(--text-1);
+  font-size: var(--font-size-0);
+  &:hover {
+    background: var(--surface-2);
+  }
 }
 
 .ui-toast-close {

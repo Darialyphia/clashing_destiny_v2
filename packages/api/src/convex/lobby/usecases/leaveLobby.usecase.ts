@@ -41,9 +41,7 @@ export class LeaveLobbyUseCase implements UseCase<LeaveLobbyInput, LeaveLobbyOut
       throw new AppError('You are not in this lobby');
     }
 
-    const isOwner = lobby.isOwner(session.userId);
-
-    if (isOwner) {
+    if (lobby.shouldBeDeletedWhenLeftBy(session.userId)) {
       await this.ctx.lobbyUserRepo.deleteByLobbyId(input.lobbyId);
       await this.ctx.lobbyRepo.delete(input.lobbyId);
     } else {

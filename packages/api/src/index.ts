@@ -49,3 +49,7 @@ export type { RerollBoosterPackCardOutput } from './convex/card/usecases/rerollB
 export { SHOP_CATEGORIES, type ShopCategory } from './convex/shop/shop.constants';
 export { type ShopOffer } from './convex/shop/catalog';
 export type { GetCatalogByCategoryOutput } from './convex/shop/usecases/getCatalogByCategory.usecase';
+export { FRIEND_MESSAGE_MAX_LENGTH } from './convex/friend/conversation';
+export type { GetFriendlyChallengesOutput as FriendlyChallenges } from './convex/friend/usecases/getFriendlyChallenges.usecase';
+export type { GetFriendsOutput as Friends } from './convex/friend/usecases/getFriends.usecase';
+export type { ConversationMessage } from './convex/friend/usecases/getConversation.usecase';

@@ -64,6 +64,8 @@ until(lobby)
   .then(lobby => {
     if (myLobbyUser.value) return;
     if (lobby.needsPassword) return;
+    // a private lobby's players are seated when it is created
+    if (lobby.isPrivate) return;
     join({
       lobbyId: lobbyId.value
     });
@@ -179,13 +181,13 @@ watchEffect(() => {
                 />
               </ul>
 
-              <div class="role-action">
+              <div v-if="!lobby.isPrivate" class="role-action">
                 <LobbyRoleButton :lobby="lobby" />
               </div>
             </div>
           </div>
 
-          <div class="sidebar-section">
+          <div v-if="!lobby.isPrivate" class="sidebar-section">
             <div class="section-header">
               <h2 class="section-title">Spectators</h2>
               <span v-if="spectators.length" class="spectator-count">

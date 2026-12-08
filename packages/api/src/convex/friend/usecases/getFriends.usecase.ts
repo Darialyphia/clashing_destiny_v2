@@ -3,11 +3,13 @@ import type { AuthSession } from '../../auth/entities/session.entity';
 import type { UseCase } from '../../usecase';
 import type { Id } from '../../_generated/dataModel';
 import type { FriendRequestReadRepository } from '../repositories/friendRequest.repository';
+import type { FriendMessageReadRepository } from '../repositories/friendMessage.repository';
 import type { UserReadRepository } from '../../users/repositories/user.repository';
 
 export type GetFriendsOutput = {
   id: Id<'users'>;
   username: string;
+  unreadMessagesCount: number;
 }[];
 
 export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
@@ -17,6 +19,7 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
     private ctx: {
       friendRequestReadRepo: FriendRequestReadRepository;
       userReadRepo: UserReadRepository;
+      friendMessageReadRepo: FriendMessageReadRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -38,7 +41,11 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
         const user = await this.ctx.userReadRepo.getById(userId);
         return {
           id: userId,
-          username: user!.username
+          username: user!.username,
+          unreadMessagesCount: await this.ctx.friendMessageReadRepo.countUnread(
+            session.userId,
+            userId
+          )
         };
       })
     );

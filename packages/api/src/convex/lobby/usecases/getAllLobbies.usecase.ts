@@ -4,7 +4,7 @@ import type { UseCase } from '../../usecase';
 import type { LobbyReadRepository } from '../repositories/lobby.repository';
 import type { LobbyUserReadRepository } from '../repositories/lobbyUser.repository';
 import type { UserReadRepository } from '../../users/repositories/user.repository';
-import type { LobbyStatus } from '../lobby.constants';
+import { LOBBY_VISIBILITY, type LobbyStatus } from '../lobby.constants';
 
 export type GetAllLobbiesInput = never;
 
@@ -32,7 +32,9 @@ export class GetAllLobbiesUseCase
   ) {}
 
   async execute(): Promise<GetAllLobbiesOutput> {
-    const lobbies = await this.ctx.lobbyReadRepo.getAll();
+    const lobbies = (await this.ctx.lobbyReadRepo.getAll()).filter(
+      lobby => lobby.visibility !== LOBBY_VISIBILITY.PRIVATE
+    );
 
     const lobbiesWithDetails = await Promise.all(
       lobbies.map(async lobby => {

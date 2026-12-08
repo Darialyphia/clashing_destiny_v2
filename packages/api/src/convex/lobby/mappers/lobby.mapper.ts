@@ -11,6 +11,7 @@ export class LobbyMapper {
       ownerId: lobby.ownerId,
       gameId: lobby.gameId,
       password: lobby.password,
+      visibility: lobby.visibility,
       status: lobby.status,
       messages: lobby.messages,
       options: lobby.options

@@ -125,15 +125,15 @@ export class FriendRequestRepository {
     return docs.map(doc => FriendRequest.from(doc));
   }
 
-  async areFriends(userId1: Id<'users'>, userId2: Id<'users'>) {
-    // Check if there's an accepted friend request between the two users (in either direction)
+  // the accepted friend request between the two users, in either direction
+  async getAcceptedBetween(userId1: Id<'users'>, userId2: Id<'users'>) {
     const request1 = await this.ctx.db
       .query('friendRequests')
       .withIndex('by_user_id', q => q.eq('receiverId', userId1).eq('senderId', userId2))
       .filter(q => q.eq(q.field('status'), 'accepted'))
       .unique();
 
-    if (request1) return true;
+    if (request1) return FriendRequest.from(request1);
 
     const request2 = await this.ctx.db
       .query('friendRequests')
@@ -141,7 +141,11 @@ export class FriendRequestRepository {
       .filter(q => q.eq(q.field('status'), 'accepted'))
       .unique();
 
-    return !!request2;
+    return request2 ? FriendRequest.from(request2) : null;
+  }
+
+  async areFriends(userId1: Id<'users'>, userId2: Id<'users'>) {
+    return !!(await this.getAcceptedBetween(userId1, userId2));
   }
 
   async create(input: {

@@ -2,7 +2,7 @@ import type { UserId } from 'lucia';
 import type { Doc, Id } from '../../_generated/dataModel';
 import { Entity } from '../../shared/entity';
 import { FRIENDLY_CHALLENGE_STATUS } from '../friend.constants';
-import type { DeckId } from '../../deck/entities/deck.entity';
+import type { LobbyId } from '../../lobby/entities/lobby.entity';
 
 export type FriendlyChallengeId = Id<'friendlyChallenges'>;
 export type FriendlyChallengeDoc = Doc<'friendlyChallenges'>;
@@ -28,34 +28,8 @@ export class FriendlyChallenge extends Entity<FriendlyChallengeId, FriendlyChall
     return this.data.status;
   }
 
-  get challengerDeckId() {
-    return this.data.challengerDeckId;
-  }
-
-  get challengedDeckId() {
-    return this.data.challengedDeckId;
-  }
-
-  get gameId() {
-    return this.data.gameId;
-  }
-
-  get canSelectDeck() {
-    return this.data.status === FRIENDLY_CHALLENGE_STATUS.ACCEPTED;
-  }
-
-  get options() {
-    return this.data.options;
-  }
-
-  selectDeck(userId: UserId, deckId: DeckId) {
-    if (this.data.challengerId === userId) {
-      this.data.challengerDeckId = deckId;
-    } else if (this.data.challengedId === userId) {
-      this.data.challengedDeckId = deckId;
-    } else {
-      throw new Error('User is not part of this challenge');
-    }
+  get lobbyId() {
+    return this.data.lobbyId;
   }
 
   canAccept(userId: UserId) {
@@ -79,16 +53,20 @@ export class FriendlyChallenge extends Entity<FriendlyChallengeId, FriendlyChall
     );
   }
 
-  accept() {
+  canAcknowledgeDecline(userId: UserId) {
+    return (
+      this.data.challengerId === userId &&
+      this.data.status === FRIENDLY_CHALLENGE_STATUS.DECLINED
+    );
+  }
+
+  accept(lobbyId: LobbyId) {
     this.data.status = FRIENDLY_CHALLENGE_STATUS.ACCEPTED;
+    this.data.lobbyId = lobbyId;
   }
 
   decline() {
     this.data.status = FRIENDLY_CHALLENGE_STATUS.DECLINED;
-  }
-
-  setGame(gameId: Id<'games'>) {
-    this.data.gameId = gameId;
   }
 
   isPending() {

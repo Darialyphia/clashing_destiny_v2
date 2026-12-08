@@ -1,4 +1,11 @@
 import { v } from 'convex/values';
+import { paginationOptsValidator } from 'convex/server';
+import { RemoveFriendUseCase } from './friend/usecases/removeFriend.usecase';
+import { AcknowledgeDeclinedChallengeUseCase } from './friend/usecases/acknowledgeDeclinedChallenge.usecase';
+import { GetFriendlyChallengesUseCase } from './friend/usecases/getFriendlyChallenges.usecase';
+import { SendFriendMessageUseCase } from './friend/usecases/sendFriendMessage.usecase';
+import { GetConversationUseCase } from './friend/usecases/getConversation.usecase';
+import { MarkConversationAsReadUseCase } from './friend/usecases/markConversationAsRead.usecase';
 import { GetFriendsUseCase } from './friend/usecases/getFriends.usecase';
 import { GetPendingRequestsUseCase } from './friend/usecases/getPendingRequests.usecase';
 import { MarkFriendRequestAsSeenUseCase } from './friend/usecases/markFriendRequestAsSeen.usecase';
@@ -36,7 +43,7 @@ export const pendingRequests = queryWithContainer({
   }
 });
 
-export const markFriendRequestsAsSeen = queryWithContainer({
+export const markFriendRequestsAsSeen = mutationWithContainer({
   args: {},
   handler: async ctx => {
     const usecase = ctx.resolve<MarkFriendRequestAsSeenUseCase>(
@@ -152,5 +159,84 @@ export const clearAllPendingChallenges = internalMutationWithContainer({
     return usecase.execute({
       userIds: input.userIds
     });
+  }
+});
+
+export const removeFriend = mutationWithContainer({
+  args: {
+    friendId: v.id('users')
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<RemoveFriendUseCase>(RemoveFriendUseCase.INJECTION_KEY);
+
+    return usecase.execute({ friendId: args.friendId });
+  }
+});
+
+export const challenges = queryWithContainer({
+  args: {},
+  handler: async ctx => {
+    const usecase = ctx.resolve<GetFriendlyChallengesUseCase>(
+      GetFriendlyChallengesUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute();
+  }
+});
+
+export const acknowledgeDeclinedChallenge = mutationWithContainer({
+  args: {
+    challengeId: v.id('friendlyChallenges')
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<AcknowledgeDeclinedChallengeUseCase>(
+      AcknowledgeDeclinedChallengeUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ challengeId: args.challengeId });
+  }
+});
+
+export const conversation = queryWithContainer({
+  args: {
+    friendId: v.id('users'),
+    paginationOpts: paginationOptsValidator
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<GetConversationUseCase>(
+      GetConversationUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({
+      friendId: args.friendId,
+      paginationOpts: args.paginationOpts
+    });
+  }
+});
+
+export const sendMessage = mutationWithContainer({
+  args: {
+    friendId: v.id('users'),
+    text: v.string()
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<SendFriendMessageUseCase>(
+      SendFriendMessageUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ friendId: args.friendId, text: args.text });
+  }
+});
+
+export const markConversationAsRead = mutationWithContainer({
+  args: {
+    friendId: v.id('users')
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<MarkConversationAsReadUseCase>(
+      MarkConversationAsReadUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ friendId: args.friendId });
   }
 });

@@ -3,6 +3,8 @@ import { v, type Validator } from 'convex/values';
 import {
   LOBBY_STATUS,
   LOBBY_USER_ROLES,
+  LOBBY_VISIBILITY,
+  type LobbyVisibility,
   type LobbyStatus,
   type LobbyUserRole
 } from './lobby.constants';
@@ -18,12 +20,19 @@ export const LOBBY_USER_ROLE_VALIDATOR = v.union(
   v.literal(LOBBY_USER_ROLES.PLAYER)
 ) as Validator<LobbyUserRole>;
 
+export const LOBBY_VISIBILITY_VALIDATOR = v.union(
+  v.literal(LOBBY_VISIBILITY.PUBLIC),
+  v.literal(LOBBY_VISIBILITY.PRIVATE)
+) as Validator<LobbyVisibility>;
+
 export const lobbySchemas = {
   lobbies: defineTable({
     name: v.string(),
     ownerId: v.id('users'),
     gameId: v.optional(v.id('games')),
     password: v.optional(v.string()),
+    // undefined means public, for lobbies created before visibility existed
+    visibility: v.optional(LOBBY_VISIBILITY_VALIDATOR),
     status: LOBBY_STATUS_VALIDATOR,
     messages: v.array(
       v.object({

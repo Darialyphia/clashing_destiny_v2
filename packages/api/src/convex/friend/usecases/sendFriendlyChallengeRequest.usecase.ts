@@ -6,6 +6,7 @@ import type { Id } from '../../_generated/dataModel';
 import type { FriendlyChallengeMapper } from '../mappers/friendlyChallenge.mapper';
 import type { FriendlyChallengeRepository } from '../repositories/friendlyChallenge.repository';
 import type { FriendRequestRepository } from '../repositories/friendRequest.repository';
+import type { PlayerAvailabilityService } from '../services/playerAvailability.service';
 
 export type SendFriendlyChallengeRequestInput = {
   challengedUserId: Id<'users'>;
@@ -26,6 +27,7 @@ export class SendFriendlyChallengeRequestUseCase
       friendlyChallengeRepo: FriendlyChallengeRepository;
       friendRequestRepo: FriendRequestRepository;
       friendlyChallengeMapper: FriendlyChallengeMapper;
+      playerAvailabilityService: PlayerAvailabilityService;
       session: AuthSession | null;
     }
   ) {}
@@ -48,15 +50,20 @@ export class SendFriendlyChallengeRequestUseCase
       throw new AppError('You can only challenge users who are in your friends list');
     }
 
-    // Check if there's already a pending challenge between these users
-    const existingChallenge =
-      await this.ctx.friendlyChallengeRepo.getPendingChallengeBetweenUsers(
+    const existingChallenges =
+      await this.ctx.friendlyChallengeRepo.getPendingBetweenUsersInEitherDirection(
         session.userId,
         input.challengedUserId
       );
 
-    if (existingChallenge) {
+    if (existingChallenges.length > 0) {
       throw new AppError('You already have a pending challenge with this user');
+    }
+
+    if (await this.ctx.playerAvailabilityService.isBusy(session.userId)) {
+      throw new AppError(
+        'You cannot challenge a friend while in a lobby, in matchmaking or in a game'
+      );
     }
 
     // Create the friendly challenge

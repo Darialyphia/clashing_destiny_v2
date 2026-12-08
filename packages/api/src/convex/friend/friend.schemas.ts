@@ -15,24 +15,19 @@ export const friendSchemas = {
     challengerId: v.id('users'),
     challengedId: v.id('users'),
     status: v.union(v.literal('pending'), v.literal('accepted'), v.literal('declined')),
-    challengerDeckId: v.optional(v.id('decks')),
-    challengedDeckId: v.optional(v.id('decks')),
-    gameId: v.optional(v.id('games')),
-    options: v.optional(
-      v.object({
-        disableTurnTimers: v.boolean(),
-        teachingMode: v.boolean()
-      })
-    )
+    lobbyId: v.optional(v.id('lobbies'))
   })
     .index('by_challenger_id', ['challengerId'])
     .index('by_challenged_id', ['challengedId'])
     .index('by_user_id', ['challengerId', 'challengedId']),
 
+  // a conversation belongs to a pair of users, stored in a fixed order (see toConversationKey)
+  // so that it survives a friend removal
   friendMessages: defineTable({
-    friendRequestId: v.id('friendRequests'),
-    userId: v.id('users'),
+    user1Id: v.id('users'),
+    user2Id: v.id('users'),
+    authorId: v.id('users'),
     text: v.string(),
     readAt: v.optional(v.number())
-  }).index('by_friend_request_id', ['friendRequestId'])
+  }).index('by_conversation', ['user1Id', 'user2Id'])
 };

@@ -20,6 +20,18 @@ import { CancelFriendlyChallengeRequestUseCase } from './usecases/cancelFriendly
 import { AcceptFriendlyChallengeUseCase } from './usecases/acceptFriendlyChallenge.usecase';
 import { DeclineFriendlyChallengeUseCase } from './usecases/declineFriendlyChallenge.usecase';
 import { ClearAllPendingChallengesUseCase } from './usecases/clearAllPendingChallenges.usecase';
+import { RemoveFriendUseCase } from './usecases/removeFriend.usecase';
+import { AcknowledgeDeclinedChallengeUseCase } from './usecases/acknowledgeDeclinedChallenge.usecase';
+import { GetFriendlyChallengesUseCase } from './usecases/getFriendlyChallenges.usecase';
+import { SendFriendMessageUseCase } from './usecases/sendFriendMessage.usecase';
+import { GetConversationUseCase } from './usecases/getConversation.usecase';
+import { MarkConversationAsReadUseCase } from './usecases/markConversationAsRead.usecase';
+import {
+  FriendMessageReadRepository,
+  FriendMessageRepository
+} from './repositories/friendMessage.repository';
+import { PlayerAvailabilityService } from './services/playerAvailability.service';
+import { FriendSubscribers } from './friend.subscribers';
 import type { DependenciesMap } from '../shared/container';
 
 export const queryDependencies = {
@@ -36,6 +48,15 @@ export const queryDependencies = {
   [GetFriendsUseCase.INJECTION_KEY]: { resolver: asClass(GetFriendsUseCase) },
   [GetPendingRequestsUseCase.INJECTION_KEY]: {
     resolver: asClass(GetPendingRequestsUseCase)
+  },
+  [FriendMessageReadRepository.INJECTION_KEY]: {
+    resolver: asClass(FriendMessageReadRepository)
+  },
+  [GetFriendlyChallengesUseCase.INJECTION_KEY]: {
+    resolver: asClass(GetFriendlyChallengesUseCase)
+  },
+  [GetConversationUseCase.INJECTION_KEY]: {
+    resolver: asClass(GetConversationUseCase)
   }
 } as const satisfies DependenciesMap;
 
@@ -76,5 +97,27 @@ export const mutationDependencies = {
   },
   [ClearAllPendingChallengesUseCase.INJECTION_KEY]: {
     resolver: asClass(ClearAllPendingChallengesUseCase)
+  },
+  [FriendMessageRepository.INJECTION_KEY]: {
+    resolver: asClass(FriendMessageRepository)
+  },
+  [PlayerAvailabilityService.INJECTION_KEY]: {
+    resolver: asClass(PlayerAvailabilityService)
+  },
+  [FriendSubscribers.INJECTION_KEY]: {
+    resolver: asClass(FriendSubscribers),
+    eager: true
+  },
+  [RemoveFriendUseCase.INJECTION_KEY]: {
+    resolver: asClass(RemoveFriendUseCase)
+  },
+  [AcknowledgeDeclinedChallengeUseCase.INJECTION_KEY]: {
+    resolver: asClass(AcknowledgeDeclinedChallengeUseCase)
+  },
+  [SendFriendMessageUseCase.INJECTION_KEY]: {
+    resolver: asClass(SendFriendMessageUseCase)
+  },
+  [MarkConversationAsReadUseCase.INJECTION_KEY]: {
+    resolver: asClass(MarkConversationAsReadUseCase)
   }
 } as const satisfies DependenciesMap;

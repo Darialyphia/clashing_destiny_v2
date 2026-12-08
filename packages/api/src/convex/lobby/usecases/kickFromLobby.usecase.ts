@@ -25,9 +25,7 @@ export class KickFromLobbyUseCase {
     const lobby = await this.ctx.lobbyRepo.getById(lobbyUser[0].lobbyId);
     if (!lobby) return { success: true };
 
-    const isOwner = lobby.isOwner(input.userId);
-
-    if (isOwner) {
+    if (lobby.shouldBeDeletedWhenLeftBy(input.userId)) {
       await this.ctx.lobbyRepo.delete(lobby.id);
     } else {
       await this.ctx.lobbyUserRepo.delete(lobbyUser[0].id);

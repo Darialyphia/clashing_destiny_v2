@@ -3,7 +3,7 @@ import type { Doc, Id } from '../../_generated/dataModel';
 import { Entity } from '../../shared/entity';
 import type { UserId } from '../../users/entities/user.entity';
 import { DomainError } from '../../utils/error';
-import { LOBBY_STATUS } from '../lobby.constants';
+import { LOBBY_STATUS, LOBBY_VISIBILITY } from '../lobby.constants';
 
 export type LobbyId = Id<'lobbies'>;
 export type LobbyDoc = Doc<'lobbies'>;
@@ -47,6 +47,14 @@ export class Lobby extends Entity<LobbyId, LobbyDoc> {
     return this.data.options;
   }
 
+  get visibility() {
+    return this.data.visibility ?? LOBBY_VISIBILITY.PUBLIC;
+  }
+
+  get isPrivate() {
+    return this.visibility === LOBBY_VISIBILITY.PRIVATE;
+  }
+
   get isPasswordProtected() {
     return isDefined(this.data.password) && this.data.password !== '';
   }
@@ -68,7 +76,16 @@ export class Lobby extends Entity<LobbyId, LobbyDoc> {
   }
 
   canJoin(): boolean {
-    return this.isWaitingForPlayers;
+    return this.isWaitingForPlayers && !this.isPrivate;
+  }
+
+  canChangeRoles(): boolean {
+    return !this.isPrivate;
+  }
+
+  // a private lobby can't be joined, so it is pointless once one of its players is gone
+  shouldBeDeletedWhenLeftBy(userId: UserId): boolean {
+    return this.isOwner(userId) || this.isPrivate;
   }
 
   canStartGame(): boolean {

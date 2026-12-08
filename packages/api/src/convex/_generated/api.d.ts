@@ -17,6 +17,7 @@ import type * as currency_spendingAmount from "../currency/spendingAmount.js";
 import type * as deck_premadeDecks from "../deck/premadeDecks.js";
 import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPremadeDeck.js";
 import type * as decks from "../decks.js";
+import type * as friend_conversation from "../friend/conversation.js";
 import type * as friends from "../friends.js";
 import type * as games from "../games.js";
 import type * as gifts from "../gifts.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "deck/premadeDecks": typeof deck_premadeDecks;
   "deck/usecases/grantPremadeDeck": typeof deck_usecases_grantPremadeDeck;
   decks: typeof decks;
+  "friend/conversation": typeof friend_conversation;
   friends: typeof friends;
   games: typeof games;
   gifts: typeof gifts;

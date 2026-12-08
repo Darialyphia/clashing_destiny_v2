@@ -59,3 +59,29 @@ _Avoid_: Splash card, foreign card
 **Loyalty**:
 A keyword, Loyalty X, that makes a card cost X more while it is Off-faction.
 _Avoid_: Faction tax, allegiance
+
+### Social
+
+**Friend**:
+Another player with whom a Friend Request has been accepted; the relationship is mutual.
+_Avoid_: Buddy, contact, follower
+
+**Friend Request**:
+An invitation from one player to another to become Friends, addressed by username.
+_Avoid_: Friend invite
+
+**Friendly Challenge**:
+An invitation from one Friend (the challenger) to another (the challenged) to play an unranked game together.
+_Avoid_: Duel, invite, friendly match
+
+**Conversation**:
+The history of messages between two players; it outlives their friendship, but only Friends can add to it.
+_Avoid_: Chat, thread, DM
+
+**Lobby**:
+A room where up to two players pick decks and options before starting an unranked game, optionally watched by spectators; owned by the player who created it.
+_Avoid_: Room, custom game
+
+**Private Lobby**:
+A Lobby that is not listed and cannot be joined; its players are seated when it is created, as when a Friendly Challenge is accepted.
+_Avoid_: Hidden lobby, invite-only lobby

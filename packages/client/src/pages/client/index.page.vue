@@ -77,7 +77,6 @@ const { mutate: logout } = useLogout();
           {{ unclaimedGiftsCount }}
         </span>
       </RouterLink>
-      <button class="friends" />
       <button class="settings" />
       <button class="logout" @click="logout({})" />
     </div>
@@ -133,7 +132,8 @@ const { mutate: logout } = useLogout();
 .bottom-menu {
   position: absolute;
   bottom: var(--size-9);
-  right: var(--size-9);
+  /* leaves room for the friends button, which the client layout shows on every page */
+  right: calc(var(--size-9) + 64px + var(--size-6));
   display: flex;
   gap: var(--size-6);
   > *:hover {
@@ -171,12 +171,6 @@ const { mutate: logout } = useLogout();
   width: 64px;
   height: 64px;
   background-image: url('@/assets/icons/settings.png');
-  background-size: cover;
-}
-.friends {
-  width: 64px;
-  height: 64px;
-  background-image: url('@/assets/icons/friends.png');
   background-size: cover;
 }
 .logout {

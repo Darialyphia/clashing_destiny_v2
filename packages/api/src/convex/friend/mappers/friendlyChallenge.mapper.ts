@@ -13,10 +13,7 @@ export class FriendlyChallengeMapper {
       challengerId: friendlyChallenge.challengerId,
       challengedId: friendlyChallenge.challengedId,
       status: friendlyChallenge.status,
-      challengerDeckId: friendlyChallenge.challengerDeckId,
-      challengedDeckId: friendlyChallenge.challengedDeckId,
-      gameId: friendlyChallenge.gameId,
-      options: friendlyChallenge.options
+      lobbyId: friendlyChallenge.lobbyId
     };
   }
 }

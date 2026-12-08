@@ -4,6 +4,8 @@ import { useCurrentGameRedirect, useMe } from '@/auth/composables/useMe';
 import PlayerMatchmakingStatus from '@/player/components/PlayerMatchmakingStatus.vue';
 import ClientParallaxBackground from './ClientParallaxBackground.vue';
 import { provideUserSettings } from '@/shared/composables/useUserSettings.js';
+import FriendsButton from '@/friend/components/FriendsButton.vue';
+import { useFriendlyChallengeNotifications } from '@/friend/composables/useFriendlyChallengeNotifications';
 
 definePage({
   name: 'Client',
@@ -22,6 +24,13 @@ watch(error, err => {
 
 provideUserSettings();
 useCurrentGameRedirect();
+useFriendlyChallengeNotifications();
+
+const route = useRoute();
+const FRIENDS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame', 'Sandbox'];
+const isFriendsButtonVisible = computed(
+  () => !FRIENDS_HIDDEN_ROUTES.includes(route.name as string)
+);
 </script>
 
 <template>
@@ -39,6 +48,10 @@ useCurrentGameRedirect();
     <div class="absolute bottom-4 left-4">
       <PlayerMatchmakingStatus />
     </div>
+
+    <Transition>
+      <FriendsButton v-if="isFriendsButtonVisible" class="friends-button" />
+    </Transition>
   </ClientParallaxBackground>
 </template>
 
@@ -51,6 +64,12 @@ useCurrentGameRedirect();
   transition:
     backdrop-filter 0.75s var(--ease-3),
     opacity 0.75s var(--ease-3);
+}
+
+.friends-button {
+  position: absolute;
+  bottom: var(--size-9);
+  right: var(--size-9);
 }
 
 .page-blur {

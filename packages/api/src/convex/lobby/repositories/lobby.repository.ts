@@ -2,7 +2,13 @@ import type { DatabaseReader, DatabaseWriter } from '../../_generated/server';
 import type { Id } from '../../_generated/dataModel';
 import type { UserId } from '../../users/entities/user.entity';
 import { Lobby, type LobbyDoc, type LobbyId } from '../entities/lobby.entity';
-import { LOBBY_STATUS, LOBBY_USER_ROLES, type LobbyStatus } from '../lobby.constants';
+import {
+  LOBBY_STATUS,
+  LOBBY_USER_ROLES,
+  LOBBY_VISIBILITY,
+  type LobbyStatus,
+  type LobbyVisibility
+} from '../lobby.constants';
 import type { LobbyMapper } from '../mappers/lobby.mapper';
 import type {
   LobbyUserReadRepository,
@@ -109,6 +115,7 @@ export class LobbyRepository {
     name: string;
     ownerId: UserId;
     password?: string;
+    visibility?: LobbyVisibility;
     options: {
       disableTurnTimers: boolean;
       teachingMode: boolean;
@@ -118,6 +125,7 @@ export class LobbyRepository {
       name: data.name,
       ownerId: data.ownerId,
       password: data.password,
+      visibility: data.visibility ?? LOBBY_VISIBILITY.PUBLIC,
       status: LOBBY_STATUS.WAITING_FOR_PLAYERS,
       messages: [],
       options: data.options
@@ -125,7 +133,7 @@ export class LobbyRepository {
 
     const lobby = await this.getById(lobbyId);
 
-    this.ctx.lobbyUserRepo.create({
+    await this.ctx.lobbyUserRepo.create({
       lobbyId,
       userId: data.ownerId,
       role: LOBBY_USER_ROLES.PLAYER

@@ -1,5 +1,5 @@
 import type { LobbyId } from '../entities/lobby.entity';
-import type { LobbyStatus } from '../lobby.constants';
+import { LOBBY_VISIBILITY, type LobbyStatus } from '../lobby.constants';
 import type { LobbyUserId } from '../entities/lobbyUser.entity';
 import type { DeckId } from '../../deck/entities/deck.entity';
 import type { UseCase } from '../../usecase';
@@ -18,6 +18,7 @@ export type GetLobbyByIdOutput = {
   id: LobbyId;
   name: string;
   needsPassword: boolean;
+  isPrivate: boolean;
   ownerId: string;
   status: LobbyStatus;
   gameId: GameId | null;
@@ -90,6 +91,7 @@ export class GetLobbyByIdUseCase
       id: lobby._id,
       name: lobby.name,
       needsPassword: !!lobby.password,
+      isPrivate: lobby.visibility === LOBBY_VISIBILITY.PRIVATE,
       ownerId: lobby.ownerId,
       gameId: lobby.gameId ?? null,
       status: lobby.status,
