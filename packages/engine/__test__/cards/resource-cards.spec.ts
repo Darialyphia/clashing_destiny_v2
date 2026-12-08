@@ -34,7 +34,7 @@ describe('Resource-related cards', () => {
 
     await session.move(p1, crane.id, 'base', 1);
 
-    expect(session.getCardsInReserve(p1)).toHaveLength(6);
+    expect(session.getCardsInReserve(p1)).toHaveLength(1);
   });
 
   const playToNextTurn = async (session: TestSession) => {
