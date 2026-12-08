@@ -56,7 +56,8 @@ export const createPaymentCheckout = action({
       cancelUrl: `${appUrl}/shop?checkout=cancel`,
       // read back by the checkout webhook to grant the premium currency
       metadata: { userId: user.userId, premiumAmount: String(premiumAmount) },
-      paymentIntentMetadata: { userId: user.userId }
+      paymentIntentMetadata: { userId: user.userId },
+      params: { managed_payments: { enabled: true } }
     });
   }
 });
