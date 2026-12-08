@@ -28,7 +28,7 @@ export const CURRENCY_TYPES = {
 export type CurrencyType = Values<typeof CURRENCY_TYPES>;
 
 export const CURRENCY_REWARDS = {
-  GAME_VICTORY_BASE: 50,
+  GAME_VICTORY_BASE: 20,
   GAME_PARTICIPATION: 10,
   DAILY_LOGIN_BASE: 20,
   FIRST_DAILY_LOGIN_BONUS: 50,
@@ -36,8 +36,6 @@ export const CURRENCY_REWARDS = {
 } as const;
 
 export const GAME_REWARDS_LIMITS = {
-  // games ending sooner give nothing, so surrendering right away can't farm gold
   MIN_ELAPSED_TURNS: 2,
-  // number of games per player and per UTC day that give gold
-  DAILY_GAMES_CAP: 10
+  DAILY_GAMES_CAP: 20
 } as const;

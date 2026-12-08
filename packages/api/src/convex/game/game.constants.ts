@@ -24,7 +24,6 @@ export const WAITING_FOR_PLAYERS_GAME_TIMEOUT_MS = ONE_MINUTE_IN_MS;
 // safety net so abandoned ongoing games don't stay ongoing forever
 export const ONGOING_GAME_TIMEOUT_MS = ONE_MINUTE_IN_MS * 60 * 4;
 
-// how a game was created
 export const GAME_TYPES = {
   MATCHMAKING: 'matchmaking',
   LOBBY: 'lobby',

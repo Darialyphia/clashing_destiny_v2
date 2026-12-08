@@ -13,12 +13,9 @@ import { startOfUtcDay } from '../../utils/utcDay';
 export type CheckInInput = Record<string, never>;
 
 export type CheckInOutput = {
-  // gold awarded by this check-in, null when the daily login reward was already given today
   dailyLoginReward: number | null;
 };
 
-// called by the client whenever the player opens the game,
-// gives the daily login reward the first time the player is seen on a UTC day
 export class CheckInUseCase implements UseCase<CheckInInput, CheckInOutput> {
   static INJECTION_KEY = 'checkInUseCase' as const;
 

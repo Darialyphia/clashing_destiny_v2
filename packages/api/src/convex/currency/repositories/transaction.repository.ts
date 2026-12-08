@@ -54,7 +54,11 @@ export class TransactionRepository {
     return doc !== null;
   }
 
-  async countByUserIdAndSourceSince(userId: UserId, source: CurrencySource, since: number) {
+  async countByUserIdAndSourceSince(
+    userId: UserId,
+    source: CurrencySource,
+    since: number
+  ) {
     const docs = await this.ctx.db
       .query('currencyTransactions')
       .withIndex('by_user_source_created', q =>

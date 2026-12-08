@@ -10,7 +10,6 @@ export class CurrencySubscribers {
     eventEmitter.on(GameEndedEvent.EVENT_NAME, this.onGameEnded.bind(this));
   }
 
-  // scheduled so a failure to award gold can't roll back the end of the game
   private async onGameEnded(event: GameEndedEvent) {
     await this.ctx.scheduler.runAfter(0, internal.currency.awardGameRewards, {
       gameId: event.gameId
