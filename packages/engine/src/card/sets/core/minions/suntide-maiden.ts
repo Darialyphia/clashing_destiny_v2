@@ -22,7 +22,7 @@ export const suntideMaiden: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,
-  manaSupply: 1,
+  manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.LYONAR,
@@ -30,7 +30,7 @@ export const suntideMaiden: MinionBlueprint = {
   tags: [],
   atk: 1,
   maxHp: 5,
-  commandment: 3,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

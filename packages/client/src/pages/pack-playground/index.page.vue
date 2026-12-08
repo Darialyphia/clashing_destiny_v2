@@ -12,7 +12,6 @@ import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import PlaygroundControls from './PlaygroundControls.vue';
 import { PACK_RARITIES } from './playgroundPresets';
 
-// Development only: the route is left out of production builds (see vite.config.ts).
 definePage({
   name: 'PackPlayground'
 });

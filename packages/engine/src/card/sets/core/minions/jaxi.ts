@@ -25,7 +25,7 @@ export const jaxi: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
+  atk: 2,
   maxHp: 2,
   commandment: 1,
   canPlay: () => true,
@@ -37,7 +37,10 @@ export const jaxi: MinionBlueprint = {
           const space = card.player.boardSide.base.find(space => space.isEmpty);
           if (!space) return;
 
-          const token = await card.player.generateCard<MinionCard>(miniJax.id, card.isFoil);
+          const token = await card.player.generateCard<MinionCard>(
+            miniJax.id,
+            card.isFoil
+          );
           await token.playImmediatelyAt(space, { shouldExhaust: false });
         }
       })

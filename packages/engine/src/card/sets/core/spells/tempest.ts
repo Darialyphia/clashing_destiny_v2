@@ -10,7 +10,6 @@ export const tempest: SpellBlueprint = {
   id: 'tempest',
   name: 'Tempest',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 1</rt-keyword>.
   Deal 2 damage to all minions.
   `,
   collectable: true,
@@ -29,9 +28,7 @@ export const tempest: SpellBlueprint = {
   canPlay: () => true,
   getTargets: (game, card) =>
     anywhereTargetRules.getTargets({ game, card, canCancel: true }),
-  async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
-  },
+  async onInit() {},
   async onPlay(game, card) {
     const targets = [...card.player.minions, ...card.player.opponent.minions];
 

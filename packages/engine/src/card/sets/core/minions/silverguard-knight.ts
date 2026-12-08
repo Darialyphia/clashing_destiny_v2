@@ -25,7 +25,7 @@ export const silverGuardKnight: MinionBlueprint = {
   factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
+  atk: 0,
   maxHp: 4,
   commandment: 2,
   canPlay: () => true,

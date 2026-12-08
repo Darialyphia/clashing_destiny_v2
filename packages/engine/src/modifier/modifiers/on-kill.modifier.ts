@@ -25,12 +25,6 @@ export class OnKillModifier<T extends AnyCard> extends Modifier<T> {
           eventName: GAME_EVENTS.CARD_AFTER_DEAL_COMBAT_DAMAGE,
           handler: event => this.onDamage(event)
         }),
-        new GameEventModifierMixin(game, {
-          eventName: GAME_EVENTS.CARD_AFTER_DESTROY,
-          handler: event => {
-            if (!isMinion(event.data.card)) return;
-          }
-        }),
         ...(options.mixins || [])
       ]
     });

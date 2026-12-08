@@ -7,10 +7,6 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { MinionCard } from '../../../entities/minion.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
-import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
-import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { StealthModifier } from '../../../../modifier/modifiers/stealth.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -35,7 +31,7 @@ export const crimsonStalker: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 2,
+  maxHp: 3,
   commandment: 1,
   canPlay: () => true,
   abilities: [],

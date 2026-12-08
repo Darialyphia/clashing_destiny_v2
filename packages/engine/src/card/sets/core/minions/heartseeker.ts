@@ -18,7 +18,7 @@ export const heartseeker: MinionBlueprint = {
   art: defaultCardArt('minions/heartseeker'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,

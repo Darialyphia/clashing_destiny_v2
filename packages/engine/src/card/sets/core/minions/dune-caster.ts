@@ -12,7 +12,7 @@ export const duneCaster: MinionBlueprint = {
   id: 'dune-caster',
   name: 'Dune Caster',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger>: Give an ally <rt-card>Wind Dervish</rt-card> +0/+1/+1 and remove <rt-keyword>Ephemeral</rt-keyword> from it.
+  <rt-trigger>On Enter</rt-trigger>: Give an ally <rt-card>Wind Dervish</rt-card> +0/+1/+2 and remove <rt-keyword>Ephemeral</rt-keyword> from it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -63,7 +63,7 @@ export const duneCaster: MinionBlueprint = {
             new SimpleStatsBuffModifier('dune-caster-buff', game, card, {
               atk: 1,
               cmd: 0,
-              hp: 1
+              hp: 2
             })
           );
           await target.modifiers.remove(EphemeralModifier);

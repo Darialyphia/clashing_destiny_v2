@@ -27,7 +27,7 @@ export const cursedDervish: MinionBlueprint = {
   tags: [],
   atk: 3,
   maxHp: 1,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

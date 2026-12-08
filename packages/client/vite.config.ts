@@ -64,15 +64,13 @@ const prefix = 'pixi-';
 //   };
 // }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
 
   return {
     plugins: [
       vueRouter({
-        extensions: ['.page.vue'],
-        // development tools that must not ship
-        exclude: command === 'build' ? ['src/pages/pack-playground/**'] : []
+        extensions: ['.page.vue']
       }),
       vue({
         script: {
