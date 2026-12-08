@@ -1,8 +1,23 @@
 <script setup lang="ts">
 import OnboardingPanel from './OnboardingPanel.vue';
-import { useOnboardingProgress } from './useOnboarding';
+import { useOnboardingProgress, useSkipTutorial } from './useOnboarding';
+import { useToast } from '@/ui/composables/useToast';
 
 const { progress } = useOnboardingProgress();
+
+// once recorded, the progress query updates and the overlay goes away by itself
+const { skipTutorial, isLoading: isSkipping } = useSkipTutorial();
+const { add: addToast } = useToast();
+const onSkip = async () => {
+  const isRecorded = await skipTutorial();
+  if (!isRecorded) {
+    addToast({
+      title: 'Could not skip the tutorial',
+      description: 'Your progress could not be saved, please try again.',
+      variant: 'error'
+    });
+  }
+};
 </script>
 
 <template>
@@ -14,7 +29,11 @@ const { progress } = useOnboardingProgress();
       aria-modal="true"
       aria-labelledby="onboarding-mission-title"
     >
-      <OnboardingPanel :progress="progress" />
+      <OnboardingPanel
+        :progress="progress"
+        :is-skipping="isSkipping"
+        @skip="onSkip"
+      />
     </div>
   </Transition>
 </template>

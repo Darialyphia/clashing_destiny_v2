@@ -6,6 +6,7 @@ import {
 } from './repositories/completedMission.repository';
 import { GetMissionProgressUseCase } from './usecases/getMissionProgress.usecase';
 import { CompleteMissionUseCase } from './usecases/completeMission.usecase';
+import { SkipTutorialUseCase } from './usecases/skipTutorial.usecase';
 
 export const queryDependencies = {
   [CompletedMissionReadRepository.INJECTION_KEY]: {
@@ -20,5 +21,6 @@ export const mutationDependencies = {
   [CompletedMissionRepository.INJECTION_KEY]: {
     resolver: asClass(CompletedMissionRepository)
   },
-  [CompleteMissionUseCase.INJECTION_KEY]: { resolver: asClass(CompleteMissionUseCase) }
+  [CompleteMissionUseCase.INJECTION_KEY]: { resolver: asClass(CompleteMissionUseCase) },
+  [SkipTutorialUseCase.INJECTION_KEY]: { resolver: asClass(SkipTutorialUseCase) }
 } as const satisfies DependenciesMap;

@@ -8,9 +8,14 @@ import { assets } from '@/assets';
 import type { OnboardingProgress } from './onboardingProgress';
 import type { TutorialMission } from '@/pages/missions';
 
-const { progress } = defineProps<{
+const { progress, isSkipping = false } = defineProps<{
   progress: OnboardingProgress<TutorialMission>;
+  isSkipping?: boolean;
 }>();
+
+const emit = defineEmits<{ skip: [] }>();
+
+const isConfirmingSkip = ref(false);
 
 const lieutenant = CARDS_DICTIONARY[SPEAKERS.lieutenant.portrait];
 
@@ -98,6 +103,33 @@ const lieutenantLine = computed(() =>
         </span>
       </li>
     </ol>
+
+    <footer class="skip">
+      <div v-if="isConfirmingSkip" class="skip-confirm" role="alertdialog">
+        <p>
+          Skip the tutorial? You can still play the missions from
+          <strong>Learn to Play</strong>.
+        </p>
+        <div class="skip-actions">
+          <FancyButton
+            text="Skip tutorial"
+            variant="error"
+            size="sm"
+            :is-loading="isSkipping"
+            @click="emit('skip')"
+          />
+          <FancyButton
+            text="Cancel"
+            size="sm"
+            :disabled="isSkipping"
+            @click="isConfirmingSkip = false"
+          />
+        </div>
+      </div>
+      <button v-else class="skip-link" @click="isConfirmingSkip = true">
+        Skip tutorial
+      </button>
+    </footer>
   </div>
 </template>
 
@@ -315,11 +347,52 @@ const lieutenantLine = computed(() =>
   }
 }
 
+/* skipping the whole tutorial, kept discreet */
+.skip {
+  display: flex;
+  justify-content: center;
+  min-height: var(--size-8);
+}
+
+.skip-link {
+  font-size: var(--font-size-1);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.skip-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--size-3) var(--size-4);
+  padding: var(--size-3) var(--size-4);
+  border: solid 1px hsl(0 0% 100% / 0.15);
+  border-radius: var(--radius-2);
+  background: hsl(0 0% 0% / 0.6);
+  font-size: var(--font-size-1);
+  animation: rise 0.25s var(--ease-out-3) both;
+}
+
+.skip-actions {
+  display: flex;
+  gap: var(--size-2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .bubble,
   .play-button,
-  .node {
+  .node,
+  .skip-confirm {
     animation: none !important;
   }
 }

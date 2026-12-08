@@ -47,3 +47,20 @@ export const useCompleteMission = () => {
     }
   };
 };
+
+/**
+ * Records every mission as done for the account, ending onboarding.
+ * Resolves to false when recording failed.
+ */
+export const useSkipTutorial = () => {
+  const { mutate, isLoading } = useAuthedMutation(api.tutorial.skipTutorial);
+
+  return {
+    isLoading,
+    skipTutorial: async (): Promise<boolean> => {
+      // the mutation resolves to undefined when it failed
+      const result = await mutate({});
+      return !!result?.success;
+    }
+  };
+};

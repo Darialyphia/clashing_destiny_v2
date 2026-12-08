@@ -2,6 +2,7 @@ import { v } from 'convex/values';
 import { mutationWithContainer, queryWithContainer } from './shared/container';
 import { GetMissionProgressUseCase } from './tutorial/usecases/getMissionProgress.usecase';
 import { CompleteMissionUseCase } from './tutorial/usecases/completeMission.usecase';
+import { SkipTutorialUseCase } from './tutorial/usecases/skipTutorial.usecase';
 
 export const missionProgress = queryWithContainer({
   args: {},
@@ -24,5 +25,14 @@ export const completeMission = mutationWithContainer({
     );
 
     return usecase.execute({ missionId: args.missionId });
+  }
+});
+
+export const skipTutorial = mutationWithContainer({
+  args: {},
+  handler: async ctx => {
+    const usecase = ctx.resolve<SkipTutorialUseCase>(SkipTutorialUseCase.INJECTION_KEY);
+
+    return usecase.execute();
   }
 });
