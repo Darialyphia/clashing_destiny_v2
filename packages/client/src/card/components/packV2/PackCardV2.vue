@@ -10,15 +10,12 @@ import { isRarityUpgrade, revealRarity } from './revealLadder';
 const { card, isInteractive, isReducedMotion, isDissolving } = defineProps<{
   card: OpenerCard;
   slotIndex: number;
-  /** whether the face-down card reacts to hover */
   isInteractive: boolean;
   isReducedMotion: boolean;
-  /** the card fades away while its reroll waits on the server */
   isDissolving?: boolean;
 }>();
 
 const emit = defineEmits<{
-  /** the pointer came over the face-down card */
   hover: [];
 }>();
 
