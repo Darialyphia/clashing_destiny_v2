@@ -14,7 +14,11 @@ describe('getOnboardingProgress', () => {
     expect(progress.isComplete).toBe(false);
     expect(progress.nextMission?.id).toBe('first');
     expect(progress.completedCount).toBe(0);
-    expect(progress.missions.map(m => m.isCompleted)).toEqual([false, false, false]);
+    expect(progress.missions.map(m => m.isCompleted)).toEqual([
+      false,
+      false,
+      false
+    ]);
   });
 
   it('offers the earliest mission not done yet', () => {
@@ -22,7 +26,11 @@ describe('getOnboardingProgress', () => {
 
     expect(progress.nextMission?.id).toBe('first');
     expect(progress.completedCount).toBe(1);
-    expect(progress.missions.map(m => m.isCompleted)).toEqual([false, true, false]);
+    expect(progress.missions.map(m => m.isCompleted)).toEqual([
+      false,
+      true,
+      false
+    ]);
   });
 
   it('ignores completed ids that are not missions', () => {
@@ -33,10 +41,34 @@ describe('getOnboardingProgress', () => {
   });
 
   it('is complete once every mission is done', () => {
-    const progress = getOnboardingProgress(missions, ['third', 'first', 'second']);
+    const progress = getOnboardingProgress(missions, [
+      'third',
+      'first',
+      'second'
+    ]);
 
     expect(progress.isComplete).toBe(true);
     expect(progress.nextMission).toBeUndefined();
     expect(progress.completedCount).toBe(3);
+  });
+
+  it('reveals only the completed missions and the next one', () => {
+    const progress = getOnboardingProgress(missions, ['first']);
+
+    expect(progress.missions.map(m => m.status)).toEqual([
+      'completed',
+      'next',
+      'locked'
+    ]);
+  });
+
+  it('reveals a mission completed out of order', () => {
+    const progress = getOnboardingProgress(missions, ['third']);
+
+    expect(progress.missions.map(m => m.status)).toEqual([
+      'next',
+      'locked',
+      'completed'
+    ]);
   });
 });

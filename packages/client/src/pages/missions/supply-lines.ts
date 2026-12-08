@@ -148,6 +148,8 @@ const CARD_PLAY_INPUTS: SerializedInput['type'][] = [
 export const supplyLinesTutorial: TutorialMission = {
   id: 'supply-lines',
   name: 'Mission 3: Supply Lines',
+  tagline:
+    'Kaleos burns your supply lines. Master your mana before your army runs dry.',
   nextMission: 'two-fronts',
   options: {
     gameOptions: {

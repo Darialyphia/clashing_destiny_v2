@@ -4,6 +4,8 @@ import { missions } from '@/pages/missions';
 
 describe('tutorial missions', () => {
   it('match the missions the API records, in order', () => {
-    expect(missions.map(mission => mission.id)).toEqual([...TUTORIAL_MISSION_IDS]);
+    expect(missions.map(mission => mission.id)).toEqual([
+      ...TUTORIAL_MISSION_IDS
+    ]);
   });
 });

@@ -62,6 +62,8 @@ const outpostElement = (ctx: TutorialContext) => locationElement(ctx, LEFT);
 export const basicsTutorial: TutorialMission = {
   id: 'basics',
   name: 'Mission 1: The Outpost',
+  tagline:
+    'Kaleos Xaan raids a Lyonar outpost. Take the field and drive his scouts back.',
   nextMission: 'steel-and-shadow',
   options: {
     gameOptions: {

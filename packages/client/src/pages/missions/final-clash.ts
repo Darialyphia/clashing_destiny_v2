@@ -244,6 +244,8 @@ const matchObjective = (ctx: TutorialContext) => {
 export const finalClashTutorial: TutorialMission = {
   id: 'final-clash',
   name: 'Mission 5: The Final Clash',
+  tagline:
+    'Kaleos takes the field himself. Lead Argeon Highmane into a real battle.',
   options: {
     gameOptions: {
       players: [
