@@ -24,7 +24,7 @@ export const ironcliffeGuardian: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 9,
+  maxHp: 8,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

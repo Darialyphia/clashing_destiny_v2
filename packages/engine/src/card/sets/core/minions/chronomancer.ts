@@ -18,7 +18,7 @@ export const chronomancer: MinionBlueprint = {
   art: defaultCardArt('minions/chronomancer'),
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 3,
   exp: 1,

@@ -24,7 +24,7 @@ export const soulArbiter: MinionBlueprint = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
+  atk: 3,
   maxHp: 3,
   commandment: 2,
   canPlay: () => true,

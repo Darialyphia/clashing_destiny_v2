@@ -31,7 +31,7 @@ export const argeonHighmane: MinionBlueprint = {
   tags: [],
   atk: 4,
   maxHp: 6,
-  commandment: 2,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

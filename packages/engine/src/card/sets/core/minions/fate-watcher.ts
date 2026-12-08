@@ -24,7 +24,7 @@ export const fateWatcher: MinionBlueprint = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
+  atk: 2,
   maxHp: 4,
   commandment: 2,
   canPlay: () => true,
