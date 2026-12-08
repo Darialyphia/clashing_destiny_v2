@@ -27,14 +27,14 @@ describe('Resource-related cards', () => {
     return session;
   };
 
-  it('Flutter Crane draws a card when it moves', async () => {
+  it('Flutter Crane reserves a card when it moves', async () => {
     const session = await start();
     const p1 = TEST_PLAYER_IDS.player1;
     const crane = await session.addMinionToBoard(p1, 'flutter-crane', 'base', 0);
 
     await session.move(p1, crane.id, 'base', 1);
 
-    expect(session.getCardsInHand(p1)).toHaveLength(6);
+    expect(session.getCardsInReserve(p1)).toHaveLength(6);
   });
 
   const playToNextTurn = async (session: TestSession) => {

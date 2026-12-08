@@ -390,7 +390,7 @@ export const finalClashTutorial: TutorialMission = {
         validateInput: validateKeepingRegalia,
         textBoxes: [
           {
-            text: 'Moonlit Pass: soldiers there have +1 influence. Ours, and his: a Location works for both sides. On the right, his Xaan Gardens shield ready soldiers from attacks.',
+            text: 'Moonlit Pass: soldiers there have +1 influence. A Location works for both sides. On the right, his Xaan Gardens shield ready soldiers from attacks.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,

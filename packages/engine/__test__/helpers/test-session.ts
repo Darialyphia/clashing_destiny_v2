@@ -231,6 +231,10 @@ export class TestSession {
     return [...this.getPlayer(playerId).cardManager.hand];
   }
 
+  getCardsInReserve(playerId: TestPlayerId) {
+    return [...this.getPlayer(playerId).cardManager.reserve];
+  }
+
   getCardsInPlay(playerId?: TestPlayerId) {
     if (playerId) return this.getPlayer(playerId).boardSide.getAllCardsInPlay();
     return this.game.cardSystem.getAllCardsInPlay();

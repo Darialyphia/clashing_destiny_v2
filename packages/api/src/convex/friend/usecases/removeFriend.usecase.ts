@@ -14,7 +14,6 @@ export type RemoveFriendOutput = {
   success: boolean;
 };
 
-// the conversation between the two users is kept, so it reappears if they become friends again
 export class RemoveFriendUseCase
   implements UseCase<RemoveFriendInput, RemoveFriendOutput>
 {
