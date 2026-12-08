@@ -64,6 +64,7 @@ export const useFriendlyChallengeNotifications = () => {
             key: incomingChallengeToastKey(challenge.id),
             title: `${challenge.challenger.username} challenges you!`,
             duration: Infinity,
+            icon: 'game-icons:crossed-swords',
             actions: [
               {
                 label: 'Accept',
@@ -71,6 +72,7 @@ export const useFriendlyChallengeNotifications = () => {
               },
               {
                 label: 'Decline',
+                variant: 'error',
                 onClick: () => decline({ challengeId: challenge.id })
               }
             ]

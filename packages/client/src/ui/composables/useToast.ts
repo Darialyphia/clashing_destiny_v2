@@ -6,12 +6,16 @@ export type ToastVariant = 'success' | 'error' | 'info';
 export type ToastAction = {
   label: string;
   onClick: () => void;
+  // defaults to primary for the first action, info for the others
+  variant?: 'primary' | 'error' | 'info';
 };
 
 export type ToastOptions = {
   title: string;
   description?: string;
   variant?: ToastVariant;
+  // iconify icon shown in the toast's crest, defaults to one matching the variant
+  icon?: string;
   // Infinity keeps the toast until it is dismissed or removed
   duration?: number;
   // lets the caller remove the toast with removeByKey; adding a toast with a key already shown replaces it
@@ -25,6 +29,7 @@ export type ToastItem = {
   title: string;
   description?: string;
   variant: ToastVariant;
+  icon?: string;
   duration: number;
   actions: ToastAction[];
   open: boolean;
@@ -66,6 +71,7 @@ export const provideToast = (): ToastContext => {
       title: options.title,
       description: options.description,
       variant: options.variant ?? 'info',
+      icon: options.icon,
       duration: options.duration ?? 3000,
       actions: options.actions ?? [],
       open: true

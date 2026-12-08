@@ -86,8 +86,8 @@ const isOnboardingOverlayEnabled = computed(
 
 .friends-button {
   position: absolute;
-  bottom: var(--size-9);
-  right: var(--size-9);
+  bottom: var(--size-4);
+  left: var(--size-4);
 }
 
 .page-blur {

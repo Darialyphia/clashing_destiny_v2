@@ -1,27 +1,18 @@
 <script setup lang="ts">
-import { useAuthedQuery } from '@/auth/composables/useAuth';
-import { api, GIFT_STATES } from '@game/api';
+import { GIFT_STATES } from '@game/api';
 import { useMe } from '@/auth/composables/useMe';
 import PlayerBadge from '@/player/components/PlayerBadge.vue';
 import MainMenu from './MainMenu.vue';
 import { useGifts } from '@/player/composables/useGifts.js';
 import { useLogout } from '@/auth/composables/useLogout.js';
 import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
-import SelectableSounds from '@/shared/components/SelectableSounds.vue';
+import BoosterPacksLink from '@/card/components/pack/BoosterPacksLink.vue';
 
 definePage({
   name: 'ClientHome',
   meta: {
     requiresAuth: true
   }
-});
-
-const { data: unopenedPacks } = useAuthedQuery(api.cards.unopenedPacks, {});
-
-const boosterPackButtonLabel = computed(() => {
-  return unopenedPacks.value?.packs.length > 1
-    ? `${unopenedPacks.value.packs.length} packs available`
-    : `${unopenedPacks.value.packs.length} pack available`;
 });
 
 const { data: me } = useMe();
@@ -40,27 +31,7 @@ const { mutate: logout } = useLogout();
   <div class="client-home-page">
     <MainMenu />
 
-    <Transition name="boosters">
-      <div v-if="unopenedPacks?.packs.length > 0" class="boosters">
-        <SelectableSounds>
-          <RouterLink :to="{ name: 'Boosters' }" aria-label="boosters">
-            <span
-              class="dual-text"
-              :data-text="boosterPackButtonLabel"
-              :style="{
-                '--dual-text-stroke': '6px',
-                '--dual-text-stroke-offset-y': '-4px',
-                '--top-color': 'var(--orange-3)',
-                '--bottom-color': 'var(--blue-3)',
-                '--gradient-threshold': '60%'
-              }"
-            >
-              {{ boosterPackButtonLabel }}
-            </span>
-          </RouterLink>
-        </SelectableSounds>
-      </div>
-    </Transition>
+    <BoosterPacksLink />
 
     <PlayerBadge
       v-if="me"
@@ -72,8 +43,7 @@ const { mutate: logout } = useLogout();
 
     <PlayerCurrencies class="absolute top-6 right-8" />
 
-    <div class="bottom-menu">
-      <!-- <button class="menu" /> -->
+    <div class="side-menu">
       <RouterLink :to="{ name: 'Gifts' }" class="gifts">
         <span class="gift-chip" v-if="unclaimedGiftsCount > 0">
           {{ unclaimedGiftsCount }}
@@ -95,42 +65,6 @@ const { mutate: logout } = useLogout();
   background-size: 100% 100%;
 }
 
-.boosters {
-  display: block;
-  /* width: 314px; */
-  height: 219px;
-  background-image: url('@/assets/ui/card/v3/boosters.png');
-  background-size: cover;
-  position: absolute;
-  bottom: var(--size-12);
-  left: var(--size-13);
-  display: grid;
-  place-content: center;
-  font-size: var(--font-size-6);
-  font-weight: var(--font-weight-7);
-  z-index: 0;
-  transition:
-    filter 0.3s var(--ease-3),
-    scale 0.3s var(--ease-elastic-3);
-  padding-bottom: var(--size-5);
-  &:hover {
-    scale: 1.1;
-    filter: brightness(1.3) drop-shadow(0 0 5px var(--yellow-3));
-  }
-
-  &.boosters-enter-active,
-  &.boosters-leave-active {
-    transition:
-      opacity 0.3s var(--ease-2),
-      scale 0.3s var(--ease-elastic-3);
-  }
-  &.boosters-enter-from,
-  &.boosters-leave-to {
-    opacity: 0;
-    scale: 0;
-  }
-}
-
 .mmr {
   font-size: var(--font-size-2);
   font-weight: var(--font-weight-6);
@@ -138,20 +72,23 @@ const { mutate: logout } = useLogout();
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-.bottom-menu {
+.side-menu {
   position: absolute;
-  bottom: var(--size-9);
-  /* leaves room for the friends button, which the client layout shows on every page */
-  right: calc(var(--size-9) + 64px + var(--size-6));
+  top: var(--size-11);
+  right: calc(var(--size-8));
   display: flex;
-  gap: var(--size-6);
+  flex-direction: column;
+  gap: var(--size-3);
+  background: #000000aa;
+  padding: var(--size-4) var(--size-3);
+  border-radius: var(--radius-pill);
   > *:hover {
     filter: brightness(1.3);
   }
 }
 .gifts {
-  width: 64px;
-  height: 64px;
+  width: 32px;
+  height: 32px;
   background-image: url('@/assets/icons/gift.png');
   background-size: cover;
   position: relative;
@@ -177,14 +114,14 @@ const { mutate: logout } = useLogout();
 }
 
 .settings {
-  width: 64px;
-  height: 64px;
+  width: 32px;
+  height: 32px;
   background-image: url('@/assets/icons/settings.png');
   background-size: cover;
 }
 .logout {
-  width: 64px;
-  height: 64px;
+  width: 32px;
+  height: 32px;
   background-image: url('@/assets/icons/logout.png');
   background-size: cover;
 }

@@ -52,7 +52,7 @@ const { mutate: declineRequest } = useDeclineFriendRequest();
 </script>
 
 <template>
-  <UiDrawer v-model:is-opened="isOpened" title="Friends">
+  <UiDrawer v-model:is-opened="isOpened" title="Friends" position="left">
     <div class="friends-drawer surface">
       <FriendConversation
         v-if="conversationFriend"
