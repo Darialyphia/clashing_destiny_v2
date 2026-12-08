@@ -7,6 +7,7 @@ import { provideUserSettings } from '@/shared/composables/useUserSettings.js';
 import FriendsButton from '@/friend/components/FriendsButton.vue';
 import { useFriendlyChallengeNotifications } from '@/friend/composables/useFriendlyChallengeNotifications';
 import OnboardingOverlay from '@/tutorial/onboarding/OnboardingOverlay.vue';
+import { useCheckIn } from '@/player/composables/useCheckIn';
 
 definePage({
   name: 'Client',
@@ -26,6 +27,7 @@ watch(error, err => {
 provideUserSettings();
 useCurrentGameRedirect();
 useFriendlyChallengeNotifications();
+useCheckIn();
 
 const route = useRoute();
 const FRIENDS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame', 'Sandbox'];

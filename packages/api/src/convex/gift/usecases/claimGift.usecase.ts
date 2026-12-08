@@ -61,7 +61,7 @@ export class ClaimGiftUseCase implements UseCase<ClaimGiftInput, ClaimGiftOutput
       userId,
       amount,
       currencyType: CURRENCY_TYPES.GOLD,
-      source: CURRENCY_SOURCES.GAME_PARTICIPATION
+      source: CURRENCY_SOURCES.GIFT
     });
   }
 
@@ -70,7 +70,7 @@ export class ClaimGiftUseCase implements UseCase<ClaimGiftInput, ClaimGiftOutput
       userId,
       amount,
       currencyType: CURRENCY_TYPES.CRAFTING_SHARDS,
-      source: CURRENCY_SOURCES.GAME_PARTICIPATION
+      source: CURRENCY_SOURCES.GIFT
     });
   }
 

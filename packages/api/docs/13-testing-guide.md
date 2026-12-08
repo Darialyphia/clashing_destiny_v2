@@ -619,6 +619,8 @@ describe('DeckRepository', () => {
 
 ## Running Tests
 
+> The API currently runs its tests with Vitest, like `packages/engine`: specs live in `packages/api/__test__/**/*.spec.ts` and run with `npm test`. Tests stay outside `src/convex` so Convex never bundles them. The Jest setup below is the original plan and is not wired up.
+
 ### Jest Configuration
 
 ```json

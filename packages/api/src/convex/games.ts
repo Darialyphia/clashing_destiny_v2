@@ -66,6 +66,8 @@ export const finish = mutationWithContainer({
   args: {
     gameId: v.id('games'),
     winnerId: v.union(v.id('users'), v.null()),
+    // optional so a game server that doesn't report it yet keeps working
+    elapsedTurns: v.optional(v.number()),
     apiKey: v.string()
   },
   handler: async (ctx, input) => {
@@ -74,7 +76,8 @@ export const finish = mutationWithContainer({
 
     return usecase.execute({
       gameId: input.gameId,
-      winnerId: input.winnerId
+      winnerId: input.winnerId,
+      elapsedTurns: input.elapsedTurns
     });
   }
 });

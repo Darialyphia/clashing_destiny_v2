@@ -6,6 +6,7 @@ import { GetTransactionHistoryUseCase } from './currency/usecases/getTransaction
 import { AwardCurrencyUseCase } from './currency/usecases/awardCurrency.usecase';
 import { CreateMissingWalletsUseCase } from './currency/usecases/createMissingWallets.usecase';
 import { CURRENCY_SOURCE_VALIDATOR } from './currency/currency.schemas';
+import { AwardGameRewardsUseCase } from './currency/usecases/awardGameRewards.usecase';
 // import { CreateMissingWalletsUseCase } from './currency/usecases/createMissingWallets.usecase';
 
 export const balance = queryWithContainer({
@@ -73,6 +74,18 @@ export const grantInternal = internalMutationWithContainer({
       sourceId: args.sourceId,
       metadata: args.metadata
     });
+  }
+});
+
+export const awardGameRewards = internalMutationWithContainer({
+  args: {
+    gameId: v.id('games')
+  },
+  handler: async (container, args) => {
+    const useCase = container.resolve<AwardGameRewardsUseCase>(
+      AwardGameRewardsUseCase.INJECTION_KEY
+    );
+    return useCase.execute({ gameId: args.gameId });
   }
 });
 

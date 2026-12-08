@@ -12,6 +12,8 @@ export const CURRENCY_SOURCE_VALIDATOR = v.union(
   v.literal(CURRENCY_SOURCES.ADMIN_GRANT),
   v.literal(CURRENCY_SOURCES.ACHIEVEMENT),
   v.literal(CURRENCY_SOURCES.DAILY_LOGIN),
+  v.literal(CURRENCY_SOURCES.SIGNUP_BONUS),
+  v.literal(CURRENCY_SOURCES.GIFT),
   v.literal(CURRENCY_SOURCES.GAME_PARTICIPATION),
   v.literal(CURRENCY_SOURCES.GAME_VICTORY),
   v.literal(CURRENCY_SOURCES.QUEST_COMPLETION),
@@ -40,12 +42,16 @@ export const currencySchemas = {
     balanceBefore: v.number(),
     balanceAfter: v.number(),
     source: CURRENCY_SOURCE_VALIDATOR,
+    // what the transaction is for, ie. the rewarded game
+    sourceId: v.optional(v.string()),
     metadata: v.optional(v.any()),
     createdAt: v.number()
   })
     .index('by_user', ['userId'])
     .index('by_user_currency', ['userId', 'currencyType'])
     .index('by_user_source', ['userId', 'source'])
+    .index('by_user_source_created', ['userId', 'source', 'createdAt'])
+    .index('by_source_source_id', ['source', 'sourceId'])
     .index('by_user_created', ['userId', 'createdAt'])
     .index('by_source', ['source'])
 };

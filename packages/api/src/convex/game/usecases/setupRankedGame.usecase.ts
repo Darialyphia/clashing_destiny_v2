@@ -1,6 +1,7 @@
 import type { DeckId } from '../../deck/entities/deck.entity';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
+import { GAME_TYPES } from '../game.constants';
 import type { GameRepository } from '../repositories/game.repository';
 
 export type SetupRankedGameInput = {
@@ -17,10 +18,14 @@ export class SetupRankedGameUsecase
   constructor(private ctx: { gameRepo: GameRepository }) {}
 
   async execute(input: SetupRankedGameInput) {
-    await this.ctx.gameRepo.create(input.pair, {
-      disableTurnTimers: false,
-      teachingMode: false
-    });
+    await this.ctx.gameRepo.create(
+      input.pair,
+      {
+        disableTurnTimers: false,
+        teachingMode: false
+      },
+      GAME_TYPES.MATCHMAKING
+    );
 
     return { success: true };
   }

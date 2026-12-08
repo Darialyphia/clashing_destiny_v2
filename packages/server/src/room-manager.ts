@@ -102,11 +102,12 @@ export class RoomManager {
       historyWriter.schedule(inputs);
     });
 
-    room.once(ROOM_EVENTS.GAME_OVER, async ({ winnerId }) => {
+    room.once(ROOM_EVENTS.GAME_OVER, async ({ winnerId, elapsedTurns }) => {
       try {
         await this.ctx.convexHttpClient.mutation(api.games.finish, {
           gameId: id,
           winnerId: winnerId as UserId | null,
+          elapsedTurns,
           apiKey: process.env.CONVEX_API_KEY!
         });
         // @TODO generate game replay from engine snapshots and upload to convex

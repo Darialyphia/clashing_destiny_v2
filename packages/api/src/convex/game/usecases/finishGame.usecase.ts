@@ -9,6 +9,7 @@ import type { GameRepository } from '../repositories/game.repository';
 export type FinishGameInput = {
   gameId: GameId;
   winnerId: UserId | null;
+  elapsedTurns?: number;
 };
 
 export type FinishGameOutput = {
@@ -35,7 +36,7 @@ export class FinishGameUseCase implements UseCase<FinishGameInput, FinishGameOut
       throw new DomainError('Game is not in ongoing status');
     }
 
-    game.finish(input.winnerId);
+    game.finish(input.winnerId, input.elapsedTurns);
     if (game.cancellationId) {
       await this.ctx.gameRepo.abortCancellation(game);
     }

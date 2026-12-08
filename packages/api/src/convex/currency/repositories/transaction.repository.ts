@@ -43,6 +43,28 @@ export class TransactionRepository {
     return docs.map(doc => this.buildEntity(doc));
   }
 
+  async existsForSourceId(source: CurrencySource, sourceId: string) {
+    const doc = await this.ctx.db
+      .query('currencyTransactions')
+      .withIndex('by_source_source_id', q =>
+        q.eq('source', source).eq('sourceId', sourceId)
+      )
+      .first();
+
+    return doc !== null;
+  }
+
+  async countByUserIdAndSourceSince(userId: UserId, source: CurrencySource, since: number) {
+    const docs = await this.ctx.db
+      .query('currencyTransactions')
+      .withIndex('by_user_source_created', q =>
+        q.eq('userId', userId).eq('source', source).gte('createdAt', since)
+      )
+      .collect();
+
+    return docs.length;
+  }
+
   async create(data: CreateTransactionData): Promise<TransactionId> {
     const transactionId = await this.ctx.db.insert('currencyTransactions', {
       userId: data.userId,
@@ -51,6 +73,7 @@ export class TransactionRepository {
       balanceBefore: data.balanceBefore,
       balanceAfter: data.balanceAfter,
       source: data.source,
+      sourceId: data.sourceId,
       metadata: data.metadata,
       createdAt: Date.now()
     });

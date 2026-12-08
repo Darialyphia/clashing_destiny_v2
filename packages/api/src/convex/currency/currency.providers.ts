@@ -11,6 +11,8 @@ import { GetTransactionHistoryUseCase } from './usecases/getTransactionHistory.u
 import { CreateMissingWalletsUseCase } from './usecases/createMissingWallets.usecase';
 import { WalletMapper } from './mappers/wallet.mapper';
 import { CurrencyService } from './services/currency.service';
+import { AwardGameRewardsUseCase } from './usecases/awardGameRewards.usecase';
+import { CurrencySubscribers } from './currency.subscribers';
 
 export const queryDependencies = {
   [WalletReadRepository.INJECTION_KEY]: { resolver: asClass(WalletReadRepository) },
@@ -27,6 +29,13 @@ export const mutationDependencies = {
   [WalletRepository.INJECTION_KEY]: { resolver: asClass(WalletRepository) },
   [TransactionRepository.INJECTION_KEY]: { resolver: asClass(TransactionRepository) },
   [AwardCurrencyUseCase.INJECTION_KEY]: { resolver: asClass(AwardCurrencyUseCase) },
+  [AwardGameRewardsUseCase.INJECTION_KEY]: {
+    resolver: asClass(AwardGameRewardsUseCase)
+  },
+  [CurrencySubscribers.INJECTION_KEY]: {
+    resolver: asClass(CurrencySubscribers),
+    eager: true
+  },
   [SpendCurrencyUseCase.INJECTION_KEY]: { resolver: asClass(SpendCurrencyUseCase) },
   [CreateMissingWalletsUseCase.INJECTION_KEY]: {
     resolver: asClass(CreateMissingWalletsUseCase)

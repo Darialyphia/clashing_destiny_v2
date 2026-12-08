@@ -13,6 +13,7 @@ import type * as card_boosterPackPurchase from "../card/boosterPackPurchase.js";
 import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
 import type * as currency from "../currency.js";
+import type * as currency_gameRewards from "../currency/gameRewards.js";
 import type * as currency_spendingAmount from "../currency/spendingAmount.js";
 import type * as deck_premadeDecks from "../deck/premadeDecks.js";
 import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPremadeDeck.js";
@@ -42,6 +43,7 @@ import type * as utils_email from "../utils/email.js";
 import type * as utils_error from "../utils/error.js";
 import type * as utils_password from "../utils/password.js";
 import type * as utils_randomString from "../utils/randomString.js";
+import type * as utils_utcDay from "../utils/utcDay.js";
 
 import type {
   ApiFromModules,
@@ -55,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   "card/cardCopies": typeof card_cardCopies;
   cards: typeof cards;
   currency: typeof currency;
+  "currency/gameRewards": typeof currency_gameRewards;
   "currency/spendingAmount": typeof currency_spendingAmount;
   "deck/premadeDecks": typeof deck_premadeDecks;
   "deck/usecases/grantPremadeDeck": typeof deck_usecases_grantPremadeDeck;
@@ -84,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   "utils/error": typeof utils_error;
   "utils/password": typeof utils_password;
   "utils/randomString": typeof utils_randomString;
+  "utils/utcDay": typeof utils_utcDay;
 }>;
 
 /**

@@ -9,11 +9,13 @@
     "deploy": "convex deploy && npx convex run migrations:runAll --prod",
     "convex": "convex",
     "migrate": "convex run migrations:runAll",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "vitest"
   },
   "devDependencies": {
     "@game/tsconfig": "*",
-    "eslint-config-daria": "*"
+    "eslint-config-daria": "*",
+    "vitest": "^2.1.9"
   },
   "dependencies": {
     "@casl/ability": "^6.5.0",

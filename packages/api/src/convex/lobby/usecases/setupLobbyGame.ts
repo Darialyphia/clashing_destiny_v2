@@ -1,5 +1,6 @@
 import type { Id } from '../../_generated/dataModel';
 import type { DeckId } from '../../deck/entities/deck.entity';
+import { GAME_TYPES } from '../../game/game.constants';
 import type { GameRepository } from '../../game/repositories/game.repository';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
@@ -44,7 +45,9 @@ export class SetupLobbyGameUseCase
         userId: player.userId,
         deckId: player.deckId!
       })),
-      lobby.options
+      lobby.options,
+      // private lobbies are only created by accepting a friendly challenge
+      lobby.isPrivate ? GAME_TYPES.FRIENDLY_CHALLENGE : GAME_TYPES.LOBBY
     );
 
     lobby.setGameStarted(game.id);

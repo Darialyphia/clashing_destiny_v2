@@ -2,6 +2,7 @@ import { v } from 'convex/values';
 import { mutationWithContainer, queryWithContainer } from './shared/container';
 import { GetUserSettingsUseCase } from './users/usecases/getUserSettings.usecase';
 import { SaveUserSettingsUseCase } from './users/usecases/saveUserSettings.usecase';
+import { CheckInUseCase } from './users/usecases/checkIn.usecase';
 
 export const settings = queryWithContainer({
   args: {},
@@ -25,5 +26,14 @@ export const saveSettings = mutationWithContainer({
     );
 
     return usecase.execute({ version: args.version, settings: args.settings });
+  }
+});
+
+export const checkIn = mutationWithContainer({
+  args: {},
+  handler: async ctx => {
+    const usecase = ctx.resolve<CheckInUseCase>(CheckInUseCase.INJECTION_KEY);
+
+    return usecase.execute();
   }
 });

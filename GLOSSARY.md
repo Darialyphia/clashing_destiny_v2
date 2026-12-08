@@ -46,6 +46,24 @@ _Avoid_: Mana Supply (in player-facing text), yield, pitch value
 A player's zone of face-down cards set aside to join their hand at the start of their next turn, after the draw and before Mana is set; to reserve a card is to put it there.
 _Avoid_: Supply zone, stash, banked cards
 
+### Rewards
+
+**Gold**:
+The currency players earn by playing and spend in the shop; never used during a game.
+_Avoid_: Coins, money
+
+**Matchmaking Game**:
+A game whose players were paired by matchmaking, as opposed to a Lobby game or a Friendly Challenge; the only kind of game that gives Gold.
+_Avoid_: Ladder game
+
+**Game Reward**:
+The Gold a finished Matchmaking Game gives each of its players, more for the winner; capped per player and per UTC day, and not given for games that end too early.
+_Avoid_: Match bonus, game payout
+
+**Daily Login Reward**:
+The Gold a player gets the first time they open the game on a UTC day.
+_Avoid_: Daily bonus, login streak
+
 ### Deckbuilding
 
 **Deck Faction**:

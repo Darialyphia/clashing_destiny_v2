@@ -2,9 +2,11 @@ import type { Values } from '@game/shared';
 
 export const CURRENCY_SOURCES = {
   GAME_VICTORY: 'game_victory', // gold reward when winning a game
-  GAME_PARTICIPATION: 'game_participation', // gold reward for playing a ranked game
+  GAME_PARTICIPATION: 'game_participation', // gold reward for playing a matchmaking game
   QUEST_COMPLETION: 'quest_completion', // gold reward for completing a quest
   DAILY_LOGIN: 'daily_login', // gold reward for daily login
+  SIGNUP_BONUS: 'signup_bonus', // gold reward when an account is registered
+  GIFT: 'gift', // content of a claimed gift
   ACHIEVEMENT: 'achievement', // gold reward for achieving milestones
   SEASON_REWARD: 'season_reward', // end of season rewards
   ADMIN_GRANT: 'admin_grant', // (disputes, manual adjustments, support tickets...)
@@ -31,4 +33,11 @@ export const CURRENCY_REWARDS = {
   DAILY_LOGIN_BASE: 20,
   FIRST_DAILY_LOGIN_BONUS: 50,
   SIGNUP_BONUS: 100
+} as const;
+
+export const GAME_REWARDS_LIMITS = {
+  // games ending sooner give nothing, so surrendering right away can't farm gold
+  MIN_ELAPSED_TURNS: 2,
+  // number of games per player and per UTC day that give gold
+  DAILY_GAMES_CAP: 10
 } as const;

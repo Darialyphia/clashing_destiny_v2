@@ -10,6 +10,12 @@ import type { SessionRepository } from '../repositories/session.repository';
 import type { EventEmitter } from '../../shared/eventEmitter';
 import { AccountCreatedEvent } from '../events/accountCreated.event';
 import type { WalletRepository } from '../../currency/repositories/wallet.repository';
+import type { AwardCurrencyUseCase } from '../../currency/usecases/awardCurrency.usecase';
+import {
+  CURRENCY_REWARDS,
+  CURRENCY_SOURCES,
+  CURRENCY_TYPES
+} from '../../currency/currency.constants';
 
 export interface RegisterInput {
   email: Email;
@@ -30,6 +36,7 @@ export class RegisterUseCase implements UseCase<RegisterInput, RegisterOutput> {
       sessionRepo: SessionRepository;
       deckRepo: DeckRepository;
       walletRepo: WalletRepository;
+      awardCurrencyUseCase: AwardCurrencyUseCase;
       eventEmitter: EventEmitter;
     }
   ) {}
@@ -50,6 +57,12 @@ export class RegisterUseCase implements UseCase<RegisterInput, RegisterOutput> {
     });
 
     await this.ctx.walletRepo.create(userId);
+    await this.ctx.awardCurrencyUseCase.execute({
+      userId,
+      amount: CURRENCY_REWARDS.SIGNUP_BONUS,
+      currencyType: CURRENCY_TYPES.GOLD,
+      source: CURRENCY_SOURCES.SIGNUP_BONUS
+    });
 
     await this.ctx.eventEmitter.emit(
       AccountCreatedEvent.EVENT_NAME,

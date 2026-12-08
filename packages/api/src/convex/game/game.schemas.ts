@@ -1,6 +1,6 @@
 import { defineTable } from 'convex/server';
 import { v, type Validator } from 'convex/values';
-import { GAME_STATUS, type GameStatus } from './game.constants';
+import { GAME_STATUS, GAME_TYPES, type GameStatus, type GameType } from './game.constants';
 
 export const gamestatusValidator = v.union(
   v.literal(GAME_STATUS.CANCELLED),
@@ -10,10 +10,20 @@ export const gamestatusValidator = v.union(
   v.literal(GAME_STATUS.INITIALIZING)
 ) as Validator<GameStatus>;
 
+export const gameTypeValidator = v.union(
+  v.literal(GAME_TYPES.MATCHMAKING),
+  v.literal(GAME_TYPES.LOBBY),
+  v.literal(GAME_TYPES.FRIENDLY_CHALLENGE)
+) as Validator<GameType>;
+
 export const gameSchemas = {
   games: defineTable({
     seed: v.string(),
     status: gamestatusValidator,
+    // optional because games created before it was recorded don't have it
+    type: v.optional(gameTypeValidator),
+    // turns completed when the game finished, reported by the game server
+    elapsedTurns: v.optional(v.number()),
     winnerId: v.optional(v.union(v.id('users'), v.null())),
     cancellationId: v.optional(v.id('_scheduled_functions')),
     options: v.object({

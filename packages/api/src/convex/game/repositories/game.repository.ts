@@ -8,7 +8,8 @@ import {
   GAME_STATUS,
   INITIALIZING_GAME_TIMEOUT_MS,
   LIVE_GAME_STATUSES,
-  type GameStatus
+  type GameStatus,
+  type GameType
 } from '../game.constants';
 import type { GameMapper } from '../mappers/game.mapper';
 import type {
@@ -117,11 +118,13 @@ export class GameRepository {
 
   async create(
     players: Array<{ userId: UserId; deckId: DeckId }>,
-    options: GameDoc['options']
+    options: GameDoc['options'],
+    type: GameType
   ) {
     const gameId = await this.ctx.db.insert('games', {
       seed: `${Date.now()}`,
       status: GAME_STATUS.INITIALIZING,
+      type,
       options
     });
 

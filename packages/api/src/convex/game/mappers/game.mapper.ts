@@ -9,6 +9,8 @@ export class GameMapper {
       _id: game.id,
       seed: game.seed,
       status: game.status,
+      type: game.type,
+      elapsedTurns: game.elapsedTurns,
       winnerId: game.winnerId,
       cancellationId: game.cancellationId,
       options: game.options

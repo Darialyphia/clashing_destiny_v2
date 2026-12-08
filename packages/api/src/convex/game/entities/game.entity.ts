@@ -30,6 +30,14 @@ export class Game extends Entity<GameId, GameData> {
     return this.data.game.cancellationId;
   }
 
+  get type() {
+    return this.data.game.type;
+  }
+
+  get elapsedTurns() {
+    return this.data.game.elapsedTurns;
+  }
+
   get winnerId() {
     return this.data.game.winnerId;
   }
@@ -93,12 +101,13 @@ export class Game extends Entity<GameId, GameData> {
     return this.status === GAME_STATUS.ONGOING;
   }
 
-  finish(winnerId: UserId | null) {
+  finish(winnerId: UserId | null, elapsedTurns?: number) {
     if (!this.canFinish) {
       throw new DomainError('Game cannot be finished');
     }
     this.data.game.status = GAME_STATUS.FINISHED;
     this.data.game.winnerId = winnerId;
+    this.data.game.elapsedTurns = elapsedTurns;
   }
 
   setOptions(options: Partial<GameDoc['options']>) {
