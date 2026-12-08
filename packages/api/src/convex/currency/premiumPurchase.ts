@@ -24,6 +24,22 @@ export interface PremiumPurchase {
   checkoutSessionId: string;
 }
 
+// how much of a purchase's premium currency should be taken back once `reversedAmount`
+// of its `chargeAmount` (both in the charge's smallest currency unit) was refunded or disputed
+export const premiumRevocationTarget = ({
+  purchasedAmount,
+  chargeAmount,
+  reversedAmount
+}: {
+  purchasedAmount: number;
+  chargeAmount: number;
+  reversedAmount: number;
+}): number => {
+  if (reversedAmount <= 0) return 0;
+  if (reversedAmount >= chargeAmount) return purchasedAmount;
+  return Math.ceil((purchasedAmount * reversedAmount) / chargeAmount);
+};
+
 export interface CheckoutSessionLike {
   id: string;
   mode: string;

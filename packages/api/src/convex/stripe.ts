@@ -6,6 +6,7 @@ import { SessionReadRepository } from './auth/repositories/session.repository';
 import type { Id } from './_generated/dataModel';
 import { AppError } from './utils/error';
 import { parsePremiumPacks } from './currency/premiumPurchase';
+import { getStripe } from './utils/stripe';
 
 const stripeClient = new StripeSubscriptions(components.stripe, {});
 
@@ -58,6 +59,49 @@ export const createPaymentCheckout = action({
       paymentIntentMetadata: { userId: user.userId },
       params: { managed_payments: { enabled: true } }
     });
+  }
+});
+
+export interface PremiumPack {
+  priceId: string;
+  premiumAmount: number;
+  name: string;
+  description: string | null;
+  image: string | null;
+  // in the currency's smallest unit, tax included
+  unitAmount: number;
+  currency: string;
+}
+
+export const listPremiumPacks = action({
+  args: {},
+  handler: async (): Promise<PremiumPack[]> => {
+    const packs = parsePremiumPacks(process.env.STRIPE_PREMIUM_PACKS);
+    // name, image and price are managed in the Stripe catalog so they never drift from what checkout charges
+    const prices = await Promise.all(
+      Object.keys(packs).map(priceId =>
+        getStripe().prices.retrieve(priceId, { expand: ['product'] })
+      )
+    );
+
+    return prices
+      .flatMap(price => {
+        const product = price.product;
+        if (!price.active || price.unit_amount === null) return [];
+        if (typeof product === 'string' || product.deleted || !product.active) return [];
+        return [
+          {
+            priceId: price.id,
+            premiumAmount: packs[price.id],
+            name: product.name,
+            description: product.description,
+            image: product.images[0] ?? null,
+            unitAmount: price.unit_amount,
+            currency: price.currency
+          }
+        ];
+      })
+      .sort((a, b) => a.unitAmount - b.unitAmount);
   }
 });
 

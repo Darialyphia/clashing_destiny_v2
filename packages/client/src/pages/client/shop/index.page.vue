@@ -7,6 +7,8 @@ import { useCatalogByCategory } from './useShop';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
 import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
 import { Icon } from '@iconify/vue';
+import PremiumPacks from './PremiumPacks.vue';
+import { useToast } from '@/ui/composables/useToast';
 
 definePage({
   name: 'Shop',
@@ -21,6 +23,38 @@ const { data: me } = useMe();
 
 const selectedCategory = ref<ShopCategory>(SHOP_CATEGORIES.BOOSTER_PACKS);
 const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
+// gem packs are sold through Stripe, not the shop catalog, so they get their own client-side category
+const isGemsSelected = ref(false);
+const selectCategory = (category: ShopCategory) => {
+  selectedCategory.value = category;
+  isGemsSelected.value = false;
+};
+
+// Stripe Checkout redirects back here with ?checkout=success|cancel
+const route = useRoute();
+const router = useRouter();
+const { add: addToast } = useToast();
+onMounted(() => {
+  const checkout = route.query.checkout;
+  if (checkout !== 'success' && checkout !== 'cancel') return;
+
+  isGemsSelected.value = true;
+  addToast(
+    checkout === 'success'
+      ? {
+          title: 'Purchase complete',
+          // the balance is credited by the Stripe webhook, which can land after the redirect
+          description: 'Your gems will appear in your balance in a moment.',
+          variant: 'success'
+        }
+      : {
+          title: 'Purchase cancelled',
+          description: 'You were not charged.',
+          variant: 'info'
+        }
+  );
+  router.replace({ query: { ...route.query, checkout: undefined } });
+});
 </script>
 
 <template>
@@ -41,14 +75,30 @@ const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
               <button
                 type="button"
                 class="category"
-                :class="{ selected: selectedCategory.id === category.id }"
+                :class="{
+                  selected: !isGemsSelected && selectedCategory.id === category.id
+                }"
                 :aria-current="
-                  selectedCategory.id === category.id ? 'page' : undefined
+                  !isGemsSelected && selectedCategory.id === category.id
+                    ? 'page'
+                    : undefined
                 "
-                @click="selectedCategory = category"
+                @click="selectCategory(category)"
               >
                 <span class="category-dot" aria-hidden="true" />
                 {{ category.name }}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                class="category"
+                :class="{ selected: isGemsSelected }"
+                :aria-current="isGemsSelected ? 'page' : undefined"
+                @click="isGemsSelected = true"
+              >
+                <span class="category-dot" aria-hidden="true" />
+                Gems
               </button>
             </li>
           </ul>
@@ -56,7 +106,8 @@ const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
       </aside>
 
       <section class="category-content">
-        <div v-if="isLoading" class="loading-state">
+        <PremiumPacks v-if="isGemsSelected" />
+        <div v-else-if="isLoading" class="loading-state">
           <UiSpinner size="8" />
           <span>Loading catalog...</span>
         </div>

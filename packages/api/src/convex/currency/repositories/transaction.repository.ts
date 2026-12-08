@@ -54,6 +54,17 @@ export class TransactionRepository {
     return doc !== null;
   }
 
+  async getBySourceId(source: CurrencySource, sourceId: string) {
+    const docs = await this.ctx.db
+      .query('currencyTransactions')
+      .withIndex('by_source_source_id', q =>
+        q.eq('source', source).eq('sourceId', sourceId)
+      )
+      .collect();
+
+    return docs.map(doc => this.buildEntity(doc));
+  }
+
   async countByUserIdAndSourceSince(
     userId: UserId,
     source: CurrencySource,

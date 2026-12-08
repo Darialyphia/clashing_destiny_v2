@@ -8,6 +8,7 @@ import { CreateMissingWalletsUseCase } from './currency/usecases/createMissingWa
 import { CURRENCY_SOURCE_VALIDATOR } from './currency/currency.schemas';
 import { AwardGameRewardsUseCase } from './currency/usecases/awardGameRewards.usecase';
 import { GrantPremiumPurchaseUseCase } from './currency/usecases/grantPremiumPurchase.usecase';
+import { RevokePremiumPurchaseUseCase } from './currency/usecases/revokePremiumPurchase.usecase';
 // import { CreateMissingWalletsUseCase } from './currency/usecases/createMissingWallets.usecase';
 
 export const balance = queryWithContainer({
@@ -99,6 +100,20 @@ export const grantPremiumPurchase = internalMutationWithContainer({
   handler: async (container, args) => {
     const useCase = container.resolve<GrantPremiumPurchaseUseCase>(
       GrantPremiumPurchaseUseCase.INJECTION_KEY
+    );
+    return useCase.execute(args);
+  }
+});
+
+export const revokePremiumPurchase = internalMutationWithContainer({
+  args: {
+    userId: v.id('users'),
+    targetAmount: v.number(),
+    chargeId: v.string()
+  },
+  handler: async (container, args) => {
+    const useCase = container.resolve<RevokePremiumPurchaseUseCase>(
+      RevokePremiumPurchaseUseCase.INJECTION_KEY
     );
     return useCase.execute(args);
   }

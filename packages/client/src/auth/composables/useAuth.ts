@@ -1,6 +1,8 @@
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import {
+  useConvexAction,
   useConvexMutation,
+  type ActionReference,
   useConvexQuery,
   type MutationReference,
   type QueryReference,
@@ -71,7 +73,24 @@ export const useAuthedQuery = <Query extends QueryReference>(
   );
 };
 
-export const useAuthedMutation = <Mutation extends MutationReference>(
+export const useAuthedAction = <Action extends ActionReference>(
+  ...args: Parameters<typeof useConvexAction<Action>>
+) => {
+  const { sessionId } = useAuth();
+  const { mutate, ...rest } = useConvexAction(...args);
+
+  return {
+    ...rest,
+    mutate(actionArgs: Omit<Action['_args'], 'sessionId'>) {
+      return mutate({
+        ...actionArgs,
+        sessionId: sessionId.value
+      });
+    }
+  };
+};
+
+export const useAuthedMutation =<Mutation extends MutationReference>(
   ...args: Parameters<typeof useConvexMutation<Mutation>>
 ) => {
   const { sessionId } = useAuth();

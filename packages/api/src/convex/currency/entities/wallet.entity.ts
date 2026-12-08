@@ -106,6 +106,18 @@ export class Wallet extends Entity<WalletId, WalletDoc> {
     this.data.updatedAt = Date.now();
   }
 
+  // takes currency back regardless of balance (refunds, chargebacks): the balance may go
+  // negative, and canAfford then blocks spending until it is positive again
+  revoke(amount: number, currencyType: CurrencyType): void {
+    assert(amount > 0, new DomainError('Revoke amount must be positive'));
+    match(currencyType)
+      .with(CURRENCY_TYPES.GOLD, () => (this.data.gold -= amount))
+      .with(CURRENCY_TYPES.CRAFTING_SHARDS, () => (this.data.craftingShards -= amount))
+      .with(CURRENCY_TYPES.PREMIUM, () => (this.data.premiumCurrency -= amount))
+      .exhaustive();
+    this.data.updatedAt = Date.now();
+  }
+
   spend(amount: number, currencyType: CurrencyType): void {
     return match(currencyType)
       .with(CURRENCY_TYPES.GOLD, () => this.spendGold(amount))

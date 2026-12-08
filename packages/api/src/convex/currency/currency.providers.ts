@@ -14,6 +14,7 @@ import { CurrencyService } from './services/currency.service';
 import { AwardGameRewardsUseCase } from './usecases/awardGameRewards.usecase';
 import { CurrencySubscribers } from './currency.subscribers';
 import { GrantPremiumPurchaseUseCase } from './usecases/grantPremiumPurchase.usecase';
+import { RevokePremiumPurchaseUseCase } from './usecases/revokePremiumPurchase.usecase';
 
 export const queryDependencies = {
   [WalletReadRepository.INJECTION_KEY]: { resolver: asClass(WalletReadRepository) },
@@ -35,6 +36,9 @@ export const mutationDependencies = {
   },
   [GrantPremiumPurchaseUseCase.INJECTION_KEY]: {
     resolver: asClass(GrantPremiumPurchaseUseCase)
+  },
+  [RevokePremiumPurchaseUseCase.INJECTION_KEY]: {
+    resolver: asClass(RevokePremiumPurchaseUseCase)
   },
   [CurrencySubscribers.INJECTION_KEY]: {
     resolver: asClass(CurrencySubscribers),

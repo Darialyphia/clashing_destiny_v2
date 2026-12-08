@@ -13,6 +13,7 @@ export const CURRENCY_SOURCES = {
   BOOSTER_PACK_PURCHASE: 'booster_pack_purchase', // deprecated
   SHOP_PURCHASE: 'shop_purchase', // purchase made in the shop
   PREMIUM_PURCHASE: 'premium_purchase', // premium currency bought with real money through Stripe
+  PREMIUM_REFUND: 'premium_refund', // premium currency taken back after a refunded or lost-dispute purchase
   SHOP_OFFER_CONTENT: 'shop_offer_content', // content of a shop offer
   DECRAFTING: 'decrafting', // decrafting items into crafting shards
   CRAFTING: 'crafting' // crafting items using crafting shards

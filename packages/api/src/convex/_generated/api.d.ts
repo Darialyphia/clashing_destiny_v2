@@ -47,6 +47,7 @@ import type * as utils_email from "../utils/email.js";
 import type * as utils_error from "../utils/error.js";
 import type * as utils_password from "../utils/password.js";
 import type * as utils_randomString from "../utils/randomString.js";
+import type * as utils_stripe from "../utils/stripe.js";
 import type * as utils_utcDay from "../utils/utcDay.js";
 
 import type {
@@ -95,6 +96,7 @@ declare const fullApi: ApiFromModules<{
   "utils/error": typeof utils_error;
   "utils/password": typeof utils_password;
   "utils/randomString": typeof utils_randomString;
+  "utils/stripe": typeof utils_stripe;
   "utils/utcDay": typeof utils_utcDay;
 }>;
 

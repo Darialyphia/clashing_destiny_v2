@@ -1,8 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import {
   parsePremiumPacks,
-  premiumPurchaseFromCheckoutSession
+  premiumPurchaseFromCheckoutSession,
+  premiumRevocationTarget
 } from '../src/convex/currency/premiumPurchase';
+
+describe('premiumRevocationTarget', () => {
+  it('revokes everything on a full refund', () => {
+    expect(
+      premiumRevocationTarget({
+        purchasedAmount: 450,
+        chargeAmount: 500,
+        reversedAmount: 500
+      })
+    ).toBe(450);
+  });
+
+  it('revokes proportionally on a partial refund', () => {
+    expect(
+      premiumRevocationTarget({
+        purchasedAmount: 450,
+        chargeAmount: 500,
+        reversedAmount: 250
+      })
+    ).toBe(225);
+  });
+
+  it('rounds up so a partial refund never leaves a fraction unrevoked', () => {
+    expect(
+      premiumRevocationTarget({
+        purchasedAmount: 450,
+        chargeAmount: 500,
+        reversedAmount: 1
+      })
+    ).toBe(1);
+  });
+
+  it('never revokes more than was purchased', () => {
+    expect(
+      premiumRevocationTarget({
+        purchasedAmount: 450,
+        chargeAmount: 500,
+        reversedAmount: 600
+      })
+    ).toBe(450);
+  });
+
+  it('revokes nothing when nothing was reversed', () => {
+    expect(
+      premiumRevocationTarget({
+        purchasedAmount: 450,
+        chargeAmount: 500,
+        reversedAmount: 0
+      })
+    ).toBe(0);
+  });
+});
 
 const paidSession = {
   id: 'cs_test_123',

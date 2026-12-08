@@ -57,3 +57,4 @@ export {
   TUTORIAL_MISSION_IDS,
   type TutorialMissionId
 } from './convex/tutorial/tutorial.constants';
+export type { PremiumPack } from './convex/stripe';
