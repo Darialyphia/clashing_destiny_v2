@@ -11,7 +11,8 @@ export class GamePlayerMapper {
       userId: gamePlayer.userId,
       deckId: gamePlayer.deckId,
       mmrBefore: gamePlayer.mmrBefore,
-      mmrAfter: gamePlayer.mmrAfter
+      mmrAfter: gamePlayer.mmrAfter,
+      goldRewards: gamePlayer.goldRewards
     };
   }
 }

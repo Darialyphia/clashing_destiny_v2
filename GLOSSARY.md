@@ -64,6 +64,10 @@ _Avoid_: Elo, rank, ladder points
 The Gold a finished Matchmaking Game gives each of its players, more for the winner; capped per player and per UTC day, and not given for games that end too early.
 _Avoid_: Match bonus, game payout
 
+**End Reason**:
+Why a game ended: a player reached the Victory Point goal, the last turn ended (most Victory Points wins), or a player surrendered. Turn timers never end a game: running out of time only passes.
+_Avoid_: Win condition (the rule, not the outcome), timeout
+
 **Daily Login Reward**:
 The Gold a player gets the first time they open the game on a UTC day.
 _Avoid_: Daily bonus, login streak

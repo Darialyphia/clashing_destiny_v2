@@ -43,7 +43,7 @@ export class RunMatchmakingUseCase
 
     this.ctx.eventEmitter.emit(
       PlayersPairedEvent.EVENT_NAME,
-      new PlayersPairedEvent(pairs)
+      new PlayersPairedEvent(matchmaking.id, pairs)
     );
 
     return { success: true };

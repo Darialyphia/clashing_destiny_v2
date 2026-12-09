@@ -16,6 +16,7 @@ import { CorruptedGamephaseContextError, WrongGamePhaseError } from '../game-err
 import { PlayCardPhase } from '../phases/play-card.phase';
 import { IllegalCardPlayedError } from '../../input/input-errors';
 import { EndPhase } from '../phases/end.phase';
+import type { GameResult } from '../victory-conditions';
 
 export type GamePhaseEventMap = {
   [GAME_PHASE_EVENTS.BEFORE_CHANGE_PHASE]: GamePhaseBeforeChangeEvent;
@@ -67,7 +68,8 @@ export type SerializedGamePhaseContext =
     };
 
 export class GamePhaseSystem extends StateMachine<GamePhase, GamePhaseTransition> {
-  private _winners: Player[] = [];
+  // set once the game is over
+  private _result: GameResult | null = null;
 
   readonly ctxDictionary = {
     [GAME_PHASES.DRAW]: DrawPhase,
@@ -162,7 +164,11 @@ export class GamePhaseSystem extends StateMachine<GamePhase, GamePhaseTransition
   }
 
   get winners() {
-    return this._winners;
+    return this._result?.winners ?? [];
+  }
+
+  get result() {
+    return this._result;
   }
 
   async sendTransition(transition: GamePhaseTransition) {
@@ -194,9 +200,9 @@ export class GamePhaseSystem extends StateMachine<GamePhase, GamePhaseTransition
     await this.sendTransition(GAME_PHASE_TRANSITIONS.END_TURN);
 
     await (this._ctx as EndPhase).scoreBattlefields();
-    const winners = await this.checkWinners();
-    if (winners?.length) {
-      await this.declareWinner(winners);
+    const result = await this.checkWinners();
+    if (result?.winners.length) {
+      await this.declareWinner(result);
     } else {
       await (this._ctx as EndPhase).terminateTurn();
     }
@@ -207,9 +213,9 @@ export class GamePhaseSystem extends StateMachine<GamePhase, GamePhaseTransition
     await this.sendTransition(GAME_PHASE_TRANSITIONS.START_TURN);
   }
 
-  async declareWinner(players: Player[]) {
+  async declareWinner(result: GameResult) {
     assert(this.can(GAME_PHASE_TRANSITIONS.PLAYER_WON), new WrongGamePhaseError());
-    this._winners = players;
+    this._result = result;
     await this.sendTransition(GAME_PHASE_TRANSITIONS.PLAYER_WON);
     await this.game.snapshotSystem.takeSnapshot();
   }

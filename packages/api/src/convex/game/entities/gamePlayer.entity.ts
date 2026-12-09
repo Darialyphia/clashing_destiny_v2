@@ -28,6 +28,18 @@ export class GamePlayer extends Entity<
     return this.data.mmrAfter;
   }
 
+  get goldRewards() {
+    return this.data.goldRewards;
+  }
+
+  get isRewarded() {
+    return this.data.goldRewards !== undefined;
+  }
+
+  recordGoldRewards(rewards: NonNullable<GamePlayerDoc['goldRewards']>) {
+    this.data.goldRewards = rewards;
+  }
+
   get isRated() {
     return this.data.mmrAfter !== undefined;
   }

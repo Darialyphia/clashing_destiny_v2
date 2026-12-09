@@ -10,6 +10,7 @@ import {
 } from './shared/container';
 import { GetMatchmakingsUsecase } from './matchmaking/usecases/getMatchmakings.usecase';
 import { KickFromMatchmakingUseCase } from './matchmaking/usecases/kickFromMatchmaking.usecase';
+import { PlayAgainUseCase } from './matchmaking/usecases/playAgain.usecase';
 
 export const list = queryWithContainer({
   args: {},
@@ -33,6 +34,17 @@ export const join = mutationWithContainer({
       name: input.name,
       deckId: input.deckId
     });
+  }
+});
+
+// re-queues with the deck and in the queue of a finished matchmaking game
+export const playAgain = mutationWithContainer({
+  args: { gameId: v.id('games') },
+  handler: async (ctx, input) => {
+    ensureAuthenticated(ctx.resolve('session'));
+    const usecase = ctx.resolve<PlayAgainUseCase>(PlayAgainUseCase.INJECTION_KEY);
+
+    return usecase.execute({ gameId: input.gameId });
   }
 });
 

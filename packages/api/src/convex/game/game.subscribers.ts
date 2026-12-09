@@ -22,6 +22,7 @@ export class GameSubscribers {
     await Promise.all(
       event.pairs.map(async ([participantA, participantB]) => {
         await this.ctx.scheduler.runAfter(0, internal.games.setupRankedGame, {
+          matchmakingId: event.matchmakingId,
           pair: [
             {
               userId: participantA.meta.userId,

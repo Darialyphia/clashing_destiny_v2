@@ -35,6 +35,16 @@ export const GAME_PHASE_TRANSITIONS = {
 } as const;
 export type GamePhaseTransition = Values<typeof GAME_PHASE_TRANSITIONS>;
 
+// why a game ended
+export const GAME_OVER_REASONS = {
+  // a player reached the VP threshold
+  VICTORY_POINTS: 'victory_points',
+  // the last turn ended: the player(s) with the most VP win
+  TURN_LIMIT: 'turn_limit',
+  SURRENDER: 'surrender'
+} as const;
+export type GameOverReason = Values<typeof GAME_OVER_REASONS>;
+
 export const COMBAT_STEPS = {
   DECLARE_ATTACKER: 'declare-attacker',
   DECLARE_TARGET: 'declare-target',

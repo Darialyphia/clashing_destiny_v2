@@ -8,6 +8,7 @@ import {
   GAME_PHASE_EVENTS,
   INTERACTION_EVENTS,
   TURN_EVENTS,
+  type GameOverReason,
   type InteractionState
 } from './game.enums';
 import type { GamePhaseEventMap } from './systems/game-phase.system';
@@ -64,12 +65,13 @@ export class GameInputQueueFlushedEvent extends TypedSerializableEvent<
 }
 
 export class GameOverEvent extends TypedSerializableEvent<
-  { winners: Player[] },
-  { winners: string[] }
+  { winners: Player[]; reason: GameOverReason },
+  { winners: string[]; reason: GameOverReason }
 > {
   serialize() {
     return {
-      winners: this.data.winners.map(p => p.id)
+      winners: this.data.winners.map(p => p.id),
+      reason: this.data.reason
     };
   }
 }

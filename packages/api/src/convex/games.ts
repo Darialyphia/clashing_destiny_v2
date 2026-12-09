@@ -15,6 +15,7 @@ import { ensureValidApiKey } from './auth/auth.utils';
 import { FinishGameUseCase } from './game/usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './game/usecases/markGameReady.usecase';
 import { UpdateGameRatingsUseCase } from './game/usecases/updateGameRatings.usecase';
+import { gameEndReasonValidator } from './game/game.schemas';
 
 export const internalCancel = internalMutationWithContainer({
   args: { gameId: v.id('games') },
@@ -69,6 +70,7 @@ export const finish = mutationWithContainer({
     winnerId: v.union(v.id('users'), v.null()),
     // optional so a game server that doesn't report it yet keeps working
     elapsedTurns: v.optional(v.number()),
+    endReason: v.optional(gameEndReasonValidator),
     apiKey: v.string()
   },
   handler: async (ctx, input) => {
@@ -78,7 +80,8 @@ export const finish = mutationWithContainer({
     return usecase.execute({
       gameId: input.gameId,
       winnerId: input.winnerId,
-      elapsedTurns: input.elapsedTurns
+      elapsedTurns: input.elapsedTurns,
+      endReason: input.endReason
     });
   }
 });
@@ -105,6 +108,7 @@ export const live = queryWithContainer({
 
 export const setupRankedGame = internalMutationWithContainer({
   args: {
+    matchmakingId: v.id('matchmaking'),
     pair: v.array(
       v.object({
         deckId: v.id('decks'),
@@ -118,6 +122,7 @@ export const setupRankedGame = internalMutationWithContainer({
     );
 
     return usecase.execute({
+      matchmakingId: input.matchmakingId,
       pair: input.pair as [
         { deckId: DeckId; userId: UserId },
         { deckId: DeckId; userId: UserId }

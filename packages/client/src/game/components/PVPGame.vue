@@ -7,6 +7,7 @@ import { provideGameClient } from '../composables/useGameClient';
 import { useFxAdapter } from '../composables/useFxAdapter';
 import { useMe } from '@/auth/composables/useMe';
 import GameScene from './GameScene.vue';
+import GameOverScreen from './GameOverScreen.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import UiModal from '@/ui/components/UiModal.vue';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
@@ -63,6 +64,14 @@ socket.value.on('clockUpdate', updatedClocks => {
         variant="error"
         class="w-full"
         @click="client.surrender()"
+      />
+    </template>
+
+    <template #game-over="{ hasWon }">
+      <GameOverScreen
+        v-if="me?.currentGame"
+        :game-id="me.currentGame.id"
+        :has-won="hasWon"
       />
     </template>
 

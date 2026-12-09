@@ -6,6 +6,7 @@ import { TypedEventEmitter } from '@game/engine/src/utils/typed-emitter';
 import type { EmptyObject } from '@game/shared';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
+import type { GameOverReason } from '@game/engine/src/game/game.enums';
 import { consoleLogger } from '@game/engine/src/utils/logger';
 import type { ClockState } from './clock-manager';
 import { TurnTimers } from './turn-timers';
@@ -36,7 +37,11 @@ export const ROOM_EVENTS = {
 type RoomEventMap = {
   [ROOM_EVENTS.ALL_PLAYERS_JOINED]: EmptyObject;
   [ROOM_EVENTS.INPUT_END]: SerializedInput[];
-  [ROOM_EVENTS.GAME_OVER]: { winnerId: string | null; elapsedTurns: number };
+  [ROOM_EVENTS.GAME_OVER]: {
+    winnerId: string | null;
+    reason: GameOverReason;
+    elapsedTurns: number;
+  };
   [ROOM_EVENTS.CLOCK_TICK]: ClockState;
 };
 
@@ -169,6 +174,7 @@ export class Room {
       const winnerId = event.data.winners.length > 1 ? null : event.data.winners[0].id;
       await this.emitter.emit(ROOM_EVENTS.GAME_OVER, {
         winnerId,
+        reason: event.data.reason,
         elapsedTurns: this.engine.turnSystem.elapsedTurns
       });
     });

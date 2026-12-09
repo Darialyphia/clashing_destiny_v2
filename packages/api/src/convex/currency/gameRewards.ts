@@ -1,11 +1,6 @@
 import { GAME_STATUS, GAME_TYPES, type GameStatus, type GameType } from '../game/game.constants';
 import type { UserId } from '../users/entities/user.entity';
-import {
-  CURRENCY_REWARDS,
-  CURRENCY_SOURCES,
-  GAME_REWARDS_LIMITS,
-  type CurrencySource
-} from './currency.constants';
+import { CURRENCY_REWARDS, GAME_REWARDS_LIMITS } from './currency.constants';
 
 export type GameRewardsInput = {
   type: GameType | undefined;
@@ -15,34 +10,37 @@ export type GameRewardsInput = {
   players: ReadonlyArray<{ userId: UserId; rewardedGamesToday: number }>;
 };
 
-export type GameReward = {
+// the gold a player got from a game, as shown to them once it ends
+export type PlayerGameRewards = {
   userId: UserId;
-  source: CurrencySource;
-  amount: number;
+  victoryGold: number;
+  participationGold: number;
+  dailyCapReached: boolean;
 };
 
-export const computeGameRewards = (input: GameRewardsInput): GameReward[] => {
+// one entry per player, or none when the game isn't rewarded
+export const computeGameRewards = (input: GameRewardsInput): PlayerGameRewards[] => {
   // lobby and friendly games are not rewarded, so two accounts can't farm gold together
   if (input.type !== GAME_TYPES.MATCHMAKING) return [];
   if (input.status !== GAME_STATUS.FINISHED) return [];
   if ((input.elapsedTurns ?? 0) < GAME_REWARDS_LIMITS.MIN_ELAPSED_TURNS) return [];
 
-  return input.players.flatMap(player => {
-    if (player.rewardedGamesToday >= GAME_REWARDS_LIMITS.DAILY_GAMES_CAP) return [];
-
-    const rewards: GameReward[] = [];
-    if (player.userId === input.winnerId) {
-      rewards.push({
+  return input.players.map(player => {
+    if (player.rewardedGamesToday >= GAME_REWARDS_LIMITS.DAILY_GAMES_CAP) {
+      return {
         userId: player.userId,
-        source: CURRENCY_SOURCES.GAME_VICTORY,
-        amount: CURRENCY_REWARDS.GAME_VICTORY_BASE
-      });
+        victoryGold: 0,
+        participationGold: 0,
+        dailyCapReached: true
+      };
     }
-    rewards.push({
+
+    return {
       userId: player.userId,
-      source: CURRENCY_SOURCES.GAME_PARTICIPATION,
-      amount: CURRENCY_REWARDS.GAME_PARTICIPATION
-    });
-    return rewards;
+      victoryGold:
+        player.userId === input.winnerId ? CURRENCY_REWARDS.GAME_VICTORY_BASE : 0,
+      participationGold: CURRENCY_REWARDS.GAME_PARTICIPATION,
+      dailyCapReached: false
+    };
   });
 };

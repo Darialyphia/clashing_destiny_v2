@@ -1,25 +1,29 @@
 import type { Values } from '@game/shared';
 import type { Player } from '../player/player.entity';
 import type { Game } from './game';
+import { GAME_OVER_REASONS, type GameOverReason } from './game.enums';
 
-export type WinConditionChecker = (game: Game) => Player[];
+export type GameResult = {
+  winners: Player[];
+  reason: GameOverReason;
+};
+
+// null while the game goes on
+export type WinConditionChecker = (game: Game) => GameResult | null;
 
 const firstToNPoints: WinConditionChecker = (game: Game) => {
-  const winners: Player[] = [];
-  for (const player of game.playerSystem.players) {
-    if (player.victoryPoints >= game.config.VICTORY_POINTS_TO_WIN) {
-      winners.push(player);
-    }
-  }
-  if (!winners.length && game.turnSystem.elapsedTurns >= game.config.MAX_TURNS) {
-    return highestVPAfterNTurns(game);
+  const winners = game.playerSystem.players.filter(
+    player => player.victoryPoints >= game.config.VICTORY_POINTS_TO_WIN
+  );
+  if (winners.length) {
+    return { winners, reason: GAME_OVER_REASONS.VICTORY_POINTS };
   }
 
-  return winners;
+  return highestVPAfterNTurns(game);
 };
 
 const highestVPAfterNTurns: WinConditionChecker = (game: Game) => {
-  if (game.turnSystem.elapsedTurns < game.config.MAX_TURNS) return [];
+  if (game.turnSystem.elapsedTurns < game.config.MAX_TURNS) return null;
   const winners: Player[] = [];
   let highestVP = -1;
   for (const player of game.playerSystem.players) {
@@ -31,7 +35,7 @@ const highestVPAfterNTurns: WinConditionChecker = (game: Game) => {
       winners.push(player);
     }
   }
-  return winners;
+  return { winners, reason: GAME_OVER_REASONS.TURN_LIMIT };
 };
 
 export const WIN_CONDITION_KEYS = {

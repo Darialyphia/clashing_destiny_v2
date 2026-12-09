@@ -2,6 +2,7 @@ import { internal } from '../../_generated/api';
 import type { DatabaseReader, DatabaseWriter } from '../../_generated/server';
 import type { Scheduler } from 'convex/server';
 import type { DeckId } from '../../deck/entities/deck.entity';
+import type { MatchmakingId } from '../../matchmaking/entities/matchmaking.entity';
 import type { UserId } from '../../users/entities/user.entity';
 import { Game, type GameDoc, type GameId } from '../entities/game.entity';
 import {
@@ -119,12 +120,14 @@ export class GameRepository {
   async create(
     players: Array<{ userId: UserId; deckId: DeckId }>,
     options: GameDoc['options'],
-    type: GameType
+    type: GameType,
+    matchmakingId?: MatchmakingId
   ) {
     const gameId = await this.ctx.db.insert('games', {
       seed: `${Date.now()}`,
       status: GAME_STATUS.INITIALIZING,
       type,
+      matchmakingId,
       options
     });
 

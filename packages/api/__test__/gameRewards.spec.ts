@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeGameRewards } from '../src/convex/currency/gameRewards';
 import type { UserId } from '../src/convex/users/entities/user.entity';
-import {
-  CURRENCY_REWARDS,
-  GAME_REWARDS_LIMITS
-} from '../src/convex/currency/currency.constants';
+import { GAME_REWARDS_LIMITS } from '../src/convex/currency/currency.constants';
 
 const alice = 'alice' as UserId;
 const bob = 'bob' as UserId;
@@ -25,18 +22,15 @@ describe('computeGameRewards', () => {
     expect(computeGameRewards(finishedMatchmakingGame)).toEqual([
       {
         userId: alice,
-        source: 'game_victory',
-        amount: CURRENCY_REWARDS.GAME_VICTORY_BASE
-      },
-      {
-        userId: alice,
-        source: 'game_participation',
-        amount: CURRENCY_REWARDS.GAME_PARTICIPATION
+        victoryGold: 20,
+        participationGold: 10,
+        dailyCapReached: false
       },
       {
         userId: bob,
-        source: 'game_participation',
-        amount: CURRENCY_REWARDS.GAME_PARTICIPATION
+        victoryGold: 0,
+        participationGold: 10,
+        dailyCapReached: false
       }
     ]);
   });
@@ -70,10 +64,10 @@ describe('computeGameRewards', () => {
   it('rewards a game that lasted the minimum number of turns', () => {
     expect(
       computeGameRewards({ ...finishedMatchmakingGame, elapsedTurns: 2 })
-    ).toHaveLength(3);
+    ).toHaveLength(2);
   });
 
-  it('gives nothing to a player who reached the daily cap, without affecting the opponent', () => {
+  it('gives no gold to a player who reached the daily cap and says so, without affecting the opponent', () => {
     expect(
       computeGameRewards({
         ...finishedMatchmakingGame,
@@ -83,26 +77,15 @@ describe('computeGameRewards', () => {
         ]
       })
     ).toEqual([
-      {
-        userId: bob,
-        source: 'game_participation',
-        amount: CURRENCY_REWARDS.GAME_PARTICIPATION
-      }
+      { userId: alice, victoryGold: 0, participationGold: 0, dailyCapReached: true },
+      { userId: bob, victoryGold: 0, participationGold: 10, dailyCapReached: false }
     ]);
   });
 
   it('gives both players participation gold only on a draw', () => {
     expect(computeGameRewards({ ...finishedMatchmakingGame, winnerId: null })).toEqual([
-      {
-        userId: alice,
-        source: 'game_participation',
-        amount: CURRENCY_REWARDS.GAME_PARTICIPATION
-      },
-      {
-        userId: bob,
-        source: 'game_participation',
-        amount: CURRENCY_REWARDS.GAME_PARTICIPATION
-      }
+      { userId: alice, victoryGold: 0, participationGold: 10, dailyCapReached: false },
+      { userId: bob, victoryGold: 0, participationGold: 10, dailyCapReached: false }
     ]);
   });
 });

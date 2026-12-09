@@ -14,6 +14,7 @@ import { GetMatchmakingsUsecase } from './usecases/getMatchmakings.usecase';
 import { MatchmakingMapper } from './mappers/matchmaking.mapper';
 import { MatchmakingSubscribers } from './matchmaking.subscribers';
 import { KickFromMatchmakingUseCase } from './usecases/kickFromMatchmaking.usecase';
+import { PlayAgainUseCase } from './usecases/playAgain.usecase';
 import type { DependenciesMap } from '../shared/container';
 
 export const queryDependencies = {
@@ -38,6 +39,7 @@ export const mutationDependencies = {
     eager: true
   },
   [JoinMatchmakingUseCase.INJECTION_KEY]: { resolver: asClass(JoinMatchmakingUseCase) },
+  [PlayAgainUseCase.INJECTION_KEY]: { resolver: asClass(PlayAgainUseCase) },
   [LeaveMatchmakingUseCase.INJECTION_KEY]: {
     resolver: asClass(LeaveMatchmakingUseCase)
   },

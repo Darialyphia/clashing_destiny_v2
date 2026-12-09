@@ -11,6 +11,8 @@ export class GameMapper {
       status: game.status,
       type: game.type,
       elapsedTurns: game.elapsedTurns,
+      endReason: game.endReason,
+      matchmakingId: game.matchmakingId,
       winnerId: game.winnerId,
       cancellationId: game.cancellationId,
       options: game.options

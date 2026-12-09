@@ -17,7 +17,12 @@ export {
 } from './convex/card/card.constants';
 export type { MatchmakingId } from './convex/matchmaking/entities/matchmaking.entity';
 export type { UserId } from './convex/users/entities/user.entity';
-export { GAME_STATUS, type GameStatus } from './convex/game/game.constants';
+export {
+  GAME_STATUS,
+  type GameStatus,
+  GAME_TYPES,
+  type GameType
+} from './convex/game/game.constants';
 export type { GameId } from './convex/game/entities/game.entity';
 export {
   LOBBY_STATUS,

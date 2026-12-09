@@ -1,4 +1,5 @@
 import type { Doc, Id } from '../../_generated/dataModel';
+import type { GameOverReason } from '@game/engine/src/game/game.enums';
 import { Entity } from '../../shared/entity';
 import type { UserId } from '../../users/entities/user.entity';
 import { DomainError } from '../../utils/error';
@@ -32,6 +33,14 @@ export class Game extends Entity<GameId, GameData> {
 
   get type() {
     return this.data.game.type;
+  }
+
+  get endReason() {
+    return this.data.game.endReason;
+  }
+
+  get matchmakingId() {
+    return this.data.game.matchmakingId;
   }
 
   get elapsedTurns() {
@@ -101,13 +110,14 @@ export class Game extends Entity<GameId, GameData> {
     return this.status === GAME_STATUS.ONGOING;
   }
 
-  finish(winnerId: UserId | null, elapsedTurns?: number) {
+  finish(winnerId: UserId | null, elapsedTurns?: number, endReason?: GameOverReason) {
     if (!this.canFinish) {
       throw new DomainError('Game cannot be finished');
     }
     this.data.game.status = GAME_STATUS.FINISHED;
     this.data.game.winnerId = winnerId;
     this.data.game.elapsedTurns = elapsedTurns;
+    this.data.game.endReason = endReason;
   }
 
   setOptions(options: Partial<GameDoc['options']>) {

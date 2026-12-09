@@ -1,3 +1,4 @@
+import type { GameOverReason } from '@game/engine/src/game/game.enums';
 import type { EventEmitter } from '../../shared/eventEmitter';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
@@ -10,6 +11,7 @@ export type FinishGameInput = {
   gameId: GameId;
   winnerId: UserId | null;
   elapsedTurns?: number;
+  endReason?: GameOverReason;
 };
 
 export type FinishGameOutput = {
@@ -36,7 +38,7 @@ export class FinishGameUseCase implements UseCase<FinishGameInput, FinishGameOut
       throw new DomainError('Game is not in ongoing status');
     }
 
-    game.finish(input.winnerId, input.elapsedTurns);
+    game.finish(input.winnerId, input.elapsedTurns, input.endReason);
     if (game.cancellationId) {
       await this.ctx.gameRepo.abortCancellation(game);
     }

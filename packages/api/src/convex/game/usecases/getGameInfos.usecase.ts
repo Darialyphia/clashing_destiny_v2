@@ -8,7 +8,8 @@ import type { UserReadRepository } from '../../users/repositories/user.repositor
 import { AppError } from '../../utils/error';
 import type { GameId } from '../entities/game.entity';
 import type { GamePlayerDoc, GamePlayerId } from '../entities/gamePlayer.entity';
-import type { GameStatus } from '../game.constants';
+import type { GameOverReason } from '@game/engine/src/game/game.enums';
+import type { GameStatus, GameType } from '../game.constants';
 import type { GameReadRepository } from '../repositories/game.repository';
 import type { GamePlayerReadRepository } from '../repositories/gamePlayer.repository';
 
@@ -21,8 +22,20 @@ export type GetGameInfosOutput = {
   seed: string;
   winnerId: Nullable<UserId>;
   status: GameStatus;
+  // undefined for games created before it was recorded
+  type: GameType | undefined;
+  // set once the game is finished, undefined for games finished before it was recorded
+  endReason: GameOverReason | undefined;
   players: Array<{
     id: GamePlayerId;
+    // null until the game is rewarded, and for games that aren't (lobby, friendly...)
+    goldRewards: {
+      victory: number;
+      participation: number;
+      dailyCapReached: boolean;
+    } | null;
+    // null until the game is rated, and for games that aren't (lobby, friendly, draws...)
+    mmr: { before: number; after: number } | null;
     user: {
       id: UserId;
       username: string;
@@ -64,6 +77,8 @@ export class GetGameInfosUseCase
       players: playersWithUserAndDeck,
       winnerId: game.winnerId,
       status: game.status,
+      type: game.type,
+      endReason: game.endReason,
       options: game.options
     };
   }
@@ -94,6 +109,11 @@ export class GetGameInfosUseCase
     const cards = await this.buildDeckCards(deck.cards);
     return {
       id: player._id,
+      goldRewards: player.goldRewards ?? null,
+      mmr:
+        player.mmrBefore !== undefined && player.mmrAfter !== undefined
+          ? { before: player.mmrBefore, after: player.mmrAfter }
+          : null,
       user: {
         id: user._id,
         username: user.username,

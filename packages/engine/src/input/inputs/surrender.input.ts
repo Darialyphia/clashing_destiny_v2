@@ -1,4 +1,4 @@
-import { GAME_PHASES } from '../../game/game.enums';
+import { GAME_OVER_REASONS, GAME_PHASES } from '../../game/game.enums';
 import { defaultInputSchema, Input } from '../input';
 
 const schema = defaultInputSchema;
@@ -11,6 +11,9 @@ export class SurrenderInput extends Input<typeof schema> {
   protected payloadSchema = schema;
 
   async impl() {
-    await this.game.gamePhaseSystem.declareWinner([this.player.opponent!]);
+    await this.game.gamePhaseSystem.declareWinner({
+      winners: [this.player.opponent!],
+      reason: GAME_OVER_REASONS.SURRENDER
+    });
   }
 }

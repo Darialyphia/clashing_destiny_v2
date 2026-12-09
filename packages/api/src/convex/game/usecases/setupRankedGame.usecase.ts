@@ -1,10 +1,12 @@
 import type { DeckId } from '../../deck/entities/deck.entity';
+import type { MatchmakingId } from '../../matchmaking/entities/matchmaking.entity';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
 import { GAME_TYPES } from '../game.constants';
 import type { GameRepository } from '../repositories/game.repository';
 
 export type SetupRankedGameInput = {
+  matchmakingId: MatchmakingId;
   pair: [{ deckId: DeckId; userId: UserId }, { deckId: DeckId; userId: UserId }];
 };
 
@@ -24,7 +26,8 @@ export class SetupRankedGameUsecase
         disableTurnTimers: false,
         teachingMode: false
       },
-      GAME_TYPES.MATCHMAKING
+      GAME_TYPES.MATCHMAKING,
+      input.matchmakingId
     );
 
     return { success: true };
