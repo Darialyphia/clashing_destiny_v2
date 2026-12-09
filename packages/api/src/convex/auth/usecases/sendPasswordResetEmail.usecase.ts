@@ -43,9 +43,9 @@ export class SendPasswordResetEmailUseCase
     const link = passwordResetLink(getAppUrl(), token);
     await this.ctx.emailService.send({
       to: user.email.value,
-      subject: 'Reset your Yokaizo password',
+      subject: 'Reset your Duelyst Dominion password',
       html: [
-        '<p>Someone asked to reset the password of your Yokaizo account.</p>',
+        '<p>Someone asked to reset the password of your Duelyst Dominion account.</p>',
         `<p><a href="${link}">Choose a new password</a></p>`,
         '<p>This link works once and expires in 1 hour.</p>',
         "<p>If you didn't ask for this, you can ignore this email: your password stays the same.</p>"

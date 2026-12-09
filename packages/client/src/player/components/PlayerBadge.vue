@@ -3,12 +3,20 @@ import { assets } from '@/assets';
 
 const { name } = defineProps<{
   name: string;
+  slug: string;
 }>();
 </script>
 
 <template>
   <div class="user-badge">
-    <img class="avatar" :src="assets['avatars/erina'].path" alt="User Avatar" />
+    <RouterLink :to="{ name: 'Profile', params: { slug: slug } }">
+      <img
+        class="avatar"
+        :src="assets['avatars/erina'].path"
+        alt="User Avatar"
+      />
+    </RouterLink>
+
     <div>
       <div class="name dual-text" :data-text="name">{{ name }}</div>
       <slot />
@@ -29,9 +37,6 @@ const { name } = defineProps<{
 .name {
   font-weight: 600;
   font-size: var(--font-size-5);
-  text-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.3),
-    0 0 10px rgba(99, 102, 241, 0.3);
   letter-spacing: 0.5px;
 }
 

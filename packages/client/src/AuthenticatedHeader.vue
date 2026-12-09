@@ -108,7 +108,7 @@ const router = useRouter();
       <CraftignShardIcon />
       {{ me.wallet.craftingShards }}
     </div>
-    <PlayerBadge v-if="me" :name="me.username" />
+    <PlayerBadge v-if="me" :name="me.username" :slug="me.slug" />
   </header>
 </template>
 

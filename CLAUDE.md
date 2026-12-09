@@ -1,4 +1,4 @@
-# Yokaizo
+# Duelyst Dominion
 
 ## Agent skills
 

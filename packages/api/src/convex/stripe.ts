@@ -61,8 +61,8 @@ export const createPaymentCheckout = action({
       mode: 'payment',
       priceId,
       customerId,
-      successUrl: `${appUrl}/shop?checkout=success`,
-      cancelUrl: `${appUrl}/shop?checkout=cancel`,
+      successUrl: `${appUrl}/client/shop?checkout=success`,
+      cancelUrl: `${appUrl}/client/shop?checkout=cancel`,
       // read back by the checkout webhook to grant the premium currency
       metadata: { userId: user.userId, premiumAmount: String(premiumAmount) },
       paymentIntentMetadata: { userId: user.userId },

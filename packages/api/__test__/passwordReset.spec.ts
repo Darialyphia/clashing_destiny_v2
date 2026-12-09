@@ -19,11 +19,15 @@ describe('isResetTokenExpired', () => {
   const createdAt = Date.parse('2026-12-09T10:00:00.000Z');
 
   it('accepts the token until the last millisecond of its hour', () => {
-    expect(isResetTokenExpired(createdAt, Date.parse('2026-12-09T10:59:59.999Z'))).toBe(false);
+    expect(isResetTokenExpired(createdAt, Date.parse('2026-12-09T10:59:59.999Z'))).toBe(
+      false
+    );
   });
 
   it('rejects the token from one hour after it was created', () => {
-    expect(isResetTokenExpired(createdAt, Date.parse('2026-12-09T11:00:00.000Z'))).toBe(true);
+    expect(isResetTokenExpired(createdAt, Date.parse('2026-12-09T11:00:00.000Z'))).toBe(
+      true
+    );
   });
 });
 
@@ -31,15 +35,15 @@ describe('isResetRequestTooSoon', () => {
   const lastRequestAt = Date.parse('2026-12-09T10:00:00.000Z');
 
   it('ignores a new request less than 2 minutes after the last one', () => {
-    expect(isResetRequestTooSoon(lastRequestAt, Date.parse('2026-12-09T10:01:59.999Z'))).toBe(
-      true
-    );
+    expect(
+      isResetRequestTooSoon(lastRequestAt, Date.parse('2026-12-09T10:01:59.999Z'))
+    ).toBe(true);
   });
 
   it('accepts a new request from 2 minutes after the last one', () => {
-    expect(isResetRequestTooSoon(lastRequestAt, Date.parse('2026-12-09T10:02:00.000Z'))).toBe(
-      false
-    );
+    expect(
+      isResetRequestTooSoon(lastRequestAt, Date.parse('2026-12-09T10:02:00.000Z'))
+    ).toBe(false);
   });
 
   it('accepts the first request', () => {
@@ -48,11 +52,11 @@ describe('isResetRequestTooSoon', () => {
 });
 
 describe('passwordResetLink', () => {
-  it.each(['https://yokaizo.gg', 'https://yokaizo.gg/'])(
+  it.each(['https://duelyst-dominion.com', 'https://duelyst-dominion.com/'])(
     'points to the reset page of %s with the token',
     appUrl => {
       expect(passwordResetLink(appUrl, 'k7pq2x')).toBe(
-        'https://yokaizo.gg/reset-password?token=k7pq2x'
+        `${appUrl.replace(/\/$/, '')}/reset-password?token=k7pq2x`
       );
     }
   );

@@ -126,7 +126,7 @@ describe('isPremiumCurrencyConfigured', () => {
     STRIPE_SECRET_KEY: 'sk_test_x',
     STRIPE_WEBHOOK_SECRET: 'whsec_x',
     STRIPE_PREMIUM_PACKS: '{"price_a":450}',
-    APP_URL: 'http://localhost:3000/client'
+    APP_URL: 'http://localhost:3000'
   };
 
   it('is enabled when every variable is set', () => {

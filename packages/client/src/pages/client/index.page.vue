@@ -51,9 +51,12 @@ const openSettings = () => {
     <PlayerBadge
       v-if="me"
       :name="me.username"
+      :slug="me.slug"
       class="flex gap-3 absolute top-4 left-8"
     >
-      <div class="mmr">MMR {{ Math.round(me.mmr) }}</div>
+      <div class="mmr dual-text" :data-text="`MMR ${Math.round(me.mmr)}`">
+        MMR {{ Math.round(me.mmr) }}
+      </div>
     </PlayerBadge>
 
     <PlayerCurrencies class="absolute top-6 right-8" />
@@ -69,12 +72,7 @@ const openSettings = () => {
           <button class="settings" aria-label="Menu" />
         </PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent
-            as-child
-            side="left"
-            align="start"
-            :side-offset="20"
-          >
+          <PopoverContent as-child side="left" align="start" :side-offset="20">
             <div class="settings-menu surface">
               <button @click="openSettings">Settings</button>
               <button @click="logout({})">Logout</button>
@@ -101,8 +99,6 @@ const openSettings = () => {
 .mmr {
   font-size: var(--font-size-2);
   font-weight: var(--font-weight-6);
-  color: var(--orange-2);
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .side-menu {

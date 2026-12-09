@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emailConfigFromEnv } from '../src/convex/email/emailConfig';
 
-const FROM = 'Yokaizo <noreply@yokaizo.gg>';
+const FROM = 'Duelyst Dominion <noreply@duelyst-dominion.com>';
 
 describe('emailConfigFromEnv', () => {
   it('sends from the EMAIL_FROM address', () => {
