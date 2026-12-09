@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { useLogin } from '../composables/useLogin';
 
 const { mutate: login, error, isLoading } = useLogin();
+const route = useRoute();
+const isPasswordReset = computed(() => route.query.reset === 'success');
 
 const { handleSubmit, defineField } = useForm({
   validationSchema: toTypedSchema(
@@ -28,6 +30,9 @@ const onSubmit = handleSubmit(async values => {
 <template>
   <form class="surface p-7" @submit.prevent="onSubmit">
     <h2 class="text-xl font-bold">Login</h2>
+    <p v-if="isPasswordReset" class="text-green-5 mb-4">
+      Your password has been changed. Log in with your new password.
+    </p>
 
     <div class="form-control">
       <label for="email" class="mb-1 font-medium">Email</label>
@@ -41,6 +46,12 @@ const onSubmit = handleSubmit(async values => {
         v-bind="passwordProps"
         type="password"
       />
+      <RouterLink
+        :to="{ name: 'ForgotPassword' }"
+        class="block mt-1 text-sm underline color-blue-4"
+      >
+        Forgot password?
+      </RouterLink>
     </div>
     <div class="flex items-center justify-between">
       <RouterLink :to="{ name: 'Register' }" class="underline color-blue-4">

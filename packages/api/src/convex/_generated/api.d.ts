@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as auth_passwordReset from "../auth/passwordReset.js";
 import type * as card_boosterPackPurchase from "../card/boosterPackPurchase.js";
 import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
@@ -49,6 +50,7 @@ import type * as tutorial from "../tutorial.js";
 import type * as usecase from "../usecase.js";
 import type * as users from "../users.js";
 import type * as users_username from "../users/username.js";
+import type * as utils_appUrl from "../utils/appUrl.js";
 import type * as utils_email from "../utils/email.js";
 import type * as utils_error from "../utils/error.js";
 import type * as utils_password from "../utils/password.js";
@@ -64,6 +66,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  "auth/passwordReset": typeof auth_passwordReset;
   "card/boosterPackPurchase": typeof card_boosterPackPurchase;
   "card/cardCopies": typeof card_cardCopies;
   cards: typeof cards;
@@ -104,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   usecase: typeof usecase;
   users: typeof users;
   "users/username": typeof users_username;
+  "utils/appUrl": typeof utils_appUrl;
   "utils/email": typeof utils_email;
   "utils/error": typeof utils_error;
   "utils/password": typeof utils_password;

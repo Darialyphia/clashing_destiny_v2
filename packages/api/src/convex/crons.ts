@@ -9,4 +9,10 @@ crons.interval(
   internal.email.cleanupEmails.cleanupResendEmails
 );
 
+crons.interval(
+  'remove expired password reset tokens',
+  { hours: 1 },
+  internal.auth.cleanupExpiredPasswordResetTokens
+);
+
 export default crons;

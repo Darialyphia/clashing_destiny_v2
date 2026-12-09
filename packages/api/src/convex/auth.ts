@@ -5,7 +5,15 @@ import { Password } from './utils/password';
 import { RegisterUseCase } from './auth/usecases/register.usecase';
 import { LoginUseCase } from './auth/usecases/login.usecase';
 import { LogoutUseCase } from './auth/usecases/logout.usecase';
-import { mutationWithContainer, queryWithContainer } from './shared/container';
+import {
+  internalMutationWithContainer,
+  mutationWithContainer,
+  queryWithContainer
+} from './shared/container';
+import { RequestPasswordResetUseCase } from './auth/usecases/requestPasswordReset.usecase';
+import { SendPasswordResetEmailUseCase } from './auth/usecases/sendPasswordResetEmail.usecase';
+import { ResetPasswordUseCase } from './auth/usecases/resetPassword.usecase';
+import { PasswordResetTokenRepository } from './auth/repositories/passwordResetToken.repository';
 import { ensureAuthenticated } from './auth/auth.utils';
 import { GetSessionUserUseCase } from './auth/usecases/getSessionUser.usecase';
 import { Username } from './users/username';
@@ -59,5 +67,45 @@ export const me = queryWithContainer({
     );
 
     return usecase.execute();
+  }
+});
+
+export const requestPasswordReset = mutationWithContainer({
+  args: { email: v.string() },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<RequestPasswordResetUseCase>(
+      RequestPasswordResetUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ email: new Email(input.email) });
+  }
+});
+
+export const sendPasswordResetEmail = internalMutationWithContainer({
+  args: { email: v.string() },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<SendPasswordResetEmailUseCase>(
+      SendPasswordResetEmailUseCase.INJECTION_KEY
+    );
+
+    await usecase.execute({ email: new Email(input.email) });
+  }
+});
+
+export const resetPassword = mutationWithContainer({
+  args: { token: v.string(), password: v.string() },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<ResetPasswordUseCase>(ResetPasswordUseCase.INJECTION_KEY);
+
+    return usecase.execute({ token: input.token, password: new Password(input.password) });
+  }
+});
+
+export const cleanupExpiredPasswordResetTokens = internalMutationWithContainer({
+  args: {},
+  handler: async ctx => {
+    await ctx
+      .resolve<PasswordResetTokenRepository>(PasswordResetTokenRepository.INJECTION_KEY)
+      .deleteExpired(Date.now());
   }
 });

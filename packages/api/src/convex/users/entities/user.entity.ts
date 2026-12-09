@@ -35,6 +35,10 @@ export class User extends Entity<UserId, UserData> {
     return this.data.passwordHash;
   }
 
+  changePassword(passwordHash: string) {
+    this.data.passwordHash = passwordHash;
+  }
+
   get mmr() {
     return this.data.mmr;
   }

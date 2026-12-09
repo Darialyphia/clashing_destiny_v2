@@ -10,14 +10,9 @@ import {
   parsePremiumPacks
 } from './currency/premiumPurchase';
 import { getStripe } from './utils/stripe';
+import { getAppUrl } from './utils/appUrl';
 
 const stripeClient = new StripeSubscriptions(components.stripe, {});
-
-const getAppUrl = () => {
-  const url = process.env.APP_URL;
-  if (!url) throw new AppError('APP_URL is not configured');
-  return url.replace(/\/$/, '');
-};
 
 export const getSessionUser = internalQuery({
   args: { sessionId: v.string() },
