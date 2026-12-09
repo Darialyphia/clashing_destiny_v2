@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as card_boosterPackPurchase from "../card/boosterPackPurchase.js";
 import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
+import type * as crons from "../crons.js";
 import type * as currency from "../currency.js";
 import type * as currency_gameRewards from "../currency/gameRewards.js";
 import type * as currency_premiumPurchase from "../currency/premiumPurchase.js";
@@ -19,6 +20,8 @@ import type * as currency_spendingAmount from "../currency/spendingAmount.js";
 import type * as deck_premadeDecks from "../deck/premadeDecks.js";
 import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPremadeDeck.js";
 import type * as decks from "../decks.js";
+import type * as email_cleanupEmails from "../email/cleanupEmails.js";
+import type * as email_emailConfig from "../email/emailConfig.js";
 import type * as friend_conversation from "../friend/conversation.js";
 import type * as friends from "../friends.js";
 import type * as game_gameRatings from "../game/gameRatings.js";
@@ -64,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   "card/boosterPackPurchase": typeof card_boosterPackPurchase;
   "card/cardCopies": typeof card_cardCopies;
   cards: typeof cards;
+  crons: typeof crons;
   currency: typeof currency;
   "currency/gameRewards": typeof currency_gameRewards;
   "currency/premiumPurchase": typeof currency_premiumPurchase;
@@ -71,6 +75,8 @@ declare const fullApi: ApiFromModules<{
   "deck/premadeDecks": typeof deck_premadeDecks;
   "deck/usecases/grantPremadeDeck": typeof deck_usecases_grantPremadeDeck;
   decks: typeof decks;
+  "email/cleanupEmails": typeof email_cleanupEmails;
+  "email/emailConfig": typeof email_emailConfig;
   "friend/conversation": typeof friend_conversation;
   friends: typeof friends;
   "game/gameRatings": typeof game_gameRatings;
@@ -135,4 +141,5 @@ export declare const internal: FilterApi<
 export declare const components: {
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
   stripe: import("@convex-dev/stripe/_generated/component.js").ComponentApi<"stripe">;
+  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
 };

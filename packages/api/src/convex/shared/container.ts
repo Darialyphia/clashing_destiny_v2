@@ -23,6 +23,7 @@ import * as currencyProviders from '../currency/currency.providers';
 import * as shopProviders from '../shop/shop.providers';
 import * as tutorialProviders from '../tutorial/tutorial.providers';
 import * as profileProviders from '../profile/profile.providers';
+import * as emailProviders from '../email/email.providers';
 
 export type Dependency<T> = { resolver: Resolver<T>; eager?: boolean };
 export type DependenciesMap = Record<string, Dependency<any>>;
@@ -78,6 +79,13 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     db: { resolver: asValue(ctx.db) },
     session: { resolver: asValue(ctx.session) },
     scheduler: { resolver: asValue(ctx.scheduler) },
+    // the Resend component only needs to run its own functions, not the db
+    resendCtx: {
+      resolver: asValue({
+        runQuery: ctx.runQuery.bind(ctx),
+        runMutation: ctx.runMutation.bind(ctx)
+      })
+    },
     eventEmitter: { resolver: asValue(eventEmitter) },
     ...authProviders.mutationDependencies,
     ...userProviders.mutationDependencies,
@@ -91,7 +99,8 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     ...currencyProviders.mutationDependencies,
     ...shopProviders.mutationDependencies,
     ...tutorialProviders.mutationDependencies,
-    ...profileProviders.mutationDependencies
+    ...profileProviders.mutationDependencies,
+    ...emailProviders.mutationDependencies
   } as const satisfies DependenciesMap;
 
   return deps;
