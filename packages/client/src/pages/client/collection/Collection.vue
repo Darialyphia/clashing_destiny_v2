@@ -59,7 +59,7 @@ const isDev = import.meta.env.DEV;
   <Transition
     mode="out-in"
     :appear="false"
-    class="h-full overflow-hidden fancy-scrollbar"
+    class="h-full overflow-hidden fancy-scrollbar pl-9"
   >
     <div v-if="isLoading" class="h-full flex items-center justify-center"></div>
     <div v-else-if="cards.length" class="h-full relative">

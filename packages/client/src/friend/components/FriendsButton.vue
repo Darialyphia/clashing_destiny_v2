@@ -23,8 +23,8 @@ const notificationsCount = useUnseenFriendNotificationsCount();
 
 <style scoped lang="postcss">
 .friends-button {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 36px;
   background-image: url('@/assets/icons/friends.png');
   background-size: cover;
   position: relative;

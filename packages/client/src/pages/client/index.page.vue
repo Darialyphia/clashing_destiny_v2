@@ -7,6 +7,13 @@ import { useGifts } from '@/player/composables/useGifts.js';
 import { useLogout } from '@/auth/composables/useLogout.js';
 import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
 import BoosterPacksLink from '@/card/components/pack/BoosterPacksLink.vue';
+import SettingsModal from '@/player/components/SettingsModal.vue';
+import {
+  PopoverRoot,
+  PopoverTrigger,
+  PopoverPortal,
+  PopoverContent
+} from 'reka-ui';
 
 definePage({
   name: 'ClientHome',
@@ -25,6 +32,14 @@ const unclaimedGiftsCount = computed(() => {
 });
 
 const { mutate: logout } = useLogout();
+
+const isSettingsMenuOpened = ref(false);
+const isSettingsModalOpened = ref(false);
+
+const openSettings = () => {
+  isSettingsMenuOpened.value = false;
+  isSettingsModalOpened.value = true;
+};
 </script>
 
 <template>
@@ -49,9 +64,27 @@ const { mutate: logout } = useLogout();
           {{ unclaimedGiftsCount }}
         </span>
       </RouterLink>
-      <button class="settings" />
-      <button class="logout" @click="logout({})" />
+      <PopoverRoot v-model:open="isSettingsMenuOpened">
+        <PopoverTrigger as-child>
+          <button class="settings" aria-label="Menu" />
+        </PopoverTrigger>
+        <PopoverPortal>
+          <PopoverContent
+            as-child
+            side="left"
+            align="start"
+            :side-offset="20"
+          >
+            <div class="settings-menu surface">
+              <button @click="openSettings">Settings</button>
+              <button @click="logout({})">Logout</button>
+            </div>
+          </PopoverContent>
+        </PopoverPortal>
+      </PopoverRoot>
     </div>
+
+    <SettingsModal v-model:is-opened="isSettingsModalOpened" />
   </div>
 </template>
 
@@ -119,10 +152,17 @@ const { mutate: logout } = useLogout();
   background-image: url('@/assets/icons/settings.png');
   background-size: cover;
 }
-.logout {
-  width: 32px;
-  height: 32px;
-  background-image: url('@/assets/icons/logout.png');
-  background-size: cover;
+.settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  min-width: 160px;
+  > button {
+    padding: 0;
+    text-align: left;
+    &:hover {
+      color: var(--yellow-4);
+    }
+  }
 }
 </style>
