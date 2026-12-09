@@ -26,12 +26,16 @@ export type GetLobbyByIdOutput = {
     id: LobbyUserId;
     userId: UserId;
     username: string;
+    // null if the user no longer exists
+    slug: string | null;
     deckId?: DeckId;
   }>;
   spectators: Array<{
     id: LobbyUserId;
     userId: UserId;
     username: string;
+    // null if the user no longer exists
+    slug: string | null;
   }>;
   options: {
     disableTurnTimers: boolean;
@@ -71,6 +75,7 @@ export class GetLobbyByIdUseCase
           id: player._id,
           userId: player.userId,
           username: user?.username || 'Unknown User',
+          slug: user?.slug ?? null,
           deckId: player.deckId
         };
       })
@@ -82,7 +87,8 @@ export class GetLobbyByIdUseCase
         return {
           id: spectator._id,
           userId: spectator.userId,
-          username: user?.username || 'Unknown User'
+          username: user?.username || 'Unknown User',
+          slug: user?.slug ?? null
         };
       })
     );

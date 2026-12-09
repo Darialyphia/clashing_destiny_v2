@@ -39,3 +39,12 @@ export const MMR_SETTINGS = {
   // constrains how fast volatility changes; Glickman recommends 0.3 to 1.2
   TAU: 0.5
 } as const;
+
+// how a finished game went for one of its players
+export const GAME_RESULTS = {
+  VICTORY: 'victory',
+  DEFEAT: 'defeat',
+  DRAW: 'draw'
+} as const;
+
+export type GameResult = Values<typeof GAME_RESULTS>;

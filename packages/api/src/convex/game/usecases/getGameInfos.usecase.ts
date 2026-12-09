@@ -39,6 +39,7 @@ export type GetGameInfosOutput = {
     user: {
       id: UserId;
       username: string;
+      slug: string;
       deck: {
         cards: Array<{ blueprintId: string; isFoil: boolean }>;
         // legacy decks may have none: no card is then Off-faction
@@ -117,6 +118,7 @@ export class GetGameInfosUseCase
       user: {
         id: user._id,
         username: user.username,
+        slug: user.slug,
         deck: {
           cards,
           factionId: deck.factionId ?? null

@@ -4,6 +4,7 @@ import { Entity } from '../../shared/entity';
 import type { UserId } from '../../users/entities/user.entity';
 import { DomainError } from '../../utils/error';
 import { GAME_STATUS, LIVE_GAME_STATUSES } from '../game.constants';
+import { gameResultFor } from '../gameResults';
 import { GamePlayer } from './gamePlayer.entity';
 
 export type GameData = {
@@ -110,14 +111,22 @@ export class Game extends Entity<GameId, GameData> {
     return this.status === GAME_STATUS.ONGOING;
   }
 
-  finish(winnerId: UserId | null, elapsedTurns?: number, endReason?: GameOverReason) {
+  finish(input: {
+    winnerId: UserId | null;
+    elapsedTurns?: number;
+    endReason?: GameOverReason;
+    finishedAt: number;
+  }) {
     if (!this.canFinish) {
       throw new DomainError('Game cannot be finished');
     }
     this.data.game.status = GAME_STATUS.FINISHED;
-    this.data.game.winnerId = winnerId;
-    this.data.game.elapsedTurns = elapsedTurns;
-    this.data.game.endReason = endReason;
+    this.data.game.winnerId = input.winnerId;
+    this.data.game.elapsedTurns = input.elapsedTurns;
+    this.data.game.endReason = input.endReason;
+    for (const player of this.data.players) {
+      player.recordResult(gameResultFor(input.winnerId, player.userId), input.finishedAt);
+    }
   }
 
   setOptions(options: Partial<GameDoc['options']>) {

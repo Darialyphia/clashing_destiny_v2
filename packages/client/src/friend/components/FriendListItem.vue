@@ -47,7 +47,13 @@ const isConfirmingRemoval = ref(false);
   <li class="friend" :class="{ 'is-active': isActive }">
     <div class="friend-name">
       <span class="avatar">{{ friend.username.charAt(0) }}</span>
-      <span class="truncate">{{ friend.username }}</span>
+      <RouterLink
+        :to="{ name: 'Profile', params: { slug: friend.slug } }"
+        class="truncate profile-link"
+        :title="`See ${friend.username}'s profile`"
+      >
+        {{ friend.username }}
+      </RouterLink>
     </div>
 
     <div v-if="isConfirmingRemoval" class="actions">
@@ -175,6 +181,11 @@ const isConfirmingRemoval = ref(false);
   align-items: center;
   gap: var(--size-2);
   font-weight: var(--font-weight-6);
+}
+
+.profile-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
 }
 
 .avatar {

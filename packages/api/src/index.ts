@@ -21,7 +21,9 @@ export {
   GAME_STATUS,
   type GameStatus,
   GAME_TYPES,
-  type GameType
+  type GameType,
+  GAME_RESULTS,
+  type GameResult
 } from './convex/game/game.constants';
 export type { GameId } from './convex/game/entities/game.entity';
 export {
@@ -63,3 +65,5 @@ export {
   type TutorialMissionId
 } from './convex/tutorial/tutorial.constants';
 export type { PremiumPack } from './convex/stripe';
+export type { GetProfileOutput as Profile } from './convex/profile/usecases/getProfile.usecase';
+export type { MatchHistoryEntry } from './convex/profile/usecases/getMatchHistory.usecase';

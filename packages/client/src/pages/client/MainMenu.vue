@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import SelectableSounds from '@/shared/components/SelectableSounds.vue';
+import { useMe } from '@/auth/composables/useMe';
+
+const { data: me } = useMe();
 </script>
 
 <template>
@@ -30,6 +33,17 @@ import SelectableSounds from '@/shared/components/SelectableSounds.vue';
       <SelectableSounds>
         <RouterLink :to="{ name: 'Shop' }" class="dual-text" data-text="Shop">
           Shop
+        </RouterLink>
+      </SelectableSounds>
+    </li>
+    <li v-if="me">
+      <SelectableSounds>
+        <RouterLink
+          :to="{ name: 'Profile', params: { slug: me.slug } }"
+          class="dual-text"
+          data-text="Profile"
+        >
+          Profile
         </RouterLink>
       </SelectableSounds>
     </li>

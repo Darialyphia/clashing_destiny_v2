@@ -9,6 +9,7 @@ import type { UserReadRepository } from '../../users/repositories/user.repositor
 export type GetFriendsOutput = {
   id: Id<'users'>;
   username: string;
+  slug: string;
   unreadMessagesCount: number;
 }[];
 
@@ -42,6 +43,7 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
         return {
           id: userId,
           username: user!.username,
+          slug: user!.slug,
           unreadMessagesCount: await this.ctx.friendMessageReadRepo.countUnread(
             session.userId,
             userId

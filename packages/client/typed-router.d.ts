@@ -29,6 +29,7 @@ declare module 'vue-router/auto-routes' {
     'Lobbies': RouteRecordInfo<'Lobbies', '/client/lobby', Record<never, never>, Record<never, never>>,
     'Lobby': RouteRecordInfo<'Lobby', '/client/lobby/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'Matchmaking': RouteRecordInfo<'Matchmaking', '/client/matchmaking', Record<never, never>, Record<never, never>>,
+    'Profile': RouteRecordInfo<'Profile', '/client/profile/:slug', { slug: ParamValue<true> }, { slug: ParamValue<false> }>,
     'Sandbox': RouteRecordInfo<'Sandbox', '/client/sandbox', Record<never, never>, Record<never, never>>,
     'SelectMode': RouteRecordInfo<'SelectMode', '/client/select-mode', Record<never, never>, Record<never, never>>,
     'Shop': RouteRecordInfo<'Shop', '/client/shop', Record<never, never>, Record<never, never>>,

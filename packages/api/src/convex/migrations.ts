@@ -6,6 +6,8 @@ import { cardsBySet } from '@game/engine/src/generated/cards';
 import { GIFT_KINDS, GIFT_STATES } from './gift/gift.constants';
 import { BOOSTER_PACK_STATUS } from './card/card.constants';
 import { resolveLegacyDeckFaction } from './deck/deck.utils';
+import { GAME_STATUS } from './game/game.constants';
+import { gameResultFor } from './game/gameResults';
 import { TutorialProgressRepository } from './tutorial/repositories/tutorialProgress.repository';
 
 export const migrations = new Migrations(components.migrations, { schema });
@@ -190,6 +192,26 @@ export const migrateCompletedMissions = migrations.define({
   }
 });
 
+// Game players now record their deck's faction, their result and when the game finished, for profiles.
+// The finish time of older games is unknown: their creation time stands in for it.
+// The faction comes from the deck as it is now, if it still exists.
+export const backfillGamePlayerResults = migrations.define({
+  table: 'gamePlayers',
+  migrateOne: async (ctx, gamePlayer) => {
+    if (gamePlayer.finishedAt !== undefined) return;
+
+    const game = await ctx.db.get(gamePlayer.gameId);
+    if (!game || game.status !== GAME_STATUS.FINISHED) return;
+
+    const deck = await ctx.db.get(gamePlayer.deckId);
+    await ctx.db.patch(gamePlayer._id, {
+      finishedAt: game._creationTime,
+      result: gameResultFor(game.winnerId, gamePlayer.userId),
+      factionId: gamePlayer.factionId ?? deck?.factionId
+    });
+  }
+});
+
 export const runAll = migrations.runner([
   internal.migrations.setPremiumCurrency,
   internal.migrations.setDefaultGiftIcon,
@@ -198,5 +220,6 @@ export const runAll = migrations.runner([
   internal.migrations.removeRuneCardsFromUnclaimedGifts,
   internal.migrations.replaceRuneCardsInUnopenedBoosterPacks,
   internal.migrations.setDeckFactions,
-  internal.migrations.migrateCompletedMissions
+  internal.migrations.migrateCompletedMissions,
+  internal.migrations.backfillGamePlayerResults
 ]);

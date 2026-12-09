@@ -155,6 +155,12 @@ const canAddFriend = computed(() => {
       />
       <FancyButton text="Back to menu" :to="{ name: 'ClientHome' }" />
       <FancyButton
+        v-if="opponent"
+        variant="info"
+        text="Opponent's profile"
+        :to="{ name: 'Profile', params: { slug: opponent.user.slug } }"
+      />
+      <FancyButton
         v-if="canAddFriend"
         variant="info"
         :text="friendRequestSent ? 'Friend request sent' : 'Add friend'"

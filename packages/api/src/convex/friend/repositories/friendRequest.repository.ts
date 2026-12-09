@@ -58,6 +58,15 @@ export class FriendRequestReadRepository {
 
     return [...asSender, ...asReceiver];
   }
+
+  async areFriends(userId1: Id<'users'>, userId2: Id<'users'>) {
+    const requests = await Promise.all([
+      this.getBySenderAndReceiver(userId1, userId2),
+      this.getBySenderAndReceiver(userId2, userId1)
+    ]);
+
+    return requests.some(request => request?.status === 'accepted');
+  }
 }
 
 export class FriendRequestRepository {

@@ -25,6 +25,7 @@ export interface GetSessionUserput {
   sessionId: SessionId;
   id: UserId;
   username: string;
+  slug: string;
   mmr: number;
   currentJoinedMatchmaking: Nullable<{
     id: MatchmakingId;
@@ -77,6 +78,7 @@ export class GetSessionUserUseCase implements UseCase<never, GetSessionUserput> 
       sessionId: this.ctx.session!._id,
       id: user._id,
       username: user.username,
+      slug: user.slug,
       mmr: user.mmr,
       wallet,
       currentJoinedMatchmaking: matchmaking

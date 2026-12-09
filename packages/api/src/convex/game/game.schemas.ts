@@ -1,7 +1,15 @@
 import { defineTable } from 'convex/server';
 import { v, type Validator } from 'convex/values';
 import { GAME_OVER_REASONS, type GameOverReason } from '@game/engine/src/game/game.enums';
-import { GAME_STATUS, GAME_TYPES, type GameStatus, type GameType } from './game.constants';
+import { DECK_FACTION_VALIDATOR } from '../deck/deck.schemas';
+import {
+  GAME_RESULTS,
+  GAME_STATUS,
+  GAME_TYPES,
+  type GameResult,
+  type GameStatus,
+  type GameType
+} from './game.constants';
 
 export const gamestatusValidator = v.union(
   v.literal(GAME_STATUS.CANCELLED),
@@ -22,6 +30,12 @@ export const gameEndReasonValidator = v.union(
   v.literal(GAME_OVER_REASONS.TURN_LIMIT),
   v.literal(GAME_OVER_REASONS.SURRENDER)
 ) as Validator<GameOverReason>;
+
+export const gameResultValidator = v.union(
+  v.literal(GAME_RESULTS.VICTORY),
+  v.literal(GAME_RESULTS.DEFEAT),
+  v.literal(GAME_RESULTS.DRAW)
+) as Validator<GameResult>;
 
 export const gameSchemas = {
   games: defineTable({
@@ -47,6 +61,12 @@ export const gameSchemas = {
     userId: v.id('users'),
     deckId: v.id('decks'),
     gameId: v.id('games'),
+    // the deck's faction when the game was created, as the deck can be edited or deleted later;
+    // undefined for games created before it was recorded and for legacy decks without a faction
+    factionId: v.optional(DECK_FACTION_VALIDATOR),
+    // set once the game is finished
+    result: v.optional(gameResultValidator),
+    finishedAt: v.optional(v.number()),
     // set once a matchmaking game is rated
     mmrBefore: v.optional(v.number()),
     mmrAfter: v.optional(v.number()),
@@ -60,5 +80,7 @@ export const gameSchemas = {
     )
   })
     .index('by_user_id', ['userId'])
+    // a player's finished games by date, for their profile; unfinished games sort before all others
+    .index('by_user_id_finished_at', ['userId', 'finishedAt'])
     .index('by_game_id', ['gameId'])
 };

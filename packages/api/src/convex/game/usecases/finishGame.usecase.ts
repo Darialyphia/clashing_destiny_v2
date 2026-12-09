@@ -6,6 +6,7 @@ import { AppError, DomainError } from '../../utils/error';
 import { Game, type GameId } from '../entities/game.entity';
 import { GameEndedEvent } from '../events/gameEnded.event';
 import type { GameRepository } from '../repositories/game.repository';
+import type { GamePlayerRepository } from '../repositories/gamePlayer.repository';
 
 export type FinishGameInput = {
   gameId: GameId;
@@ -24,6 +25,7 @@ export class FinishGameUseCase implements UseCase<FinishGameInput, FinishGameOut
   constructor(
     private ctx: {
       gameRepo: GameRepository;
+      gamePlayerRepo: GamePlayerRepository;
       eventEmitter: EventEmitter;
     }
   ) {}
@@ -38,11 +40,20 @@ export class FinishGameUseCase implements UseCase<FinishGameInput, FinishGameOut
       throw new DomainError('Game is not in ongoing status');
     }
 
-    game.finish(input.winnerId, input.elapsedTurns, input.endReason);
+    game.finish({
+      winnerId: input.winnerId,
+      elapsedTurns: input.elapsedTurns,
+      endReason: input.endReason,
+      finishedAt: Date.now()
+    });
     if (game.cancellationId) {
       await this.ctx.gameRepo.abortCancellation(game);
     }
     await this.ctx.gameRepo.save(game);
+    // the finish recorded each player's Game Result
+    for (const player of game.players) {
+      await this.ctx.gamePlayerRepo.save(player);
+    }
     await this.ctx.eventEmitter.emit(
       GameEndedEvent.EVENT_NAME,
       new GameEndedEvent(game.id)

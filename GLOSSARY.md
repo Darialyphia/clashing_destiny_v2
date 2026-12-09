@@ -68,6 +68,10 @@ _Avoid_: Match bonus, game payout
 Why a game ended: a player reached the Victory Point goal, the last turn ended (most Victory Points wins), or a player surrendered. Turn timers never end a game: running out of time only passes.
 _Avoid_: Win condition (the rule, not the outcome), timeout
 
+**Game Result**:
+How a finished game went for one of its players: victory, defeat or draw (no winner); recorded on the player's side of the game when it finishes.
+_Avoid_: Outcome, score
+
 **Daily Login Reward**:
 The Gold a player gets the first time they open the game on a UTC day.
 _Avoid_: Daily bonus, login streak
@@ -111,6 +115,14 @@ _Avoid_: Room, custom game
 **Private Lobby**:
 A Lobby that is not listed and cannot be joined; its players are seated when it is created, as when a Friendly Challenge is accepted.
 _Avoid_: Hidden lobby, invite-only lobby
+
+**Profile**:
+A player's public page, reached by their slug: username, MMR, and stats over every finished game of any type (games played, wins, win rate, most played Deck Faction); any player can see it.
+_Avoid_: Account page, player card
+
+**Match History**:
+A player's finished games, most recent first, each with its Game Result, the Deck Faction both players brought, the game type and the MMR change; only the player and their Friends can see it.
+_Avoid_: Game log, replays
 
 ### Onboarding
 

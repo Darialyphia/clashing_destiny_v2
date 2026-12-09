@@ -1,5 +1,6 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import { Entity } from '../../shared/entity';
+import type { GameResult } from '../game.constants';
 
 export type GamePlayerDoc = Doc<'gamePlayers'>;
 export type GamePlayerId = Id<'gamePlayers'>;
@@ -18,6 +19,23 @@ export class GamePlayer extends Entity<
 
   get gameId() {
     return this.data.gameId;
+  }
+
+  get factionId() {
+    return this.data.factionId;
+  }
+
+  get result() {
+    return this.data.result;
+  }
+
+  get finishedAt() {
+    return this.data.finishedAt;
+  }
+
+  recordResult(result: GameResult, finishedAt: number) {
+    this.data.result = result;
+    this.data.finishedAt = finishedAt;
   }
 
   get mmrBefore() {

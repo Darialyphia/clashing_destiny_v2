@@ -32,8 +32,7 @@ export class GameReadRepository {
   async getByUserId(userId: UserId) {
     const gamePlayer = await this.ctx.db
       .query('gamePlayers')
-      .withIndex('by_creation_time')
-      .filter(q => q.eq(q.field('userId'), userId))
+      .withIndex('by_user_id', q => q.eq('userId', userId))
       .order('desc')
       .first();
 
@@ -132,8 +131,10 @@ export class GameRepository {
     });
 
     for (const player of players) {
+      const deck = await this.ctx.db.get(player.deckId);
       await this.ctx.gamePlayerRepo.create({
         deckId: player.deckId,
+        factionId: deck?.factionId,
         userId: player.userId,
         gameId: gameId
       });

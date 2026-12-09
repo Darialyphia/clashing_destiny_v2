@@ -17,7 +17,12 @@ import { useSelectLobbyDeck } from '@/lobby/composables/useLobby';
 
 const { lobbyUser, lobby, role } = defineProps<{
   lobby: LobbyDetails;
-  lobbyUser: { userId: UserId; username: string; deckId?: DeckId };
+  lobbyUser: {
+    userId: UserId;
+    username: string;
+    slug: string | null;
+    deckId?: DeckId;
+  };
   role: LobbyUserRole;
 }>();
 
@@ -42,7 +47,14 @@ const isLoadoutDrawerOpened = ref(false);
       icon="material-symbols:check"
       class="c-green-6"
     />
-    {{ lobbyUser.username }}
+    <RouterLink
+      v-if="lobbyUser.slug"
+      :to="{ name: 'Profile', params: { slug: lobbyUser.slug } }"
+      class="profile-link"
+    >
+      {{ lobbyUser.username }}
+    </RouterLink>
+    <template v-else>{{ lobbyUser.username }}</template>
 
     <template v-if="isMe">
       <template v-if="selectedDeck">
@@ -100,6 +112,11 @@ const isLoadoutDrawerOpened = ref(false);
   > img,
   > svg {
     flex-shrink: 0;
+  }
+
+  .profile-link:hover {
+    color: var(--primary);
+    text-decoration: underline;
   }
 
   &.offline {

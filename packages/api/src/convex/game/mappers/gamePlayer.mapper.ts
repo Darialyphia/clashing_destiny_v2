@@ -10,6 +10,9 @@ export class GamePlayerMapper {
       gameId: gamePlayer.gameId,
       userId: gamePlayer.userId,
       deckId: gamePlayer.deckId,
+      factionId: gamePlayer.factionId,
+      result: gamePlayer.result,
+      finishedAt: gamePlayer.finishedAt,
       mmrBefore: gamePlayer.mmrBefore,
       mmrAfter: gamePlayer.mmrAfter,
       goldRewards: gamePlayer.goldRewards
