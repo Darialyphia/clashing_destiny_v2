@@ -10,7 +10,7 @@ import {
 } from '../composables/useFriends';
 
 const { friend } = defineProps<{ friend: Friends[number] }>();
-const emit = defineEmits<{ back: [] }>();
+const emit = defineEmits<{ close: [] }>();
 
 const { data: me } = useMe();
 const {
@@ -93,13 +93,13 @@ const submit = async () => {
 <template>
   <div class="conversation">
     <header>
-      <UiIconButton
-        icon="akar-icons:arrow-back-thick-fill"
-        class="ghost-button"
-        aria-label="Back to friends"
-        @click="emit('back')"
-      />
       <h3>{{ friend.username }}</h3>
+      <UiIconButton
+        icon="material-symbols:close-rounded"
+        class="ghost-button"
+        aria-label="Close conversation"
+        @click="emit('close')"
+      />
     </header>
 
     <div ref="scroller" class="messages fancy-scrollbar" @scroll="onScroll">
@@ -141,7 +141,7 @@ const submit = async () => {
 .conversation {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: 100%;
+  flex: 1;
   min-height: 0;
   gap: var(--size-3);
 }
@@ -149,7 +149,14 @@ const submit = async () => {
 header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--size-2);
+  padding-bottom: var(--size-2);
+  border-bottom: solid var(--border-size-1) var(--border-dimmed);
+}
+
+h3 {
+  font-size: var(--font-size-3);
 }
 
 .messages {
@@ -165,11 +172,14 @@ header {
   align-self: flex-start;
   padding: var(--size-2) var(--size-3);
   border-radius: var(--radius-3);
+  border-bottom-left-radius: var(--radius-1);
   background: var(--gray-9);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   &.is-mine {
     align-self: flex-end;
+    border-bottom-left-radius: var(--radius-3);
+    border-bottom-right-radius: var(--radius-1);
     background: var(--primary);
     color: black;
   }
@@ -192,6 +202,14 @@ textarea {
   padding: var(--size-2);
   border-radius: var(--radius-2);
   background: var(--gray-11);
-  border: solid var(--border-size-1) var(--border);
+  border: solid var(--border-size-1) var(--border-dimmed);
+  &:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+  }
+}
+
+.empty-state {
+  margin-block: auto;
 }
 </style>

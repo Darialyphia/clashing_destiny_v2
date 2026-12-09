@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiButton from '@/ui/components/UiButton.vue';
 import UiIconButton from '@/ui/components/UiIconButton.vue';
+import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
 import type { FriendlyChallenges, Friends } from '@game/api';
 import {
   useAcceptChallenge,
@@ -11,14 +12,16 @@ import {
   useSendChallenge
 } from '../composables/useFriends';
 
-const { friend, challenges } = defineProps<{
+const { friend, challenges, isActive } = defineProps<{
   friend: Friends[number];
   challenges: FriendlyChallenges | undefined;
+  isActive: boolean;
 }>();
 
 const emit = defineEmits<{ openConversation: [] }>();
 
 const isBusy = useIsBusy();
+const BUSY_REASON = 'You are in a lobby, matchmaking or a game';
 
 const incomingChallenge = computed(() =>
   challenges?.incoming.find(c => c.challenger.id === friend.id)
@@ -41,13 +44,11 @@ const isConfirmingRemoval = ref(false);
 </script>
 
 <template>
-  <li class="friend">
-    <button class="friend-name" @click="emit('openConversation')">
-      {{ friend.username }}
-      <span v-if="friend.unreadMessagesCount > 0" class="chip">
-        {{ friend.unreadMessagesCount }}
-      </span>
-    </button>
+  <li class="friend" :class="{ 'is-active': isActive }">
+    <div class="friend-name">
+      <span class="avatar">{{ friend.username.charAt(0) }}</span>
+      <span class="truncate">{{ friend.username }}</span>
+    </div>
 
     <div v-if="isConfirmingRemoval" class="actions">
       <span class="text-0">Remove {{ friend.username }}?</span>
@@ -68,7 +69,7 @@ const isConfirmingRemoval = ref(false);
         <UiButton
           class="primary-button"
           :disabled="isBusy"
-          :title="isBusy ? 'You are in a lobby, matchmaking or a game' : ''"
+          :title="isBusy ? BUSY_REASON : ''"
           :is-loading="isAcceptingChallenge"
           @click="acceptChallenge({ challengeId: incomingChallenge.id })"
         >
@@ -83,33 +84,66 @@ const isConfirmingRemoval = ref(false);
         </UiButton>
       </template>
 
-      <UiButton
-        v-else-if="outgoingChallenge"
-        class="ghost-button"
-        :is-loading="isCancellingChallenge"
-        @click="cancelChallenge({ challengeId: outgoingChallenge.id })"
-      >
-        Cancel challenge
-      </UiButton>
+      <UiSimpleTooltip v-else-if="outgoingChallenge">
+        <template #trigger>
+          <UiIconButton
+            icon="fluent-emoji-high-contrast:crossed-swords"
+            class="primary-button challenge-pending"
+            aria-label="Cancel challenge"
+            :is-loading="isCancellingChallenge"
+            @click="cancelChallenge({ challengeId: outgoingChallenge.id })"
+          />
+        </template>
+        Challenge sent. Click to cancel it.
+      </UiSimpleTooltip>
 
-      <UiButton
-        v-else
-        class="primary-button"
-        left-icon="fluent-emoji-high-contrast:crossed-swords"
-        :disabled="isBusy"
-        :title="isBusy ? 'You are in a lobby, matchmaking or a game' : ''"
-        :is-loading="isSendingChallenge"
-        @click="sendChallenge({ challengedUserId: friend.id })"
-      >
-        Challenge
-      </UiButton>
+      <UiSimpleTooltip v-else>
+        <template #trigger>
+          <!-- a disabled button gets no pointer events, the wrapper keeps the tooltip working -->
+          <span class="tooltip-trigger">
+            <UiIconButton
+              icon="fluent-emoji-high-contrast:crossed-swords"
+              class="ghost-button"
+              aria-label="Challenge"
+              :disabled="isBusy"
+              :is-loading="isSendingChallenge"
+              @click="sendChallenge({ challengedUserId: friend.id })"
+            />
+          </span>
+        </template>
+        {{ isBusy ? BUSY_REASON : `Challenge ${friend.username}` }}
+      </UiSimpleTooltip>
 
-      <UiIconButton
-        icon="material-symbols:person-remove"
-        class="ghost-error-button"
-        aria-label="Remove friend"
-        @click="isConfirmingRemoval = true"
-      />
+      <UiSimpleTooltip>
+        <template #trigger>
+          <span class="tooltip-trigger">
+            <UiIconButton
+              icon="material-symbols:chat-bubble-rounded"
+              class="ghost-button"
+              :class="{ 'is-pressed': isActive }"
+              aria-label="Open conversation"
+              :aria-pressed="isActive"
+              @click="emit('openConversation')"
+            />
+            <span v-if="friend.unreadMessagesCount > 0" class="chip">
+              {{ friend.unreadMessagesCount }}
+            </span>
+          </span>
+        </template>
+        {{ isActive ? 'Close conversation' : 'Open conversation' }}
+      </UiSimpleTooltip>
+
+      <UiSimpleTooltip>
+        <template #trigger>
+          <UiIconButton
+            icon="material-symbols:person-remove"
+            class="ghost-error-button"
+            aria-label="Remove friend"
+            @click="isConfirmingRemoval = true"
+          />
+        </template>
+        Remove friend
+      </UiSimpleTooltip>
     </div>
   </li>
 </template>
@@ -121,28 +155,74 @@ const isConfirmingRemoval = ref(false);
   align-items: center;
   justify-content: space-between;
   gap: var(--size-2);
-  padding-block: var(--size-2);
-  border-bottom: solid var(--border-size-1) var(--border-dimmed);
+  padding: var(--size-2);
+  border-radius: var(--radius-2);
+  border: solid var(--border-size-1) transparent;
+  transition: background-color 0.15s;
+  &:hover {
+    background: hsl(var(--color-primary-hsl) / 0.08);
+  }
+  &.is-active {
+    background: hsl(var(--color-primary-hsl) / 0.15);
+    border-color: var(--border-dimmed);
+  }
 }
 
 .friend-name {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--size-2);
   font-weight: var(--font-weight-6);
-  &:hover {
-    text-decoration: underline;
-  }
+}
+
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-content: center;
+  width: var(--size-7);
+  aspect-ratio: 1;
+  border-radius: var(--radius-round);
+  border: solid var(--border-size-1) var(--border);
+  background: hsl(var(--color-primary-hsl) / 0.15);
+  color: var(--primary);
+  text-transform: uppercase;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--size-2);
+  gap: var(--size-1);
+}
+
+.tooltip-trigger {
+  position: relative;
+  display: inline-flex;
+}
+
+.is-pressed {
+  --ui-button-bg: hsl(var(--color-primary-hsl) / 0.25);
+}
+
+.challenge-pending {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.6;
+  }
 }
 
 .chip {
-  padding-inline: var(--size-2);
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  pointer-events: none;
+  padding-inline: var(--size-1);
+  min-width: 1.4em;
+  text-align: center;
   font-size: var(--font-size-00);
   background-color: var(--red-8);
   color: white;

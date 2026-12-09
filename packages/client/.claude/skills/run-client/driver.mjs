@@ -3,6 +3,7 @@
 // Usage: node driver.mjs [--base http://localhost:3000] [--out <dir>] [--headed] [--verbose] < script.txt
 // See SKILL.md for the command list.
 import { chromium } from 'playwright-core';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,6 +21,30 @@ const outDir = path.resolve(
   option('--out', path.join(os.tmpdir(), 'run-client', 'shots'))
 );
 const headed = args.includes('--headed');
+
+// test account credentials for `login` and `register`, in the gitignored .env.local next to this file
+const envFile = () => path.join(import.meta.dirname, '.env.local');
+const readTestAccounts = () => {
+  const file = envFile();
+  if (!fs.existsSync(file)) return {};
+  return Object.fromEntries(
+    fs
+      .readFileSync(file, 'utf8')
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line && !line.startsWith('#') && line.includes('='))
+      .map(line => {
+        const index = line.indexOf('=');
+        return [
+          line.slice(0, index).trim(),
+          line
+            .slice(index + 1)
+            .trim()
+            .replace(/^(['"])(.*)\1$/, '$2')
+        ];
+      })
+  );
+};
 const verbose = args.includes('--verbose');
 
 fs.rmSync(outDir, { recursive: true, force: true });
@@ -290,6 +315,80 @@ const commands = {
     await page.goto(target.startsWith('/') ? base + target : target, {
       waitUntil: 'domcontentloaded'
     });
+  },
+  // logs in as test user N (default 1) with TEST_USER_N_EMAIL / TEST_USER_N_PASSWORD from .env.local
+  async login(user = '1') {
+    const accounts = readTestAccounts();
+    const email = accounts[`TEST_USER_${user}_EMAIL`];
+    const password = accounts[`TEST_USER_${user}_PASSWORD`];
+    if (!email || !password)
+      throw new Error(
+        `TEST_USER_${user}_EMAIL and TEST_USER_${user}_PASSWORD must be set in ${envFile()}`
+      );
+    await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#email').fill(email);
+    await page.locator('#password').fill(password);
+    await page.locator('form button[type="submit"]').click();
+    try {
+      await page.waitForURL(url => !url.pathname.startsWith('/login'), {
+        timeout: 20_000
+      });
+    } catch {
+      const message = await page
+        .locator('form .text-red-500')
+        .first()
+        .innerText({ timeout: 1000 })
+        .catch(() => '(no error shown)');
+      throw new Error(`login as test user ${user} failed: ${message}`);
+    }
+    await page.waitForLoadState('networkidle').catch(() => {});
+    console.log(`  logged in as test user ${user}, now on ${new URL(page.url()).pathname}`);
+  },
+  // creates test user N through /register with a generated email and password, saves them to .env.local
+  // and leaves the page logged in as that user. Prints the email, never the password
+  async register(argsLine) {
+    const [user, username] = argsLine.split(/\s+/).filter(Boolean);
+    if (!user || !username)
+      throw new Error('usage: register <n> <username>');
+    if (readTestAccounts()[`TEST_USER_${user}_EMAIL`])
+      throw new Error(
+        `TEST_USER_${user} already exists in .env.local, pick another number`
+      );
+    // example.com is reserved (RFC 2606): the address can never reach a real inbox
+    const email = `claude-test-${user}-${crypto.randomBytes(3).toString('hex')}@example.com`;
+    const password = crypto.randomBytes(18).toString('base64url');
+
+    await page.goto(`${base}/register`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#email').fill(email);
+    // the username input has no id
+    await page
+      .locator('.form-control', { hasText: 'Username' })
+      .locator('input')
+      .fill(username);
+    await page.locator('#password').fill(password);
+    await page.locator('form button[type="submit"]').click();
+    try {
+      await page.waitForURL(url => !url.pathname.startsWith('/register'), {
+        timeout: 20_000
+      });
+    } catch {
+      const messages = await page.locator('form .text-red-500').allInnerTexts();
+      throw new Error(
+        `registering test user ${user} failed: ${messages.join(' | ') || '(no error shown)'}`
+      );
+    }
+
+    const file = envFile();
+    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    const separator = current && !current.endsWith('\n') ? '\n' : '';
+    fs.appendFileSync(
+      file,
+      `${separator}TEST_USER_${user}_EMAIL=${email}\nTEST_USER_${user}_PASSWORD=${password}\n`
+    );
+    await page.waitForLoadState('networkidle').catch(() => {});
+    console.log(
+      `  registered test user ${user} (${email}, username ${username}), saved to .env.local, now on ${new URL(page.url()).pathname}`
+    );
   },
   async 'wait-for'(selector) {
     await page.waitForSelector(selector, { timeout: 60_000 });

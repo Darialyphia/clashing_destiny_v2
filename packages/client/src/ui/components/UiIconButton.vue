@@ -22,7 +22,7 @@ const {
 
 <template>
   <UiButton class="ui-icon-button" :style="style" v-bind="props">
-    <Icon :icon="icon" />
+    <Icon :icon="icon" v-if="!props.isLoading" />
   </UiButton>
 </template>
 

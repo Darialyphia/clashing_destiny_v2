@@ -1,9 +1,9 @@
 ---
 name: run-client
-description: Run, drive, screenshot and test the game client (Vue + Vite) and its tutorial missions. Use when asked to start the client, open or play a tutorial mission, take a screenshot of the game board, check that a card or mission works in the real UI, or simulate a mission in the engine without a browser.
+description: Run, drive, screenshot and test the game client (Vue + Vite) and its tutorial missions. Use when asked to start the client, log in with a test account, look at a logged-in screen (main menu, friends, collection, shop), open or play a tutorial mission, take a screenshot of the game board, check that a card or mission works in the real UI, or simulate a mission in the engine without a browser.
 ---
 
-The client is a Vite dev server. An agent drives it with `.claude/skills/run-client/driver.mjs`, a headless Chrome (Playwright) that reads commands from stdin and saves screenshots. Without a login, the playable surface is the tutorial missions at `/missions/<id>`: they run the full engine and game board in the page, with no backend. Mission logic can also be simulated in the engine with vitest, in seconds.
+The client is a Vite dev server. An agent drives it with `.claude/skills/run-client/driver.mjs`, a headless Chrome (Playwright) that reads commands from stdin and saves screenshots. With the `login` command it opens every `/client/*` screen as a test account (see "Logged-in screens"). Without a login, the playable surface is the tutorial missions at `/missions/<id>`: they run the full engine and game board in the page, with no backend. Mission logic can also be simulated in the engine with vitest, in seconds.
 
 All paths are relative to `packages/client/`. Verified on Windows 11 in Git Bash, Node 22.18, npm 10.9, with Google Chrome installed and the repo's root `node_modules` already installed.
 
@@ -58,6 +58,8 @@ Options: `--base <url>` (default `http://localhost:3000`, or `CLIENT_URL`), `--o
 
 | command                                 | what it does                                                                                                                                                           |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `login [n]`                             | log in as test user `n` (default 1) through `/login` with `TEST_USER_<n>_EMAIL` / `TEST_USER_<n>_PASSWORD` from `.env.local`, then wait to leave `/login`. Prints the page it landed on, never the credentials; on failure prints the form's error |
+| `register <n> <username>`               | create test user `n` through `/register` with a generated `claude-test-<n>-<hex>@example.com` email and a random password, append both to `.env.local` and stay logged in as that user. Refuses a number already in `.env.local`. Prints the email and username, never the password |
 | `nav <path or url>`                     | open a page, paths are relative to `--base`                                                                                                                            |
 | `wait-for <selector>`                   | wait up to 60s for an element                                                                                                                                          |
 | `wait <ms>`                             | sleep                                                                                                                                                                  |
@@ -103,6 +105,32 @@ errors
 EOF
 ```
 
+## Logged-in screens
+
+Everything under `/client/*` (main menu, collection, shop, friends, lobby, sandbox) needs a Convex session. The `login` command gets one with a test account. Its credentials live in `.claude/skills/run-client/.env.local`, next to the driver, filled in by the user or by the `register` command. The file is gitignored (`*.local` in `packages/client/.gitignore`):
+
+```
+TEST_USER_1_EMAIL=...
+TEST_USER_1_PASSWORD=...
+# optional second account, for features with two sides (friend requests, challenges, messages)
+TEST_USER_2_EMAIL=...
+TEST_USER_2_PASSWORD=...
+```
+
+Never print, echo or commit its values, and never ask the user to paste credentials in the chat. To see which accounts exist, read only the key names: `sed 's/=.*/=<redacted>/' .claude/skills/run-client/.env.local`. The accounts live on the Convex deployment that the dev server's `VITE_CONVEX_URL` points to. They are test accounts, but what you do with them (friend requests, messages, purchases, games) really happens on that deployment.
+
+```
+login 1
+click .friends-button
+wait 1000
+screenshot friends
+errors
+```
+
+When a check needs an account that doesn't exist yet, `register <n> <username>` creates one and saves it to `.env.local` itself; `login <n>` works from then on. Registering creates a real account on that deployment that nobody cleans up: reuse existing test users, and create one only when the user asks or a check truly needs another player. A taken username fails with the form's error, pick another.
+
+`login` and `register` leave the page on `/client` (the main menu); `nav /client/collection` and so on from there. One driver run is one browser and one session: to see what the other account sees, run the driver again with `login 2`.
+
 ## Simulate a mission in the engine (no browser)
 
 `mission-sim.spec.ts` starts missions in the engine with a fake client. It checks that every listed mission reaches step 0 without errors, and plays The Outpost (`basics`) to the end: every step's replay check must match (a retry rebuilds the same game), a careless puzzle attempt must lose to the tutorial AI, the retry must restore the same board with a hint in the objective, and the careful attempt must win. It plays Steel and Shadow (`steel-and-shadow`) the same way, through its puzzle and its 2-turn skirmish, with a careless and a careful player. It plays Supply Lines (`supply-lines`) through its guided turns (mana, Off-faction, the per-turn replace, the Reserve) and its 3-turn skirmish: a careless player loses, the retry restores the skirmish, and a careful one wins with the Colossus; without the Colossus, only a player who kills the Keepers before they score wins. It plays The Final Clash (`final-clash`) through its opening replace, its retried turn 1, its guided turns 2 and 3, and the rest of the match on both battlefields: a careless player who piles onto one battlefield fails (at best a draw), the retry restores the match, and a careful one wins it. `passUntil(m, until)` passes until a condition holds, stopping at card choices too, and `SIM_LOG=1` prints one line per turn of the Final Clash match (Victory Points, and every minion as `name@zone influence/attack/hp`), which is what the balance was tuned on. `replaceCards(m, blueprintIds)` answers the per-turn replace, `playAnyCard(m, cardId, targets)` plays any card with its position and target. `playFreePlay(m, actions, until)` plays free play against the AI: each action waits for player 1's turn (and for its `when`, passing meanwhile), then it passes until `until` holds, by default the end of the game. `playerActions(m)` gives short actions on a mission (`move`, `retreat`, `score`, `attack`, `play`, `playSpell`, `pass`). Use it as the example when scripting the mission you are working on: `act(input)` dispatches through the step's validation and waits until the game handled it, `enterBox(index)` runs a text box's `onEnter`, `replayChecks` collects the replay check results. Vitest only picks up `packages/engine/__test__/`, so copy it there, run it, remove it:
@@ -131,7 +159,7 @@ On `dev`, 1 engine test already fails (`tutorial.spec.ts` "resets to an authored
 
 ## Gotchas
 
-- **Without a login only the public routes work**: `/`, `/missions/:id`, `/rules`, `/login`, `/register`, `/foil-visualizer`. Everything under `/client/*` (sandbox, collection, lobby...) needs a Convex session (`clashing-destiny-session-id` in localStorage). Opening one directly gives a **blank white page with no console error and no redirect**. The sandbox loads its decks from Convex, so it can't be faked locally. Use a mission to see cards on a board.
+- **Without a login only the public routes work** (run `login` first, see "Logged-in screens"): `/`, `/missions/:id`, `/rules`, `/login`, `/register`, `/foil-visualizer`. Everything under `/client/*` (sandbox, collection, lobby...) needs a Convex session (`clashing-destiny-session-id` in localStorage). Opening one directly gives a **blank white page with no console error and no redirect**. The sandbox loads its decks from Convex, so it can't be faked locally. Use a mission to see cards on a board.
 - **Missions expose `window.__debug`** (`tutorial()`, `client()`, `currentStep()`; the sandbox has `client()` and `playerId()`). The driver attaches its own consumer to `client().logger`, `tutorial().logger` and `tutorial().ctx.game.logger` with `logger.addLogger()` (again after a retry, which creates a new game), and hooks `tutorial().onEnterStep` / `onValidation`, which is where the step and rejection lines come from. A rejected UI input only shows up there, the UI flashes the reason for 3s.
 - **The screen lags the engine.** `state` and `wait-until` read the engine. The screen shows the client, which replays snapshots with animations, so it can show the previous state for 1 to 3s. **A drag or click made while the client is still animating is silently dropped**: the engine already says it's your turn, nothing happens, and the next `wait-until` times out. `my-turn` also waits for the client (`isClientSettled()`: no animation, empty snapshot queue, same initiative as the engine), so put it before every UI action. During an interaction (picking a target after playing a card) use `settled` instead: the click on the target is dropped just the same.
 - **Card previews get in the way.** After a drag or hover the mouse rests on a card, and its preview can cover the text box's Next button or swallow the next drag. `drag`, `next` and `boxes` move the mouse to the corner first; after `hover`, use `move 5 5` before clicking anything else.
