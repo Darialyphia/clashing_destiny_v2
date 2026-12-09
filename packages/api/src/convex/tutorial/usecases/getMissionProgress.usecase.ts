@@ -1,7 +1,7 @@
 import { ensureAuthenticated } from '../../auth/auth.utils';
 import type { AuthSession } from '../../auth/entities/session.entity';
 import type { UseCase } from '../../usecase';
-import type { CompletedMissionReadRepository } from '../repositories/completedMission.repository';
+import type { TutorialProgressReadRepository } from '../repositories/tutorialProgress.repository';
 
 export type GetMissionProgressOutput = {
   completedMissionIds: string[];
@@ -14,7 +14,7 @@ export class GetMissionProgressUseCase
 
   constructor(
     private ctx: {
-      completedMissionReadRepo: CompletedMissionReadRepository;
+      tutorialProgressReadRepo: TutorialProgressReadRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -22,8 +22,8 @@ export class GetMissionProgressUseCase
   async execute(): Promise<GetMissionProgressOutput> {
     const session = ensureAuthenticated(this.ctx.session);
 
-    const docs = await this.ctx.completedMissionReadRepo.getByUserId(session.userId);
+    const progress = await this.ctx.tutorialProgressReadRepo.getByUserId(session.userId);
 
-    return { completedMissionIds: docs.map(doc => doc.missionId) };
+    return { completedMissionIds: progress?.completedMissionIds ?? [] };
   }
 }

@@ -2,7 +2,7 @@ import { ensureAuthenticated } from '../../auth/auth.utils';
 import type { AuthSession } from '../../auth/entities/session.entity';
 import type { UseCase } from '../../usecase';
 import { AppError } from '../../utils/error';
-import type { CompletedMissionRepository } from '../repositories/completedMission.repository';
+import type { TutorialProgressRepository } from '../repositories/tutorialProgress.repository';
 import { isTutorialMissionId } from '../tutorial.constants';
 
 export type CompleteMissionInput = {
@@ -15,7 +15,7 @@ export type CompleteMissionOutput = {
 
 /**
  * Records a mission as done for the current account, whether it was won or skipped.
- * Recording a mission twice keeps the first completion.
+ * Recording a mission twice has no effect.
  */
 export class CompleteMissionUseCase
   implements UseCase<CompleteMissionInput, CompleteMissionOutput>
@@ -24,7 +24,7 @@ export class CompleteMissionUseCase
 
   constructor(
     private ctx: {
-      completedMissionRepo: CompletedMissionRepository;
+      tutorialProgressRepo: TutorialProgressRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -36,16 +36,9 @@ export class CompleteMissionUseCase
       throw new AppError('Unknown mission');
     }
 
-    const existing = await this.ctx.completedMissionRepo.getByUserIdAndMissionId(
-      session.userId,
+    await this.ctx.tutorialProgressRepo.addCompletedMissions(session.userId, [
       input.missionId
-    );
-    if (!existing) {
-      await this.ctx.completedMissionRepo.create({
-        userId: session.userId,
-        missionId: input.missionId
-      });
-    }
+    ]);
 
     return { success: true };
   }

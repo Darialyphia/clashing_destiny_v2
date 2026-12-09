@@ -1,7 +1,7 @@
 import { ensureAuthenticated } from '../../auth/auth.utils';
 import type { AuthSession } from '../../auth/entities/session.entity';
 import type { UseCase } from '../../usecase';
-import type { CompletedMissionRepository } from '../repositories/completedMission.repository';
+import type { TutorialProgressRepository } from '../repositories/tutorialProgress.repository';
 import { TUTORIAL_MISSION_IDS } from '../tutorial.constants';
 
 export type SkipTutorialOutput = {
@@ -16,7 +16,7 @@ export class SkipTutorialUseCase implements UseCase<never, SkipTutorialOutput> {
 
   constructor(
     private ctx: {
-      completedMissionRepo: CompletedMissionRepository;
+      tutorialProgressRepo: TutorialProgressRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -24,15 +24,10 @@ export class SkipTutorialUseCase implements UseCase<never, SkipTutorialOutput> {
   async execute(): Promise<SkipTutorialOutput> {
     const session = ensureAuthenticated(this.ctx.session);
 
-    for (const missionId of TUTORIAL_MISSION_IDS) {
-      const existing = await this.ctx.completedMissionRepo.getByUserIdAndMissionId(
-        session.userId,
-        missionId
-      );
-      if (!existing) {
-        await this.ctx.completedMissionRepo.create({ userId: session.userId, missionId });
-      }
-    }
+    await this.ctx.tutorialProgressRepo.addCompletedMissions(
+      session.userId,
+      TUTORIAL_MISSION_IDS
+    );
 
     return { success: true };
   }

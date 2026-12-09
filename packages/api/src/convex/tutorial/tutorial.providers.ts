@@ -1,16 +1,16 @@
 import { asClass } from 'awilix';
 import type { DependenciesMap } from '../shared/container';
 import {
-  CompletedMissionReadRepository,
-  CompletedMissionRepository
-} from './repositories/completedMission.repository';
+  TutorialProgressReadRepository,
+  TutorialProgressRepository
+} from './repositories/tutorialProgress.repository';
 import { GetMissionProgressUseCase } from './usecases/getMissionProgress.usecase';
 import { CompleteMissionUseCase } from './usecases/completeMission.usecase';
 import { SkipTutorialUseCase } from './usecases/skipTutorial.usecase';
 
 export const queryDependencies = {
-  [CompletedMissionReadRepository.INJECTION_KEY]: {
-    resolver: asClass(CompletedMissionReadRepository)
+  [TutorialProgressReadRepository.INJECTION_KEY]: {
+    resolver: asClass(TutorialProgressReadRepository)
   },
   [GetMissionProgressUseCase.INJECTION_KEY]: {
     resolver: asClass(GetMissionProgressUseCase)
@@ -18,8 +18,8 @@ export const queryDependencies = {
 } as const satisfies DependenciesMap;
 
 export const mutationDependencies = {
-  [CompletedMissionRepository.INJECTION_KEY]: {
-    resolver: asClass(CompletedMissionRepository)
+  [TutorialProgressRepository.INJECTION_KEY]: {
+    resolver: asClass(TutorialProgressRepository)
   },
   [CompleteMissionUseCase.INJECTION_KEY]: { resolver: asClass(CompleteMissionUseCase) },
   [SkipTutorialUseCase.INJECTION_KEY]: { resolver: asClass(SkipTutorialUseCase) }

@@ -108,7 +108,8 @@ const lieutenantLine = computed(() =>
       <div v-if="isConfirmingSkip" class="skip-confirm" role="alertdialog">
         <p>
           Skip the tutorial? You can still play the missions from
-          <strong>Learn to Play</strong>.
+          <strong>Learn to Play</strong>
+          .
         </p>
         <div class="skip-actions">
           <FancyButton

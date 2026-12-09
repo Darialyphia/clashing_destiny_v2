@@ -6,6 +6,7 @@ import { cardsBySet } from '@game/engine/src/generated/cards';
 import { GIFT_KINDS, GIFT_STATES } from './gift/gift.constants';
 import { BOOSTER_PACK_STATUS } from './card/card.constants';
 import { resolveLegacyDeckFaction } from './deck/deck.utils';
+import { TutorialProgressRepository } from './tutorial/repositories/tutorialProgress.repository';
 
 export const migrations = new Migrations(components.migrations, { schema });
 
@@ -176,6 +177,19 @@ export const setDeckFactions = migrations.define({
   }
 });
 
+// Tutorial progress moved from one completedMissions row per mission to one tutorialProgress row per account.
+// Rows are visited in creation order, so missions keep the order they were completed in.
+export const migrateCompletedMissions = migrations.define({
+  table: 'completedMissions',
+  migrateOne: async (ctx, completedMission) => {
+    await new TutorialProgressRepository({ db: ctx.db }).addCompletedMissions(
+      completedMission.userId,
+      [completedMission.missionId]
+    );
+    await ctx.db.delete(completedMission._id);
+  }
+});
+
 export const runAll = migrations.runner([
   internal.migrations.setPremiumCurrency,
   internal.migrations.setDefaultGiftIcon,
@@ -183,5 +197,6 @@ export const runAll = migrations.runner([
   internal.migrations.removeRuneCards,
   internal.migrations.removeRuneCardsFromUnclaimedGifts,
   internal.migrations.replaceRuneCardsInUnopenedBoosterPacks,
-  internal.migrations.setDeckFactions
+  internal.migrations.setDeckFactions,
+  internal.migrations.migrateCompletedMissions
 ]);
