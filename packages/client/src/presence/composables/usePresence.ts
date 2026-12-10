@@ -3,6 +3,8 @@ import { useConvexMutation, useConvexQuery } from '@convex-vue/core';
 import { api } from '@game/api';
 
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 10_000;
+// browsers (and Electron) run timers of a page hidden for 5 minutes at most once a minute
+const DEFAULT_HIDDEN_HEARTBEAT_INTERVAL_MS = 60_000;
 
 // Only one call runs at a time; calls made meanwhile collapse into one, made with the latest args.
 // A dropped call's promise never settles.
@@ -33,17 +35,28 @@ const singleFlight = <TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>) => 
   };
 };
 
+export type PresenceOptions = {
+  // time between heartbeats while the page is visible
+  interval?: number;
+  // time between heartbeats while the page is hidden (minimized, background tab)
+  hiddenInterval?: number;
+};
+
 /**
- * Keeps the current user present in a room while the calling component is alive and the tab is visible.
+ * Keeps the current user present in a room while the calling component is alive,
+ * including while the page is hidden, at a slower rate.
  * A room is any string: a lobby id, a game id, a page...
  * Pass null as the room (or be logged out) to leave.
  * Returns the token to list the room's users, null until the first heartbeat and for rooms the server keeps private.
  *
- * Vue port of the usePresence hook from @convex-dev/presence/react.
+ * Vue port of the usePresence hook from @convex-dev/presence/react, which disconnects while the page is hidden instead.
  */
 export const usePresenceHeartbeat = (
   roomId: MaybeRefOrGetter<string | null>,
-  interval = DEFAULT_HEARTBEAT_INTERVAL_MS
+  {
+    interval = DEFAULT_HEARTBEAT_INTERVAL_MS,
+    hiddenInterval = DEFAULT_HIDDEN_HEARTBEAT_INTERVAL_MS
+  }: PresenceOptions = {}
 ) => {
   const { sessionId: authSessionId } = useAuth();
   const { mutate: heartbeatMutation } = useAuthedMutation(api.presence.heartbeat);
@@ -66,8 +79,15 @@ export const usePresenceHeartbeat = (
       let canceled = false;
       let timer: ReturnType<typeof setInterval> | undefined;
 
+      // the server disconnects the session when no heartbeat came within 2.5x the interval it last received
+      const currentInterval = () => (document.hidden ? hiddenInterval : interval);
+
       const sendHeartbeat = async () => {
-        const result = await heartbeat({ roomId: room, presenceSessionId, interval });
+        const result = await heartbeat({
+          roomId: room,
+          presenceSessionId,
+          interval: currentInterval()
+        });
         // undefined when the mutation failed: convex-vue swallows the error, the next tick retries
         if (!result) return;
         if (canceled) {
@@ -86,17 +106,11 @@ export const usePresenceHeartbeat = (
       const startHeartbeats = () => {
         stopHeartbeats();
         void sendHeartbeat();
-        timer = setInterval(sendHeartbeat, interval);
+        timer = setInterval(sendHeartbeat, currentInterval());
       };
 
-      const onVisibilityChange = () => {
-        if (document.hidden) {
-          stopHeartbeats();
-          if (sessionToken) void disconnect({ sessionToken });
-        } else {
-          startHeartbeats();
-        }
-      };
+      // restarting sends a heartbeat right away, so the server learns the new interval before the old deadline
+      const onVisibilityChange = () => startHeartbeats();
 
       // the websocket may already be gone while the page unloads, so this goes over HTTP
       const onBeforeUnload = () => {
@@ -132,9 +146,9 @@ export const usePresenceHeartbeat = (
  */
 export const usePresence = (
   roomId: MaybeRefOrGetter<string | null>,
-  interval = DEFAULT_HEARTBEAT_INTERVAL_MS
+  options: PresenceOptions = {}
 ) => {
-  const { roomToken } = usePresenceHeartbeat(roomId, interval);
+  const { roomToken } = usePresenceHeartbeat(roomId, options);
 
   const { data } = useConvexQuery(
     api.presence.list,

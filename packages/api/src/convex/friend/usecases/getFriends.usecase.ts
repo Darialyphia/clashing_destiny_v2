@@ -6,6 +6,7 @@ import type { FriendRequestReadRepository } from '../repositories/friendRequest.
 import type { FriendMessageReadRepository } from '../repositories/friendMessage.repository';
 import type { UserReadRepository } from '../../users/repositories/user.repository';
 import type { OnlineStatusService } from '../../presence/services/onlineStatus.service';
+import type { GameReadRepository } from '../../game/repositories/game.repository';
 
 export type GetFriendsOutput = {
   id: Id<'users'>;
@@ -13,6 +14,7 @@ export type GetFriendsOutput = {
   slug: string;
   unreadMessagesCount: number;
   isOnline: boolean;
+  isInGame: boolean;
 }[];
 
 export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
@@ -24,6 +26,7 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
       userReadRepo: UserReadRepository;
       friendMessageReadRepo: FriendMessageReadRepository;
       onlineStatusService: OnlineStatusService;
+      gameReadRepo: GameReadRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -51,7 +54,8 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
             session.userId,
             userId
           ),
-          isOnline: await this.ctx.onlineStatusService.isOnline(userId)
+          isOnline: await this.ctx.onlineStatusService.isOnline(userId),
+          isInGame: await this.ctx.gameReadRepo.isInLiveGame(userId)
         };
       })
     );

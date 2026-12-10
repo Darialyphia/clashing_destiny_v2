@@ -66,6 +66,10 @@ export class SendFriendlyChallengeRequestUseCase
       );
     }
 
+    if (await this.ctx.playerAvailabilityService.isInGame(input.challengedUserId)) {
+      throw new AppError('You cannot challenge a friend who is in a game');
+    }
+
     // Create the friendly challenge
     const challengeId = await this.ctx.friendlyChallengeRepo.create({
       challengerId: session.userId,

@@ -23,6 +23,13 @@ const emit = defineEmits<{ openConversation: [] }>();
 const isBusy = useIsBusy();
 const BUSY_REASON = 'You are in a lobby, matchmaking or a game';
 
+// why a challenge with this friend can't start right now, if it can't
+const unavailableReason = computed(() => {
+  if (isBusy.value) return BUSY_REASON;
+  if (friend.isInGame) return `${friend.username} is in a game`;
+  return null;
+});
+
 const incomingChallenge = computed(() =>
   challenges?.incoming.find(c => c.challenger.id === friend.id)
 );
@@ -56,13 +63,16 @@ const isConfirmingRemoval = ref(false);
           title="Online"
         />
       </span>
-      <RouterLink
-        :to="{ name: 'Profile', params: { slug: friend.slug } }"
-        class="truncate profile-link"
-        :title="`See ${friend.username}'s profile`"
-      >
-        {{ friend.username }}
-      </RouterLink>
+      <div class="name-and-status">
+        <RouterLink
+          :to="{ name: 'Profile', params: { slug: friend.slug } }"
+          class="truncate profile-link"
+          :title="`See ${friend.username}'s profile`"
+        >
+          {{ friend.username }}
+        </RouterLink>
+        <span v-if="friend.isInGame" class="status">In a game</span>
+      </div>
     </div>
 
     <div v-if="isConfirmingRemoval" class="actions">
@@ -83,8 +93,8 @@ const isConfirmingRemoval = ref(false);
       <template v-if="incomingChallenge">
         <UiButton
           class="primary-button"
-          :disabled="isBusy"
-          :title="isBusy ? BUSY_REASON : ''"
+          :disabled="!!unavailableReason"
+          :title="unavailableReason ?? ''"
           :is-loading="isAcceptingChallenge"
           @click="acceptChallenge({ challengeId: incomingChallenge.id })"
         >
@@ -120,13 +130,13 @@ const isConfirmingRemoval = ref(false);
               icon="fluent-emoji-high-contrast:crossed-swords"
               class="ghost-button"
               aria-label="Challenge"
-              :disabled="isBusy"
+              :disabled="!!unavailableReason"
               :is-loading="isSendingChallenge"
               @click="sendChallenge({ challengedUserId: friend.id })"
             />
           </span>
         </template>
-        {{ isBusy ? BUSY_REASON : `Challenge ${friend.username}` }}
+        {{ unavailableReason ?? `Challenge ${friend.username}` }}
       </UiSimpleTooltip>
 
       <UiSimpleTooltip>
@@ -194,6 +204,19 @@ const isConfirmingRemoval = ref(false);
   &.is-offline {
     opacity: 0.6;
   }
+}
+
+.name-and-status {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.status {
+  color: var(--primary);
+  font-size: var(--font-size-00);
+  font-weight: var(--font-weight-4);
 }
 
 .profile-link:hover {

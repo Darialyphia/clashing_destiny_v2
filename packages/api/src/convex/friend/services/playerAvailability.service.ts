@@ -28,6 +28,10 @@ export class PlayerAvailabilityService {
     const matchmakingUser = await this.ctx.matchmakingUserRepo.byUserId(userId);
     if (matchmakingUser) return true;
 
+    return this.isInGame(userId);
+  }
+
+  async isInGame(userId: UserId) {
     const latestGamePlayer = await this.ctx.gamePlayerRepo.byUserId(userId);
     if (!latestGamePlayer) return false;
 
