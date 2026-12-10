@@ -5,12 +5,14 @@ import type { Id } from '../../_generated/dataModel';
 import type { FriendRequestReadRepository } from '../repositories/friendRequest.repository';
 import type { FriendMessageReadRepository } from '../repositories/friendMessage.repository';
 import type { UserReadRepository } from '../../users/repositories/user.repository';
+import type { OnlineStatusService } from '../../presence/services/onlineStatus.service';
 
 export type GetFriendsOutput = {
   id: Id<'users'>;
   username: string;
   slug: string;
   unreadMessagesCount: number;
+  isOnline: boolean;
 }[];
 
 export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
@@ -21,6 +23,7 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
       friendRequestReadRepo: FriendRequestReadRepository;
       userReadRepo: UserReadRepository;
       friendMessageReadRepo: FriendMessageReadRepository;
+      onlineStatusService: OnlineStatusService;
       session: AuthSession | null;
     }
   ) {}
@@ -47,11 +50,16 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
           unreadMessagesCount: await this.ctx.friendMessageReadRepo.countUnread(
             session.userId,
             userId
-          )
+          ),
+          isOnline: await this.ctx.onlineStatusService.isOnline(userId)
         };
       })
     );
 
-    return friends.sort((a, b) => a.username.localeCompare(b.username));
+    // online friends first, then by name
+    return friends.sort(
+      (a, b) =>
+        Number(b.isOnline) - Number(a.isOnline) || a.username.localeCompare(b.username)
+    );
   }
 }

@@ -8,6 +8,8 @@ import FriendsButton from '@/friend/components/FriendsButton.vue';
 import { useFriendlyChallengeNotifications } from '@/friend/composables/useFriendlyChallengeNotifications';
 import OnboardingOverlay from '@/tutorial/onboarding/OnboardingOverlay.vue';
 import { useCheckIn } from '@/player/composables/useCheckIn';
+import { usePresenceHeartbeat } from '@/presence/composables/usePresence';
+import { ONLINE_ROOM_ID } from '@game/api';
 
 definePage({
   name: 'Client',
@@ -28,6 +30,8 @@ provideUserSettings();
 useCurrentGameRedirect();
 useFriendlyChallengeNotifications();
 useCheckIn();
+// shows the player as online to their friends
+usePresenceHeartbeat(ONLINE_ROOM_ID);
 
 const route = useRoute();
 const FRIENDS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame', 'Sandbox'];

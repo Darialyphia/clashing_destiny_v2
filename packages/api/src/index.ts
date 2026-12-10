@@ -67,3 +67,4 @@ export {
 export type { PremiumPack } from './convex/stripe';
 export type { GetProfileOutput as Profile } from './convex/profile/usecases/getProfile.usecase';
 export type { MatchHistoryEntry } from './convex/profile/usecases/getMatchHistory.usecase';
+export { ONLINE_ROOM_ID } from './convex/presence/presence.constants';

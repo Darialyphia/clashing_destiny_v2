@@ -45,8 +45,17 @@ const isConfirmingRemoval = ref(false);
 
 <template>
   <li class="friend" :class="{ 'is-active': isActive }">
-    <div class="friend-name">
-      <span class="avatar">{{ friend.username.charAt(0) }}</span>
+    <div class="friend-name" :class="{ 'is-offline': !friend.isOnline }">
+      <span class="avatar">
+        {{ friend.username.charAt(0) }}
+        <span
+          v-if="friend.isOnline"
+          class="online-dot"
+          role="img"
+          aria-label="Online"
+          title="Online"
+        />
+      </span>
       <RouterLink
         :to="{ name: 'Profile', params: { slug: friend.slug } }"
         class="truncate profile-link"
@@ -181,6 +190,10 @@ const isConfirmingRemoval = ref(false);
   align-items: center;
   gap: var(--size-2);
   font-weight: var(--font-weight-6);
+  transition: opacity 0.15s;
+  &.is-offline {
+    opacity: 0.6;
+  }
 }
 
 .profile-link:hover {
@@ -199,6 +212,19 @@ const isConfirmingRemoval = ref(false);
   background: hsl(var(--color-primary-hsl) / 0.15);
   color: var(--primary);
   text-transform: uppercase;
+  position: relative;
+}
+
+.online-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-round);
+  background: var(--green-5);
+  /* separates the dot from the avatar border */
+  box-shadow: 0 0 0 2px var(--surface-1);
 }
 
 .actions {

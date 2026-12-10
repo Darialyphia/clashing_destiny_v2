@@ -24,6 +24,7 @@ import * as shopProviders from '../shop/shop.providers';
 import * as tutorialProviders from '../tutorial/tutorial.providers';
 import * as profileProviders from '../profile/profile.providers';
 import * as emailProviders from '../email/email.providers';
+import * as presenceProviders from '../presence/presence.providers';
 
 export type Dependency<T> = { resolver: Resolver<T>; eager?: boolean };
 export type DependenciesMap = Record<string, Dependency<any>>;
@@ -51,6 +52,8 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
   const deps = {
     db: { resolver: asValue(ctx.db) },
     session: { resolver: asValue(ctx.session as AuthSession | null) },
+    // the Presence component only needs to run its own queries, not the db
+    presenceCtx: { resolver: asValue({ runQuery: ctx.runQuery.bind(ctx) }) },
     ...authProviders.queryDependencies,
     ...userProviders.queryDependencies,
     ...gameProviders.queryDependencies,
@@ -63,7 +66,8 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
     ...currencyProviders.queryDependencies,
     ...shopProviders.queryDependencies,
     ...tutorialProviders.queryDependencies,
-    ...profileProviders.queryDependencies
+    ...profileProviders.queryDependencies,
+    ...presenceProviders.queryDependencies
   } as const satisfies DependenciesMap;
 
   return deps;

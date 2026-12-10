@@ -37,6 +37,8 @@ import type * as matchmaking from "../matchmaking.js";
 import type * as meta from "../meta.js";
 import type * as migrations from "../migrations.js";
 import type * as ping from "../ping.js";
+import type * as presence from "../presence.js";
+import type * as presence_presenceComponent from "../presence/presenceComponent.js";
 import type * as profile_profileStats from "../profile/profileStats.js";
 import type * as profiles from "../profiles.js";
 import type * as shared_container from "../shared/container.js";
@@ -95,6 +97,8 @@ declare const fullApi: ApiFromModules<{
   meta: typeof meta;
   migrations: typeof migrations;
   ping: typeof ping;
+  presence: typeof presence;
+  "presence/presenceComponent": typeof presence_presenceComponent;
   "profile/profileStats": typeof profile_profileStats;
   profiles: typeof profiles;
   "shared/container": typeof shared_container;
@@ -148,4 +152,5 @@ export declare const components: {
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
   stripe: import("@convex-dev/stripe/_generated/component.js").ComponentApi<"stripe">;
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
+  presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
 };
