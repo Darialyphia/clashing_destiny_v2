@@ -309,12 +309,17 @@ export class GameClient {
         this.stateManager.preupdate(snapshot.state);
       }
 
-      for (const event of snapshot.events) {
-        await this.stateManager.onEvent(event);
-        await this.ui.onEvent(event);
-        await this.optimisticStateManager.onEvent(event);
-        await this.fx.emit(event.eventName, event.event);
-        await this.emitter.emit('update', {});
+      this.fx.beginSnapshot();
+      try {
+        for (const event of snapshot.events) {
+          await this.stateManager.onEvent(event);
+          await this.ui.onEvent(event);
+          await this.optimisticStateManager.onEvent(event);
+          await this.fx.emit(event.eventName, event.event);
+          await this.emitter.emit('update', {});
+        }
+      } finally {
+        this.fx.endSnapshot();
       }
       this._isPlayingFx = false;
 

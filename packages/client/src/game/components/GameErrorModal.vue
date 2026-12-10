@@ -14,9 +14,13 @@ const error = ref(
     debugDump: SerializedGame;
   }>
 );
-useFxEvent(FX_EVENTS.ERROR, async e => {
-  error.value = e;
-});
+useFxEvent(
+  FX_EVENTS.ERROR,
+  async e => {
+    error.value = e;
+  },
+  { essential: true }
+);
 
 const router = useRouter();
 </script>

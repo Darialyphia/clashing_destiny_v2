@@ -41,8 +41,34 @@ export class FxController {
 
   private _isPlaying = false;
 
+  private _isSkipping = false;
+
+  /**
+   * Checked at the start of every snapshot: when it returns true, the snapshot's fx are skipped.
+   * Browsers pause animations and timers in a hidden tab, so the client sets it to skip them there:
+   * waiting for them would leave the player to sit through them, clock running, when they come back.
+   */
+  skipWhen: () => boolean = () => false;
+
+  /**
+   * Whether the current snapshot's fx are skipped. Listeners that only animate or play sounds return at once,
+   * the others (opening a modal, ending the game...) still run.
+   * It is decided for a whole snapshot, so an fx started by one of its events also ends with it.
+   */
+  get isSkipping() {
+    return this._isSkipping;
+  }
+
   get isPlaying() {
     return this._isPlaying;
+  }
+
+  beginSnapshot() {
+    this._isSkipping = this.skipWhen();
+  }
+
+  endSnapshot() {
+    this._isSkipping = false;
   }
 
   get on() {

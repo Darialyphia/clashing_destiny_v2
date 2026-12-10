@@ -27,17 +27,21 @@ const isOpened = computed({
   }
 });
 
-useFxEvent(FX_EVENTS.INTERACTION_AFTER_CHANGE_STATE, event => {
-  const { to } = event;
-  if (to.state !== INTERACTION_STATES.CHOOSING_CARDS) {
-    _isOpened.value = false;
-    return;
-  }
+useFxEvent(
+  FX_EVENTS.INTERACTION_AFTER_CHANGE_STATE,
+  event => {
+    const { to } = event;
+    if (to.state !== INTERACTION_STATES.CHOOSING_CARDS) {
+      _isOpened.value = false;
+      return;
+    }
 
-  if (to.ctx.initialPlayers?.includes(playerId.value)) {
-    _isOpened.value = true;
-  }
-});
+    if (to.ctx.initialPlayers?.includes(playerId.value)) {
+      _isOpened.value = true;
+    }
+  },
+  { essential: true }
+);
 
 const isShowingBoard = ref(false);
 

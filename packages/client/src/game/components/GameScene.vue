@@ -95,9 +95,13 @@ const isScreenDimmed = computed(() => {
 });
 
 const winners = ref<string[]>([]);
-useFxEvent(FX_EVENTS.GAME_OVER, event => {
-  winners.value = event.winners;
-});
+useFxEvent(
+  FX_EVENTS.GAME_OVER,
+  event => {
+    winners.value = event.winners;
+  },
+  { essential: true }
+);
 const hasWon = computed(() => winners.value.includes(myPlayer.value.id));
 </script>
 

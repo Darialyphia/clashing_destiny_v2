@@ -62,17 +62,29 @@ const state = useGameState();
 const { client, playerId } = useGameClient();
 
 const isHidden = ref(false);
-useFxEvent(FX_EVENTS.PRE_CARD_BEFORE_PLAY, () => {
-  isHidden.value = true;
-});
-useFxEvent(FX_EVENTS.INTERACTION_AFTER_CHANGE_STATE, event => {
-  if (event.to.state === INTERACTION_STATES.IDLE) {
+useFxEvent(
+  FX_EVENTS.PRE_CARD_BEFORE_PLAY,
+  () => {
     isHidden.value = true;
-  }
-});
-useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, () => {
-  isHidden.value = true;
-});
+  },
+  { essential: true }
+);
+useFxEvent(
+  FX_EVENTS.INTERACTION_AFTER_CHANGE_STATE,
+  event => {
+    if (event.to.state === INTERACTION_STATES.IDLE) {
+      isHidden.value = true;
+    }
+  },
+  { essential: true }
+);
+useFxEvent(
+  FX_EVENTS.CARD_BEFORE_PLAY,
+  () => {
+    isHidden.value = true;
+  },
+  { essential: true }
+);
 const unsub = client.value.onUpdateCompleted(() => {
   isHidden.value = false;
 });

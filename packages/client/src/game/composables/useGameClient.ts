@@ -23,6 +23,8 @@ const GAME_CLIENT_INJECTION_KEY = Symbol(
 export const provideGameClient = (options: GameClientOptions) => {
   const client = ref(new GameClient(options)) as Ref<GameClient>;
   client.value.logger.addLogger(consoleLogger);
+  // in a hidden tab, animations and timers are paused: the game moves on without them
+  client.value.fx.skipWhen = () => document.visibilityState === 'hidden';
   client.value.onUpdate(async () => {
     triggerRef(client);
   });
@@ -105,13 +107,23 @@ export const useCard = (cardId: MaybeRef<string>) => {
   return useEntity<CardViewModel>(cardId);
 };
 
+/**
+ * Runs `handler` when the fx event plays.
+ * By default the handler is skipped while the game is in a hidden tab (see FxController.isSkipping):
+ * it must then only animate or play sounds, as the state is up to date without it.
+ * Pass `essential` for a handler that must always run, like one opening a modal; it should not wait on an animation.
+ */
 export const useFxEvent = <T extends FXEvent>(
   name: T,
-  handler: (eventArg: FXEventMap[T]) => MaybePromise<void>
+  handler: (eventArg: FXEventMap[T]) => MaybePromise<void>,
+  options: { essential?: boolean } = {}
 ) => {
   const { client } = useGameClient();
 
-  const unsub = client.value.fx.on(name, handler);
+  const unsub = client.value.fx.on(name, eventArg => {
+    if (client.value.fx.isSkipping && !options.essential) return;
+    return handler(eventArg);
+  });
 
   onUnmounted(unsub);
 

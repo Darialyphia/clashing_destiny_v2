@@ -36,20 +36,24 @@ const isOpened = computed({
 
 const currentQuestion = ref<string | null>(null);
 
-useFxEvent(FX_EVENTS.INTERACTION_AFTER_CHANGE_STATE, event => {
-  const newInteraction = event.to;
+useFxEvent(
+  FX_EVENTS.INTERACTION_AFTER_CHANGE_STATE,
+  event => {
+    const newInteraction = event.to;
 
-  if (newInteraction.state !== INTERACTION_STATES.ASK_QUESTION) {
-    _isOpened.value = false;
-    currentQuestion.value = null;
-    return;
-  }
+    if (newInteraction.state !== INTERACTION_STATES.ASK_QUESTION) {
+      _isOpened.value = false;
+      currentQuestion.value = null;
+      return;
+    }
 
-  if (newInteraction.ctx.questionId !== currentQuestion.value) {
-    _isOpened.value = true;
-    currentQuestion.value = newInteraction.ctx.questionId;
-  }
-});
+    if (newInteraction.ctx.questionId !== currentQuestion.value) {
+      _isOpened.value = true;
+      currentQuestion.value = newInteraction.ctx.questionId;
+    }
+  },
+  { essential: true }
+);
 
 const isShowingBoard = ref(false);
 
