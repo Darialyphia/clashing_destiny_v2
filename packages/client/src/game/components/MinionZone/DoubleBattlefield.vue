@@ -296,8 +296,8 @@ const opponent = useOpponentPlayer();
 
 .right-side {
   position: absolute;
-  left: 1180px;
-  top: 288px;
+  right: 0px;
+  top: 150px;
 }
 
 .middle-side {

@@ -33,7 +33,7 @@ export class TurnTimers {
   }
 
   onTick(cb: (state: ClockState) => void | Promise<void>) {
-    return this.clockManager.on(CLOCK_MANAGER_EVENTS.TICK, cb);
+    return this.clockManager.on(CLOCK_MANAGER_EVENTS.TICK, ({ clocks }) => cb(clocks));
   }
 
   start() {

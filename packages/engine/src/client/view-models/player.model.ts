@@ -5,6 +5,7 @@ import type { CardViewModel } from './card.model';
 import { PatchApplier } from '../patch-applier';
 import type { PatchOperation } from '../../game/systems/patch-types';
 import type { BoardSpaceViewModel } from './board-space.model';
+import { isDefined } from '@game/shared';
 
 export class PlayerViewModel {
   private static patchApplier = new PatchApplier();
@@ -66,11 +67,21 @@ export class PlayerViewModel {
     return this.data.isPlayer1;
   }
 
-  get hand() {
+  /**
+   * Every card in hand, in order. A player is not sent the opponent's unrevealed cards,
+   * so their slot has no card.
+   */
+  get handSlots() {
     const entities = this.getEntities();
-    return this.data.hand.map(card => {
-      return entities[card.cardId] as CardViewModel;
-    });
+    return this.data.hand.map(slot => ({
+      cardId: slot.cardId,
+      card: entities[slot.cardId] as CardViewModel | undefined
+    }));
+  }
+
+  // the cards in hand this client knows about, see handSlots for the opponent's hand
+  get hand() {
+    return this.handSlots.map(slot => slot.card).filter(isDefined);
   }
 
   get discardPile() {

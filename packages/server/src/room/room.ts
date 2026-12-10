@@ -42,7 +42,8 @@ type RoomEventMap = {
     reason: GameOverReason;
     elapsedTurns: number;
   };
-  [ROOM_EVENTS.CLOCK_TICK]: ClockState;
+  // wrapped because the emitter stamps an __id on its payload, which must not reach the clients
+  [ROOM_EVENTS.CLOCK_TICK]: { clocks: ClockState };
 };
 
 const PLAYER_ACTION_CLOCK_TIME = 60 * 1000;
@@ -124,7 +125,7 @@ export class Room {
     });
 
     this.turnTimers.onTick(async clockState => {
-      await this.emitter.emit(ROOM_EVENTS.CLOCK_TICK, clockState);
+      await this.emitter.emit(ROOM_EVENTS.CLOCK_TICK, { clocks: clockState });
     });
     this.turnTimers.start();
   }

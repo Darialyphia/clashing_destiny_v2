@@ -402,7 +402,7 @@ export class CardViewModel {
       return null;
     }
 
-    return this.player.hand.findIndex(card => card.id === this.id);
+    return this.player.handSlots.findIndex(slot => slot.cardId === this.id);
   }
 
   get preResponseTargets() {

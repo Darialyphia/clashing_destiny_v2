@@ -119,16 +119,18 @@ const cards = computed(() => {
   const offset = (handContainerSize.value.w - usedSpan) / 2;
 
   const hoveredIndexInHand = ui.value.hoveredCardInOpponentHand
-    ? player.value.hand.findIndex(c =>
-        c.equals(ui.value.hoveredCardInOpponentHand!)
+    ? player.value.handSlots.findIndex(
+        slot => slot.cardId === ui.value.hoveredCardInOpponentHand!.id
       )
     : null;
 
-  return player.value.hand.map((card, i) => {
+  // the opponent's unrevealed cards are not sent to the client: those slots have no card
+  return player.value.handSlots.map(({ cardId, card }, i) => {
     const isAfterHoveredCard =
       hoveredIndexInHand !== null && i > hoveredIndexInHand ? 1 : 0;
 
     return {
+      cardId,
       card,
       x: i * step.value + offset + (isAfterHoveredCard ? cardW.value : 0),
       y: 0,
@@ -149,7 +151,7 @@ watch(width, v => {
 });
 
 const isHoverable = computed(
-  () => isRevealed || cards.value.some(c => c.card.isRevealed)
+  () => isRevealed || cards.value.some(c => c.card?.isRevealed)
 );
 
 const { height } = useWindowSize();
@@ -169,18 +171,18 @@ const { height } = useWindowSize();
         'opponent-hand': !isMyHand
       }"
       :style="{
-        '--hand-size': player.hand.length,
+        '--hand-size': player.handSize,
         '--hand-offset-y': handOffsetY
       }"
       ref="hand"
     >
       <HandCard
         v-for="card in cards"
-        :key="card.card.id"
+        :key="card.cardId"
         :is-interactive="isMyHand"
-        :card="isRevealed || card.card.isRevealed ? card.card : undefined"
-        :data-hand-card="card.card.id"
-        :class="{ incoming: incomingCardIds.includes(card.card.id) }"
+        :card="isRevealed || card.card?.isRevealed ? card.card : undefined"
+        :data-hand-card="card.cardId"
+        :class="{ incoming: incomingCardIds.includes(card.cardId) }"
         :style="{
           '--x': `${card.x}px`,
           '--y': `${card.y}px`,

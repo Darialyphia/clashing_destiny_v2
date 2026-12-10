@@ -24,7 +24,8 @@ export const CLOCK_MANAGER_EVENTS = {
 } as const;
 
 type ClockManagerEventMap = {
-  [CLOCK_MANAGER_EVENTS.TICK]: ClockState;
+  // wrapped because the emitter stamps an __id on its payload, which must not reach the clients
+  [CLOCK_MANAGER_EVENTS.TICK]: { clocks: ClockState };
   [CLOCK_MANAGER_EVENTS.TIMEOUT]: { playerId: string };
 };
 
@@ -199,6 +200,6 @@ export class ClockManager {
   }
 
   private emitClocks() {
-    void this.emitter.emit(CLOCK_MANAGER_EVENTS.TICK, this.clockState);
+    void this.emitter.emit(CLOCK_MANAGER_EVENTS.TICK, { clocks: this.clockState });
   }
 }

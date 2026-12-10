@@ -121,7 +121,7 @@ export class RoomManager {
       }
     });
 
-    room.on(ROOM_EVENTS.CLOCK_TICK, clocks => {
+    room.on(ROOM_EVENTS.CLOCK_TICK, ({ clocks }) => {
       this.ctx.io.in(id).emit('clockUpdate', clocks);
     });
 

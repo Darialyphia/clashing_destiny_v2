@@ -28,6 +28,7 @@ const isDev = import.meta.env.DEV;
 
 <style scoped lang="postcss">
 .debug {
+  display: none;
   position: fixed;
   top: var(--size-14);
   right: 0;

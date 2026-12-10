@@ -151,135 +151,130 @@ watchEffect(() => {
       </form>
     </UiModal>
 
-    <template v-else-if="lobby">
-      <aside class="surface container mt-8">
-        <div>
-          <h2>Chat</h2>
-          <LobbyChat :lobby="lobby" />
-        </div>
+    <section v-else-if="lobby" class="surface container mt-8 lobby">
+      <div>
+        <h2>Chat</h2>
+        <LobbyChat :lobby="lobby" />
+      </div>
 
-        <div class="sidebar">
-          <div class="sidebar-section">
-            <div class="section-header">
-              <h2 class="section-title">Players</h2>
-              <span class="player-count">
-                {{ players.length }}/{{ MAX_PLAYERS_PER_LOBBY }}
-              </span>
-            </div>
-
-            <div class="section-content">
-              <p v-if="!players.length" class="empty-state">
-                No players in the lobby yet
-              </p>
-              <ul v-else class="user-list" v-auto-animate>
-                <LobbyUserCard
-                  v-for="player in players"
-                  :key="player.id"
-                  :lobby-user="player"
-                  :lobby="lobby"
-                  :role="LOBBY_USER_ROLES.PLAYER"
-                />
-              </ul>
-
-              <div v-if="!lobby.isPrivate" class="role-action">
-                <LobbyRoleButton :lobby="lobby" />
-              </div>
-            </div>
+      <div class="sidebar">
+        <div class="sidebar-section">
+          <div class="section-header">
+            <h2 class="section-title">Players</h2>
+            <span class="player-count">
+              {{ players.length }}/{{ MAX_PLAYERS_PER_LOBBY }}
+            </span>
           </div>
 
-          <div v-if="!lobby.isPrivate" class="sidebar-section">
-            <div class="section-header">
-              <h2 class="section-title">Spectators</h2>
-              <span v-if="spectators.length" class="spectator-count">
-                {{ spectators.length }}
-              </span>
+          <div class="section-content">
+            <p v-if="!players.length" class="empty-state">
+              No players in the lobby yet
+            </p>
+            <ul v-else class="user-list" v-auto-animate>
+              <LobbyUserCard
+                v-for="player in players"
+                :key="player.id"
+                :lobby-user="player"
+                :lobby="lobby"
+                :role="LOBBY_USER_ROLES.PLAYER"
+              />
+            </ul>
+
+            <div v-if="!lobby.isPrivate" class="role-action">
+              <LobbyRoleButton :lobby="lobby" />
             </div>
-
-            <div class="section-content">
-              <p v-if="!spectators.length" class="empty-state">
-                No spectators watching
-              </p>
-              <ul v-else class="user-list" v-auto-animate>
-                <LobbyUserCard
-                  v-for="spectator in spectators"
-                  :key="spectator.id"
-                  :lobby-user="spectator"
-                  :lobby="lobby"
-                  :role="LOBBY_USER_ROLES.SPECTATOR"
-                />
-              </ul>
-            </div>
-          </div>
-
-          <div class="sidebar-section">
-            <div class="section-header">
-              <h2 class="section-title">Game Options</h2>
-              <span v-if="!isOwner" class="readonly-badge">View Only</span>
-            </div>
-
-            <div class="section-content">
-              <div v-if="isOwner" class="options-grid">
-                <div class="option-item">
-                  <label class="option-label">
-                    <UiSwitch v-model="disableTurnTimers" />
-                    <span class="option-title">Disable turn timers</span>
-                  </label>
-                  <p class="option-description">
-                    Players will have unlimited time to perform actions
-                  </p>
-                </div>
-
-                <div class="option-item">
-                  <label class="option-label">
-                    <UiSwitch v-model="teachingMode" />
-                    <span class="option-title">Sandbox mode</span>
-                  </label>
-                  <p class="option-description">
-                    Both players can see each other's hand and has access to
-                    sandbox tools
-                  </p>
-                </div>
-              </div>
-
-              <div v-else class="options-readonly">
-                <div class="readonly-option">
-                  <span class="readonly-label">Turn timers:</span>
-                  <span
-                    class="readonly-value"
-                    :class="{
-                      enabled: !lobby.options.disableTurnTimers,
-                      disabled: lobby.options.disableTurnTimers
-                    }"
-                  >
-                    {{
-                      lobby.options.disableTurnTimers ? 'Disabled' : 'Enabled'
-                    }}
-                  </span>
-                </div>
-
-                <div class="readonly-option">
-                  <span class="readonly-label">Teaching mode:</span>
-                  <span
-                    class="readonly-value"
-                    :class="{
-                      enabled: lobby.options.teachingMode,
-                      disabled: !lobby.options.teachingMode
-                    }"
-                  >
-                    {{ lobby.options.teachingMode ? 'Enabled' : 'Disabled' }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Actions Section -->
-          <div class="sidebar-section sidebar-footer">
-            <LobbyFooter :lobby="lobby" />
           </div>
         </div>
-      </aside>
-    </template>
+
+        <div v-if="!lobby.isPrivate" class="sidebar-section">
+          <div class="section-header">
+            <h2 class="section-title">Spectators</h2>
+            <span v-if="spectators.length" class="spectator-count">
+              {{ spectators.length }}
+            </span>
+          </div>
+
+          <div class="section-content">
+            <p v-if="!spectators.length" class="empty-state">
+              No spectators watching
+            </p>
+            <ul v-else class="user-list" v-auto-animate>
+              <LobbyUserCard
+                v-for="spectator in spectators"
+                :key="spectator.id"
+                :lobby-user="spectator"
+                :lobby="lobby"
+                :role="LOBBY_USER_ROLES.SPECTATOR"
+              />
+            </ul>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header">
+            <h2 class="section-title">Game Options</h2>
+            <span v-if="!isOwner" class="readonly-badge">View Only</span>
+          </div>
+
+          <div class="section-content">
+            <div v-if="isOwner" class="options-grid">
+              <div class="option-item">
+                <label class="option-label">
+                  <UiSwitch v-model="disableTurnTimers" />
+                  <span class="option-title">Disable turn timers</span>
+                </label>
+                <p class="option-description">
+                  Players will have unlimited time to perform actions
+                </p>
+              </div>
+
+              <div class="option-item">
+                <label class="option-label">
+                  <UiSwitch v-model="teachingMode" />
+                  <span class="option-title">Sandbox mode</span>
+                </label>
+                <p class="option-description">
+                  Both players can see each other's hand and has access to
+                  sandbox tools
+                </p>
+              </div>
+            </div>
+
+            <div v-else class="options-readonly">
+              <div class="readonly-option">
+                <span class="readonly-label">Turn timers:</span>
+                <span
+                  class="readonly-value"
+                  :class="{
+                    enabled: !lobby.options.disableTurnTimers,
+                    disabled: lobby.options.disableTurnTimers
+                  }"
+                >
+                  {{ lobby.options.disableTurnTimers ? 'Disabled' : 'Enabled' }}
+                </span>
+              </div>
+
+              <div class="readonly-option">
+                <span class="readonly-label">Teaching mode:</span>
+                <span
+                  class="readonly-value"
+                  :class="{
+                    enabled: lobby.options.teachingMode,
+                    disabled: !lobby.options.teachingMode
+                  }"
+                >
+                  {{ lobby.options.teachingMode ? 'Enabled' : 'Disabled' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section sidebar-footer">
+          <LobbyFooter :lobby="lobby" />
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -475,7 +470,7 @@ h2 {
   font-size: var(--font-size-3);
 }
 
-aside {
+.lobby {
   overflow-y: hidden;
   display: grid;
   grid-template-columns: 1fr var(--size-sm);
