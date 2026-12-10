@@ -1,7 +1,7 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import { Entity } from '../../shared/entity';
 import type { Override } from '@game/shared';
-import { Username } from '../username';
+import { DELETED_USERNAME, Username } from '../username';
 import { Email } from '../../utils/email';
 import { MMR_SETTINGS } from '../../game/game.constants';
 import type { Rating } from '../../game/gameRatings';
@@ -59,6 +59,24 @@ export class User extends Entity<UserId, UserData> {
 
   get slug() {
     return this.data.slug;
+  }
+
+  get deletedAt() {
+    return this.data.deletedAt;
+  }
+
+  get isDeleted() {
+    return this.data.deletedAt !== undefined;
+  }
+
+  // the row stays so that past games keep their player, but nothing in it identifies the person:
+  // the email and username are free to register again, and no password can sign in
+  anonymise(now: number) {
+    this.data.username = new Username(DELETED_USERNAME);
+    this.data.slug = `deleted-${this.id}`;
+    this.data.email = new Email(`deleted-${this.id}@deleted.invalid`);
+    this.data.passwordHash = '';
+    this.data.deletedAt = now;
   }
 
   rename(name: string) {

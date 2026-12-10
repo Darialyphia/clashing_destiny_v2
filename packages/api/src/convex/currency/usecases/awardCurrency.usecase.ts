@@ -11,6 +11,7 @@ import type { EventEmitter } from '../../shared/eventEmitter';
 import { CurrencyAwardedEvent } from '../events/currencyAwarded.event';
 import { AppError } from '../../utils/error';
 import { match } from 'ts-pattern';
+import type { UserRepository } from '../../users/repositories/user.repository';
 
 export interface AwardCurrencyInput {
   userId: UserId;
@@ -35,6 +36,7 @@ export class AwardCurrencyUseCase
       walletRepo: WalletRepository;
       transactionRepo: TransactionRepository;
       eventEmitter: EventEmitter;
+      userRepo: UserRepository;
     }
   ) {}
 
@@ -42,6 +44,11 @@ export class AwardCurrencyUseCase
     if (input.amount <= 0) {
       throw new AppError('Award amount must be positive');
     }
+
+    // ie. the rewards of a game finished just before the account was deleted:
+    // they must not bring back a wallet the deletion erased
+    const user = await this.ctx.userRepo.getById(input.userId);
+    if (user?.isDeleted) return { newBalance: 0 };
 
     const wallet = await this.ctx.walletRepo.getOrCreate(input.userId);
     const balanceBefore = match(input.currencyType)

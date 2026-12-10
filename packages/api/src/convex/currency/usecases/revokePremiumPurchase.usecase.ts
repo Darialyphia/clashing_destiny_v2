@@ -3,6 +3,7 @@ import type { UserId } from '../../users/entities/user.entity';
 import { CURRENCY_SOURCES, CURRENCY_TYPES } from '../currency.constants';
 import type { TransactionRepository } from '../repositories/transaction.repository';
 import type { WalletRepository } from '../repositories/wallet.repository';
+import type { UserRepository } from '../../users/repositories/user.repository';
 
 export interface RevokePremiumPurchaseInput {
   userId: UserId;
@@ -24,10 +25,15 @@ export class RevokePremiumPurchaseUseCase
     protected ctx: {
       walletRepo: WalletRepository;
       transactionRepo: TransactionRepository;
+      userRepo: UserRepository;
     }
   ) {}
 
   async execute(input: RevokePremiumPurchaseInput): Promise<RevokePremiumPurchaseOutput> {
+    // a deleted account has no wallet left to take from, and must not get one back
+    const user = await this.ctx.userRepo.getById(input.userId);
+    if (!user || user.isDeleted) return { revoked: 0 };
+
     // revocations converge on a target per charge rather than applying deltas, so
     // redelivered webhooks, successive partial refunds and a refund followed by a lost
     // dispute never take back more than was bought

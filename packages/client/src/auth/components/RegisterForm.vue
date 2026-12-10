@@ -11,6 +11,7 @@ import {
 import { useForm } from 'vee-validate';
 import { z } from 'zod';
 import { toTypedSchema } from '@vee-validate/zod';
+import { getErrorMessage } from '@/utils/formatters';
 
 const { mutate: register, error, isLoading } = useRegister();
 
@@ -102,7 +103,18 @@ const onSubmit = handleSubmit(async values => {
       />
     </div>
 
-    <p v-if="error" class="text-red-500 mt-2">{{ error.message }}</p>
+    <p class="mt-3">
+      Our
+      <RouterLink
+        :to="{ name: 'PrivacyPolicy' }"
+        class="underline color-blue-4"
+      >
+        privacy policy
+      </RouterLink>
+      explains what we store and how to delete your account.
+    </p>
+
+    <p v-if="error" class="text-red-500 mt-2">{{ getErrorMessage(error) }}</p>
   </form>
 </template>
 

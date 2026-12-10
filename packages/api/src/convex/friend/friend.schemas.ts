@@ -29,5 +29,8 @@ export const friendSchemas = {
     authorId: v.id('users'),
     text: v.string(),
     readAt: v.optional(v.number())
-  }).index('by_conversation', ['user1Id', 'user2Id'])
+  })
+    .index('by_conversation', ['user1Id', 'user2Id'])
+    // with by_conversation, finds every conversation of a user, ie. to erase their account
+    .index('by_user2', ['user2Id'])
 };

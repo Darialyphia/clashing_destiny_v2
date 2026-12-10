@@ -14,7 +14,8 @@ export class UserMapper {
       slug: user.slug,
       mmr: user.mmr,
       mmrDeviation: deviation,
-      mmrVolatility: volatility
+      mmrVolatility: volatility,
+      deletedAt: user.deletedAt
     };
   }
 }

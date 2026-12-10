@@ -52,7 +52,7 @@ export class GiveGiftUseCase implements UseCase<GiveGiftInput, GiveGiftOutput> {
 
   async execute(input: GiveGiftInput): Promise<GiveGiftOutput> {
     const receiver = await this.ctx.userRepo.getById(input.receiverId);
-    if (!receiver) {
+    if (!receiver || receiver.isDeleted) {
       throw new AppError('Receiver not found');
     }
 

@@ -30,7 +30,8 @@ export type MatchHistoryEntry = {
   opponent: {
     id: UserId;
     username: string;
-    slug: string;
+    // null for a deleted account, which has no profile
+    slug: string | null;
     factionId: DeckFactionId | null;
   } | null;
   // null for games that aren't rated: Lobby games, Friendly Challenges, draws...
@@ -100,7 +101,7 @@ export class GetMatchHistoryUseCase
           ? {
               id: opponentUser._id,
               username: opponentUser.username,
-              slug: opponentUser.slug,
+              slug: opponentUser.deletedAt === undefined ? opponentUser.slug : null,
               factionId: opponentPlayer.factionId ?? null
             }
           : null,

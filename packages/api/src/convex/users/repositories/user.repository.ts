@@ -23,11 +23,14 @@ export class UserReadRepository {
     return this.ctx.db.get(userId);
   }
 
+  // a deleted account has no profile
   async getBySlug(slug: string) {
-    return this.ctx.db
+    const doc = await this.ctx.db
       .query('users')
       .withIndex('by_slug', q => q.eq('slug', slug))
       .unique();
+
+    return doc?.deletedAt === undefined ? doc : null;
   }
 
   async getAll() {
@@ -58,10 +61,12 @@ export class UserRepository {
     return User.from(doc);
   }
 
+  // deleted accounts all share the same username, and can't be found by it
   async getByUsername(username: Username) {
     const doc = await this.ctx.db
       .query('users')
       .withIndex('by_username', q => q.eq('username', username.value))
+      .filter(q => q.eq(q.field('deletedAt'), undefined))
       .unique();
 
     if (!doc) return null;

@@ -49,6 +49,7 @@ import type * as stripe from "../stripe.js";
 import type * as tutorial from "../tutorial.js";
 import type * as usecase from "../usecase.js";
 import type * as users from "../users.js";
+import type * as users_accountDeletion from "../users/accountDeletion.js";
 import type * as users_username from "../users/username.js";
 import type * as utils_appUrl from "../utils/appUrl.js";
 import type * as utils_email from "../utils/email.js";
@@ -106,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   tutorial: typeof tutorial;
   usecase: typeof usecase;
   users: typeof users;
+  "users/accountDeletion": typeof users_accountDeletion;
   "users/username": typeof users_username;
   "utils/appUrl": typeof utils_appUrl;
   "utils/email": typeof utils_email;

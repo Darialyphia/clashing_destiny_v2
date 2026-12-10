@@ -17,6 +17,7 @@ import { PasswordResetTokenRepository } from './auth/repositories/passwordResetT
 import { ensureAuthenticated } from './auth/auth.utils';
 import { GetSessionUserUseCase } from './auth/usecases/getSessionUser.usecase';
 import { Username } from './users/username';
+import { ChangePasswordUseCase } from './auth/usecases/changePassword.usecase';
 
 export const register = mutationWithContainer({
   args: { email: v.string(), password: v.string(), username: v.string() },
@@ -107,5 +108,17 @@ export const cleanupExpiredPasswordResetTokens = internalMutationWithContainer({
     await ctx
       .resolve<PasswordResetTokenRepository>(PasswordResetTokenRepository.INJECTION_KEY)
       .deleteExpired(Date.now());
+  }
+});
+
+export const changePassword = mutationWithContainer({
+  args: { currentPassword: v.string(), newPassword: v.string() },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<ChangePasswordUseCase>(ChangePasswordUseCase.INJECTION_KEY);
+
+    return usecase.execute({
+      currentPassword: new Password(input.currentPassword),
+      newPassword: new Password(input.newPassword)
+    });
   }
 });

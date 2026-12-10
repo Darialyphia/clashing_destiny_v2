@@ -59,11 +59,13 @@ const mmrDelta = (game: MatchHistoryEntry) => {
                   :faction-id="game.opponent.factionId"
                 />
                 <RouterLink
+                  v-if="game.opponent.slug"
                   :to="{ name: 'Profile', params: { slug: game.opponent.slug } }"
                   class="profile-link"
                 >
                   {{ game.opponent.username }}
                 </RouterLink>
+                <span v-else class="unknown">{{ game.opponent.username }}</span>
               </div>
               <span v-else class="unknown">Unknown player</span>
             </td>

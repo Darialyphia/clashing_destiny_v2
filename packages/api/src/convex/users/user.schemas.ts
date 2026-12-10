@@ -10,7 +10,9 @@ export const userSchemas = {
     mmr: v.number(),
     // Glicko-2 state behind mmr; optional because users created before it was stored don't have it
     mmrDeviation: v.optional(v.number()),
-    mmrVolatility: v.optional(v.number())
+    mmrVolatility: v.optional(v.number()),
+    // set when the account is deleted: the row is anonymised and kept for past games
+    deletedAt: v.optional(v.number())
   })
     .index('by_username', ['username'])
     .index('by_slug', ['slug'])

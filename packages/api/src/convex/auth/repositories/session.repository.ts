@@ -67,6 +67,15 @@ export class SessionRepository {
     await Promise.all(sessions.map(session => this.ctx.db.delete(session._id)));
   }
 
+  async deleteOthersForUser(userId: Id<'users'>, keptSessionId: Id<'authSessions'>) {
+    const sessions = await this.getByUserId(userId);
+    await Promise.all(
+      sessions
+        .filter(session => session._id !== keptSessionId)
+        .map(session => this.ctx.db.delete(session._id))
+    );
+  }
+
   async updateLastVerified(sessionId: Id<'authSessions'>) {
     return this.ctx.db.patch(sessionId, {
       lastVerifiedAt: Date.now()

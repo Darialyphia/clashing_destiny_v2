@@ -12,6 +12,7 @@ import { PasswordResetTokenRepository } from './repositories/passwordResetToken.
 import { RequestPasswordResetUseCase } from './usecases/requestPasswordReset.usecase';
 import { SendPasswordResetEmailUseCase } from './usecases/sendPasswordResetEmail.usecase';
 import { ResetPasswordUseCase } from './usecases/resetPassword.usecase';
+import { ChangePasswordUseCase } from './usecases/changePassword.usecase';
 
 export const queryDependencies = {
   [SessionReadRepository.INJECTION_KEY]: { resolver: asClass(SessionReadRepository) },
@@ -32,5 +33,6 @@ export const mutationDependencies = {
   [SendPasswordResetEmailUseCase.INJECTION_KEY]: {
     resolver: asClass(SendPasswordResetEmailUseCase)
   },
-  [ResetPasswordUseCase.INJECTION_KEY]: { resolver: asClass(ResetPasswordUseCase) }
+  [ResetPasswordUseCase.INJECTION_KEY]: { resolver: asClass(ResetPasswordUseCase) },
+  [ChangePasswordUseCase.INJECTION_KEY]: { resolver: asClass(ChangePasswordUseCase) }
 } as const;

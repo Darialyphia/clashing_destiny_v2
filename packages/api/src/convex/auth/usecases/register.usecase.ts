@@ -47,8 +47,15 @@ export class RegisterUseCase implements UseCase<RegisterInput, RegisterOutput> {
     }
   }
 
+  validateUsername(username: Username) {
+    if (username.isReserved) {
+      throw new AppError('This username is not available');
+    }
+  }
+
   async execute(input: RegisterInput): Promise<RegisterOutput> {
     await this.validateEmail(input.email);
+    this.validateUsername(input.username);
 
     const userId = await this.ctx.userRepo.create({
       username: input.username,

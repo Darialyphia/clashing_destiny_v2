@@ -5,6 +5,9 @@ import slugify from 'slugify';
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 24;
 
+// what other players see in place of a deleted account, ie. in their match history
+export const DELETED_USERNAME = 'Deleted player';
+
 export class Username {
   constructor(private _value: string) {
     if (!this.isValid(_value)) {
@@ -22,6 +25,11 @@ export class Username {
 
   get value(): string {
     return this._value;
+  }
+
+  // nobody can register as a deleted account
+  get isReserved(): boolean {
+    return this._value.trim().toLowerCase() === DELETED_USERNAME.toLowerCase();
   }
 
   toSlug(): string {

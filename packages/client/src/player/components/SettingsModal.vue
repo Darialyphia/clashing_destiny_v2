@@ -3,10 +3,15 @@ import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui';
 import UiModal from '@/ui/components/UiModal.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { useUserSettings } from '@/shared/composables/useUserSettings';
+import ChangePasswordForm from '@/auth/components/ChangePasswordForm.vue';
+import DeleteAccountForm from '@/auth/components/DeleteAccountForm.vue';
 
 const isOpened = defineModel<boolean>('isOpened', { required: true });
 
 const { settings, save } = useUserSettings();
+
+const isChangingPassword = ref(false);
+const isDeleteAccountOpened = ref(false);
 </script>
 
 <template>
@@ -40,9 +45,42 @@ const { settings, save } = useUserSettings();
         </label>
       </section>
 
+      <section>
+        <h3>Account</h3>
+        <div class="account-actions">
+          <FancyButton
+            size="sm"
+            :text="isChangingPassword ? 'Cancel' : 'Change password'"
+            @click="isChangingPassword = !isChangingPassword"
+          />
+          <FancyButton
+            size="sm"
+            variant="error"
+            text="Delete account"
+            @click="isDeleteAccountOpened = true"
+          />
+        </div>
+        <ChangePasswordForm v-if="isChangingPassword" class="change-password" />
+        <RouterLink :to="{ name: 'PrivacyPolicy' }" class="privacy-link">
+          Privacy policy
+        </RouterLink>
+      </section>
+
       <footer>
         <FancyButton text="Close" @click="isOpened = false" />
       </footer>
+    </div>
+  </UiModal>
+
+  <UiModal
+    v-model:is-opened="isDeleteAccountOpened"
+    title="Delete account"
+    description="Permanently delete your account"
+    :style="{ '--ui-modal-size': 'var(--size-sm)' }"
+  >
+    <div class="surface delete-account">
+      <h2>Delete your account?</h2>
+      <DeleteAccountForm @cancel="isDeleteAccountOpened = false" />
     </div>
   </UiModal>
 </template>
@@ -81,6 +119,28 @@ h3 {
 footer {
   display: flex;
   justify-content: center;
+}
+
+.account-actions {
+  display: flex;
+  gap: var(--size-3);
+}
+
+.change-password {
+  margin-block-start: var(--size-4);
+}
+
+.privacy-link {
+  display: inline-block;
+  margin-block-start: var(--size-3);
+  text-decoration: underline;
+  color: var(--blue-4);
+}
+
+.delete-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4);
 }
 
 .slider {

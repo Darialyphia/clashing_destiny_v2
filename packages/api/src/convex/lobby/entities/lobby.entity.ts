@@ -43,6 +43,12 @@ export class Lobby extends Entity<LobbyId, LobbyDoc> {
     return this.data.messages;
   }
 
+  renameMessageAuthor(from: string, to: string) {
+    this.data.messages = this.data.messages.map(message =>
+      message.author === from ? { ...message, author: to } : message
+    );
+  }
+
   get options() {
     return this.data.options;
   }
