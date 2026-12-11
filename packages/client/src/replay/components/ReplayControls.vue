@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import UiIconButton from '@/ui/components/UiIconButton.vue';
 
-const { cursor, snapshotCount, isPlaying, isAtStart, isAtEnd } = defineProps<{
+const { isPlaying, isAtStart, isAtEnd, watchedPlayerName } = defineProps<{
   cursor: number;
   snapshotCount: number;
   isPlaying: boolean;
   isAtStart: boolean;
   isAtEnd: boolean;
+  // the player whose side the replay is watched from
+  watchedPlayerName: string;
 }>();
 
 const emit = defineEmits<{
@@ -14,49 +16,69 @@ const emit = defineEmits<{
   pause: [];
   rewind: [];
   stepForward: [];
+  switchSide: [];
 }>();
 </script>
 
 <template>
-  <div class="replay-controls surface" role="toolbar" aria-label="Replay controls">
-    <span class="replay-label">Replay</span>
-    <UiIconButton
-      icon="mdi:skip-backward"
-      aria-label="Rewind to the beginning"
-      :disabled="isAtStart"
-      @click="emit('rewind')"
-    />
-    <UiIconButton
-      v-if="isPlaying"
-      icon="mdi:pause"
-      aria-label="Pause"
-      @click="emit('pause')"
-    />
-    <UiIconButton
-      v-else
-      icon="mdi:play"
-      aria-label="Play"
-      :disabled="isAtEnd"
-      @click="emit('play')"
-    />
-    <UiIconButton
-      icon="mdi:step-forward"
-      aria-label="Next step"
-      :disabled="isPlaying || isAtEnd"
-      @click="emit('stepForward')"
-    />
-    <span class="replay-progress">{{ cursor + 1 }} / {{ snapshotCount }}</span>
-  </div>
+  <!-- in the body, like the modals, so it can sit on top of them -->
+  <Teleport to="body">
+    <div
+      class="replay-controls surface"
+      role="toolbar"
+      aria-label="Replay controls"
+    >
+      <UiIconButton
+        class="control"
+        icon="mdi:skip-backward"
+        aria-label="Rewind to the beginning"
+        :disabled="isAtStart"
+        @click="emit('rewind')"
+      />
+      <UiIconButton
+        v-if="isPlaying"
+        class="control"
+        icon="mdi:pause"
+        aria-label="Pause"
+        @click="emit('pause')"
+      />
+      <UiIconButton
+        v-else
+        class="control"
+        icon="mdi:play"
+        aria-label="Play"
+        :disabled="isAtEnd"
+        @click="emit('play')"
+      />
+      <UiIconButton
+        icon="mdi:step-forward"
+        class="control"
+        aria-label="Next step"
+        :disabled="isPlaying || isAtEnd"
+        @click="emit('stepForward')"
+      />
+
+      <div class="replay-side">
+        <UiIconButton
+          icon="mdi:swap-vertical"
+          aria-label="Watch from the other player's side"
+          @click="emit('switchSide')"
+        />
+        <span>{{ watchedPlayerName }}</span>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped lang="postcss">
 .replay-controls {
   position: fixed;
-  top: var(--size-3);
-  left: 50%;
-  transform: translateX(-50%);
-  /* above the game over screen, so the replay can be watched again from there */
-  z-index: 21;
+  bottom: var(--size-7);
+  right: var(--size-12);
+  /* above the game over screen and the modals, like the mulligan, which can't be closed */
+  z-index: 50;
+  /* an open modal disables pointer events on everything else */
+  pointer-events: auto;
 
   display: flex;
   gap: var(--size-2);
@@ -67,15 +89,16 @@ const emit = defineEmits<{
   color: white;
 }
 
-.replay-label {
-  font-weight: var(--font-weight-7);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.replay-side {
+  display: flex;
+  gap: var(--size-2);
+  align-items: center;
+  padding-inline-start: var(--size-2);
+  border-inline-start: solid var(--border-size-1) var(--border-dimmed);
 }
 
-.replay-progress {
-  min-width: 7ch;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
+.control:disabled {
+  background-color: var(--ui-button-bg, var(--gray-10));
+  opacity: 0.5;
 }
 </style>

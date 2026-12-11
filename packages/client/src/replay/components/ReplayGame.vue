@@ -13,19 +13,25 @@ const { replay } = defineProps<{ replay: GameReplay }>();
 
 const player = new ReplayPlayer(replay);
 
-// the viewer is a spectator: the client sends no input and offers no action
-const { client } = provideGameClient({
+const { client, playerId } = provideGameClient({
   networkAdapter: player.networkAdapter,
   fxAdapter: useFxAdapter(),
   gameType: 'online',
-  // watched from the first player's side, every card revealed
   playerId: replay.initialState.players[0].id,
   isSpectator: true
 });
 
 const playback = useReplayPlayer(player);
 
-// the game scene only shows the game over screen once, so it is remounted when rewinding
+// the board follows the client's player: changing it shows the game from the other side
+const watchedPlayerName = computed(
+  () => replay.initialState.players.find(p => p.id === playerId.value)?.name ?? ''
+);
+const switchSide = () => {
+  const other = replay.initialState.players.find(p => p.id !== playerId.value);
+  if (other) playerId.value = other.id;
+};
+
 const sceneKey = ref(0);
 const rewind = async () => {
   await player.rewind();
@@ -45,7 +51,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <GameScene v-if="client.isReady" :key="sceneKey" :options="{ teachingMode: true }">
+  <GameScene
+    v-if="client.isReady"
+    :key="sceneKey"
+    :options="{ teachingMode: true }"
+  >
     <template #battlefield>
       <DoubleBattlefield />
     </template>
@@ -61,10 +71,12 @@ onMounted(async () => {
         :is-playing="playback.isPlaying.value"
         :is-at-start="playback.isAtStart.value"
         :is-at-end="playback.isAtEnd.value"
+        :watched-player-name="watchedPlayerName"
         @play="player.play()"
         @pause="player.pause()"
         @rewind="rewind"
         @step-forward="player.stepForward()"
+        @switch-side="switchSide"
       />
     </template>
   </GameScene>

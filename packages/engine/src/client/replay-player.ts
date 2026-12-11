@@ -6,9 +6,18 @@ import type {
   ResyncPayload
 } from './client';
 
+// pause between two snapshots while playing automatically, so the viewer can follow each one
+export const REPLAY_STEP_DELAY_MS = 1250;
+
+export type ReplayPlayerOptions = {
+  // defaults to REPLAY_STEP_DELAY_MS
+  stepDelayMs?: number;
+};
+
 /**
  * Plays a replay back in a game client, one snapshot at a time:
- * the next snapshot is only sent once the client has finished processing the previous one.
+ * the next snapshot is only sent once the client has finished processing the previous one,
+ * and, while playing automatically, after a short delay.
  *
  * The client must be created with this player's network adapter, as a spectator.
  */
@@ -29,6 +38,8 @@ export class ReplayPlayer {
 
   private listeners = new Set<() => void>();
 
+  private readonly stepDelayMs: number;
+
   readonly networkAdapter: NetworkAdapter = {
     // nobody plays in a replay
     dispatch: () => {},
@@ -38,10 +49,14 @@ export class ReplayPlayer {
     resync: async () => this.fullStateAt(this._cursor)
   };
 
-  constructor(readonly replay: GameReplay) {
+  constructor(
+    readonly replay: GameReplay,
+    options: ReplayPlayerOptions = {}
+  ) {
     if (!replay.snapshots.length) {
       throw new Error('Cannot play an empty replay');
     }
+    this.stepDelayMs = options.stepDelayMs ?? REPLAY_STEP_DELAY_MS;
   }
 
   get cursor() {
@@ -107,12 +122,20 @@ export class ReplayPlayer {
     this.isLoopRunning = true;
     try {
       while (this._isPlaying && !this.isAtEnd) {
+        await this.waitBeforeNextStep();
+        // paused during the delay
+        if (!this._isPlaying) break;
         await this.exclusive(() => this.sendNext());
       }
     } finally {
       this.isLoopRunning = false;
     }
     if (this.isAtEnd) this.pause();
+  }
+
+  private waitBeforeNextStep() {
+    if (this.stepDelayMs <= 0) return Promise.resolve();
+    return new Promise<void>(resolve => setTimeout(resolve, this.stepDelayMs));
   }
 
   private async sendNext() {

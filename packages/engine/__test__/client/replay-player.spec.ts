@@ -9,12 +9,13 @@ import {
   setupReplayGame
 } from '../helpers/replay-game';
 
-const setup = async () => {
+// no delay between snapshots by default, so the tests don't wait for nothing
+const setup = async ({ stepDelayMs = 0 }: { stepDelayMs?: number } = {}) => {
   const game = await setupReplayGame();
   await playReplayGame(game);
   const replay = createGameReplay(game);
 
-  const player = new ReplayPlayer(replay);
+  const player = new ReplayPlayer(replay, { stepDelayMs });
   const resync = vi.spyOn(player.networkAdapter, 'resync');
   const client = new GameClient({
     networkAdapter: player.networkAdapter,
@@ -82,6 +83,35 @@ describe('ReplayPlayer', () => {
     expect(processed).toEqual(sent);
   });
 
+  it('waits before sending each snapshot while playing', async () => {
+    const { player } = await setup({ stepDelayMs: 200 });
+
+    player.play();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(player.cursor).toBe(0);
+
+    await vi.waitFor(() => expect(player.cursor).toBe(1));
+  });
+
+  it('sends nothing more when paused during the delay', async () => {
+    const { player } = await setup({ stepDelayMs: 200 });
+
+    player.play();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    player.pause();
+    await new Promise(resolve => setTimeout(resolve, 250));
+
+    expect(player.cursor).toBe(0);
+  });
+
+  it('steps forward without waiting', async () => {
+    const { player } = await setup({ stepDelayMs: 10_000 });
+
+    await player.stepForward();
+
+    expect(player.cursor).toBe(1);
+  });
+
   it('steps forward one snapshot at a time while paused', async () => {
     const { player, client } = await setup();
 
@@ -94,12 +124,15 @@ describe('ReplayPlayer', () => {
     expect(client.nextSnapshotId).toBe(3);
   });
 
-  it('stops after the snapshot being processed when paused', async () => {
-    const { player } = await setup();
+  it('finishes the snapshot being sent when paused, then stops', async () => {
+    const { player, client } = await setup();
+    // the cursor moves right before the snapshot is sent to the client
+    player.onChange(() => {
+      if (player.cursor === 1) player.pause();
+    });
 
     player.play();
-    player.pause();
-    await vi.waitFor(() => expect(player.cursor).toBe(1));
+    await vi.waitFor(() => expect(client.nextSnapshotId).toBe(2));
     await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(player.cursor).toBe(1);
