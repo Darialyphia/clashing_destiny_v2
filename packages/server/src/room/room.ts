@@ -6,6 +6,7 @@ import { TypedEventEmitter } from '@game/engine/src/utils/typed-emitter';
 import type { EmptyObject } from '@game/shared';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 import { GAME_EVENTS } from '@game/engine/src/game/game.events';
+import { createGameReplay, type GameReplay } from '@game/engine/src/game/replay';
 import type { GameOverReason } from '@game/engine/src/game/game.enums';
 import { consoleLogger } from '@game/engine/src/utils/logger';
 import type { ClockState } from './clock-manager';
@@ -41,6 +42,7 @@ type RoomEventMap = {
     winnerId: string | null;
     reason: GameOverReason;
     elapsedTurns: number;
+    replay: GameReplay;
   };
   // wrapped because the emitter stamps an __id on its payload, which must not reach the clients
   [ROOM_EVENTS.CLOCK_TICK]: { clocks: ClockState };
@@ -65,6 +67,8 @@ export class Room {
   private isLive = false;
 
   private streamingSockets = new Set<IoSocket>();
+
+  private isOver = false;
 
   constructor(
     readonly id: string,
@@ -168,12 +172,23 @@ export class Room {
       await this.emitter.emit(ROOM_EVENTS.INPUT_END, this.engine.inputSystem.serialize());
     });
 
-    this.engine.on(GAME_EVENTS.GAME_OVER, async event => {
-      const winnerId = event.data.winners.length > 1 ? null : event.data.winners[0].id;
-      await this.emitter.emit(ROOM_EVENTS.GAME_OVER, {
-        winnerId,
-        reason: event.data.reason,
-        elapsedTurns: this.engine.turnSystem.elapsedTurns
+    // the game is over once the engine recorded the snapshot announcing it, which is the final one.
+    // Reacting to the game over event itself would run before that snapshot is taken
+    this.engine.on(GAME_EVENTS.NEW_SNAPSHOT, event => {
+      const result = this.engine.gamePhaseSystem.result;
+      if (this.isOver || !result) return;
+      const snapshot = this.engine.snapshotSystem.getOmniscientSnapshotAt(event.data.id);
+      if (!snapshot.events.some(e => e.eventName === GAME_EVENTS.GAME_OVER)) return;
+      this.isOver = true;
+
+      // not awaited: the engine would wait for the game to be finished and the room destroyed
+      // before sending this snapshot to the players
+      void this.emitter.emit(ROOM_EVENTS.GAME_OVER, {
+        winnerId: result.winners.length > 1 ? null : result.winners[0].id,
+        reason: result.reason,
+        elapsedTurns: this.engine.turnSystem.elapsedTurns,
+        // built now, as finishing the game in convex leads to the room's destruction
+        replay: createGameReplay(this.engine)
       });
     });
   }

@@ -17,6 +17,9 @@ import { FinishGameUseCase } from './game/usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './game/usecases/markGameReady.usecase';
 import { UpdateGameRatingsUseCase } from './game/usecases/updateGameRatings.usecase';
 import { gameEndReasonValidator } from './game/game.schemas';
+import { GenerateReplayUploadUrlUseCase } from './game/usecases/generateReplayUploadUrl.usecase';
+import { SaveGameReplayUseCase } from './game/usecases/saveGameReplay.usecase';
+import { DiscardReplayUploadUseCase } from './game/usecases/discardReplayUpload.usecase';
 
 export const internalCancel = internalMutationWithContainer({
   args: { gameId: v.id('games') },
@@ -84,6 +87,52 @@ export const finish = mutationWithContainer({
       elapsedTurns: input.elapsedTurns,
       endReason: input.endReason
     });
+  }
+});
+
+// game server only: where to upload the replay of a finished game, null when it gets no replay
+export const generateReplayUploadUrl = mutationWithContainer({
+  args: { gameId: v.id('games'), apiKey: v.string() },
+  handler: async (ctx, input) => {
+    ensureValidApiKey(input.apiKey);
+    const usecase = ctx.resolve<GenerateReplayUploadUrlUseCase>(
+      GenerateReplayUploadUrlUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ gameId: input.gameId });
+  }
+});
+
+// game server only: links the uploaded replay file to its game
+export const saveReplay = mutationWithContainer({
+  args: {
+    gameId: v.id('games'),
+    storageId: v.id('_storage'),
+    engineVersion: v.string(),
+    apiKey: v.string()
+  },
+  handler: async (ctx, input) => {
+    ensureValidApiKey(input.apiKey);
+    const usecase = ctx.resolve<SaveGameReplayUseCase>(SaveGameReplayUseCase.INJECTION_KEY);
+
+    return usecase.execute({
+      gameId: input.gameId,
+      storageId: input.storageId,
+      engineVersion: input.engineVersion
+    });
+  }
+});
+
+// game server only: deletes an uploaded replay file that saveReplay failed to link
+export const discardReplayUpload = mutationWithContainer({
+  args: { gameId: v.id('games'), storageId: v.id('_storage'), apiKey: v.string() },
+  handler: async (ctx, input) => {
+    ensureValidApiKey(input.apiKey);
+    const usecase = ctx.resolve<DiscardReplayUploadUseCase>(
+      DiscardReplayUploadUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ gameId: input.gameId, storageId: input.storageId });
   }
 });
 

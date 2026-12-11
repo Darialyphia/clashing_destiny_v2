@@ -6,6 +6,7 @@ import { api, type GameId, type UserId } from '@game/api';
 import type { Redis } from '@upstash/redis';
 import { deleteGameKeys, REDIS_KEYS, REDIS_TTL_SECONDS } from './redis';
 import { HistoryWriter } from './history-writer';
+import { uploadReplay } from './replay-uploader';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 
 export class RoomManager {
@@ -136,7 +137,7 @@ export class RoomManager {
       historyWriter.schedule(inputs);
     });
 
-    room.once(ROOM_EVENTS.GAME_OVER, async ({ winnerId, reason, elapsedTurns }) => {
+    room.once(ROOM_EVENTS.GAME_OVER, async ({ winnerId, reason, elapsedTurns, replay }) => {
       try {
         await this.ctx.convexHttpClient.mutation(api.games.finish, {
           gameId: id,
@@ -145,7 +146,8 @@ export class RoomManager {
           elapsedTurns,
           apiKey: process.env.CONVEX_API_KEY!
         });
-        // @TODO generate game replay from engine snapshots and upload to convex
+        // convex only accepts the replay of a finished game
+        await uploadReplay(this.ctx.convexHttpClient, id, replay);
 
         // destroying the room waits for pending history writes, so the keys can't be recreated after deletion
         await this.destroyRoom(id);

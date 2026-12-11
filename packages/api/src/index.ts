@@ -26,6 +26,7 @@ export {
   type GameResult
 } from './convex/game/game.constants';
 export type { GameId } from './convex/game/entities/game.entity';
+export type { ReplayStorageId } from './convex/game/repositories/gameReplay.repository';
 export {
   LOBBY_STATUS,
   LOBBY_USER_ROLES,

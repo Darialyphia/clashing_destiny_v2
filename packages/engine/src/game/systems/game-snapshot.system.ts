@@ -348,6 +348,16 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
   }
 
   /**
+   * Every omniscient snapshot since the start of the game, as the patch-based diffs streamed to clients.
+   */
+  getAllOmniscientPatchDiffSnapshots(): GameStateSnapshot<PatchBasedSnapshotDiff>[] {
+    // a snapshot's id is its index in the cache
+    return this.omniscientCache.map((_, index) =>
+      this.getOmniscientPatchDiffSnapshotAt(index)
+    );
+  }
+
+  /**
    * Get the latest player snapshot as a patch-based diff
    */
   getLatestPatchDiffSnapshotForPlayer(

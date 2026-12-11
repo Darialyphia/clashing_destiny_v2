@@ -17,6 +17,10 @@ import { SpectatorAccessService } from './services/spectatorAccess.service';
 import { FinishGameUseCase } from './usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './usecases/markGameReady.usecase';
 import { UpdateGameRatingsUseCase } from './usecases/updateGameRatings.usecase';
+import { GameReplayRepository } from './repositories/gameReplay.repository';
+import { GenerateReplayUploadUrlUseCase } from './usecases/generateReplayUploadUrl.usecase';
+import { SaveGameReplayUseCase } from './usecases/saveGameReplay.usecase';
+import { DiscardReplayUploadUseCase } from './usecases/discardReplayUpload.usecase';
 import type { DependenciesMap } from '../shared/container';
 
 export const queryDependencies: DependenciesMap = {
@@ -47,5 +51,13 @@ export const mutationDependencies: DependenciesMap = {
   [SetupRankedGameUsecase.INJECTION_KEY]: { resolver: asClass(SetupRankedGameUsecase) },
   [UpdateGameRatingsUseCase.INJECTION_KEY]: {
     resolver: asClass(UpdateGameRatingsUseCase)
+  },
+  [GameReplayRepository.INJECTION_KEY]: { resolver: asClass(GameReplayRepository) },
+  [GenerateReplayUploadUrlUseCase.INJECTION_KEY]: {
+    resolver: asClass(GenerateReplayUploadUrlUseCase)
+  },
+  [SaveGameReplayUseCase.INJECTION_KEY]: { resolver: asClass(SaveGameReplayUseCase) },
+  [DiscardReplayUploadUseCase.INJECTION_KEY]: {
+    resolver: asClass(DiscardReplayUploadUseCase)
   }
 };

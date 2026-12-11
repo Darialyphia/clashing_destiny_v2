@@ -83,6 +83,7 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     db: { resolver: asValue(ctx.db) },
     session: { resolver: asValue(ctx.session) },
     scheduler: { resolver: asValue(ctx.scheduler) },
+    storage: { resolver: asValue(ctx.storage) },
     // the Resend component only needs to run its own functions, not the db
     resendCtx: {
       resolver: asValue({

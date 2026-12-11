@@ -26,6 +26,7 @@ import type * as email_emailConfig from "../email/emailConfig.js";
 import type * as friend_conversation from "../friend/conversation.js";
 import type * as friends from "../friends.js";
 import type * as game_gameRatings from "../game/gameRatings.js";
+import type * as game_gameReplays from "../game/gameReplays.js";
 import type * as game_gameResults from "../game/gameResults.js";
 import type * as games from "../games.js";
 import type * as gifts from "../gifts.js";
@@ -86,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   "friend/conversation": typeof friend_conversation;
   friends: typeof friends;
   "game/gameRatings": typeof game_gameRatings;
+  "game/gameReplays": typeof game_gameReplays;
   "game/gameResults": typeof game_gameResults;
   games: typeof games;
   gifts: typeof gifts;

@@ -126,7 +126,11 @@ _Avoid_: Account page, player card
 
 **Match History**:
 A player's finished games, most recent first, each with its Game Result, the Deck Faction both players brought, the game type and the MMR change; only the player and their Friends can see it.
-_Avoid_: Game log, replays
+_Avoid_: Game log
+
+**Replay**:
+The recording of a finished matchmaking or Lobby game, kept when the game ends, that plays the game back as a Spectator of a Lobby would have seen it, every card revealed. Friendly Challenges have no Replay.
+_Avoid_: Recording, VOD
 
 ### Onboarding
 

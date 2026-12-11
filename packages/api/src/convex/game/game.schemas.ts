@@ -82,5 +82,13 @@ export const gameSchemas = {
     .index('by_user_id', ['userId'])
     // a player's finished games by date, for their profile; unfinished games sort before all others
     .index('by_user_id_finished_at', ['userId', 'finishedAt'])
-    .index('by_game_id', ['gameId'])
+    .index('by_game_id', ['gameId']),
+
+  // the replay file of a finished game, uploaded by the game server
+  gameReplays: defineTable({
+    gameId: v.id('games'),
+    storageId: v.id('_storage'),
+    // the engine's ENGINE_VERSION that recorded it, in the semver format
+    engineVersion: v.string()
+  }).index('by_game_id', ['gameId'])
 };
