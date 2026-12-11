@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import UiSwitch from '@/ui/components/UiSwitch.vue';
-// import { useFxEvent } from '../composables/useGameClient';
-// import { GAME_EVENTS } from '@game/engine/src/game/game.events';
-// import { useMouse, useWindowSize } from '@vueuse/core';
+import { useScreenShakeTarget } from '../composables/useScreenShake';
 
 const camera = ref({
   origin: { x: 0, y: 0 },
@@ -16,21 +14,9 @@ onMounted(() => {
   camera.value.angle.z = 0;
 });
 
-// useFxEvent(GAME_EVENTS.COMBAT_AFTER_RECEIVE_DAMAGE, async () => {
-//   const tl = gsap.timeline();
-//   tl.to(camera.value.offset, {
-//     duration: 0.1,
-//     y: 0,
-//     ease: Power1.easeOut
-//   });
-//   tl.to(camera.value.offset, {
-//     duration: 0.25,
-//     y: -5,
-//     ease: Elastic.easeOut.config(1, 0.5)
-//   });
-
-//   tl.play();
-// });
+// hits, deaths and heavy landings shake the board, the hand and the UI stay put
+const zoomEl = useTemplateRef<HTMLElement>('zoom');
+useScreenShakeTarget(zoomEl);
 
 const isTilted = computed({
   get() {
@@ -58,6 +44,7 @@ const isTilted = computed({
     </label>
   </div>
   <div
+    ref="zoom"
     class="camera-zoom"
     :style="{
       transform: ` scale(${camera.scale})`,

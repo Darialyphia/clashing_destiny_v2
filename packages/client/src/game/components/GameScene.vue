@@ -35,6 +35,7 @@ import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import HighlightedCard from './HighlightedCard.vue';
 import { useGlobalGameSounds } from '../composables/useGlobalGameSounds';
+import { GAME_FX_LAYER_ID } from './BoardCard/deathFx';
 
 const { clocks } = defineProps<{
   clocks?: Record<string, PlayerClockState>;
@@ -138,6 +139,9 @@ const hasWon = computed(() => winners.value.includes(myPlayer.value.id));
     </div>
   </div>
 
+  <!-- particles that outlive the card they came from, like the embers of a destroyed one -->
+  <div :id="GAME_FX_LAYER_ID" class="game-fx-layer" />
+
   <InteractionCard />
 
   <Transition>
@@ -196,6 +200,14 @@ const hasWon = computed(() => winners.value.includes(myPlayer.value.id));
   transform-style: preserve-3d;
   perspective: 1500px;
   background: black;
+}
+
+.game-fx-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .my-hand {

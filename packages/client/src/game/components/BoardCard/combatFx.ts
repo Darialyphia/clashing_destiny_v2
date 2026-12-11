@@ -242,3 +242,122 @@ export const burstParticles = (
       .finally(() => particle.remove());
   }
 };
+
+/** Animates an fx element appended to `container` and removes it once it's done. */
+const spawn = (
+  container: HTMLElement,
+  style: Partial<CSSStyleDeclaration>,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions
+) => {
+  const element = document.createElement('div');
+  Object.assign(element.style, {
+    position: 'absolute',
+    pointerEvents: 'none',
+    zIndex: '3',
+    ...style
+  });
+  container.appendChild(element);
+  return element
+    .animate(keyframes, { fill: 'both', ...options })
+    .finished.catch(() => {})
+    .finally(() => element.remove());
+};
+
+// the fx draw above the card's art and its particles
+const IMPACT_LIFT = 'translateZ(14px)';
+
+/**
+ * Where the blow lands, on the struck card's edge facing its source: a white flash,
+ * a shock ring and two crossing slashes, all bigger for a bigger hit.
+ * `direction` is the blow's, from its source to the card; without one the blow lands in the middle.
+ */
+export const impactBurst = (
+  container: HTMLElement,
+  direction: Direction | null,
+  amount: number
+) => {
+  const power = 1 + Math.min(amount, 10) * 0.1;
+  const reach = direction ? halfExtent(container, direction) * 0.55 : 0;
+  const left = `calc(50% + ${-(direction?.x ?? 0) * reach}px)`;
+  const top = `calc(45% + ${-(direction?.y ?? 0) * reach}px)`;
+  const centered = (size: number) => ({
+    left,
+    top,
+    width: `${size}px`,
+    height: `${size}px`,
+    marginLeft: `${-size / 2}px`,
+    marginTop: `${-size / 2}px`
+  });
+
+  void spawn(
+    container,
+    {
+      ...centered(110 * power),
+      borderRadius: '50%',
+      background:
+        'radial-gradient(circle, white 0%, rgba(255, 244, 214, 0.9) 22%, rgba(255, 170, 90, 0.45) 45%, transparent 70%)'
+    },
+    [
+      { transform: `${IMPACT_LIFT} scale(0.2)`, opacity: 1 },
+      { transform: `${IMPACT_LIFT} scale(1)`, opacity: 1, offset: 0.3 },
+      { transform: `${IMPACT_LIFT} scale(1.3)`, opacity: 0 }
+    ],
+    { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
+  );
+
+  void spawn(
+    container,
+    {
+      ...centered(60 * power),
+      borderRadius: '50%',
+      border: 'solid 4px rgba(255, 236, 200, 0.95)',
+      boxShadow:
+        '0 0 10px rgba(255, 190, 110, 0.9), inset 0 0 8px rgba(255, 190, 110, 0.7)'
+    },
+    [
+      { transform: `${IMPACT_LIFT} scale(0.3)`, opacity: 1 },
+      { transform: `${IMPACT_LIFT} scale(${1.6 + power * 0.4})`, opacity: 0 }
+    ],
+    { duration: 380, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' }
+  );
+
+  // two slashes crossing across the blow
+  const blowAngle = direction
+    ? (Math.atan2(direction.y, direction.x) * 180) / Math.PI
+    : -90;
+  [blowAngle + 90 + 30, blowAngle + 90 - 30].forEach((angle, index) => {
+    const length = 70 * power;
+    void spawn(
+      container,
+      {
+        left,
+        top,
+        width: `${length}px`,
+        height: '4px',
+        marginLeft: `${-length / 2}px`,
+        marginTop: '-2px',
+        borderRadius: '2px',
+        background:
+          'linear-gradient(90deg, transparent, white 30%, white 70%, transparent)',
+        boxShadow: '0 0 8px 2px rgba(255, 200, 120, 0.9)'
+      },
+      [
+        {
+          transform: `${IMPACT_LIFT} rotate(${angle}deg) scaleX(0)`,
+          opacity: 1
+        },
+        {
+          transform: `${IMPACT_LIFT} rotate(${angle}deg) scaleX(1) scaleY(1.2)`,
+          opacity: 1,
+          offset: 0.35
+        },
+        {
+          transform: `${IMPACT_LIFT} rotate(${angle}deg) scaleX(1.15) scaleY(0)`,
+          opacity: 0
+        }
+      ],
+      { duration: 240, delay: index * 30, easing: 'ease-out' }
+    );
+  });
+};

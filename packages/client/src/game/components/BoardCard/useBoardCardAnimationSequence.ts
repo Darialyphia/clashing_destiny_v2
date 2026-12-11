@@ -62,7 +62,8 @@ export const useBoardCardAnimationSequence = (card: CardViewModel) => {
   };
 
   const onAnimationSequenceEnd = () => {
-    onAnimationSequenceEndCallbacks.forEach(cb =>
+    // a copy: each callback removes itself, which would skip the next one
+    [...onAnimationSequenceEndCallbacks].forEach(cb =>
       cb({ animationSequence: animationSequence.value ?? [] })
     );
     if (shouldResetOnEnd.value) {

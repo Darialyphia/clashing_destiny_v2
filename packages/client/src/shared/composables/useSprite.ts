@@ -97,9 +97,19 @@ export function useSprite({
   );
   useIntervalFn(
     () => {
-      if (!spriteRef.value) return;
-      if (!currentAnimation.value || !shouldAnimate.value) return;
-      if (isDone.value) return;
+      if (!shouldAnimate.value || isDone.value) return;
+      // a sprite without this animation plays it in no time: whoever waits for it still hears it end
+      if (!spriteRef.value || !currentAnimation.value) {
+        if (currentSequenceIndex.value < sequenceToUse.value.length - 1) {
+          currentSequenceIndex.value++;
+          return;
+        }
+        if (!repeatRef.value) isDone.value = true;
+        emitter.emit('sequenceEnd', {
+          animationSequence: sequenceToUse.value
+        });
+        return;
+      }
       const { startFrame, endFrame } = currentAnimation.value;
 
       const totalFrames = endFrame - startFrame + 1;

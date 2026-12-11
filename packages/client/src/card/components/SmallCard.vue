@@ -87,16 +87,29 @@ const onSequenceEnd = (e: { animationSequence: string[] }) => {
 };
 on('sequenceEnd', onSequenceEnd);
 
-// counts the HP drops, so the HP stat bumps again on each one
-const hpHitCount = ref(0);
-watch(
-  () => card.hp,
-  (hp, previousHp) => {
-    if (isDefined(hp) && isDefined(previousHp) && hp < previousHp) {
-      hpHitCount.value++;
+// counts each stat's changes, so it bumps again on each one: up and green for a gain, red for a loss
+type BumpedStat = 'commandment' | 'atk' | 'hp';
+const statBumps = reactive<
+  Record<BumpedStat, { count: number; direction: 'up' | 'down' }>
+>({
+  commandment: { count: 0, direction: 'up' },
+  atk: { count: 0, direction: 'up' },
+  hp: { count: 0, direction: 'down' }
+});
+(['commandment', 'atk', 'hp'] as const).forEach(stat => {
+  watch(
+    () => card[stat],
+    (value, previous) => {
+      if (!isDefined(value) || !isDefined(previous) || value === previous) {
+        return;
+      }
+      statBumps[stat].count++;
+      statBumps[stat].direction = value > previous ? 'up' : 'down';
     }
-  }
-);
+  );
+});
+const bumpClass = (stat: BumpedStat) =>
+  statBumps[stat].count > 0 ? `bump-${statBumps[stat].direction}` : null;
 </script>
 
 <template>
@@ -128,15 +141,19 @@ watch(
       <template v-if="showStats">
         <div
           v-if="isDefined(card.commandment)"
+          :key="`commandment-${statBumps.commandment.count}`"
           class="stat commandment"
-          :class="{
-            buffed:
-              isDefined(card.baseCommandment) &&
-              card.commandment > card.baseCommandment,
-            debuffed:
-              isDefined(card.baseCommandment) &&
-              card.commandment < card.baseCommandment
-          }"
+          :class="[
+            bumpClass('commandment'),
+            {
+              buffed:
+                isDefined(card.baseCommandment) &&
+                card.commandment > card.baseCommandment,
+              debuffed:
+                isDefined(card.baseCommandment) &&
+                card.commandment < card.baseCommandment
+            }
+          ]"
           data-label="Commandment"
         >
           <div class="dual-text" :data-text="card.commandment">
@@ -146,11 +163,15 @@ watch(
 
         <div
           v-if="isDefined(card.atk)"
+          :key="`atk-${statBumps.atk.count}`"
           class="stat atk"
-          :class="{
-            buffed: isDefined(card.baseAtk) && card.atk > card.baseAtk,
-            debuffed: isDefined(card.baseAtk) && card.atk < card.baseAtk
-          }"
+          :class="[
+            bumpClass('atk'),
+            {
+              buffed: isDefined(card.baseAtk) && card.atk > card.baseAtk,
+              debuffed: isDefined(card.baseAtk) && card.atk < card.baseAtk
+            }
+          ]"
         >
           <div class="dual-text" :data-text="card.atk">
             {{ card.atk }}
@@ -159,13 +180,15 @@ watch(
 
         <div
           v-if="isDefined(card.hp)"
-          :key="`hp-${hpHitCount}`"
+          :key="`hp-${statBumps.hp.count}`"
           class="stat hp"
-          :class="{
-            'is-hit': hpHitCount > 0,
-            buffed: isDefined(card.baseMaxHp) && card.hp > card.baseMaxHp,
-            debuffed: isDefined(card.maxHp) && card.hp < card.maxHp
-          }"
+          :class="[
+            bumpClass('hp'),
+            {
+              buffed: isDefined(card.baseMaxHp) && card.hp > card.baseMaxHp,
+              debuffed: isDefined(card.maxHp) && card.hp < card.maxHp
+            }
+          ]"
         >
           <div class="dual-text" :data-text="card.hp">
             {{ card.hp }}
@@ -305,8 +328,8 @@ watch(
   --dual-text-offset-x: calc(-8px * var(--pixel-scale));
 }
 
-/* the HP stat bumps and flares red when it drops */
-@keyframes hp-hit {
+/* a stat bumps and flares when it changes: red when it drops, green when it rises */
+@keyframes stat-down {
   0% {
     scale: 1;
   }
@@ -326,20 +349,56 @@ watch(
   }
 }
 
-@keyframes hp-hit-flare {
+@keyframes stat-down-flare {
   20% {
     filter: brightness(1.8) drop-shadow(0 0 4px red);
   }
 }
 
-.hp {
-  &.is-hit {
+@keyframes stat-up {
+  0% {
+    scale: 1;
+  }
+  25% {
+    scale: 1.8;
+    translate: 0 calc(-4px * var(--pixel-scale));
+    filter: brightness(2) drop-shadow(0 0 5px var(--green-4));
+  }
+  55% {
+    scale: 1.15;
+    translate: 0 0;
+    filter: brightness(1.4) drop-shadow(0 0 3px var(--green-4));
+  }
+  100% {
+    scale: 1;
+    filter: none;
+  }
+}
+
+@keyframes stat-up-flare {
+  25% {
+    filter: brightness(2) drop-shadow(0 0 5px var(--green-4));
+  }
+}
+
+.stat {
+  &.bump-down {
     z-index: 1;
-    animation: hp-hit 0.5s var(--ease-out-3);
+    animation: stat-down 0.5s var(--ease-out-3);
     @media (prefers-reduced-motion: reduce) {
-      animation-name: hp-hit-flare;
+      animation-name: stat-down-flare;
     }
   }
+  &.bump-up {
+    z-index: 1;
+    animation: stat-up 0.6s var(--ease-out-3);
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: stat-up-flare;
+    }
+  }
+}
+
+.hp {
   background-image: url('@/assets/ui/card/v3/health.png');
   right: calc(1px * var(--pixel-scale));
   bottom: calc(1px * var(--pixel-scale));

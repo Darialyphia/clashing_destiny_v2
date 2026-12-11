@@ -106,7 +106,9 @@ const canAddFriend = computed(() => {
 <template>
   <div class="game-over-screen surface">
     <template v-if="outcome">
-      <h2 class="title" :class="outcome">{{ TITLES[outcome] }}</h2>
+      <div class="title-wrap" :class="outcome">
+        <h2 class="title" :class="outcome">{{ TITLES[outcome] }}</h2>
+      </div>
       <p v-if="reason" class="reason">{{ reason }}</p>
 
       <section v-if="isMatchmakingGame && (gold || mmr)" class="results">
@@ -191,6 +193,138 @@ const canAddFriend = computed(() => {
   }
   &.defeat {
     color: var(--red-5);
+  }
+}
+
+/* the outcome slams in: a victory then glints and shines with rays, a defeat sinks in */
+.title-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+
+  .title {
+    animation: title-slam 0.6s var(--ease-out-3) both;
+  }
+
+  &.victory {
+    .title {
+      background: linear-gradient(
+          110deg,
+          var(--yellow-4) 40%,
+          white 50%,
+          var(--yellow-4) 60%
+        )
+        no-repeat;
+      background-size: 300% 100%;
+      background-position: 100% 0;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 12px hsl(45 100% 55% / 0.6));
+      animation:
+        title-slam 0.6s var(--ease-out-3) both,
+        title-glint 1.2s 0.5s ease-in-out both;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      /* a wide, flat fan: it stays behind the title, off the text around it */
+      width: 360px;
+      height: 120px;
+      background: repeating-conic-gradient(
+        from var(--game-over-rays-angle),
+        hsl(45 100% 60% / 0.4) 0deg 8deg,
+        transparent 8deg 24deg
+      );
+      mask: radial-gradient(closest-side, black 30%, transparent);
+      animation:
+        rays-appear 0.8s 0.35s var(--ease-out-3) both,
+        rays-spin 24s linear infinite;
+      pointer-events: none;
+    }
+  }
+
+  &.defeat .title {
+    animation: title-sink 0.9s var(--ease-out-3) both;
+    filter: drop-shadow(0 4px 10px black);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title,
+    &.victory .title,
+    &.defeat .title {
+      animation: title-fade 0.4s ease both;
+    }
+    &.victory::before {
+      animation: rays-appear 0.4s ease both;
+    }
+  }
+}
+
+@keyframes title-slam {
+  0% {
+    opacity: 0;
+    scale: 2.6;
+    letter-spacing: 0.4em;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+    letter-spacing: 0.02em;
+  }
+  100% {
+    scale: 1;
+    letter-spacing: normal;
+  }
+}
+
+@keyframes title-glint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes title-sink {
+  from {
+    opacity: 0;
+    translate: 0 -24px;
+    letter-spacing: 0.3em;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    letter-spacing: normal;
+  }
+}
+
+@keyframes title-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rays-appear {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+/* the rays turn inside the fan, which keeps its shape */
+@property --game-over-rays-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes rays-spin {
+  to {
+    --game-over-rays-angle: 360deg;
   }
 }
 

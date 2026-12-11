@@ -26,16 +26,19 @@ const attrs = useAttrs();
     v-bind="attrs"
     class="pass-button-wrapper"
   >
-    <button
-      v-if="passAction"
-      :disabled="passAction.isDisabled"
-      class="pass-button"
-      :class="{ 'ends-turn': endsTurn && !passAction.isDisabled }"
-      :aria-label="endsTurn ? 'Pass and end the turn' : 'Pass'"
-      :id="ui.DOMSelectors.passButton.id"
-      @click="onClick"
-    />
-    <div v-else class="enemy-turn-indicator" />
+    <!-- the initiative changing hands stamps the new state in: your move is hard to miss -->
+    <Transition name="stamp">
+      <button
+        v-if="passAction"
+        :disabled="passAction.isDisabled"
+        class="pass-button"
+        :class="{ 'ends-turn': endsTurn && !passAction.isDisabled }"
+        :aria-label="endsTurn ? 'Pass and end the turn' : 'Pass'"
+        :id="ui.DOMSelectors.passButton.id"
+        @click="onClick"
+      />
+      <div v-else class="enemy-turn-indicator" />
+    </Transition>
   </div>
 </template>
 
@@ -44,9 +47,86 @@ const attrs = useAttrs();
   position: relative;
   display: grid;
   place-items: center;
+
+  /* the outgoing state fades where the incoming one lands */
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+/* a light sweeps across the button, cut to its shape */
+.pass-button::after,
+.enemy-turn-indicator::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask: var(--shape) no-repeat center / 100% 100%;
+  background: linear-gradient(
+      110deg,
+      transparent 44%,
+      rgba(255, 255, 255, 0.7) 50%,
+      transparent 56%
+    )
+    no-repeat;
+  background-size: 300% 100%;
+  background-position: 150% 0;
+  pointer-events: none;
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    scale: 1.7;
+    filter: brightness(3);
+  }
+  45% {
+    opacity: 1;
+    scale: 0.92;
+    filter: brightness(1.8);
+  }
+  70% {
+    scale: 1.05;
+  }
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+}
+
+@keyframes stamp-shine {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.stamp-enter-active {
+  animation: stamp-in 0.45s var(--ease-out-3) both;
+  &::after {
+    animation: stamp-shine 0.7s 0.2s ease-in-out both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 0.3s ease both;
+  }
+}
+.stamp-leave-active {
+  transition: opacity 0.15s ease;
+}
+.stamp-leave-to {
+  opacity: 0;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .pass-button {
+  --shape: url(@/assets/ui/pass-button.png);
+  position: relative;
   width: 152px;
   height: 55px;
   background: url(@/assets/ui/pass-button.png);
@@ -59,10 +139,11 @@ const attrs = useAttrs();
     filter: grayscale(100%) brightness(0.8);
   }
   &.ends-turn {
+    --shape: url(@/assets/ui/end-turn-button.png);
     width: 212px;
     background: url(@/assets/ui/end-turn-button.png);
   }
-  &.ends-turn:not(:hover) {
+  &.ends-turn:not(:hover):not(.stamp-enter-active) {
     animation: ends-turn-pulse 1.6s ease-in-out infinite;
   }
 }
@@ -74,6 +155,8 @@ const attrs = useAttrs();
 }
 
 .enemy-turn-indicator {
+  --shape: url(@/assets/ui/enemy-turn.png);
+  position: relative;
   width: 203px;
   height: 55px;
   background: url(@/assets/ui/enemy-turn.png);

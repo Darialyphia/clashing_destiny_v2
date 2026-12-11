@@ -23,6 +23,11 @@ import { assets } from '@/assets';
 import DissolveFilter from '@/shared/components/DissolveFilter.vue';
 import { useBurnDissolve } from '@/shared/composables/vfx/useBurnDissolve';
 import { usePreferredReducedMotion } from '@vueuse/core';
+import { emberBurst } from './deathFx';
+import {
+  landingShakeStrength,
+  shakeScreen
+} from '../../composables/useScreenShake';
 
 const {
   card,
@@ -105,6 +110,9 @@ const vanish = async () => {
     return;
   }
   isBurning.value = true;
+  // it goes up in embers, with a jolt
+  if (unitEl.value) emberBurst(unitEl.value);
+  shakeScreen(4);
   await burn.play(BURN_DURATION);
 };
 
@@ -120,7 +128,12 @@ const {
   damageHitCount,
   latestHealAmount
 } = useBoardCardFxEvents(card, unitEl, {
-  onPlay: (el, options) => playFx.value?.play(el, options),
+  onPlay: (el, options) =>
+    playFx.value?.play(el, {
+      ...options,
+      // a heavier card lands harder
+      onImpact: () => shakeScreen(landingShakeStrength(card.manaCost ?? 0))
+    }),
   onAttack: playAttackAnimationSequence,
   onDestroy: playDeathAnimationSequence,
   onVanish: vanish,

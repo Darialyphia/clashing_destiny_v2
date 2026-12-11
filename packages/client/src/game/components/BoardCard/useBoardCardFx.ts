@@ -9,16 +9,23 @@ import {
   createLunge,
   flashHit,
   getLocalOffset,
+  impactBurst,
   knockBack,
   normalize,
   raiseAbove,
   STRUCK_LEVEL,
   type Direction
 } from './combatFx';
+import {
+  damageShakeStrength,
+  shakeScreen
+} from '../../composables/useScreenShake';
 
 const SECRET_TRIGGERED_MARK_DURATION = 1000;
 // the longest a hit's particles fly
 const STRUCK_RAISE_DURATION = 700;
+// the longest the FX queue waits for a card's animation: past it, the animation is taken as over
+const SEQUENCE_END_TIMEOUT = 6000;
 
 type SequenceEndCallback = (ctx: { animationSequence: string[] }) => void;
 
@@ -49,6 +56,27 @@ export const useBoardCardFxEvents = (
   }
 ) => {
   const isBeingPlayed = ref(false);
+
+  /**
+   * Calls `start`, if any, and resolves once the card's animation ends. The FX queue waits on it,
+   * so it never waits forever: it also resolves after a while, and when the card leaves the board.
+   */
+  const pendingWaits = new Set<() => void>();
+  const waitForSequenceEnd = (start?: () => void) =>
+    new Promise<void>(resolve => {
+      const done = () => {
+        stop();
+        clearTimeout(timeout);
+        pendingWaits.delete(done);
+        resolve();
+      };
+      // listen first: an animation the card does not have ends at once
+      const stop = onSequenceEnd(done);
+      const timeout = setTimeout(done, SEQUENCE_END_TIMEOUT);
+      pendingWaits.add(done);
+      start?.();
+    });
+  onUnmounted(() => [...pendingWaits].forEach(done => done()));
 
   useFxEvent(FX_EVENTS.CARD_AFTER_PLAY, async event => {
     if (event.card.id !== card.id) return;
@@ -96,13 +124,7 @@ export const useBoardCardFxEvents = (
     attackSwingSound.value?.play();
     await lunge?.strike();
     // ...attacks it there, and holds while the target takes the hit
-    await new Promise<void>(resolve => {
-      const stop = onSequenceEnd(() => {
-        stop();
-        resolve();
-      });
-      onAttack();
-    });
+    await waitForSequenceEnd(onAttack);
     dealDamageSound.value?.play();
   });
 
@@ -157,19 +179,17 @@ export const useBoardCardFxEvents = (
         STRUCK_LEVEL
       );
       setTimeout(lower, STRUCK_RAISE_DURATION);
-      if (amount > 0) burstParticles(el, amount, direction);
+      if (amount > 0) {
+        impactBurst(el, direction, amount);
+        burstParticles(el, amount, direction);
+        shakeScreen(damageShakeStrength(amount));
+      }
       void knockBack(el, direction ?? { x: 0, y: 1 }, amount);
     }
     await flashHit(sprite);
     isTakingDamage.value = false;
 
-    await new Promise<void>(resolve => {
-      const stop = onSequenceEnd(() => {
-        stop();
-        resolve();
-      });
-      onHit();
-    });
+    await waitForSequenceEnd(onHit);
   });
   onUnmounted(() => clearTimeout(clearDamageTimeout));
 
@@ -195,12 +215,7 @@ export const useBoardCardFxEvents = (
     );
 
     await until(isGettingHealed).toBe(false);
-    return new Promise(resolve => {
-      const stop = onSequenceEnd(() => {
-        resolve();
-        stop();
-      });
-    });
+    await waitForSequenceEnd();
   });
 
   // a scoring minion is exhausted right before scoring, but only shows it once its influence
@@ -229,14 +244,7 @@ export const useBoardCardFxEvents = (
 
   useFxEvent(FX_EVENTS.CARD_BEFORE_DESTROY, async event => {
     if (event.card !== card.id) return;
-    // a card without a death animation ends its sequence at once: listen first
-    await new Promise<void>(resolve => {
-      const stop = onSequenceEnd(() => {
-        stop();
-        resolve();
-      });
-      onDestroy();
-    });
+    await waitForSequenceEnd(onDestroy);
     await onVanish();
   });
 

@@ -16,7 +16,10 @@ const playSound2 = useSoundEffect('play-card-2');
 
 const play = (
   card: HTMLElement,
-  { onComplete }: { onComplete?: () => void } = {}
+  {
+    onComplete,
+    onImpact
+  }: { onComplete?: () => void; onImpact?: () => void } = {}
 ) => {
   return new Promise<void>(resolve => {
     // the card has a css transition on all properties, which would fight with gsap
@@ -75,6 +78,7 @@ const play = (
       0
     );
     tl.addLabel('impact', DROP_DURATION);
+    tl.call(() => onImpact?.(), undefined, 'impact');
     tl.call(resolve, undefined, 'impact+=0.15');
 
     // squash on impact, then wobble back into shape

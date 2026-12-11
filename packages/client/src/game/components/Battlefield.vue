@@ -14,6 +14,7 @@ import BoardCard from './BoardCard/index.vue';
 import BattlefieldScoringFX from './BattlefieldScoringFX.vue';
 import BattlefieldVictoryFX from './BattlefieldVictoryFX.vue';
 import { CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
+import { shakeScreen } from '../composables/useScreenShake';
 
 const { battlefield } = defineProps<{
   battlefield: PlayerViewModel['leftBattlefield'];
@@ -118,6 +119,7 @@ useFxEvent(FX_EVENTS.BATTLEFIELD_SCORED, async event => {
     target,
     isAlly: isMine,
     onLand: () => {
+      shakeScreen(3);
       // lights the slot now rather than when the snapshot is applied, after every fx of the turn end
       winner.update({ victoryPoints: winner.victoryPoints + 1 });
     }
