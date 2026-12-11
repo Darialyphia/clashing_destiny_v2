@@ -13,6 +13,8 @@ const { game, perspective } = defineProps<{
   perspective: SpectatorPerspective;
 }>();
 
+const emit = defineEmits<{ ready: [] }>();
+
 // the server streams what this perspective sees: a friend's side keeps their opponent's hand hidden
 const watchedPlayerId =
   perspective.kind === 'player' ? perspective.playerId : undefined;
@@ -41,6 +43,14 @@ const { client } = provideGameClient({
 socket.value.on('gameInitialState', async state => {
   await client.value.initialize(state.snapshot, state.history, state.events);
 });
+
+// the server only sends the initial state once every player has joined
+watch(
+  () => client.value.isReady,
+  isReady => {
+    if (isReady) emit('ready');
+  }
+);
 
 const clocks = ref<{
   [playerId: string]: PlayerClockState;

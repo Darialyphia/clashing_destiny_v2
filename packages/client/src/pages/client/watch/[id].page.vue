@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import SpectatorGame from '@/game/components/SpectatorGame.vue';
+import VersusScreen from '@/game/components/VersusScreen.vue';
 import { useGameInfos } from '@/game/composables/useGameInfos';
+import { useVersusScreen } from '@/game/composables/useVersusScreen';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { api, GAME_STATUS, type GameId, type UserId } from '@game/api';
@@ -26,6 +28,18 @@ const { data: access } = useAuthedQuery(
         : undefined
   }))
 );
+
+// the watched player stands on the left, like on the board
+const { players, statusText, isGameReady, isVisible } = useVersusScreen({
+  gameId,
+  gameInfos,
+  status: computed(() => gameInfos.value?.status),
+  leftPlayerId: computed(() =>
+    access.value?.canSpectate && access.value.perspective.kind === 'player'
+      ? access.value.perspective.playerId
+      : undefined
+  )
+});
 </script>
 
 <template>
@@ -46,9 +60,6 @@ const { data: access } = useAuthedQuery(
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>
-  <p v-else-if="gameInfos?.status === GAME_STATUS.INITIALIZING">
-    The game is being prepared...
-  </p>
   <div
     v-else-if="access && !access.canSpectate"
     class="h-screen flex flex-col items-center justify-center gap-4"
@@ -58,10 +69,25 @@ const { data: access } = useAuthedQuery(
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>
-  <SpectatorGame
-    v-else-if="gameInfos && access"
-    :key="JSON.stringify(access.perspective)"
-    :game="gameInfos"
-    :perspective="access.perspective"
-  />
+  <template v-else>
+    <!-- the game server creates the room while the game initializes: it can't be joined before -->
+    <SpectatorGame
+      v-if="
+        gameInfos &&
+        access?.canSpectate &&
+        gameInfos.status !== GAME_STATUS.INITIALIZING
+      "
+      :key="JSON.stringify(access.perspective)"
+      :game="gameInfos"
+      :perspective="access.perspective"
+      @ready="isGameReady = true"
+    />
+    <VersusScreen
+      v-if="isVisible"
+      :players="players"
+      :is-ready="isGameReady"
+      :status-text="statusText"
+      @opened="isVisible = false"
+    />
+  </template>
 </template>

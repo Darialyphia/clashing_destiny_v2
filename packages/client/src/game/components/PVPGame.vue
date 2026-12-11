@@ -12,6 +12,8 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import UiModal from '@/ui/components/UiModal.vue';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
 
+const emit = defineEmits<{ ready: []; failed: [] }>();
+
 const { data: me } = useMe();
 const { socket, socketError } = useGameSocket();
 const networkAdapter: NetworkAdapter = {
@@ -39,6 +41,17 @@ const { client } = provideGameClient({
 socket.value.on('gameInitialState', async state => {
   console.log('Received initial game state', state);
   await client.value.initialize(state.snapshot, state.history, state.events);
+});
+
+// the server only sends the initial state once every player has joined
+watch(
+  () => client.value.isReady,
+  isReady => {
+    if (isReady) emit('ready');
+  }
+);
+watch(socketError, error => {
+  if (error) emit('failed');
 });
 
 const clocks = ref<{
@@ -79,7 +92,6 @@ socket.value.on('clockUpdate', updatedClocks => {
       <DoubleBattlefield :clocks="clocks" />
     </template>
   </GameScene>
-  <p v-else>Waiting for initial state...</p>
   <UiModal
     :is-opened="isDefined(socketError)"
     title="Connection Error"

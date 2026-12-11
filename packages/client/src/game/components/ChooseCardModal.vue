@@ -11,6 +11,7 @@ import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { isDefined } from '@game/shared';
 import { useResponsive } from '@/shared/composables/useResponsive';
+import { useIsGameIntroPlaying } from '../composables/useGameIntro';
 
 const { client, playerId } = useGameClient();
 const state = useGameState();
@@ -18,9 +19,12 @@ const _isOpened = ref(
   state.value.interaction.state === INTERACTION_STATES.CHOOSING_CARDS
 );
 
+// the mulligan starts as soon as the game is ready: it waits for the versus screen to be gone
+const isIntroPlaying = useIsGameIntroPlaying();
+
 const isOpened = computed({
   get() {
-    return _isOpened.value && !isShowingBoard.value;
+    return _isOpened.value && !isShowingBoard.value && !isIntroPlaying.value;
   },
   set(value: boolean) {
     _isOpened.value = value;
