@@ -108,16 +108,14 @@ const opponent = useOpponentPlayer();
           :class="{ penalized: clock.isPenalized }"
         >
           <div
-            v-for="(stage, stageName) of [clock.primary, clock.secondary]"
-            :key="stageName"
             class="action-clock"
             :class="{
-              active: stage.isActive,
-              warning: stage.remaining < 15
+              active: clock.isActive,
+              warning: clock.remaining < 15
             }"
-            :style="{ '--max': stage.max, '--remaining': stage.remaining }"
-            :data-count="stage.remaining"
-            :data-label="stageName === 0 ? 'turn' : 'grace'"
+            :style="{ '--max': clock.max, '--remaining': clock.remaining }"
+            :data-count="clock.remaining"
+            :data-label="clock.isPenalized ? 'hurry' : ''"
           ></div>
         </div>
       </div>

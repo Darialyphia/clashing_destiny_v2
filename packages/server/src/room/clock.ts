@@ -39,9 +39,10 @@ export class Clock extends EventEmitter {
     this.stopTickInterval();
   }
 
-  reset() {
+  reset(maxTime = this.maxTime) {
     this.stop();
-    this.remainingTime = this.maxTime;
+    this.maxTime = maxTime;
+    this.remainingTime = maxTime;
     this.hasTimedOut = false;
     this.emit('reset');
   }
@@ -55,18 +56,6 @@ export class Clock extends EventEmitter {
 
   get maxDuration() {
     return this.maxTime;
-  }
-
-  addTime(duration: number) {
-    if (this.isFinished) return false;
-
-    if (this.isRunning()) {
-      this.remainingTime = this.getRemainingTime();
-      this.startTime = performance.now();
-    }
-    this.remainingTime = Math.min(duration + this.remainingTime, this.maxTime);
-    this.emit('tick', this.getRemainingTime());
-    return true;
   }
 
   get isFinished() {

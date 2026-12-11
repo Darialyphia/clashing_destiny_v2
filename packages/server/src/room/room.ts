@@ -46,8 +46,6 @@ type RoomEventMap = {
   [ROOM_EVENTS.CLOCK_TICK]: { clocks: ClockState };
 };
 
-const PLAYER_ACTION_CLOCK_TIME = 60 * 1000;
-
 export class Room {
   private engine: Game;
 
@@ -80,7 +78,6 @@ export class Room {
     this.engine.logger.addLogger(consoleLogger);
     this.turnTimers = new TurnTimers(this.engine, {
       playerIds,
-      clockTime: PLAYER_ACTION_CLOCK_TIME,
       disabled: this.options.game.options.disableTurnTimers
     });
     this.membership = new RoomMembership(this.id, playerIds, this.disposables);

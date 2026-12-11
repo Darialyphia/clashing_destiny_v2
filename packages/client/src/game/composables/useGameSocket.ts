@@ -10,16 +10,10 @@ import type { ResyncPayload } from '@game/engine/src/client/client';
 import { until } from '@vueuse/core';
 import { io, type Socket } from 'socket.io-client';
 
-type ClockStage = {
+export type PlayerClockState = {
   max: number;
   remaining: number;
   isActive: boolean;
-};
-
-export type PlayerClockState = {
-  primary: ClockStage;
-  secondary: ClockStage;
-  consecutiveTimeouts: number;
   isPenalized: boolean;
 };
 

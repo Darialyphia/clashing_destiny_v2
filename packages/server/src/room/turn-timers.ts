@@ -4,18 +4,18 @@ import { ClockManager, CLOCK_MANAGER_EVENTS, type ClockState } from './clock-man
 
 export type TurnTimersOptions = {
   playerIds: string[];
-  clockTime: number;
   disabled: boolean;
 };
 
 /**
  * The players' turn timers, driven by the game state:
  * - only the active players' clocks run
- * - clocks reset at the start of each turn
- * - losing the initiative grants a time bonus
+ * - a player gets a fresh window each time they become active, at the start of each turn,
+ *   and right after a timeout if they are still active
  * - a clock timeout is dispatched to the engine as an input
+ * - a player idle for too long surrenders
  *
- * The timer mechanics themselves (secondary clock, penalties...) live in ClockManager.
+ * The window and idle rules themselves live in ClockManager.
  */
 export class TurnTimers {
   private clockManager: ClockManager;
@@ -26,10 +26,7 @@ export class TurnTimers {
     private engine: Game,
     private options: TurnTimersOptions
   ) {
-    this.clockManager = new ClockManager({
-      playerIds: options.playerIds,
-      clockTime: options.clockTime
-    });
+    this.clockManager = new ClockManager({ playerIds: options.playerIds });
   }
 
   onTick(cb: (state: ClockState) => void | Promise<void>) {
@@ -48,16 +45,25 @@ export class TurnTimers {
       });
     });
 
-    this.engine.onActivePlayerChange(() => {
-      this.syncActivePlayerClocks(true);
-    });
+    this.clockManager.on(
+      CLOCK_MANAGER_EVENTS.IDLE_LIMIT_REACHED,
+      async ({ playerId }) => {
+        await this.engine.inputSystem.dispatch({
+          type: 'surrender',
+          payload: { playerId }
+        });
+      }
+    );
 
-    this.engine.on(GAME_EVENTS.TURN_INITATIVE_CHANGE, event => {
-      this.clockManager.addInitiativeChangeBonus(event.data.oldInitiativePlayer.id);
-    });
+    // a timeout input that changes nothing produces no snapshot, but still flushes
+    this.engine.on(GAME_EVENTS.NEW_SNAPSHOT, () => this.syncActivePlayerClocks());
+    this.engine.on(GAME_EVENTS.FLUSHED, () => this.syncActivePlayerClocks());
 
     this.engine.on(GAME_EVENTS.TURN_START, () => {
-      this.clockManager.resetAllClocks();
+      this.activePlayerIds.forEach(playerId =>
+        this.clockManager.stopClockForPlayer(playerId)
+      );
+      this.activePlayerIds.clear();
       this.syncActivePlayerClocks();
     });
 
@@ -72,7 +78,7 @@ export class TurnTimers {
     this.clockManager.shutdown();
   }
 
-  private syncActivePlayerClocks(resetSecondary = false) {
+  private syncActivePlayerClocks() {
     const nextActivePlayerIds = new Set(
       this.engine.activePlayers.map(player => player.id)
     );
@@ -84,10 +90,10 @@ export class TurnTimers {
     }
 
     for (const playerId of nextActivePlayerIds) {
-      if (resetSecondary && !this.activePlayerIds.has(playerId)) {
-        this.clockManager.resetSecondaryClockForPlayer(playerId);
+      // a stopped clock on an active player is either a new activation or a timed out window
+      if (!this.clockManager.isRunning(playerId)) {
+        this.clockManager.startWindow(playerId);
       }
-      this.clockManager.startClockForPlayer(playerId);
     }
 
     this.activePlayerIds = nextActivePlayerIds;

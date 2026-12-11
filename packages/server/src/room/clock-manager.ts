@@ -2,68 +2,65 @@ import { TypedEventEmitter } from '@game/engine/src/utils/typed-emitter';
 import { Clock } from './clock';
 import type { UserId } from '@game/api';
 
-export type ClockStageState = {
+export type PlayerClockState = {
   max: number;
   remaining: number;
   isActive: boolean;
+  isPenalized: boolean;
 };
 
-export type ClockState = Record<
-  UserId,
-  {
-    primary: ClockStageState;
-    secondary: ClockStageState;
-    consecutiveTimeouts: number;
-    isPenalized: boolean;
-  }
->;
+export type ClockState = Record<UserId, PlayerClockState>;
 
 export const CLOCK_MANAGER_EVENTS = {
   TICK: 'tick',
-  TIMEOUT: 'timeout'
+  TIMEOUT: 'timeout',
+  IDLE_LIMIT_REACHED: 'idleLimitReached'
 } as const;
 
 type ClockManagerEventMap = {
   // wrapped because the emitter stamps an __id on its payload, which must not reach the clients
   [CLOCK_MANAGER_EVENTS.TICK]: { clocks: ClockState };
   [CLOCK_MANAGER_EVENTS.TIMEOUT]: { playerId: string };
+  [CLOCK_MANAGER_EVENTS.IDLE_LIMIT_REACHED]: { playerId: string };
 };
 
 export type ClockManagerOptions = {
   playerIds: string[];
-  clockTime: number;
-  secondaryClockTime?: number;
-  penaltyClockTime?: number;
-  initiativeChangeBonusTime?: number;
+  windowTime?: number;
+  penaltyWindowTime?: number;
+  idleLimit?: number;
 };
 
-const DEFAULT_CLOCK_TIME = 45 * 1000;
-const DEFAULT_SECONDARY_CLOCK_TIME = 15 * 1000;
-const DEFAULT_PENALTY_CLOCK_TIME = 5 * 1000;
-const DEFAULT_INITIATIVE_CHANGE_BONUS_TIME = 5 * 1000;
-const CONSECUTIVE_TIMEOUT_THRESHOLD = 2;
+const DEFAULT_WINDOW_TIME = 45 * 1000;
+const DEFAULT_PENALTY_WINDOW_TIME = 15 * 1000;
+const DEFAULT_IDLE_LIMIT = 120 * 1000;
 
-type PlayerClocks = {
-  primary: Clock;
-  secondary: Clock;
-  consecutiveTimeouts: number;
+type PlayerClock = {
+  clock: Clock;
+  // set when the player lets a window run out, cleared by any input: only affects the next window
   isPenalized: boolean;
+  // time spent with a running clock since the player's last input
+  idleTime: number;
+  // when the clock last started running, or the last input while it ran
+  idleSegmentStart: number | null;
 };
 
+/**
+ * One clock per player, started for a fresh window each time they get to act:
+ * - a window lasts 45s, or 15s once the player let one run out, until they send any input
+ * - a player whose clock ran for 2m30 in total without them sending any input is reported as idle
+ */
 export class ClockManager {
-  private playerClocks = new Map<string, PlayerClocks>();
+  private playerClocks = new Map<string, PlayerClock>();
   private emitter = new TypedEventEmitter<ClockManagerEventMap>('parallel');
-  private clockTime: number;
-  private secondaryClockTime: number;
-  private penaltyClockTime: number;
-  private initiativeChangeBonusTime: number;
+  private windowTime: number;
+  private penaltyWindowTime: number;
+  private idleLimit: number;
 
   constructor(private options: ClockManagerOptions) {
-    this.clockTime = options.clockTime ?? DEFAULT_CLOCK_TIME;
-    this.secondaryClockTime = options.secondaryClockTime ?? DEFAULT_SECONDARY_CLOCK_TIME;
-    this.penaltyClockTime = options.penaltyClockTime ?? DEFAULT_PENALTY_CLOCK_TIME;
-    this.initiativeChangeBonusTime =
-      options.initiativeChangeBonusTime ?? DEFAULT_INITIATIVE_CHANGE_BONUS_TIME;
+    this.windowTime = options.windowTime ?? DEFAULT_WINDOW_TIME;
+    this.penaltyWindowTime = options.penaltyWindowTime ?? DEFAULT_PENALTY_WINDOW_TIME;
+    this.idleLimit = options.idleLimit ?? DEFAULT_IDLE_LIMIT;
   }
 
   get on() {
@@ -72,131 +69,101 @@ export class ClockManager {
 
   initialize() {
     for (const playerId of this.options.playerIds) {
-      this.playerClocks.set(playerId, this.createPlayerClocks(playerId));
+      this.playerClocks.set(playerId, this.createPlayerClock(playerId));
     }
   }
 
   shutdown() {
-    this.playerClocks.forEach(clocks => {
-      clocks.primary.shutdown();
-      clocks.secondary.shutdown();
-    });
+    this.playerClocks.forEach(({ clock }) => clock.shutdown());
     this.playerClocks.clear();
   }
 
-  startClockForPlayer(playerId: string) {
-    const clocks = this.playerClocks.get(playerId);
-    if (!clocks) return;
+  isRunning(playerId: string) {
+    return this.playerClocks.get(playerId)?.clock.isRunning() ?? false;
+  }
 
-    if (clocks.primary.isFinished && !clocks.secondary.isFinished) {
-      clocks.secondary.start();
-    } else if (!clocks.primary.isFinished) {
-      clocks.primary.start();
-    }
+  startWindow(playerId: string) {
+    const playerClock = this.playerClocks.get(playerId);
+    if (!playerClock) return;
+
+    this.stopClock(playerClock);
+    playerClock.clock.reset(
+      playerClock.isPenalized ? this.penaltyWindowTime : this.windowTime
+    );
+    playerClock.clock.start();
+    playerClock.idleSegmentStart = performance.now();
+    this.emitClocks();
   }
 
   stopClockForPlayer(playerId: string) {
-    const clocks = this.playerClocks.get(playerId);
-    clocks?.primary.stop();
-    clocks?.secondary.stop();
-  }
+    const playerClock = this.playerClocks.get(playerId);
+    if (!playerClock) return;
 
-  resetAllClocks() {
-    this.playerClocks.forEach(clocks => {
-      clocks.primary.reset();
-      clocks.secondary.reset();
-    });
-  }
-
-  resetSecondaryClockForPlayer(playerId: string) {
-    this.playerClocks.get(playerId)?.secondary.reset();
-  }
-
-  addInitiativeChangeBonus(playerId: string) {
-    this.playerClocks.get(playerId)?.primary.addTime(this.initiativeChangeBonusTime);
+    this.stopClock(playerClock);
+    this.emitClocks();
   }
 
   recordPlayerInput(playerId: string) {
-    const clocks = this.playerClocks.get(playerId);
-    if (!clocks) return;
+    const playerClock = this.playerClocks.get(playerId);
+    if (!playerClock) return;
 
-    clocks.consecutiveTimeouts = 0;
-    if (clocks.isPenalized) {
-      clocks.isPenalized = false;
-      this.replaceClocks(playerId, this.clockTime, this.secondaryClockTime);
+    playerClock.idleTime = 0;
+    if (playerClock.idleSegmentStart !== null) {
+      playerClock.idleSegmentStart = performance.now();
+    }
+    if (playerClock.isPenalized) {
+      playerClock.isPenalized = false;
       this.emitClocks();
     }
   }
 
   get clockState(): ClockState {
     return Object.fromEntries(
-      Array.from(this.playerClocks.entries()).map(([userId, clocks]) => [
-        userId,
-        {
-          primary: this.serializeClock(clocks.primary),
-          secondary: this.serializeClock(clocks.secondary),
-          consecutiveTimeouts: clocks.consecutiveTimeouts,
-          isPenalized: clocks.isPenalized
-        }
-      ])
+      Array.from(this.playerClocks.entries()).map(([userId, playerClock]) => {
+        const remaining = Math.round(playerClock.clock.getRemainingTime() / 1000);
+        return [
+          userId,
+          {
+            max: playerClock.clock.maxDuration / 1000,
+            remaining,
+            isActive: playerClock.clock.isRunning(),
+            isPenalized: playerClock.isPenalized
+          }
+        ];
+      })
     );
   }
 
-  private createPlayerClocks(
-    playerId: string,
-    primaryTime = this.clockTime,
-    secondaryTime = this.secondaryClockTime
-  ): PlayerClocks {
-    const clocks: PlayerClocks = {
-      primary: new Clock(primaryTime),
-      secondary: new Clock(secondaryTime),
-      consecutiveTimeouts: 0,
-      isPenalized: false
+  private createPlayerClock(playerId: string): PlayerClock {
+    const playerClock: PlayerClock = {
+      clock: new Clock(this.windowTime),
+      isPenalized: false,
+      idleTime: 0,
+      idleSegmentStart: null
     };
 
-    clocks.primary.on('tick', () => this.emitClocks());
-    clocks.secondary.on('tick', () => this.emitClocks());
-    clocks.primary.on('timeout', () => {
-      clocks.secondary.reset();
-      clocks.secondary.start();
+    playerClock.clock.on('tick', () => this.emitClocks());
+    playerClock.clock.on('timeout', async () => {
+      this.stopClock(playerClock);
+      playerClock.isPenalized = true;
       this.emitClocks();
-    });
-    clocks.secondary.on('timeout', async () => {
-      clocks.consecutiveTimeouts += 1;
-      if (clocks.consecutiveTimeouts >= CONSECUTIVE_TIMEOUT_THRESHOLD) {
-        clocks.isPenalized = true;
-        this.replaceClocks(playerId, this.penaltyClockTime, this.penaltyClockTime);
+
+      if (playerClock.idleTime >= this.idleLimit) {
+        await this.emitter.emit(CLOCK_MANAGER_EVENTS.IDLE_LIMIT_REACHED, { playerId });
+      } else {
+        await this.emitter.emit(CLOCK_MANAGER_EVENTS.TIMEOUT, { playerId });
       }
-      await this.emitter.emit(CLOCK_MANAGER_EVENTS.TIMEOUT, { playerId });
-      this.emitClocks();
     });
 
-    return clocks;
+    return playerClock;
   }
 
-  private replaceClocks(playerId: string, primaryTime: number, secondaryTime: number) {
-    const current = this.playerClocks.get(playerId);
-    if (!current) return;
-
-    const wasPrimaryRunning = current.primary.isRunning();
-    const wasSecondaryRunning = current.secondary.isRunning();
-    current.primary.shutdown();
-    current.secondary.shutdown();
-    const replacement = this.createPlayerClocks(playerId, primaryTime, secondaryTime);
-    replacement.consecutiveTimeouts = current.consecutiveTimeouts;
-    replacement.isPenalized = current.isPenalized;
-    this.playerClocks.set(playerId, replacement);
-    if (wasPrimaryRunning) replacement.primary.start();
-    if (wasSecondaryRunning) replacement.secondary.start();
-  }
-
-  private serializeClock(clock: Clock): ClockStageState {
-    const remaining = Math.round(clock.getRemainingTime() / 1000);
-    return {
-      max: Math.max(clock.maxDuration / 1000, remaining),
-      remaining,
-      isActive: clock.isRunning()
-    };
+  private stopClock(playerClock: PlayerClock) {
+    playerClock.clock.stop();
+    if (playerClock.idleSegmentStart !== null) {
+      playerClock.idleTime += performance.now() - playerClock.idleSegmentStart;
+      playerClock.idleSegmentStart = null;
+    }
   }
 
   private emitClocks() {
