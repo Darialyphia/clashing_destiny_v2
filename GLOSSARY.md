@@ -129,7 +129,7 @@ A player's finished games, most recent first, each with its Game Result, the Dec
 _Avoid_: Game log
 
 **Replay**:
-The recording of a finished matchmaking or Lobby game, kept when the game ends, that plays the game back as a Spectator of a Lobby would have seen it, every card revealed. Friendly Challenges have no Replay.
+The recording of a finished matchmaking or Lobby game, kept when the game ends, that plays the game back as a Spectator of a Lobby would have seen it, every card revealed. Anyone with its link can watch it, even without an account. Friendly Challenges have no Replay.
 _Avoid_: Recording, VOD
 
 ### Onboarding

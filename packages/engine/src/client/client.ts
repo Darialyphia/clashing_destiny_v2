@@ -188,7 +188,9 @@ export class GameClient {
     return this.stateManager.state.interaction.ctx.players;
   }
 
+  // whether this client can act right now: a spectator never can, even watching an active player's side
   isActive() {
+    if (this.isSpectator) return false;
     return this.getActivePlayerIds().includes(this.playerId);
   }
 
@@ -385,6 +387,7 @@ export class GameClient {
   }
 
   declarePlayCard(card: CardViewModel) {
+    if (this.isSpectator) return;
     this.optimisticStateManager.startPlayingCard(card.id);
     this.dispatch({
       type: 'declarePlayCard',

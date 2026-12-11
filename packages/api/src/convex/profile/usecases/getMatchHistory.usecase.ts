@@ -8,6 +8,8 @@ import type { GamePlayerDoc } from '../../game/entities/gamePlayer.entity';
 import type { GameResult, GameType } from '../../game/game.constants';
 import type { GameReadRepository } from '../../game/repositories/game.repository';
 import type { GamePlayerReadRepository } from '../../game/repositories/gamePlayer.repository';
+import type { GameReplayReadRepository } from '../../game/repositories/gameReplay.repository';
+import type { Id } from '../../_generated/dataModel';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
 import type { UserReadRepository } from '../../users/repositories/user.repository';
@@ -36,6 +38,8 @@ export type MatchHistoryEntry = {
   } | null;
   // null for games that aren't rated: Lobby games, Friendly Challenges, draws...
   mmr: { before: number; after: number } | null;
+  // null when the game has no Replay: Friendly Challenges, games played before replays existed...
+  replayId: Id<'gameReplays'> | null;
 };
 
 // most recently finished games first
@@ -51,6 +55,7 @@ export class GetMatchHistoryUseCase
       userReadRepo: UserReadRepository;
       gameReadRepo: GameReadRepository;
       gamePlayerReadRepo: GamePlayerReadRepository;
+      gameReplayReadRepo: GameReplayReadRepository;
       friendRequestReadRepo: FriendRequestReadRepository;
       session: AuthSession | null;
     }
@@ -88,6 +93,7 @@ export class GetMatchHistoryUseCase
     const opponentUser = opponentPlayer
       ? await this.ctx.userReadRepo.getById(opponentPlayer.userId)
       : null;
+    const replay = await this.ctx.gameReplayReadRepo.getByGameId(game._id);
 
     return {
       gameId: game._id,
@@ -108,7 +114,8 @@ export class GetMatchHistoryUseCase
       mmr:
         gamePlayer.mmrBefore !== undefined && gamePlayer.mmrAfter !== undefined
           ? { before: gamePlayer.mmrBefore, after: gamePlayer.mmrAfter }
-          : null
+          : null,
+      replayId: replay?._id ?? null
     };
   }
 }

@@ -41,6 +41,7 @@ const mmrDelta = (game: MatchHistoryEntry) => {
             <th>Game type</th>
             <th>MMR</th>
             <th>Date</th>
+            <th>Replay</th>
           </tr>
         </thead>
         <tbody>
@@ -81,6 +82,17 @@ const mmrDelta = (game: MatchHistoryEntry) => {
             </td>
             <td :title="dayjs(game.finishedAt).format('LLL')">
               {{ dayjs(game.finishedAt).fromNow() }}
+            </td>
+            <td>
+              <RouterLink
+                v-if="game.replayId"
+                :to="{ name: 'Replay', params: { id: game.gameId } }"
+                class="replay-link"
+              >
+                <span class="i-mdi-play-circle" aria-hidden="true" />
+                Watch
+              </RouterLink>
+              <span v-else class="unknown">-</span>
             </td>
           </tr>
         </tbody>
@@ -156,6 +168,16 @@ tbody tr:nth-child(even) {
 .profile-link:hover {
   color: var(--primary);
   text-decoration: underline;
+}
+
+.replay-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-1);
+  &:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
 }
 
 .unknown {

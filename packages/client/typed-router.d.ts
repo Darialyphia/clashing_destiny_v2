@@ -44,6 +44,7 @@ declare module 'vue-router/auto-routes' {
     'PackPlayground': RouteRecordInfo<'PackPlayground', '/pack-playground', Record<never, never>, Record<never, never>>,
     'PrivacyPolicy': RouteRecordInfo<'PrivacyPolicy', '/privacy', Record<never, never>, Record<never, never>>,
     'Register': RouteRecordInfo<'Register', '/register', Record<never, never>, Record<never, never>>,
+    'Replay': RouteRecordInfo<'Replay', '/replay/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'ResetPassword': RouteRecordInfo<'ResetPassword', '/reset-password', Record<never, never>, Record<never, never>>,
     'HowToPlayPublic': RouteRecordInfo<'HowToPlayPublic', '/rules', Record<never, never>, Record<never, never>>,
   }

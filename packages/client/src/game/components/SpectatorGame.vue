@@ -7,6 +7,7 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import type { GameInfos, SpectatorPerspective } from '@game/api';
 import { useSpectatorSocket } from '../composables/useSpectatorSocket';
 import type { PlayerClockState } from '../composables/useGameSocket';
+import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
 
 const { game, perspective } = defineProps<{
   game: GameInfos;

@@ -20,6 +20,7 @@ import { gameEndReasonValidator } from './game/game.schemas';
 import { GenerateReplayUploadUrlUseCase } from './game/usecases/generateReplayUploadUrl.usecase';
 import { SaveGameReplayUseCase } from './game/usecases/saveGameReplay.usecase';
 import { DiscardReplayUploadUseCase } from './game/usecases/discardReplayUpload.usecase';
+import { GetGameReplayUseCase } from './game/usecases/getGameReplay.usecase';
 
 export const internalCancel = internalMutationWithContainer({
   args: { gameId: v.id('games') },
@@ -144,6 +145,17 @@ export const infosById = queryWithContainer({
     return usecase.execute({
       gameId: input.gameId
     });
+  }
+});
+
+// public: anyone with the link can watch a replay, even without an account.
+// Any string is accepted, as it comes from a link: one that names no game has no replay
+export const replay = queryWithContainer({
+  args: { gameId: v.string() },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<GetGameReplayUseCase>(GetGameReplayUseCase.INJECTION_KEY);
+
+    return usecase.execute({ gameId: input.gameId });
   }
 });
 

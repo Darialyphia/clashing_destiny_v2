@@ -52,6 +52,7 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
   const deps = {
     db: { resolver: asValue(ctx.db) },
     session: { resolver: asValue(ctx.session as AuthSession | null) },
+    storage: { resolver: asValue(ctx.storage) },
     // the Presence component only needs to run its own queries, not the db
     presenceCtx: { resolver: asValue({ runQuery: ctx.runQuery.bind(ctx) }) },
     ...authProviders.queryDependencies,

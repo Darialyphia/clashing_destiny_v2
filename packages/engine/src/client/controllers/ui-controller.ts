@@ -228,6 +228,8 @@ export class UiController {
   }
 
   get globalActions() {
+    // a spectator can't act
+    if (this.client.isSpectator) return [];
     return this.globalActionRules
       .filter(rule => rule.shouldDisplay(this.client.state))
       .map(rule => {
