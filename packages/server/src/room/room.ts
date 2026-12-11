@@ -11,7 +11,7 @@ import { consoleLogger } from '@game/engine/src/utils/logger';
 import type { ClockState } from './clock-manager';
 import { TurnTimers } from './turn-timers';
 import { SocketDisposables } from './socket-disposables';
-import { RoomMembership, type RoomMemberType } from './room-membership';
+import { RoomMembership, type RoomMember } from './room-membership';
 import { attachInputRelay, attachViewer, type SnapshotViewer } from './snapshot-stream';
 
 export type RoomOptions = {
@@ -117,8 +117,8 @@ export class Room {
     this.forwardEngineEvents();
 
     this.isLive = true;
-    this.membership.members.forEach(({ socket, type }) => {
-      this.startStreaming(socket, type);
+    this.membership.members.forEach(({ socket, member }) => {
+      this.startStreaming(socket, member);
     });
 
     this.turnTimers.onTick(async clockState => {
@@ -134,19 +134,19 @@ export class Room {
     this.io.in(this.id).disconnectSockets();
   }
 
-  async join(socket: IoSocket, type: RoomMemberType) {
+  async join(socket: IoSocket, member: RoomMember) {
     const hasJoined =
-      type === 'player'
+      member.type === 'player'
         ? await this.membership.addPlayer(socket)
-        : await this.membership.addSpectator(socket);
+        : await this.membership.addSpectator(socket, member.viewer);
     if (!hasJoined) return;
 
     if (this.isLive) {
-      this.startStreaming(socket, type);
+      this.startStreaming(socket, member);
     }
 
     const isReady =
-      type === 'player' &&
+      member.type === 'player' &&
       this.membership.isFull &&
       this.options.game.status === GAME_STATUS.WAITING_FOR_PLAYERS;
 
@@ -178,7 +178,7 @@ export class Room {
     });
   }
 
-  private startStreaming(socket: IoSocket, type: RoomMemberType) {
+  private startStreaming(socket: IoSocket, member: RoomMember) {
     // a socket joining while the room goes live can be reached both by start() and join()
     if (this.streamingSockets.has(socket)) return;
     // the socket may have disconnected while join() was waiting
@@ -188,10 +188,10 @@ export class Room {
     this.disposables.add(socket, () => this.streamingSockets.delete(socket));
     this.disposables.add(
       socket,
-      attachViewer(this.engine, socket, this.viewerFor(socket, type))
+      attachViewer(this.engine, socket, this.viewerFor(socket, member))
     );
 
-    if (type === 'player') {
+    if (member.type === 'player') {
       this.disposables.add(
         socket,
         attachInputRelay(this.engine, this.turnTimers, socket, socket.data.user.id)
@@ -199,10 +199,10 @@ export class Room {
     }
   }
 
-  private viewerFor(socket: IoSocket, type: RoomMemberType): SnapshotViewer {
-    if (type === 'spectator' || this.teachingMode) {
-      return { kind: 'omniscient' };
-    }
+  private viewerFor(socket: IoSocket, member: RoomMember): SnapshotViewer {
+    // in teaching mode, every hand is revealed to everyone
+    if (this.teachingMode) return { kind: 'omniscient' };
+    if (member.type === 'spectator') return member.viewer;
     return { kind: 'player', playerId: socket.data.user.id };
   }
 }

@@ -12,6 +12,8 @@ import { SetupRankedGameUsecase } from './usecases/setupRankedGame.usecase';
 import { StartGameUseCase } from './usecases/startGame.usecase';
 import { GetLiveGamesUseCase } from './usecases/getLiveGames.usecase';
 import { GetGameInfosUseCase } from './usecases/getGameInfos.usecase';
+import { GetSpectatorAccessUseCase } from './usecases/getSpectatorAccess.usecase';
+import { SpectatorAccessService } from './services/spectatorAccess.service';
 import { FinishGameUseCase } from './usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './usecases/markGameReady.usecase';
 import { UpdateGameRatingsUseCase } from './usecases/updateGameRatings.usecase';
@@ -25,7 +27,11 @@ export const queryDependencies: DependenciesMap = {
   [GameMapper.INJECTION_KEY]: { resolver: asClass(GameMapper) },
   [GamePlayerMapper.INJECTION_KEY]: { resolver: asClass(GamePlayerMapper) },
   [GetLiveGamesUseCase.INJECTION_KEY]: { resolver: asClass(GetLiveGamesUseCase) },
-  [GetGameInfosUseCase.INJECTION_KEY]: { resolver: asClass(GetGameInfosUseCase) }
+  [GetGameInfosUseCase.INJECTION_KEY]: { resolver: asClass(GetGameInfosUseCase) },
+  [SpectatorAccessService.INJECTION_KEY]: { resolver: asClass(SpectatorAccessService) },
+  [GetSpectatorAccessUseCase.INJECTION_KEY]: {
+    resolver: asClass(GetSpectatorAccessUseCase)
+  }
 };
 
 export const mutationDependencies: DependenciesMap = {

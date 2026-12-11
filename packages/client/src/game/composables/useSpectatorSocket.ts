@@ -4,7 +4,6 @@ import type {
   GameStateSnapshot,
   PatchBasedSnapshotDiff
 } from '@game/engine/src/game/systems/game-snapshot.system';
-import type { SerializedInput } from '@game/engine/src/input/input-system';
 import { until } from '@vueuse/core';
 import { io, type Socket } from 'socket.io-client';
 import type { ResyncPayload } from '@game/engine/src/client/client';
@@ -18,11 +17,16 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
-  join: (data: { gameId: string; type: 'spectator' | 'player' }) => void;
+  join: (data: {
+    gameId: string;
+    type: 'spectator' | 'player';
+    playerId?: string;
+  }) => void;
   gameResync: (ack: (data: ResyncPayload) => void) => void;
 };
 
-export const useSpectatorSocket = (gameId: GameId) => {
+// watchedPlayerId: the friend whose side to watch, if any
+export const useSpectatorSocket = (gameId: GameId, watchedPlayerId?: UserId) => {
   const auth = useAuth();
 
   const socket = shallowRef(
@@ -41,7 +45,8 @@ export const useSpectatorSocket = (gameId: GameId) => {
   socket.value.on('connect', () => {
     socket.value.emit('join', {
       gameId,
-      type: 'spectator'
+      type: 'spectator',
+      playerId: watchedPlayerId
     });
   });
   socket.value.on('connect_error', err => {

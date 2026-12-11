@@ -1,5 +1,6 @@
-import type { Ioserver } from './io';
+import type { Ioserver, IoSocket } from './io';
 import { Room, ROOM_EVENTS, type RoomOptions } from './room/room';
+import type { SnapshotViewer } from './room/snapshot-stream';
 import type { ConvexHttpClient } from 'convex/browser';
 import { api, type GameId, type UserId } from '@game/api';
 import type { Redis } from '@upstash/redis';
@@ -41,16 +42,49 @@ export class RoomManager {
 
     this.ctx.io.on('connection', socket => {
       console.log(`[IO] Socket connected: ${socket.id}`);
-      socket.on('join', async ({ gameId, type }) => {
+      socket.on('join', async ({ gameId, type, playerId }) => {
         console.log(`Socket ${socket.id} joining game ${gameId} as ${type}`);
         const room = this.getRoom(gameId);
-        if (room) {
-          await room.join(socket, type);
-        } else {
+        if (!room) {
           socket.emit('error', 'Room not found');
+          return;
+        }
+
+        if (type === 'player') {
+          await room.join(socket, { type: 'player' });
+          return;
+        }
+
+        const viewer = await this.getSpectatorViewer(socket, gameId, playerId);
+        if (viewer) {
+          await room.join(socket, { type: 'spectator', viewer });
         }
       });
     });
+  }
+
+  // what the spectator may see, or null when they may not spectate this game
+  private async getSpectatorViewer(
+    socket: IoSocket,
+    gameId: string,
+    playerId: string | undefined
+  ): Promise<SnapshotViewer | null> {
+    try {
+      const access = await this.ctx.convexHttpClient.query(api.games.spectatorAccess, {
+        sessionId: socket.data.sessionId,
+        gameId: gameId as GameId,
+        playerId: playerId as UserId | undefined
+      } as any);
+      if (!access.canSpectate) {
+        socket.emit('error', access.reason);
+        return null;
+      }
+      return access.perspective;
+    } catch (err) {
+      console.error('[ROOM MANAGER] Failed to check spectator access', gameId, err);
+      socket.emit('error', 'Could not join the game');
+      return null;
+    }
   }
 
   createRoom(id: GameId, options: RoomOptions): Promise<Room> {

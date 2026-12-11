@@ -11,6 +11,7 @@ import type { UserId } from './users/entities/user.entity';
 import { StartGameUseCase } from './game/usecases/startGame.usecase';
 import { GetLiveGamesUseCase } from './game/usecases/getLiveGames.usecase';
 import { GetGameInfosUseCase } from './game/usecases/getGameInfos.usecase';
+import { GetSpectatorAccessUseCase } from './game/usecases/getSpectatorAccess.usecase';
 import { ensureValidApiKey } from './auth/auth.utils';
 import { FinishGameUseCase } from './game/usecases/finishGame.usecase';
 import { MarkGameReadyUseCase } from './game/usecases/markGameReady.usecase';
@@ -97,9 +98,24 @@ export const infosById = queryWithContainer({
   }
 });
 
+// whether the current user may spectate the game, and from which side.
+// The game server checks it before letting a spectator in
+export const spectatorAccess = queryWithContainer({
+  args: { gameId: v.id('games'), playerId: v.optional(v.id('users')) },
+  handler: async (ctx, input) => {
+    const usecase = ctx.resolve<GetSpectatorAccessUseCase>(
+      GetSpectatorAccessUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ gameId: input.gameId, playerId: input.playerId });
+  }
+});
+
+// game server only: live game ids would let anyone spectate any game
 export const live = queryWithContainer({
-  args: {},
-  handler: async ctx => {
+  args: { apiKey: v.string() },
+  handler: async (ctx, input) => {
+    ensureValidApiKey(input.apiKey);
     const usecase = ctx.resolve<GetLiveGamesUseCase>(GetLiveGamesUseCase.INJECTION_KEY);
 
     return usecase.execute();

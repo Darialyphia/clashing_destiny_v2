@@ -7,6 +7,9 @@ import type { FriendMessageReadRepository } from '../repositories/friendMessage.
 import type { UserReadRepository } from '../../users/repositories/user.repository';
 import type { OnlineStatusService } from '../../presence/services/onlineStatus.service';
 import type { GameReadRepository } from '../../game/repositories/game.repository';
+import type { SpectatorAccessService } from '../../game/services/spectatorAccess.service';
+import type { GameId } from '../../game/entities/game.entity';
+import { LIVE_GAME_STATUSES } from '../../game/game.constants';
 
 export type GetFriendsOutput = {
   id: Id<'users'>;
@@ -15,6 +18,8 @@ export type GetFriendsOutput = {
   unreadMessagesCount: number;
   isOnline: boolean;
   isInGame: boolean;
+  // set while the friend is in a game the current user may spectate
+  spectatableGameId: GameId | null;
 }[];
 
 export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
@@ -27,6 +32,7 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
       friendMessageReadRepo: FriendMessageReadRepository;
       onlineStatusService: OnlineStatusService;
       gameReadRepo: GameReadRepository;
+      spectatorAccessService: SpectatorAccessService;
       session: AuthSession | null;
     }
   ) {}
@@ -46,6 +52,13 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
     const friends = await Promise.all(
       uniqueFriendUserIds.map(async userId => {
         const user = await this.ctx.userReadRepo.getById(userId);
+        const game = await this.ctx.gameReadRepo.getByUserId(userId);
+        const isInGame = !!game && LIVE_GAME_STATUSES.includes(game.status);
+        const canSpectate =
+          isInGame &&
+          (await this.ctx.spectatorAccessService.check(session.userId, game._id, userId))
+            .canSpectate;
+
         return {
           id: userId,
           username: user!.username,
@@ -55,7 +68,8 @@ export class GetFriendsUseCase implements UseCase<never, GetFriendsOutput> {
             userId
           ),
           isOnline: await this.ctx.onlineStatusService.isOnline(userId),
-          isInGame: await this.ctx.gameReadRepo.isInLiveGame(userId)
+          isInGame,
+          spectatableGameId: canSpectate ? game._id : null
         };
       })
     );

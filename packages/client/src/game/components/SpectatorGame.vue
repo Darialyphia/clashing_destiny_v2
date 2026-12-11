@@ -4,13 +4,20 @@ import { provideGameClient } from '../composables/useGameClient';
 import { useFxAdapter } from '../composables/useFxAdapter';
 import GameScene from './GameScene.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
-import type { GameInfos } from '@game/api';
+import type { GameInfos, SpectatorPerspective } from '@game/api';
 import { useSpectatorSocket } from '../composables/useSpectatorSocket';
 import type { PlayerClockState } from '../composables/useGameSocket';
 
-const { game } = defineProps<{ game: GameInfos }>();
+const { game, perspective } = defineProps<{
+  game: GameInfos;
+  perspective: SpectatorPerspective;
+}>();
 
-const socket = useSpectatorSocket(game.id);
+// the server streams what this perspective sees: a friend's side keeps their opponent's hand hidden
+const watchedPlayerId =
+  perspective.kind === 'player' ? perspective.playerId : undefined;
+
+const socket = useSpectatorSocket(game.id, watchedPlayerId);
 const networkAdapter: NetworkAdapter = {
   dispatch: () => {},
   subscribe(cb) {
@@ -27,7 +34,7 @@ const { client } = provideGameClient({
   networkAdapter,
   fxAdapter,
   gameType: 'online',
-  playerId: game.players[0].user.id,
+  playerId: watchedPlayerId ?? game.players[0].user.id,
   isSpectator: true
 });
 
@@ -49,7 +56,7 @@ socket.value.on('clockUpdate', updatedClocks => {
     v-if="client.isReady"
     :clocks="clocks"
     :options="{
-      teachingMode: true
+      teachingMode: perspective.kind === 'omniscient'
     }"
   >
     <template #menu>

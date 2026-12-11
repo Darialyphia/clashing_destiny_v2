@@ -5,6 +5,7 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import { useUserSettings } from '@/shared/composables/useUserSettings';
 import ChangePasswordForm from '@/auth/components/ChangePasswordForm.vue';
 import DeleteAccountForm from '@/auth/components/DeleteAccountForm.vue';
+import UiSwitch from '@/ui/components/UiSwitch.vue';
 
 const isOpened = defineModel<boolean>('isOpened', { required: true });
 
@@ -42,6 +43,17 @@ const isDeleteAccountOpened = ref(false);
             <SliderThumb class="slider-thumb" aria-label="Sound effects volume" />
           </SliderRoot>
           <span class="volume-value">{{ settings.sound.sfxVolume[0] }}</span>
+        </label>
+      </section>
+
+      <section>
+        <h3>Privacy</h3>
+        <label class="toggle">
+          <UiSwitch
+            v-model="settings.privacy.allowFriendsToSpectate"
+            @update:model-value="save"
+          />
+          <span>Let friends spectate my games</span>
         </label>
       </section>
 
@@ -109,6 +121,12 @@ h3 {
   grid-template-columns: auto 1fr 3ch;
   align-items: center;
   gap: var(--size-4);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
 }
 
 .volume-value {

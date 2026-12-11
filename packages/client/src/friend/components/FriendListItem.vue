@@ -2,7 +2,7 @@
 import UiButton from '@/ui/components/UiButton.vue';
 import UiIconButton from '@/ui/components/UiIconButton.vue';
 import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
-import type { FriendlyChallenges, Friends } from '@game/api';
+import type { FriendlyChallenges, Friends, GameId } from '@game/api';
 import {
   useAcceptChallenge,
   useCancelChallenge,
@@ -19,6 +19,16 @@ const { friend, challenges, isActive } = defineProps<{
 }>();
 
 const emit = defineEmits<{ openConversation: [] }>();
+
+const router = useRouter();
+const spectate = (gameId: GameId) => {
+  router.push({
+    name: 'WatchGame',
+    params: { id: gameId },
+    // watch the game from this friend's side
+    query: { player: friend.id }
+  });
+};
 
 const isBusy = useIsBusy();
 const BUSY_REASON = 'You are in a lobby, matchmaking or a game';
@@ -137,6 +147,21 @@ const isConfirmingRemoval = ref(false);
           </span>
         </template>
         {{ unavailableReason ?? `Challenge ${friend.username}` }}
+      </UiSimpleTooltip>
+
+      <UiSimpleTooltip v-if="friend.spectatableGameId">
+        <template #trigger>
+          <span class="tooltip-trigger">
+            <UiIconButton
+              icon="material-symbols:visibility-rounded"
+              class="ghost-button"
+              aria-label="Spectate"
+              :disabled="isBusy"
+              @click="spectate(friend.spectatableGameId)"
+            />
+          </span>
+        </template>
+        {{ isBusy ? BUSY_REASON : `Spectate ${friend.username}'s game` }}
       </UiSimpleTooltip>
 
       <UiSimpleTooltip>

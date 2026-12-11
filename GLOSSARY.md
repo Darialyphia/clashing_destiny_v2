@@ -116,6 +116,10 @@ _Avoid_: Room, custom game
 A Lobby that is not listed and cannot be joined; its players are seated when it is created, as when a Friendly Challenge is accepted.
 _Avoid_: Hidden lobby, invite-only lobby
 
+**Spectator**:
+A player watching a live game they are not playing. A Lobby's spectators see every card; a Friend of a player sees the game from that player's side, unless a player who is their Friend turned off spectating by Friends in their settings. No one else can spectate.
+_Avoid_: Viewer, observer, watcher
+
 **Profile**:
 A player's public page, reached by their slug: username, MMR, and stats over every finished game of any type (games played, wins, win rate, most played Deck Faction); any player can see it.
 _Avoid_: Account page, player card

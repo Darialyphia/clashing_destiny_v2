@@ -30,7 +30,8 @@ export type EmittedEvents = {
 };
 
 export type ReceivedEvents = {
-  join: (data: { gameId: string; type: 'spectator' | 'player' }) => void;
+  // playerId: for spectators, the friend whose side they want to watch
+  join: (data: { gameId: string; type: 'spectator' | 'player'; playerId?: string }) => void;
   gameInput: (input: SerializedInput) => void;
   // the client lost track of the game state and needs the full current state
   gameResync: (ack: (data: FullGameState) => void) => void;

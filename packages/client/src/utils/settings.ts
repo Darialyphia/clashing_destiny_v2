@@ -8,6 +8,10 @@ export const getDefaultSettings = () => ({
   sound: {
     musicVolume: [50],
     sfxVolume: [50]
+  },
+  // also read by the API, which keeps friends out of the games of players who turned it off
+  privacy: {
+    allowFriendsToSpectate: true
   }
 });
 

@@ -41,12 +41,6 @@ export class GameReadRepository {
     return this.ctx.db.get(gamePlayer.gameId);
   }
 
-  // initializing, waiting for players or ongoing
-  async isInLiveGame(userId: UserId) {
-    const game = await this.getByUserId(userId);
-    return !!game && LIVE_GAME_STATUSES.includes(game.status);
-  }
-
   async getByUserIdAndStatus(userId: UserId, status: GameStatus) {
     const gamePlayer = await this.ctx.gamePlayerReadRepo.byUserId(userId);
 

@@ -1,11 +1,13 @@
 import type { IoSocket } from '../io';
 import type { SocketDisposables } from './socket-disposables';
+import type { SnapshotViewer } from './snapshot-stream';
 
-export type RoomMemberType = 'player' | 'spectator';
+// a spectator sees what they were granted: every card, or one player's side
+export type RoomMember = { type: 'player' } | { type: 'spectator'; viewer: SnapshotViewer };
 
 /**
  * Tracks which sockets are in the room and in which role.
- * - only the game's players can join as players, everyone else can spectate
+ * - only the game's players can join as players, anyone else let in by the caller spectates
  * - a reconnecting player replaces their previous socket
  * - members are removed when their socket disconnects
  */
@@ -13,7 +15,7 @@ export class RoomMembership {
   // keyed by user id, so a player only ever has one socket in the room
   private players = new Map<string, IoSocket>();
 
-  private spectators = new Set<IoSocket>();
+  private spectators = new Map<IoSocket, SnapshotViewer>();
 
   constructor(
     private roomId: string,
@@ -29,10 +31,16 @@ export class RoomMembership {
     return this.players.get(socket.data.user.id) === socket || this.spectators.has(socket);
   }
 
-  get members():Array<{ socket: IoSocket; type: RoomMemberType }> {
+  get members(): Array<{ socket: IoSocket; member: RoomMember }> {
     return [
-      ...[...this.players.values()].map(socket => ({ socket, type: 'player' as const })),
-      ...[...this.spectators].map(socket => ({ socket, type: 'spectator' as const }))
+      ...[...this.players.values()].map(socket => ({
+        socket,
+        member: { type: 'player' as const }
+      })),
+      ...[...this.spectators].map(([socket, viewer]) => ({
+        socket,
+        member: { type: 'spectator' as const, viewer }
+      }))
     ];
   }
 
@@ -68,11 +76,13 @@ export class RoomMembership {
   /**
    * Returns whether the socket was added.
    */
-  async addSpectator(socket: IoSocket) {
+  async addSpectator(socket: IoSocket, viewer: SnapshotViewer) {
     if (this.allowedPlayerIds.includes(socket.data.user.id)) return false;
+    // a spectator rejoining on the same socket keeps streaming what they already see
+    if (this.spectators.has(socket)) return false;
 
     await socket.join(this.roomId);
-    this.spectators.add(socket);
+    this.spectators.set(socket, viewer);
     this.removeOnDisconnect(socket);
 
     return true;

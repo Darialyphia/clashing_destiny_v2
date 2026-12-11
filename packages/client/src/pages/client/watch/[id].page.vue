@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import SpectatorGame from '@/game/components/SpectatorGame.vue';
 import { useGameInfos } from '@/game/composables/useGameInfos';
+import { useAuthedQuery } from '@/auth/composables/useAuth';
 import FancyButton from '@/ui/components/FancyButton.vue';
-import { GAME_STATUS, type GameId } from '@game/api';
+import { api, GAME_STATUS, type GameId, type UserId } from '@game/api';
 
 definePage({
   name: 'WatchGame'
@@ -10,8 +11,20 @@ definePage({
 
 const route = useRoute<'WatchGame'>();
 
-const { data: gameInfos, error } = useGameInfos(
-  computed(() => route.params.id as GameId)
+const gameId = computed(() => route.params.id as GameId);
+
+const { data: gameInfos, error } = useGameInfos(gameId);
+
+// friends watch from the side of the friend they picked, given in the url
+const { data: access } = useAuthedQuery(
+  api.games.spectatorAccess,
+  computed(() => ({
+    gameId: gameId.value,
+    playerId:
+      typeof route.query.player === 'string'
+        ? (route.query.player as UserId)
+        : undefined
+  }))
 );
 </script>
 
@@ -36,5 +49,19 @@ const { data: gameInfos, error } = useGameInfos(
   <p v-else-if="gameInfos?.status === GAME_STATUS.INITIALIZING">
     The game is being prepared...
   </p>
-  <SpectatorGame v-else-if="gameInfos" :game="gameInfos" />
+  <div
+    v-else-if="access && !access.canSpectate"
+    class="h-screen flex flex-col items-center justify-center gap-4"
+  >
+    <p>{{ access.reason }}</p>
+    <RouterLink :to="{ name: 'ClientHome' }" custom v-slot="{ navigate, href }">
+      <FancyButton :href="href" text="Back to Home" @click="navigate" />
+    </RouterLink>
+  </div>
+  <SpectatorGame
+    v-else-if="gameInfos && access"
+    :key="JSON.stringify(access.perspective)"
+    :game="gameInfos"
+    :perspective="access.perspective"
+  />
 </template>

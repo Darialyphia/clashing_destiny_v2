@@ -15,6 +15,12 @@ export class UserSettingsReadRepository {
       .withIndex('by_user_id', q => q.eq('userId', userId))
       .unique();
   }
+
+  // the settings are shaped by the client; friends may spectate unless the player turned it off
+  async allowsFriendsToSpectate(userId: UserId) {
+    const doc = await this.getByUserId(userId);
+    return doc?.settings?.privacy?.allowFriendsToSpectate !== false;
+  }
 }
 
 export class UserSettingsRepository {

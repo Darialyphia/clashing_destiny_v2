@@ -57,7 +57,7 @@ export class GamesManager {
     return new Promise<void>((resolve, reject) => {
       this.ctx.convexClient.onUpdate(
         api.games.live,
-        {},
+        { apiKey: process.env.CONVEX_API_KEY! },
         async ({ games }) => {
           await this.reconcile(games);
           resolve();
