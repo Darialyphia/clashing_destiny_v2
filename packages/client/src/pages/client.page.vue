@@ -3,6 +3,9 @@ import { useAuth } from '@/auth/composables/useAuth';
 import { useCurrentGameRedirect, useMe } from '@/auth/composables/useMe';
 import PlayerMatchmakingStatus from '@/player/components/PlayerMatchmakingStatus.vue';
 import ClientParallaxBackground from './ClientParallaxBackground.vue';
+import OverworldBackground from '@/overworld/components/OverworldBackground.vue';
+import { useHomeVariant } from '@/overworld/useHomeVariant';
+import { provideOverworld } from '@/overworld/useOverworld';
 import { provideUserSettings } from '@/shared/composables/useUserSettings.js';
 import FriendsButton from '@/friend/components/FriendsButton.vue';
 import { useFriendlyChallengeNotifications } from '@/friend/composables/useFriendlyChallengeNotifications';
@@ -33,6 +36,9 @@ useCheckIn();
 // shows the player as online to their friends
 usePresenceHeartbeat(ONLINE_ROOM_ID);
 
+const homeVariant = useHomeVariant();
+provideOverworld();
+
 const route = useRoute();
 const FRIENDS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame', 'Sandbox'];
 const isFriendsButtonVisible = computed(
@@ -54,7 +60,10 @@ const isOnboardingOverlayEnabled = computed(
 </script>
 
 <template>
-  <ClientParallaxBackground>
+  <div class="client-layout" :class="`home-${homeVariant}`">
+    <OverworldBackground v-if="homeVariant === 'overworld'" />
+    <ClientParallaxBackground v-else />
+
     <router-view v-slot="{ Component, route }">
       <div class="page-wrapper" :class="route.meta.wrapperClass">
         <Transition mode="out-in">
@@ -65,7 +74,7 @@ const isOnboardingOverlayEnabled = computed(
       </div>
     </router-view>
 
-    <div class="absolute bottom-4 left-4">
+    <div class="absolute bottom-10 left-4">
       <PlayerMatchmakingStatus />
     </div>
 
@@ -74,10 +83,17 @@ const isOnboardingOverlayEnabled = computed(
     </Transition>
 
     <OnboardingOverlay v-if="isOnboardingOverlayEnabled" />
-  </ClientParallaxBackground>
+  </div>
 </template>
 
 <style scoped lang="postcss">
+.client-layout {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100dvh;
+}
+
 .page-wrapper {
   position: absolute;
   height: 100dvh;
@@ -90,7 +106,7 @@ const isOnboardingOverlayEnabled = computed(
 
 .friends-button {
   position: absolute;
-  bottom: var(--size-8);
+  bottom: var(--size-6);
   left: var(--size-8);
 }
 
@@ -99,5 +115,10 @@ const isOnboardingOverlayEnabled = computed(
   transition:
     backdrop-filter 0.75s var(--ease-3),
     opacity 0.75s var(--ease-3);
+}
+
+/* light enough to recognize the place the player paused in */
+.home-overworld .page-blur {
+  backdrop-filter: blur(6px) brightness(0.6);
 }
 </style>

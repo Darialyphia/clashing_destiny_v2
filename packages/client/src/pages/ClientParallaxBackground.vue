@@ -46,16 +46,15 @@ const parallaxStyle = computed(() => ({
     <div class="background-layer background-front" />
     <div class="background-layer background-fx" />
     <div class="background-layer background-overlay" />
-    <slot />
   </div>
 </template>
 
 <style scoped lang="postcss">
 .client-parallax-background {
-  position: relative;
-  isolation: isolate;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   overflow: hidden;
-  min-height: 100dvh;
 }
 
 .background-layer {

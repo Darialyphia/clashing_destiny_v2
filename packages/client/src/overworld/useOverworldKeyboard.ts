@@ -1,4 +1,5 @@
 import { useEventListener } from '@vueuse/core';
+import type { Ref } from 'vue';
 import type { Direction } from './overworldMovement';
 
 // key codes are positions on the keyboard: on an AZERTY one, WASD are the ZQSD keys
@@ -15,21 +16,27 @@ const KEY_DIRECTIONS: Record<string, Direction> = {
 const ACTION_KEYS = ['Space', 'Enter', 'NumpadEnter'];
 
 // modals, popovers (settings, friends) and the onboarding overlay keep the keys for themselves
-const isKeyboardTaken = () => !!document.querySelector('[role="dialog"]');
+export const isKeyboardTaken = () =>
+  !!document.querySelector('[role="dialog"]');
 
 const getFocusedControl = () =>
   document.activeElement?.closest<HTMLElement>('a, button') ?? null;
 
 /** Listens to the arrows, WASD and the action key, and leaves every other use of the keyboard alone. */
-export const useOverworldKeyboard = (handlers: {
+export const useOverworldKeyboard = ({
+  heldDirections,
+  isPaused,
+  ...handlers
+}: {
+  /** filled with the directions held down, the last one pressed at the end */
+  heldDirections: Set<Direction>;
+  isPaused: Ref<boolean>;
   onDirection: (direction: Direction) => void;
   onAction: () => void;
   onCancel: () => void;
 }) => {
   // two keys can hold the same direction, which only stops when both are released
   const heldKeys = new Set<string>();
-  /** the directions held down, the last one pressed at the end */
-  const heldDirections = new Set<Direction>();
   const updateDirections = () => {
     heldDirections.clear();
     for (const key of heldKeys) heldDirections.add(KEY_DIRECTIONS[key]);
@@ -40,6 +47,8 @@ export const useOverworldKeyboard = (handlers: {
   };
 
   useEventListener(window, 'keydown', e => {
+    // this page is still there for a moment while the next one opens
+    if (isPaused.value) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (isKeyboardTaken()) {
       release();
@@ -73,6 +82,6 @@ export const useOverworldKeyboard = (handlers: {
   });
   // the keyup is never received when the window loses the focus
   useEventListener(window, 'blur', release);
-
-  return { heldDirections, isKeyboardTaken };
+  watch(isPaused, release);
+  onScopeDispose(release);
 };
