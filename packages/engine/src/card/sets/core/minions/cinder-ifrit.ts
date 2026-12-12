@@ -16,6 +16,13 @@ export const cinderIfrit: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/cinder-ifrit'),
+  sounds: {
+    play: 'sfx_unit_deploy_2',
+    attack: 'sfx_neutral_golemdragonbone_attack_swing',
+    dealDamage: 'sfx_neutral_golemdragonbone_impact',
+    takeDamage: 'sfx_neutral_golemdragonbone_hit',
+    death: 'sfx_neutral_golemdragonbone_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 8,

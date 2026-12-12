@@ -14,6 +14,9 @@ export const augury: SpellBlueprint<LocationCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/augury'),
+  sounds: {
+    play: 'sfx_spell_divineblood'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 2,

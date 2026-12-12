@@ -17,6 +17,13 @@ export const godPalmBlackTiger: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/god-palm-black-tiger'),
+  sounds: {
+    play: 'sfx_spell_diretidefrenzy',
+    attack: 'sfx_f4_engulfingshadow_attack_swing',
+    dealDamage: 'sfx_f4_engulfingshadow_hit',
+    takeDamage: 'sfx_f4_engulfingshadow_attack_impact',
+    death: 'sfx_f4_engulfingshadow_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 6,

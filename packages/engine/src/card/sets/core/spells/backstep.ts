@@ -26,6 +26,9 @@ export const backstep: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/backstep'),
+  sounds: {
+    play: 'sfx_neutral_khymera_death'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 1,

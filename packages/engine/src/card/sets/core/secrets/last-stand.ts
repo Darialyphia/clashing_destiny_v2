@@ -15,6 +15,9 @@ export const lastStand = defineSecretBlueprint({
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/last-stand'),
+  sounds: {
+    play: 'sfx_spell_warsurge'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
   manaCost: 3,

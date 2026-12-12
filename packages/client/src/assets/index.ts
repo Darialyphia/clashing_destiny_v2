@@ -3,7 +3,7 @@ export const rawAssets = import.meta.glob('./**/*.{png,jpg}', {
   query: 'url'
 }) as Record<string, { default: string }>;
 
-export const rawSoundAssets = import.meta.glob('./**/*.{mp3,ogg}', {
+export const rawSoundAssets = import.meta.glob('./**/*.{mp3,ogg,m4a}', {
   eager: true,
   query: 'url'
 }) as Record<string, { default: string }>;
@@ -29,6 +29,7 @@ for (const [path, url] of Object.entries(rawSoundAssets)) {
   const cleanedPath = path
     .replace('.mp3', '')
     .replace('.ogg', '')
+    .replace('.m4a', '')
     .replace('./', '');
 
   assets[cleanedPath] = new Asset(url.default);

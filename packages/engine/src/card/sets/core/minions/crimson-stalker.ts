@@ -21,6 +21,13 @@ export const crimsonStalker: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/crimson-stalker'),
+  sounds: {
+    play: 'sfx_unit_deploy_2',
+    attack: 'sfx_neutral_dragonlark_attack_swing',
+    dealDamage: 'sfx_neutral_dragonlark_attack_impact',
+    takeDamage: 'sfx_neutral_dragonlark_hit',
+    death: 'sfx_neutral_dragonlark_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,

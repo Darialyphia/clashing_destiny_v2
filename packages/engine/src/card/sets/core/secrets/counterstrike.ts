@@ -16,6 +16,9 @@ export const counterstrike = defineSecretBlueprint({
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/counterstrike'),
+  sounds: {
+    play: 'sfx_neutral_bluetipscorpion_attack_impact'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
   manaCost: 2,

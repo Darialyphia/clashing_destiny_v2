@@ -15,6 +15,13 @@ export const soulArbiter: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/soul-arbiter'),
+  sounds: {
+    play: 'sfx_spell_blindscorch',
+    attack: 'sfx_neutral_sunelemental_attack_swing',
+    dealDamage: 'sfx_neutral_sunelemental_impact',
+    takeDamage: 'sfx_neutral_sunelemental_hit',
+    death: 'sfx_neutral_sunelemental_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

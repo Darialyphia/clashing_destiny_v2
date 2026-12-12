@@ -15,6 +15,13 @@ export const eonboundRecruit: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/eonbound-recruit'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_f1_silverguardsquire_attack_swing',
+    dealDamage: 'sfx_f1_silverguardsquire_attack_impact',
+    takeDamage: 'sfx_f1_silverguardsquire_hit',
+    death: 'sfx_f1_silverguardsquire_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

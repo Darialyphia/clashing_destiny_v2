@@ -18,6 +18,9 @@ export const quicksand = defineSecretBlueprint({
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/quicksand'),
+  sounds: {
+    play: 'sfx_spell_drainmorale'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
   manaCost: 2,

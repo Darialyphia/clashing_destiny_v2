@@ -15,6 +15,13 @@ export const rythmweaver: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/rythmweaver'),
+  sounds: {
+    play: 'sfx_neutral_ubo_attack_swing',
+    attack: 'sfx_neutral_prophetofthewhite_attack_swing',
+    dealDamage: 'sfx_neutral_prophetofthewhite_impact',
+    takeDamage: 'sfx_neutral_prophetofthewhite_hit',
+    death: 'sfx_neutral_prophetofthewhite_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 1,
