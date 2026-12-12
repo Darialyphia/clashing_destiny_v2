@@ -11,7 +11,8 @@ import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import UiModal from '@/ui/components/UiModal.vue';
 import { useCollectionPage } from './useCollectionPage';
 
-const { deckBuilder, foilEffectTarget } = useCollectionPage();
+const { deckBuilder, foilEffectTarget, goToFoilEffectShop } =
+  useCollectionPage();
 const { ownsFoilEffect } = useMyFoilEffects();
 
 const isOpened = computed({
@@ -59,7 +60,6 @@ const options = computed(() => [
           id: null,
           effect: deckEffect.value,
           name: 'Deck effect',
-          description: `Currently ${deckEffect.value.name}.`,
           isOwned: true
         }
       ]
@@ -68,7 +68,6 @@ const options = computed(() => [
     id: effect.id,
     effect,
     name: effect.name,
-    description: effect.description,
     isOwned: ownsFoilEffect(effect.id)
   }))
 ]);
@@ -104,13 +103,15 @@ const select = (id: string | null) => {
         <li v-for="option in options" :key="option.id ?? 'deck'">
           <button
             class="option"
-            :class="{ selected: option.id === selectedId }"
+            :class="{
+              selected: option.id === selectedId,
+              'not-owned': !option.isOwned
+            }"
             :aria-pressed="option.id === selectedId"
-            :disabled="!option.isOwned"
             :style="{
               '--effect-color': FOIL_EFFECT_DISPLAY[option.effect.id].color
             }"
-            @click="select(option.id)"
+            @click="option.isOwned ? select(option.id) : goToFoilEffectShop()"
           >
             <BlueprintSmallCard
               class="preview"
@@ -128,7 +129,6 @@ const select = (id: string | null) => {
               />
               {{ option.name }}
             </span>
-            <span class="description">{{ option.description }}</span>
             <span v-if="!option.isOwned" class="locked">
               <Icon icon="mdi:lock" />
               Sold in the shop
@@ -175,7 +175,7 @@ const select = (id: string | null) => {
   border: solid 2px hsl(var(--color-primary-hsl) / 0.2);
   transition: border-color 0.2s;
 
-  &:hover:not(:disabled),
+  &:hover,
   &:focus-visible {
     border-color: hsl(var(--color-primary-hsl) / 0.7);
   }
@@ -189,6 +189,10 @@ const select = (id: string | null) => {
   margin-bottom: var(--size-4);
 }
 
+.not-owned :is(.preview, .name) {
+  filter: grayscale(1);
+}
+
 .name {
   display: flex;
   align-items: center;
@@ -199,11 +203,6 @@ const select = (id: string | null) => {
 
 .effect-icon {
   color: var(--effect-color);
-}
-
-.description {
-  font-size: var(--font-size-0);
-  color: var(--text-2);
 }
 
 .locked {

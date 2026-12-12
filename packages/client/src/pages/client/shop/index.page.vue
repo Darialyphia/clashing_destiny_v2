@@ -9,6 +9,7 @@ import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
 import { Icon } from '@iconify/vue';
 import PremiumPacks from './PremiumPacks.vue';
 import { useToast } from '@/ui/composables/useToast';
+import { useRouteQuery } from '@vueuse/router';
 
 definePage({
   name: 'Shop',
@@ -21,7 +22,17 @@ definePage({
 
 const { data: me } = useMe();
 
-const selectedCategory = ref<ShopCategory>(SHOP_CATEGORIES.BOOSTER_PACKS);
+// in the url so that other pages can link to a category
+const selectedCategoryId = useRouteQuery<string>(
+  'category',
+  SHOP_CATEGORIES.BOOSTER_PACKS.id
+);
+const selectedCategory = computed<ShopCategory>(
+  () =>
+    Object.values(SHOP_CATEGORIES).find(
+      category => category.id === selectedCategoryId.value
+    ) ?? SHOP_CATEGORIES.BOOSTER_PACKS
+);
 const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
 // gem packs are sold through Stripe, not the shop catalog, so they get their own client-side category
 const isGemsSelected = ref(false);
@@ -31,7 +42,7 @@ const showGems = computed(
   () => isPremiumCurrencyEnabled.value && isGemsSelected.value
 );
 const selectCategory = (category: ShopCategory) => {
-  selectedCategory.value = category;
+  selectedCategoryId.value = category.id;
   isGemsSelected.value = false;
 };
 

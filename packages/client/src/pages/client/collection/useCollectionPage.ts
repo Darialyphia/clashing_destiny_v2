@@ -18,11 +18,12 @@ import {
   type UserDeck
 } from '@/card/composables/useDecks';
 import { isDefined, type Nullable } from '@game/shared';
-import type { DeckId } from '@game/api';
+import { SHOP_CATEGORIES, type DeckId } from '@game/api';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { useResponsive } from '@/shared/composables/useResponsive';
 import { useRouteQuery } from '@vueuse/router';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
+import { useToast } from '@/ui/composables/useToast';
 import type { DeckFactionId } from '@game/engine/src/card/factions/factions';
 
 export type DeckChange = {
@@ -71,6 +72,8 @@ export type CollectionContext = CardListContext & {
   getFoilEffectId: (cardId: string) => string | null;
   /** what the player is choosing a foil effect for: the whole deck or one of its cards */
   foilEffectTarget: Ref<Nullable<FoilEffectTarget>>;
+  /** saves the deck being edited, then opens the foil effects of the shop */
+  goToFoilEffectShop: () => Promise<void>;
 };
 
 export const CollectionInjectionKey = Symbol(
@@ -179,6 +182,35 @@ export const provideCollectionPage = () => {
     selectedDeckId.value = null;
     deckBuilder.value.reset();
   });
+
+  const getDeckUpdate = (deckId: DeckId) => ({
+    deckId,
+    name: deckBuilder.value.deck.name,
+    foilEffectId: deckBuilder.value.deck.foilEffectId ?? undefined,
+    cards: deckBuilder.value.deck.cards.map(card => ({
+      cardId: card.meta.cardId,
+      copies: card.copies,
+      foilEffectId: card.meta.foilEffectId ?? undefined
+    }))
+  });
+
+  const router = useRouter();
+  const { add: addToast } = useToast();
+  const { mutate: saveDeckBeforeLeaving } = useUpdateDeck();
+  const goToFoilEffectShop = async () => {
+    // leaving the page would drop the changes made to the deck
+    if (
+      selectedDeck.value &&
+      !(await saveDeckBeforeLeaving(getDeckUpdate(selectedDeck.value.id)))
+    ) {
+      addToast({ title: 'Your deck could not be saved', variant: 'error' });
+      return;
+    }
+    router.push({
+      name: 'Shop',
+      query: { category: SHOP_CATEGORIES.FOIL_EFFECTS.id, from: 'Collection' }
+    });
+  };
 
   const { mutate: deleteDeck, isLoading: isDeletingDeck } = useDeleteDeck(
     () => {
@@ -294,16 +326,7 @@ export const provideCollectionPage = () => {
     },
     saveDeck: () => {
       if (!selectedDeck.value) return;
-      saveDeck({
-        deckId: selectedDeck.value.id,
-        name: deckBuilder.value.deck.name,
-        foilEffectId: deckBuilder.value.deck.foilEffectId ?? undefined,
-        cards: deckBuilder.value.deck.cards.map(card => ({
-          cardId: card.meta.cardId,
-          copies: card.copies,
-          foilEffectId: card.meta.foilEffectId ?? undefined
-        }))
-      });
+      saveDeck(getDeckUpdate(selectedDeck.value.id));
     },
     deleteDeck: () => {
       if (!selectedDeck.value) return;
@@ -314,7 +337,8 @@ export const provideCollectionPage = () => {
       isEditingDeck.value
         ? deckBuilder.value.getCardFoilEffectId(cardId)
         : null,
-    foilEffectTarget: ref(null)
+    foilEffectTarget: ref(null),
+    goToFoilEffectShop
   };
 
   provide(CollectionInjectionKey, api);

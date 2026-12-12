@@ -11,8 +11,7 @@ import type { CardArt } from './card-blueprint';
 export const FOIL_EFFECTS = {
   crystal: {
     id: 'crystal',
-    name: 'Crystal',
-    description: 'A crystal carved around the card, under a sky full of stars.',
+    name: 'Default',
     options: {
       crystal: true,
       starField: true
@@ -21,7 +20,6 @@ export const FOIL_EFFECTS = {
   storm: {
     id: 'storm',
     name: 'Storm',
-    description: 'Rainbow lightning circles the card and strikes its frame.',
     options: {
       crystal: true,
       starField: true,
@@ -33,7 +31,6 @@ export const FOIL_EFFECTS = {
   blaze: {
     id: 'blaze',
     name: 'Blaze',
-    description: 'The card burns with flames of its own colors.',
     options: {
       crystal: true,
       starField: true,
@@ -43,7 +40,6 @@ export const FOIL_EFFECTS = {
   diamond: {
     id: 'diamond',
     name: 'Diamond',
-    description: 'A wall of cut diamonds sparkles behind the card.',
     options: {
       crystal: true,
       starField: true,
@@ -52,7 +48,7 @@ export const FOIL_EFFECTS = {
   }
 } as const satisfies Record<
   string,
-  { id: string; name: string; description: string; options: CardArt['foil'] }
+  { id: string; name: string; options: CardArt['foil'] }
 >;
 
 export type FoilEffect = Values<typeof FOIL_EFFECTS>;
