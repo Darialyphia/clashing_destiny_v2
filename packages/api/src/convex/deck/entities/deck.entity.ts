@@ -20,6 +20,10 @@ export class Deck extends Entity<DeckId, DeckDoc> {
     return this.data.factionId;
   }
 
+  get foilEffectId() {
+    return this.data.foilEffectId;
+  }
+
   get ownerId() {
     return this.data.ownerId;
   }
@@ -39,7 +43,7 @@ export class Deck extends Entity<DeckId, DeckDoc> {
     return cardEntry ? cardEntry.copies : 0;
   }
 
-  update(updates: Partial<Pick<DeckDoc, 'name' | 'cards'>>) {
+  update(updates: Partial<Pick<DeckDoc, 'name' | 'cards' | 'foilEffectId'>>) {
     this.data = {
       ...this.data,
       ...updates

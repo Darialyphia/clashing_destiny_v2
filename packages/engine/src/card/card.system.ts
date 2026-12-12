@@ -67,7 +67,8 @@ export class CardSystem extends System<CardSystemOptions> {
   async addCard<T extends AnyCard>(
     player: Player,
     blueprintId: string,
-    isFoil: boolean
+    isFoil: boolean,
+    foilEffectId?: string | null
   ): Promise<T> {
     const blueprint = this.getBlueprint(blueprintId);
     const id = `${blueprintId}-${this.nextId++}`;
@@ -79,7 +80,8 @@ export class CardSystem extends System<CardSystemOptions> {
           new SpellCard(this.game, player, {
             id,
             blueprint,
-            isFoil
+            isFoil,
+            foilEffectId
           } as CardOptions<SpellBlueprint>)
       )
       .with(
@@ -88,7 +90,8 @@ export class CardSystem extends System<CardSystemOptions> {
           new MinionCard(this.game, player, {
             id,
             blueprint,
-            isFoil
+            isFoil,
+            foilEffectId
           } as CardOptions<MinionBlueprint>)
       )
       .with(
@@ -96,7 +99,9 @@ export class CardSystem extends System<CardSystemOptions> {
         () =>
           new ArtifactCard(this.game, player, {
             id,
-            blueprint
+            blueprint,
+            isFoil,
+            foilEffectId
           } as CardOptions<ArtifactBlueprint>)
       )
       .with(
@@ -104,7 +109,9 @@ export class CardSystem extends System<CardSystemOptions> {
         () =>
           new LocationCard(this.game, player, {
             id,
-            blueprint
+            blueprint,
+            isFoil,
+            foilEffectId
           } as CardOptions<LocationBlueprint>)
       )
       .with(
@@ -112,7 +119,9 @@ export class CardSystem extends System<CardSystemOptions> {
         () =>
           new SecretCard(this.game, player, {
             id,
-            blueprint
+            blueprint,
+            isFoil,
+            foilEffectId
           } as CardOptions<SecretBlueprint<any>>)
       )
       .exhaustive();

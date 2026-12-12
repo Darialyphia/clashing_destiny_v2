@@ -33,7 +33,8 @@ export const igniteTheSky: LocationBlueprint = {
             async handler(event) {
               const generatedCard = await event.data.card.player.generateCard(
                 phoenixFire.id,
-                event.data.card.isFoil
+                event.data.card.isFoil,
+                event.data.card.foilEffectId
               );
 
               await generatedCard.modifiers.add(new FleetingModifier(game, card));

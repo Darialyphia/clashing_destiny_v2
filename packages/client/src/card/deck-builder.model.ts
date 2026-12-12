@@ -1,6 +1,7 @@
 import type { CardId } from '@game/api';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
+import { getDeckCardFoilEffectId } from '@game/engine/src/card/foil-effects';
 import type {
   DeckValidator,
   ValidatableCard,
@@ -17,9 +18,14 @@ export type DeckBuilderCardPool = Array<CardBlueprint>;
 export type DeckBuilderCardMeta = {
   cardId: CardId;
   isFoil: boolean;
+  /** replaces the foil effect of the deck for this card */
+  foilEffectId?: string | null;
 };
 
-export type DeckBuilderDeck = ValidatableDeck<DeckBuilderCardMeta>;
+export type DeckBuilderDeck = ValidatableDeck<DeckBuilderCardMeta> & {
+  /** the foil effect of every foil card of the deck, the default one if there is none */
+  foilEffectId?: string | null;
+};
 export class DeckBuilderViewModel {
   /**
    * Decode a deck code string into deck data
@@ -130,6 +136,24 @@ export class DeckBuilderViewModel {
     return this._deck.cards.find(card => card.meta.cardId === cardId);
   }
 
+  setFoilEffect(effectId: string | null) {
+    this._deck.foilEffectId = effectId;
+  }
+
+  /** null: the card uses the foil effect of the deck */
+  setCardFoilEffect(cardId: string, effectId: string | null) {
+    const card = this.getCardById(cardId);
+    if (card) card.meta.foilEffectId = effectId;
+  }
+
+  /** The foil effect a card has in the deck, or would have if it was added to it. */
+  getCardFoilEffectId(cardId: string) {
+    return getDeckCardFoilEffectId(
+      this._deck,
+      this.getCardById(cardId)?.meta ?? {}
+    );
+  }
+
   get validator() {
     return this._validator;
   }
@@ -229,7 +253,7 @@ export class DeckBuilderViewModel {
     return this._validator.validate(this._deck);
   }
 
-  loadDeck(deck: ValidatableDeck<DeckBuilderCardMeta>) {
+  loadDeck(deck: DeckBuilderDeck) {
     this._deck = deck;
   }
 

@@ -52,7 +52,11 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
     // removing from the current location and not putting it anywhere basically removes it from the game
     await target.removeFromCurrentLocation();
 
-    const token = await target.player.generateCard<MinionCard>(panddo.id, card.isFoil);
+    const token = await target.player.generateCard<MinionCard>(
+      panddo.id,
+      card.isFoil,
+      card.foilEffectId
+    );
     await token.playImmediatelyAt(space, { shouldExhaust: true });
     if (target.isExhausted) {
       await token.exhaust();

@@ -40,6 +40,8 @@ export type CardOptions<T extends CardBlueprint = CardBlueprint> = {
   id: string;
   blueprint: T;
   isFoil: boolean;
+  /** what it looks like when it is foil, the default foil effect if there is none */
+  foilEffectId?: string | null;
 };
 
 export type AnyCard = Card<any, any, any>;
@@ -98,6 +100,7 @@ export type SerializedCard = {
   position: string | null;
   speed: CardSpeed;
   isFoil: boolean;
+  foilEffectId: string | null;
   faction: FactionId | null;
 };
 
@@ -121,6 +124,8 @@ export abstract class Card<
 
   readonly isFoil: boolean;
 
+  readonly foilEffectId: string | null;
+
   constructor(
     game: Game,
     player: Player,
@@ -132,6 +137,7 @@ export abstract class Card<
     this.originalPlayer = player;
     this._baseblueprintId = options.blueprint.id;
     this.isFoil = options.isFoil;
+    this.foilEffectId = options.foilEffectId ?? null;
     this.game.on(
       GAME_EVENTS.CARD_AFTER_CHANGE_LOCATION,
       this.onLocationChange.bind(this)
@@ -160,7 +166,11 @@ export abstract class Card<
   }
 
   async copy() {
-    const copy = await this.player.generateCard(this.blueprintId, this.isFoil);
+    const copy = await this.player.generateCard(
+      this.blueprintId,
+      this.isFoil,
+      this.foilEffectId
+    );
     return copy;
   }
 
@@ -566,6 +576,7 @@ export abstract class Card<
     return {
       id: this.id,
       isFoil: this.isFoil,
+      foilEffectId: this.foilEffectId,
       art: this.blueprint.art.default,
       entityType: 'card',
       rarity: this.blueprint.rarity,

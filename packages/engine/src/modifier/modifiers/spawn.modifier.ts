@@ -46,7 +46,8 @@ export class SpawnModifier<T extends MinionCard> extends WhileOnBoardModifier<T>
             const space = this.target.player.boardSide.base.find(space => space.isEmpty);
             const card = await this.target.player.generateCard<MinionCard>(
               blueprint.id,
-              this.target.isFoil
+              this.target.isFoil,
+              this.target.foilEffectId
             );
             if (space) {
               await card.playImmediatelyAt(space, { shouldExhaust: false });

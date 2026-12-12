@@ -5,6 +5,7 @@ import Card from './cardV3/index.vue';
 import { isFunction } from '@game/shared';
 import { provideRichTextContext } from '@/game/composables/useRichText';
 import { sprites } from '@/assets';
+import { getFoilEffect } from '@game/engine/src/card/foil-effects';
 import {
   isEligibleForDeckFaction,
   type FactionId
@@ -20,6 +21,7 @@ type MaskableCardField =
 
 const {
   blueprint,
+  foilEffectId = null,
   foilOverrides = {},
   isTiltEnabled = true,
   masked = {},
@@ -27,6 +29,8 @@ const {
   deckFactionId = null
 } = defineProps<{
   blueprint: CardBlueprint;
+  // the foil effect it uses instead of its default one
+  foilEffectId?: string | null;
   foilOverrides?: Partial<CardBlueprint['art'][string]['foil']>;
   isTiltEnabled?: boolean;
   // replaces the displayed value of some fields, e.g. with "?"
@@ -53,7 +57,9 @@ const manaSupply = computed(() => {
 });
 
 const mergedFoilOptions = computed(() => ({
-  ...blueprint.art.default.foil,
+  ...(foilEffectId
+    ? getFoilEffect(foilEffectId).options
+    : blueprint.art.default.foil),
   ...foilOverrides
 }));
 

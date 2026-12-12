@@ -25,6 +25,13 @@ const REROLLED_CARD_VALIDATOR = v.object({
 });
 
 export const cardSchemas = {
+  // one row per foil effect a player owns, the default one excepted as everybody has it
+  ownedFoilEffects: defineTable({
+    ownerId: v.id('users'),
+    // not a union of the known ids: an effect can be withdrawn while players still own it
+    effectId: v.string()
+  }).index('by_owner_id', ['ownerId']),
+
   cards: defineTable({
     blueprintId: v.string(),
     ownerId: v.id('users'),

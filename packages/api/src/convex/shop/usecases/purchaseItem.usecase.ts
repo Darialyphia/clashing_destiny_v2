@@ -13,6 +13,7 @@ import { match } from 'ts-pattern';
 import type { AwardCurrencyUseCase } from '../../currency/usecases/awardCurrency.usecase';
 import { BoosterPackPurchase } from '../../card/boosterPackPurchase';
 import type { BoosterPackRepository } from '../../card/repositories/booster-pack.repository';
+import type { FoilEffectRepository } from '../../card/repositories/foilEffect.repository';
 import { assert } from '@game/shared';
 import { DomainError } from '../../utils/error';
 import type { TransactionId } from '../../currency/entities/transaction.entity';
@@ -39,6 +40,7 @@ export class PurchaseItemUseCase
       walletRepo: WalletRepository;
       transactionRepo: TransactionRepository;
       boosterPackRepo: BoosterPackRepository;
+      foilEffectRepo: FoilEffectRepository;
       eventEmitter: EventEmitter;
       currencyService: CurrencyService;
       awardCurrencyUseCase: AwardCurrencyUseCase;
@@ -87,6 +89,9 @@ export class PurchaseItemUseCase
           })
           .with({ type: 'currency' }, async item => {
             await this.provideCurrency(userId, item);
+          })
+          .with({ type: 'foilEffect' }, async item => {
+            await this.ctx.foilEffectRepo.grant(userId, item.effectId);
           })
           .exhaustive();
       }

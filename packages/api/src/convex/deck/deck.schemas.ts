@@ -18,10 +18,14 @@ export const deckSchemas = {
     ownerId: v.id('users'),
     // always set for new decks, optional only until the setDeckFactions migration has run everywhere
     factionId: v.optional(DECK_FACTION_VALIDATOR),
+    // the foil effect of every foil card of the deck, the default one if there is none
+    foilEffectId: v.optional(v.string()),
     cards: v.array(
       v.object({
         cardId: v.id('cards'),
-        copies: v.number()
+        copies: v.number(),
+        // replaces the deck's foil effect for this card
+        foilEffectId: v.optional(v.string())
       })
     )
   }).index('by_owner_id', ['ownerId'])

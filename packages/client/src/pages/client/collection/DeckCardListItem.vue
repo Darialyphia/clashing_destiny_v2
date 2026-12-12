@@ -12,6 +12,8 @@ import type { DeckBuilderCardMeta } from '@/card/deck-builder.model';
 import { useCardTilt } from '@/card/composables/useCardtilt';
 import { useCollectionPage, type DeckChange } from './useCollectionPage';
 import { useDeckCardDrag } from './useDeckCardDrag';
+import FoilEffectButton from './FoilEffectButton.vue';
+import { useMyFoilEffects } from '@/card/composables/useMyFoilEffects';
 import FoilSheen from '@/card/components/foil/FoilSheen.vue';
 import FoilOil from '@/card/components/foil/FoilOil.vue';
 import FoilEmboss from '@/card/components/foil/FoilEmboss.vue';
@@ -31,8 +33,17 @@ const { card } = defineProps<{
   };
 }>();
 
-const { removeCardFromDeck, deckFactionId, lastDeckChange, deckEditorOptions } =
-  useCollectionPage();
+const {
+  removeCardFromDeck,
+  deckFactionId,
+  lastDeckChange,
+  deckEditorOptions,
+  getFoilEffectId,
+  foilEffectTarget
+} = useCollectionPage();
+
+const { hasBoughtFoilEffects } = useMyFoilEffects();
+const foilEffectId = computed(() => getFoilEffectId(card.meta.cardId));
 
 const { dragged, onPointerdown } = useDeckCardDrag();
 const isDragged = computed(
@@ -156,6 +167,17 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
           {{ card.blueprint.name }}
         </span>
 
+        <!-- pointless while the player only has the default effect -->
+        <FoilEffectButton
+          v-if="card.meta.isFoil && hasBoughtFoilEffects"
+          class="foil-effect"
+          :class="{ 'is-inherited': !card.meta.foilEffectId }"
+          :effect-id="foilEffectId"
+          @click.stop="
+            foilEffectTarget = { type: 'card', cardId: card.meta.cardId }
+          "
+        />
+
         <CardGlare />
 
         <div
@@ -176,6 +198,7 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
           :deck-faction-id="deckFactionId"
           style="--pixel-scale: 2"
           :is-foil="card.meta.isFoil"
+          :foil-effect-id="foilEffectId"
         />
       </HoverCardContent>
     </HoverCardPortal>
@@ -213,6 +236,18 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
 
   @screen lt-lg {
     padding-left: var(--size-1);
+  }
+}
+
+.foil-effect {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  /* only the cards that differ from the deck show theirs all the time */
+  @media (hover: hover) {
+    .deck-item:not(:hover) &.is-inherited:not(:focus-visible) {
+      opacity: 0;
+    }
   }
 }
 

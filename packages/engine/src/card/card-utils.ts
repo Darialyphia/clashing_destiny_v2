@@ -13,6 +13,7 @@ import { AOE_TARGETING_TYPE } from '../aoe/aoe-shape';
 import { isFunction } from '@game/shared';
 import type { LocationCard } from './entities/location.entity';
 import type { Effect } from '../game/effect-chain';
+import { DEFAULT_FOIL_EFFECT } from './foil-effects';
 
 export const isMinion = (card: AnyCard): card is MinionCard => {
   return card.kind === CARD_KINDS.MINION;
@@ -621,18 +622,7 @@ export const defaultCardArt = (
   isFullArt = false
 ): CardBlueprint['art'] => ({
   default: {
-    foil: {
-      oil: true,
-      // sheen: true,
-      starField: true,
-      // blueSpark: true,
-      crystal: true,
-      crystalDiamonds: false,
-      crystalLightning: true,
-      crystalLightningSpeed: 0.15,
-      crystalLightningDistance: 15,
-      crystalFlames: false
-    },
+    foil: DEFAULT_FOIL_EFFECT.options,
     isFullArt,
     sprite: name,
     main: `${name}-main`

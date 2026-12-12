@@ -28,7 +28,8 @@ export class EchoModifier<T extends AnyCard> extends Modifier<T> {
           handler: async () => {
             const clone = await this.target.player.generateCard(
               this.target.blueprintId,
-              this.target.isFoil
+              this.target.isFoil,
+              this.target.foilEffectId
             );
 
             await clone.modifiers.remove(EchoModifier);

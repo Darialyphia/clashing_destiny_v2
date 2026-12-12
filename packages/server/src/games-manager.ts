@@ -166,7 +166,8 @@ export class GamesManager {
           deck: {
             cards: gameInfos.players[0].user.deck.cards.map(c => ({
               blueprintId: c.blueprintId,
-              isFoil: c.isFoil
+              isFoil: c.isFoil,
+              foilEffectId: c.foilEffectId
             })),
             factionId: gameInfos.players[0].user.deck.factionId
           }
@@ -177,7 +178,8 @@ export class GamesManager {
           deck: {
             cards: gameInfos.players[1].user.deck.cards.map(c => ({
               blueprintId: c.blueprintId,
-              isFoil: c.isFoil
+              isFoil: c.isFoil,
+              foilEffectId: c.foilEffectId
             })),
             factionId: gameInfos.players[1].user.deck.factionId
           }

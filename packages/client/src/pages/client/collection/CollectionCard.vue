@@ -22,7 +22,8 @@ const {
   selectCard,
   selectedCard,
   playCardAddDeniedSound,
-  deckFactionId
+  deckFactionId,
+  getFoilEffectId
 } = useCollectionPage();
 
 const canAddCard = computed(() => {
@@ -101,6 +102,7 @@ useDoubleTap(root, () => {
       :deck-faction-id="isEditingDeck ? deckFactionId : null"
       show-stats
       :is-foil="card.isFoil"
+      :foil-effect-id="getFoilEffectId(card.id)"
       class="collection-card"
       :class="{
         disabled: card.copiesOwned === 0 || (isEditingDeck && !canAddCard),

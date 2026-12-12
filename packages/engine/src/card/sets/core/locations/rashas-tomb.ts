@@ -46,7 +46,8 @@ export const rashasTomb: LocationBlueprint = {
               );
               const dervish = await player.generateCard<MinionCard>(
                 windDervish.id,
-                card.isFoil
+                card.isFoil,
+                card.foilEffectId
               );
               await dervish.playImmediatelyAt(emptySpaceHere, { shouldExhaust: false });
             }

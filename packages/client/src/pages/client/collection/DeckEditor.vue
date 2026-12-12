@@ -4,6 +4,7 @@ import ManaCurveChart from '@/player/components/ManaCurveChart.vue';
 import CardTypeStats from './CardTypeStats.vue';
 import DeckCardList from './DeckCardList.vue';
 import DeckFooter from './DeckFooter.vue';
+import FoilEffectPicker from './FoilEffectPicker.vue';
 import { useCollectionPage } from './useCollectionPage';
 
 const { deckBuilder } = useCollectionPage();
@@ -18,6 +19,7 @@ const { deckBuilder } = useCollectionPage();
     </div>
     <DeckCardList />
     <DeckFooter />
+    <FoilEffectPicker />
   </div>
 </template>
 

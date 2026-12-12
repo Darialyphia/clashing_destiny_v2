@@ -22,7 +22,7 @@ export type PlayerOptions = {
   id: string;
   name: string;
   deck: {
-    cards: { blueprintId: string; isFoil: boolean }[];
+    cards: { blueprintId: string; isFoil: boolean; foilEffectId?: string | null }[];
     // the faction the deck is built for; without one, no card is Off-faction
     factionId?: DeckFactionId | null;
   };
@@ -224,8 +224,12 @@ export class Player
     }
   }
 
-  generateCard<T extends AnyCard>(blueprintId: string, isFoil: boolean) {
-    const card = this.game.cardSystem.addCard<T>(this, blueprintId, isFoil);
+  generateCard<T extends AnyCard>(
+    blueprintId: string,
+    isFoil: boolean,
+    foilEffectId?: string | null
+  ) {
+    const card = this.game.cardSystem.addCard<T>(this, blueprintId, isFoil, foilEffectId);
 
     return card;
   }

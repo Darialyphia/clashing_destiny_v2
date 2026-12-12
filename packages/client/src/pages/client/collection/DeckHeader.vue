@@ -5,8 +5,9 @@ import { Icon } from '@iconify/vue';
 import UiModal from '@/ui/components/UiModal.vue';
 import DeckPoster from '@/card/components/DeckPoster.vue';
 import FactionIcon from '@/card/components/FactionIcon.vue';
+import FoilEffectButton from './FoilEffectButton.vue';
 
-const { deckBuilder } = useCollectionPage();
+const { deckBuilder, foilEffectTarget } = useCollectionPage();
 const isPosterOpened = ref(false);
 </script>
 
@@ -37,6 +38,10 @@ const isPosterOpened = ref(false);
       v-model="deckBuilder.deck.name"
       class="flex-1"
       placeholder="Deck Name"
+    />
+    <FoilEffectButton
+      :effect-id="deckBuilder.deck.foilEffectId ?? null"
+      @click="foilEffectTarget = { type: 'deck' }"
     />
   </div>
 </template>

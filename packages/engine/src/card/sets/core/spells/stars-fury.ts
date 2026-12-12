@@ -45,7 +45,8 @@ export const starsFury: SpellBlueprint = {
     for (const space of spaces) {
       const dervish = await card.player.generateCard<MinionCard>(
         windDervish.id,
-        card.isFoil
+        card.isFoil,
+        card.foilEffectId
       );
       await dervish.playImmediatelyAt(space, { shouldExhaust: false });
     }

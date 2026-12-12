@@ -1,7 +1,12 @@
 import { asClass } from 'awilix';
 import { CardReadRepository, CardRepository } from './repositories/card.repository';
+import {
+  FoilEffectReadRepository,
+  FoilEffectRepository
+} from './repositories/foilEffect.repository';
 import { CardMapper } from './mappers/card.mapper';
 import { GetMyCollectionUseCase } from './usecases/getMyCollection.usecase';
+import { GetMyFoilEffectsUseCase } from './usecases/getMyFoilEffects.usecase';
 import { GrantMissingCardsUseCase } from './usecases/grantMissingCards.usecase';
 import { BoosterPackReadRepository } from './repositories/booster-pack-read.repository';
 import { BoosterPackRepository } from './repositories/booster-pack.repository';
@@ -21,6 +26,10 @@ export const queryDependencies = {
   [CardReadRepository.INJECTION_KEY]: { resolver: asClass(CardReadRepository) },
   [CardMapper.INJECTION_KEY]: { resolver: asClass(CardMapper) },
   [GetMyCollectionUseCase.INJECTION_KEY]: { resolver: asClass(GetMyCollectionUseCase) },
+  [FoilEffectReadRepository.INJECTION_KEY]: {
+    resolver: asClass(FoilEffectReadRepository)
+  },
+  [GetMyFoilEffectsUseCase.INJECTION_KEY]: { resolver: asClass(GetMyFoilEffectsUseCase) },
   [BoosterPackReadRepository.INJECTION_KEY]: {
     resolver: asClass(BoosterPackReadRepository)
   },
@@ -32,6 +41,7 @@ export const queryDependencies = {
 
 export const mutationDependencies = {
   [CardRepository.INJECTION_KEY]: { resolver: asClass(CardRepository) },
+  [FoilEffectRepository.INJECTION_KEY]: { resolver: asClass(FoilEffectRepository) },
   [CardMapper.INJECTION_KEY]: { resolver: asClass(CardMapper) },
   [GrantMissingCardsUseCase.INJECTION_KEY]: {
     resolver: asClass(GrantMissingCardsUseCase)

@@ -39,7 +39,8 @@ export const jaxi: MinionBlueprint = {
 
           const token = await card.player.generateCard<MinionCard>(
             miniJax.id,
-            card.isFoil
+            card.isFoil,
+            card.foilEffectId
           );
           await token.playImmediatelyAt(space, { shouldExhaust: false });
         }

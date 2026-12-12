@@ -10,6 +10,7 @@ export class DeckMapper {
       name: deck.name,
       ownerId: deck.ownerId,
       factionId: deck.factionId,
+      foilEffectId: deck.foilEffectId,
       cards: deck.cards
     };
   }

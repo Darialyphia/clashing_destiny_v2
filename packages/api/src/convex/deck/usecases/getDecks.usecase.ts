@@ -11,11 +11,14 @@ export type GetDecksOutput = Array<{
   name: string;
   id: DeckId;
   factionId: DeckFactionId | null;
+  foilEffectId: string | null;
   cards: Array<{
     cardId: CardId;
     isFoil: boolean;
     blueprintId: string;
     copies: number;
+    // null: it has the foil effect of the deck
+    foilEffectId: string | null;
   }>;
 }>;
 
@@ -41,7 +44,8 @@ export class GetDecksUseCase implements UseCase<never, GetDecksOutput> {
           cardId: item.cardId,
           isFoil: card.isFoil,
           blueprintId: card.blueprintId,
-          copies: item.copies
+          copies: item.copies,
+          foilEffectId: item.foilEffectId ?? null
         };
       })
     );
@@ -54,6 +58,7 @@ export class GetDecksUseCase implements UseCase<never, GetDecksOutput> {
       id: deck._id,
       name: deck.name,
       factionId: deck.factionId ?? null,
+      foilEffectId: deck.foilEffectId ?? null,
       cards
     };
   }

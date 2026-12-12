@@ -57,7 +57,8 @@ export const zirixStarstrider: MinionBlueprint = {
 
           const dervish = await card.player.generateCard<MinionCard>(
             windDervish.id,
-            card.isFoil
+            card.isFoil,
+            card.foilEffectId
           );
           await dervish.playImmediatelyAt(destination[0], { shouldExhaust: false });
         }

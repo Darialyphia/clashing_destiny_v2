@@ -2,7 +2,7 @@ import { isDefined } from '@game/shared';
 import type { Game } from '../../game/game';
 import type { AnyCard } from '../entities/card.entity';
 import { Deck } from '../entities/deck.entity';
-import { Player } from '../../player/player.entity';
+import { Player, type PlayerOptions } from '../../player/player.entity';
 import { CARD_KINDS, CARD_LOCATIONS, type CardLocation } from '../card.enums';
 import { GAME_EVENTS } from '../../game/game.events';
 import { PlayerDrawEvent } from '../../player/player.events';
@@ -12,7 +12,7 @@ import { GAME_PHASES } from '../../game/game.enums';
 export type CardManagerComponentOptions = {
   maxHandSize: number;
   shouldShuffleDeck: boolean;
-  deck: { blueprintId: string; isFoil: boolean }[];
+  deck: PlayerOptions['deck']['cards'];
 };
 
 export class CardManagerComponent {
@@ -40,13 +40,16 @@ export class CardManagerComponent {
     this.locationDeck = new Deck(this.game, player);
   }
 
-  private async buildCards<T extends AnyCard>(
-    cards: { blueprintId: string; isFoil: boolean }[]
-  ) {
+  private async buildCards<T extends AnyCard>(cards: PlayerOptions['deck']['cards']) {
     const result: T[] = [];
     for (const card of cards) {
       result.push(
-        await this.game.cardSystem.addCard<T>(this.player, card.blueprintId, card.isFoil)
+        await this.game.cardSystem.addCard<T>(
+          this.player,
+          card.blueprintId,
+          card.isFoil,
+          card.foilEffectId
+        )
       );
     }
     return result;

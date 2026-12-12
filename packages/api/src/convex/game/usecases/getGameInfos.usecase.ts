@@ -1,6 +1,8 @@
 import type { DeckFactionId } from '@game/engine/src/card/factions/factions';
+import { getDeckCardFoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { Nullable } from '@game/shared';
 import type { CardReadRepository } from '../../card/repositories/card.repository';
+import type { DeckDoc } from '../../deck/entities/deck.entity';
 import type { DeckReadRepository } from '../../deck/repositories/deck.repository';
 import type { UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
@@ -41,7 +43,12 @@ export type GetGameInfosOutput = {
       username: string;
       slug: string;
       deck: {
-        cards: Array<{ blueprintId: string; isFoil: boolean }>;
+        cards: Array<{
+          blueprintId: string;
+          isFoil: boolean;
+          // null for the default one
+          foilEffectId: string | null;
+        }>;
         // legacy decks may have none: no card is then Off-faction
         factionId: DeckFactionId | null;
       };
@@ -107,7 +114,7 @@ export class GetGameInfosUseCase
     const deck = await this.ctx.deckReadRepo.getById(player.deckId);
     if (!deck) throw new AppError('Deck not found');
 
-    const cards = await this.buildDeckCards(deck.cards);
+    const cards = await this.buildDeckCards(deck);
     return {
       id: player._id,
       goldRewards: player.goldRewards ?? null,
@@ -127,12 +134,13 @@ export class GetGameInfosUseCase
     };
   }
 
-  private async buildDeckCards(deckCards: Array<{ cardId: any; copies: number }>) {
-    const cardPromises = deckCards.map(async ({ cardId, copies }) => {
-      const card = await this.ctx.cardReadRepo.getById(cardId);
-      return Array.from({ length: copies }).map(() => ({
+  private async buildDeckCards(deck: DeckDoc) {
+    const cardPromises = deck.cards.map(async deckCard => {
+      const card = await this.ctx.cardReadRepo.getById(deckCard.cardId);
+      return Array.from({ length: deckCard.copies }).map(() => ({
         blueprintId: card!.blueprintId,
-        isFoil: card!.isFoil
+        isFoil: card!.isFoil,
+        foilEffectId: getDeckCardFoilEffectId(deck, deckCard)
       }));
     });
 

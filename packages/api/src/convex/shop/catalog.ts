@@ -1,3 +1,4 @@
+import { FOIL_EFFECTS, type FoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { PackType } from '../card/card.constants';
 import { CURRENCY_TYPES, type CurrencyType } from '../currency/currency.constants';
 import type { AvailabilityRule } from './rules/availability.rule';
@@ -14,6 +15,10 @@ export type ShopReward =
       type: 'currency';
       currencyType: CurrencyType;
       amount: number;
+    }
+  | {
+      type: 'foilEffect';
+      effectId: FoilEffectId;
     };
 
 export type ShopOffer = {
@@ -22,7 +27,8 @@ export type ShopOffer = {
   category: ShopCategory;
   name: string;
   description: string;
-  icon: string;
+  // null when the shop shows what is sold instead, like the foil effects on a card
+  icon: string | null;
 
   quantity: {
     min: number;
@@ -41,6 +47,32 @@ export type ShopOffer = {
 
 type ShopCatalogEntry<K extends string> = Omit<ShopOffer, 'sku'> & {
   sku: K;
+};
+
+const makeFoilEffectOffer = (effectId: FoilEffectId): ShopCatalogEntry<string> => {
+  const sku = `foil_effect_${effectId}`;
+  return {
+    sku,
+    category: SHOP_CATEGORIES.FOIL_EFFECTS,
+    name: FOIL_EFFECTS[effectId].name,
+    description: FOIL_EFFECTS[effectId].description,
+    icon: null,
+    hot: false,
+    // Placeholder values, to be tuned before release.
+    price: [
+      {
+        currency: CURRENCY_TYPES.PREMIUM,
+        amount: 500
+      }
+    ],
+    quantity: {
+      min: 1,
+      max: 1
+    },
+    contents: [{ type: 'foilEffect', effectId }],
+    availability: [],
+    purchaseLimits: [new PurchaseLimitRule({ type: 'lifetime', max: 1 }, sku)]
+  };
 };
 
 export const shopCatalog: ShopCatalogEntry<string>[] = [
@@ -135,5 +167,8 @@ export const shopCatalog: ShopCatalogEntry<string>[] = [
     purchaseLimits: [
       new PurchaseLimitRule({ type: 'lifetime', max: 1 }, 'alpha_welcome_bundle')
     ]
-  }
+  },
+  makeFoilEffectOffer('storm'),
+  makeFoilEffectOffer('blaze'),
+  makeFoilEffectOffer('diamond')
 ];

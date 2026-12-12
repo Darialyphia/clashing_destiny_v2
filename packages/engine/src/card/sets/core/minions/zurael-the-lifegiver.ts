@@ -52,7 +52,8 @@ export const zuraelTheLifegiver: MinionBlueprint = {
 
               const copy = await card.player.generateCard<MinionCard>(
                 event.data.card.blueprintId,
-                event.data.card.isFoil
+                event.data.card.isFoil,
+                event.data.card.foilEffectId
               );
               await copy.playImmediatelyAt(space, { shouldExhaust: true });
             }

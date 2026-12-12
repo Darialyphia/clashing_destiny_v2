@@ -31,6 +31,10 @@ export type DeckChange = {
   blueprintId: string;
 };
 
+export type FoilEffectTarget =
+  | { type: 'deck' }
+  | { type: 'card'; cardId: string };
+
 export type CollectionContext = CardListContext & {
   viewMode: Ref<'expanded' | 'compact'>;
   isEditingDeck: Ref<boolean>;
@@ -63,6 +67,10 @@ export type CollectionContext = CardListContext & {
   selectCard: (id: string) => void;
   unselectCard: () => void;
   deckEditorOptions: Ref<{ collapseFoil: boolean }>;
+  /** the foil effect a card has in the deck being edited, null when none is */
+  getFoilEffectId: (cardId: string) => string | null;
+  /** what the player is choosing a foil effect for: the whole deck or one of its cards */
+  foilEffectTarget: Ref<Nullable<FoilEffectTarget>>;
 };
 
 export const CollectionInjectionKey = Symbol(
@@ -122,6 +130,7 @@ export const provideCollectionPage = () => {
         name: newDeck.name,
         id: newDeck.id,
         factionId: newDeck.factionId,
+        foilEffectId: newDeck.foilEffectId,
         isEqual(first, second) {
           return first.meta.cardId === second.meta.cardId;
         },
@@ -130,7 +139,8 @@ export const provideCollectionPage = () => {
           copies: card.copies,
           meta: {
             isFoil: card.isFoil,
-            cardId: card.cardId
+            cardId: card.cardId,
+            foilEffectId: card.foilEffectId
           }
         }))
       });
@@ -287,9 +297,11 @@ export const provideCollectionPage = () => {
       saveDeck({
         deckId: selectedDeck.value.id,
         name: deckBuilder.value.deck.name,
+        foilEffectId: deckBuilder.value.deck.foilEffectId ?? undefined,
         cards: deckBuilder.value.deck.cards.map(card => ({
           cardId: card.meta.cardId,
-          copies: card.copies
+          copies: card.copies,
+          foilEffectId: card.meta.foilEffectId ?? undefined
         }))
       });
     },
@@ -297,7 +309,12 @@ export const provideCollectionPage = () => {
       if (!selectedDeck.value) return;
       deleteDeck({ deckId: selectedDeck.value.id });
     },
-    deckEditorOptions: ref({ collapseFoil: false })
+    deckEditorOptions: ref({ collapseFoil: false }),
+    getFoilEffectId: cardId =>
+      isEditingDeck.value
+        ? deckBuilder.value.getCardFoilEffectId(cardId)
+        : null,
+    foilEffectTarget: ref(null)
   };
 
   provide(CollectionInjectionKey, api);

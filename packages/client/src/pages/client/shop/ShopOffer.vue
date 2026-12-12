@@ -17,8 +17,19 @@ import { useShopPurchase } from './useShop';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { useMe } from '@/auth/composables/useMe';
 import { useToast } from '@/ui/composables/useToast';
+import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
+import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 
 const icon = computed(() => assets[`shop/${offer.icon}`]?.path);
+
+// foil effects are shown on a card rather than with an icon
+const foilEffectId = computed(
+  () => offer.contents.find(item => item.type === 'foilEffect')?.effectId
+);
+const showcase = computed(
+  () => foilEffectId.value && FOIL_EFFECT_DISPLAY[foilEffectId.value].showcase
+);
 
 const getCurrencyComponent = (currency: CurrencyType) => {
   return match(currency)
@@ -97,7 +108,14 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
     @click="isDetailsModalOpened = true"
   >
     <div class="hot" v-if="offer.hot">Hot!</div>
-    <img v-if="icon" :src="icon" :alt="offer.name" class="icon" />
+    <BlueprintSmallCard
+      v-if="showcase"
+      class="foil-preview"
+      :blueprint="showcase"
+      :foil-effect-id="foilEffectId"
+      is-foil
+    />
+    <img v-else-if="icon" :src="icon" :alt="offer.name" class="icon" />
 
     <div class="name">{{ offer.name }}</div>
 
@@ -124,6 +142,20 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
     description="Details about the offer"
   >
     <div class="purchase-modal surface">
+      <div v-if="showcase" class="foil-previews">
+        <BlueprintCard
+          :blueprint="showcase"
+          :foil-effect-id="foilEffectId"
+          is-foil
+          show-stats
+        />
+        <BlueprintSmallCard
+          :blueprint="showcase"
+          :foil-effect-id="foilEffectId"
+          is-foil
+          show-stats
+        />
+      </div>
       <div class="offer-details">
         <img v-if="icon" :src="icon" :alt="offer.name" class="modal-icon" />
         <div>
@@ -272,6 +304,22 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
   filter: drop-shadow(0 8px 12px hsl(0 0% 0% / 0.55));
   transition: transform 0.25s ease;
   margin-inline: auto;
+}
+
+.foil-preview {
+  --pixel-scale: 2;
+  margin-inline: auto;
+  margin-block: var(--size-4);
+}
+
+.foil-previews {
+  --pixel-scale: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--size-8);
+  padding: var(--size-5);
 }
 
 .name {

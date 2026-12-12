@@ -1,6 +1,7 @@
 import type { SerializedCard } from '../../card/entities/card.entity';
 import type { SerializedMinionCard } from '../../card/entities/minion.entity';
 import type { SerializedSpellCard } from '../../card/entities/spell.entity';
+import { getFoilEffect } from '../../card/foil-effects';
 import type { GameClient, GameStateEntities } from '../client';
 import type { SerializedTargets } from '../../card/card-blueprint';
 import type { PlayerViewModel } from './player.model';
@@ -92,7 +93,9 @@ export class CardViewModel {
     return {
       isFullArt: this.data.art.isFullArt,
       dimensions: 'dimensions' in this.data.art ? this.data.art.dimensions : undefined,
-      foil: this.data.art.foil,
+      foil: this.data.foilEffectId
+        ? getFoilEffect(this.data.foilEffectId).options
+        : this.data.art.foil,
       main: `cards/${this.data.art.main}`,
       bg: `cards/${this.data.art.bg}`,
       foilBg: this.data.art.foilBg ? `cards/${this.data.art.foilBg}` : undefined,

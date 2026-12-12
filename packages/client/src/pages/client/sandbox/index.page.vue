@@ -5,6 +5,7 @@ import PageTitle from '@/shared/components/PageTitle.vue';
 import { type UserDeck } from '@/card/composables/useDecks';
 import DeckSelector from './DeckSelector.vue';
 import type { PlayerOptions } from '@game/engine/src/player/player.entity';
+import { getDeckCardFoilEffectId } from '@game/engine/src/card/foil-effects';
 
 definePage({
   name: 'Sandbox',
@@ -18,11 +19,14 @@ const p1Deck = ref<UserDeck | null>(null);
 const p2Deck = ref<UserDeck | null>(null);
 const isStarted = ref(false);
 
-const mapCard = (c: { copies: number; blueprintId: string; isFoil: boolean }) =>
-  Array.from({ length: c.copies }, () => ({
-    blueprintId: c.blueprintId,
-    isFoil: c.isFoil
-  }));
+const getCards = (deck: UserDeck) =>
+  deck.cards.flatMap(card =>
+    Array.from({ length: card.copies }, () => ({
+      blueprintId: card.blueprintId,
+      isFoil: card.isFoil,
+      foilEffectId: getDeckCardFoilEffectId(deck, card)
+    }))
+  );
 
 const playersConfig = computed(() => {
   if (!p1Deck.value || !p2Deck.value) return null;
@@ -31,7 +35,7 @@ const playersConfig = computed(() => {
       id: 'p1',
       name: 'Player 1',
       deck: {
-        cards: p1Deck.value.cards.map(mapCard).flat(),
+        cards: getCards(p1Deck.value),
         factionId: p1Deck.value.factionId
       }
     },
@@ -39,7 +43,7 @@ const playersConfig = computed(() => {
       id: 'p2',
       name: 'Player 2',
       deck: {
-        cards: p2Deck.value.cards.map(mapCard).flat(),
+        cards: getCards(p2Deck.value),
         factionId: p2Deck.value.factionId
       }
     }

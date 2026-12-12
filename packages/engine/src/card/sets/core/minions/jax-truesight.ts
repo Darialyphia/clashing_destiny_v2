@@ -39,7 +39,8 @@ export const jaxTruesight: MinionBlueprint = {
           const space = card.player.boardSide.base.find(space => space.isEmpty);
           const generated = await card.player.generateCard<MinionCard>(
             miniJax.id,
-            card.isFoil
+            card.isFoil,
+            card.foilEffectId
           );
           if (space) {
             await generated.playImmediatelyAt(space, { shouldExhaust: false });

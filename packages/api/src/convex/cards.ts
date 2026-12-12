@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { GetMyCollectionUseCase } from './card/usecases/getMyCollection.usecase';
+import { GetMyFoilEffectsUseCase } from './card/usecases/getMyFoilEffects.usecase';
 import {
   internalMutationWithContainer,
   mutationWithContainer,
@@ -21,6 +22,17 @@ export const myCollection = queryWithContainer({
   handler: async ctx => {
     const usecase = ctx.resolve<GetMyCollectionUseCase>(
       GetMyCollectionUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute();
+  }
+});
+
+export const myFoilEffects = queryWithContainer({
+  args: {},
+  handler: async ctx => {
+    const usecase = ctx.resolve<GetMyFoilEffectsUseCase>(
+      GetMyFoilEffectsUseCase.INJECTION_KEY
     );
 
     return usecase.execute();
