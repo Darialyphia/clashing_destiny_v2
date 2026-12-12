@@ -25,13 +25,6 @@ const REROLLED_CARD_VALIDATOR = v.object({
 });
 
 export const cardSchemas = {
-  // Legacy: one row per foil effect a player owns, replaced by ownedCosmetics.
-  // Emptied by the moveFoilEffectsToCosmetics migration; remove once it has run in production.
-  ownedFoilEffects: defineTable({
-    ownerId: v.id('users'),
-    effectId: v.string()
-  }).index('by_owner_id', ['ownerId']),
-
   cards: defineTable({
     blueprintId: v.string(),
     ownerId: v.id('users'),

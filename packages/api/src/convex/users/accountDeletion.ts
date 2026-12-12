@@ -17,7 +17,6 @@ export const ERASED_USER_ROWS: UserRowsLocator[] = [
   { table: 'decks', index: 'by_owner_id', field: 'ownerId' },
   { table: 'cards', index: 'by_owner_id', field: 'ownerId' },
   { table: 'boosterPacks', index: 'by_owner_id', field: 'ownerId' },
-  { table: 'ownedFoilEffects', index: 'by_owner_id', field: 'ownerId' },
   { table: 'ownedCosmetics', index: 'by_owner_id_kind_item_id', field: 'ownerId' },
   { table: 'friendRequests', index: 'by_sender_id', field: 'senderId' },
   { table: 'friendRequests', index: 'by_user_id', field: 'receiverId' },
