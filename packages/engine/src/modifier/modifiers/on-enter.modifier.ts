@@ -15,6 +15,7 @@ export class OnEnterModifier extends Modifier<MinionCard> {
     source: AnyCard,
     options: {
       handler: OnEnterHandler;
+      // runs as the minion enters, while the handler waits for the minion to be done being played
       beforeSchedule?: () => Promise<void>;
       mixins?: ModifierMixin<MinionCard>[];
       onlyWhenPlayedFromHand?: boolean;
@@ -25,10 +26,8 @@ export class OnEnterModifier extends Modifier<MinionCard> {
         new OnEnterModifierMixin(game, {
           onlyWhenPlayedFromHand: options.onlyWhenPlayedFromHand,
           handler: async event => {
+            await options.beforeSchedule?.();
             await this.game.inputSystem.schedule(async () => {
-              if (options.beforeSchedule) {
-                await options.beforeSchedule();
-              }
               await game.emit(
                 CARD_EVENTS.CARD_EFFECT_TRIGGERED,
                 new CardEffectTriggeredEvent({

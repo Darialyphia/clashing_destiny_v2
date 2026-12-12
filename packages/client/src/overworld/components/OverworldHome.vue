@@ -30,6 +30,7 @@ const talkingNpc = computed(
   () => npcs.value.find(npc => npc.id === talkingNpcId.value) ?? null
 );
 const talkTo = (id: OverworldNpcId) => {
+  if (id === talkingNpcId.value) return;
   talkingNpcId.value = id;
   talkSound.value?.play();
 };

@@ -11,6 +11,7 @@ const { isReady, npcInRangeId, talkingNpcId, scale, origin } = useOverworld();
 </script>
 
 <template>
+  <!-- the labels don't take the focus when clicked: the dialogue needs it for the action key -->
   <div
     class="labels"
     :class="{ 'is-ready': isReady }"
@@ -27,6 +28,7 @@ const { isReady, npcInRangeId, talkingNpcId, scale, origin } = useOverworld();
       :style="{ '--x': npc.x, '--y': npc.y }"
       tabindex="-1"
       :aria-label="`Talk to ${npc.name}: ${npc.destination}`"
+      @mousedown.prevent
       @click="emit('talk', npc.id)"
     >
       {{ npc.destination }}
@@ -72,6 +74,18 @@ const { isReady, npcInRangeId, talkingNpcId, scale, origin } = useOverworld();
   }
   &.is-in-range {
     background: #000000dd;
+  }
+
+  /* extends the button over the character, down to their feet */
+  &::after {
+    --character-width: 28;
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    width: calc(var(--character-width) * var(--world-scale) * 1px);
+    height: calc((var(--label-height) + 2) * var(--world-scale) * 1px);
   }
 
   @screen lt-lg {

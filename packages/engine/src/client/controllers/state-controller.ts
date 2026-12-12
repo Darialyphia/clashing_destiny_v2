@@ -98,15 +98,19 @@ export class ClientStateController {
   update(newState: PatchBasedSnapshotDiff): void {
     const { entityPatches, config, addedEntities, removedEntities, ...rest } = newState;
 
-    // Apply patches against the pre-event snapshot so that event-handler
-    // mutations (e.g. onMinionSummoned) don't corrupt the patch baseline.
-    // Entities that are new (not in previousEntities) are skipped here because
-    // they already carry the final state from addedEntities.
-    for (const [id, patches] of Object.entries(entityPatches)) {
-      const base = this.previousEntities?.[id];
-      if (base) {
-        this.state.entities[id] = base.updateWithPatches(patches);
+    // Go back to the pre-event snapshot so that event-handler mutations
+    // (e.g. onMinionSummoned) don't corrupt the patch baseline.
+    // This includes entities without patches: a board space whose minion was summoned
+    // and left within the same snapshot has not changed for the server, so it sends no patch.
+    if (this.previousEntities) {
+      for (const id of Object.keys(this.state.entities)) {
+        if (!(id in this.previousEntities)) delete this.state.entities[id];
       }
+      Object.assign(this.state.entities, this.previousEntities);
+    }
+
+    for (const [id, patches] of Object.entries(entityPatches)) {
+      this.state.entities[id]?.updateWithPatches(patches);
     }
 
     // Ensure newly added entities are at their definitive final state.

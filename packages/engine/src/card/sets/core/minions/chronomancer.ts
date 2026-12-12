@@ -3,7 +3,6 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { FleetingModifier } from '../../../../modifier/modifiers/fleeting.modifier';
 import type { AnyCard } from '../../../entities/card.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
@@ -38,17 +37,16 @@ export const chronomancer: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    let cardToCopy: AnyCard | undefined;
+    let cardToReserve: AnyCard | undefined;
 
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         beforeSchedule: async () => {
-          cardToCopy = card.player.cardTracker.lastPlayedCardThisTurn?.card;
+          // once the handler runs, the last played card is the Chronomancer itself
+          cardToReserve = card.player.cardTracker.lastPlayedCardThisTurn?.card;
         },
         async handler() {
-          if (!cardToCopy) return;
-
-          await card.addToReserve();
+          await cardToReserve?.addToReserve();
         }
       })
     );

@@ -63,7 +63,8 @@ export class CardTrackerComponent {
   get lastPlayedCardThisTurn() {
     const turn = this.game.turnSystem.elapsedTurns;
     const turnCards = this.cardsPlayedByGameTurn.get(turn);
-    return turnCards?.at(-1) ?? null;
+    // locations are revealed by the game at the start of the turn, not played by the player
+    return turnCards?.findLast(({ card }) => card.kind !== CARD_KINDS.LOCATION) ?? null;
   }
 
   get cardsDestroyedThisGameTurn() {
