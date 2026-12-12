@@ -80,6 +80,7 @@ export const provideToast = (): ToastContext => {
 
   const context = { toasts, add, remove, removeByKey, hasKey };
   provide(TOAST_INJECTION_KEY, context);
+
   return context;
 };
 

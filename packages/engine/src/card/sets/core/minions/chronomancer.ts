@@ -11,7 +11,7 @@ export const chronomancer: MinionBlueprint = {
   id: 'chronomancer',
   name: 'Chronomancer',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger>: Add a copy of the last card you played to your hand this turn and give it <rt-keyword>Fleeting</rt-keyword>.
+  <rt-trigger>On Enter</rt-trigger>: <rt-keyword>Reserve</rt-keyword> the last card you played this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -41,14 +41,7 @@ export const chronomancer: MinionBlueprint = {
         async handler() {
           if (!cardToCopy) return;
 
-          const copy = await card.player.generateCard(
-            cardToCopy.blueprintId,
-            card.isFoil
-          );
-          await copy.addToHand();
-          if (!copy.modifiers.has(FleetingModifier)) {
-            await copy.modifiers.add(new FleetingModifier(game, card));
-          }
+          await card.addToReserve();
         }
       })
     );

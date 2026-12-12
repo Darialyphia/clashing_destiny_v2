@@ -10,7 +10,7 @@ export const scionsFirstWish: SpellBlueprint<MinionCard> = {
   id: 'scionsFirstWish',
   name: "Scion's First Wish",
   description: dedent /*html*/ `
-  Give an ally minion +1/+1/+0. Draw a card.
+  Give an ally minion +1/+1/+1.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -44,11 +44,9 @@ export const scionsFirstWish: SpellBlueprint<MinionCard> = {
       new SimpleStatsBuffModifier('scions-first-wish', game, card, {
         atk: 1,
         cmd: 1,
-        hp: 0
+        hp: 1
       })
     );
-
-    await card.player.cardManager.draw(1);
   },
   aiHints: {
     shouldPlay: () => 1

@@ -37,7 +37,7 @@ const setPaused = (id: number, isPaused: boolean) => {
   <ToastRoot
     v-for="toast in toasts"
     :key="toast.id"
-    class="ui-toast"
+    class="ui-toast surface"
     :class="[`is-${toast.variant}`, { 'is-paused': pausedIds.has(toast.id) }]"
     :style="{ '--ui-toast-duration': `${toast.duration}ms` }"
     :duration="toast.duration"
@@ -123,13 +123,8 @@ const setPaused = (id: number, isPaused: boolean) => {
   overflow: hidden;
 
   background:
-    radial-gradient(
-      circle at 0% 50%,
-      var(--_accent-glow),
-      transparent 55%
-    ),
+    radial-gradient(circle at 0% 50%, var(--_accent-glow), transparent 55%),
     var(--fancy-bg);
-  border: var(--fancy-border);
   box-shadow:
     0 8px 20px 4px rgba(0, 0, 0, 0.45),
     0 0 18px -4px var(--_accent-glow),

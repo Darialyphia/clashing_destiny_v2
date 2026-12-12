@@ -8,7 +8,7 @@ export const useProfile = (slug: MaybeRefOrGetter<string>) =>
     computed(() => ({ slug: toValue(slug) }))
   );
 
-export const MATCH_HISTORY_PAGE_SIZE = 10;
+export const MATCH_HISTORY_PAGE_SIZE = 20;
 
 // most recently finished games first; only call it when the profile allows it
 export const useMatchHistory = (slug: MaybeRefOrGetter<string>) => {

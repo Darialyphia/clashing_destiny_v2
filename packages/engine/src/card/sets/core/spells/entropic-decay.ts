@@ -18,7 +18,7 @@ export const entropicDecay: SpellBlueprint = {
   art: defaultCardArt('spells/entropic-decay'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

@@ -1,17 +1,17 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, isSpell } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
-import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 
 export const manaForger: MinionBlueprint = {
   id: 'mana-forger',
   name: 'Mana Forger',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Give a random card in your hand +1 Supply.
+  <rt-keyword>Channel</rt-keyword>: Reduce the mana costs of spells in your hand by 1.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -32,23 +32,18 @@ export const manaForger: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     // Supply modifiers don't scale with stacks, so each channel needs its own modifier type
-    let channelCount = 0;
 
     await card.modifiers.add(
       new ChannelModifier<MinionCard>('mana-forger-channel', game, card, {
         async handler() {
-          const hand = card.player.cardManager.hand;
-          if (hand.length === 0) return;
-
-          const target = hand[game.rngSystem.nextInt(hand.length - 1)];
-          await target.modifiers.add(
-            new SimpleSupplyModifier(
-              `mana-forger-supply-${card.id}-${channelCount++}`,
-              game,
-              card,
-              { amount: 1 }
-            )
-          );
+          const affectedCards = card.player.cardManager.hand.filter(isSpell);
+          for (const c of affectedCards) {
+            await c.modifiers.add(
+              new SimpleManacostModifier(`mana-forger-supply-${card.id}`, game, card, {
+                amount: -1
+              })
+            );
+          }
         }
       })
     );

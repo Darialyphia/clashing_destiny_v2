@@ -9,14 +9,14 @@ export const decimate: SpellBlueprint = {
   id: 'decimate',
   name: 'Decimate',
   description: dedent /*html*/ `
-  Deal damage to all minions at a battlefield equal to the sum of your influence on both battlefields.
+  Destroy all minions at a battlefield where its owner has 3 influence or less.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/decimate'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 7,
+  manaCost: 6,
   manaSupply: 2,
   level: 4,
   exp: 1,
@@ -29,16 +29,13 @@ export const decimate: SpellBlueprint = {
     anywhereTargetRules.getTargets({ game, card, canCancel: true }),
   async onInit() {},
   async onPlay(game, card) {
-    const damageToDeal =
-      card.player.boardSide.leftBattlefield.commandmentScore +
-      card.player.boardSide.rightBattlefield.commandmentScore;
-
     const targets = game.cardSystem.cards
       .filter(isMinion)
       .filter(minion => minion.isOnBattlefield);
 
     for (const target of targets) {
-      await target.takeDamage(card, new SpellDamage(damageToDeal, card));
+      if (target.battlefield!.commandmentScore > 3) continue;
+      await target.destroy(card);
     }
   },
   aiHints: {

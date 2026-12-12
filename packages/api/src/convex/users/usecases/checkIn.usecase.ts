@@ -39,11 +39,11 @@ export class CheckInUseCase implements UseCase<CheckInInput, CheckInOutput> {
 
     await this.ctx.awardCurrencyUseCase.execute({
       userId: session.userId,
-      amount: CURRENCY_REWARDS.DAILY_LOGIN_BASE,
+      amount: CURRENCY_REWARDS.DAILY_LOGIN,
       currencyType: CURRENCY_TYPES.GOLD,
       source: CURRENCY_SOURCES.DAILY_LOGIN
     });
 
-    return { dailyLoginReward: CURRENCY_REWARDS.DAILY_LOGIN_BASE };
+    return { dailyLoginReward: CURRENCY_REWARDS.DAILY_LOGIN };
   }
 }

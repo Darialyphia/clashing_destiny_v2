@@ -8,6 +8,7 @@ import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vu
 import { useReplayPlayer } from '../composables/useReplayPlayer';
 import ReplayControls from './ReplayControls.vue';
 import ReplayGameOver from './ReplayGameOver.vue';
+import FancyButton from '@/ui/components/FancyButton.vue';
 
 const { replay } = defineProps<{ replay: GameReplay }>();
 
@@ -25,7 +26,8 @@ const playback = useReplayPlayer(player);
 
 // the board follows the client's player: changing it shows the game from the other side
 const watchedPlayerName = computed(
-  () => replay.initialState.players.find(p => p.id === playerId.value)?.name ?? ''
+  () =>
+    replay.initialState.players.find(p => p.id === playerId.value)?.name ?? ''
 );
 const switchSide = () => {
   const other = replay.initialState.players.find(p => p.id !== playerId.value);
@@ -56,6 +58,15 @@ onMounted(async () => {
     :key="sceneKey"
     :options="{ teachingMode: true }"
   >
+    <template #menu>
+      <FancyButton
+        :to="{ name: 'ClientHome' }"
+        text="Quit"
+        class="w-full"
+        variant="error"
+      />
+    </template>
+
     <template #battlefield>
       <DoubleBattlefield />
     </template>

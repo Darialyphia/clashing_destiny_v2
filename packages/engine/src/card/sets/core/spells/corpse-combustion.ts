@@ -22,7 +22,7 @@ export const corpseCombustion: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/corpse-combustion'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,

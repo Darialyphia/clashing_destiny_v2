@@ -11,7 +11,7 @@ export const cinderIfrit: MinionBlueprint = {
   id: 'cinder-ifrit',
   name: 'Cinder Ifrit',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger>: Enemy minions take damage equal to their <rt-keyword>Burn</rt-keyword>.
+  <rt-trigger>On Enter</rt-trigger>: Enemy minions gain <rt-keyword>Burn 1</rt-keyword> then take damage equal to their <rt-keyword>Burn</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -34,6 +34,9 @@ export const cinderIfrit: MinionBlueprint = {
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {
+          for (const enemy of card.player.enemyMinions) {
+            await enemy.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+          }
           const burningEnemies = card.player.enemyMinions
             .map(enemy => ({ enemy, burn: enemy.modifiers.get(BurnModifier) }))
             .filter(({ burn }) => !!burn && burn.stacks > 0);

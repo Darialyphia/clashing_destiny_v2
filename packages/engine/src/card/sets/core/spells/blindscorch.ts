@@ -7,24 +7,24 @@ import {
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
-import { SpellDamage } from '../../../../utils/damage';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
+import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 
 export const blindscorch: SpellBlueprint<MinionCard> = {
   id: 'blindscorch',
   name: 'Blindscorch',
   description: dedent /*html*/ `
-  Give an enemy minion at a battlefield <rt-keyword>Burn 1</rt-keyword> and -1/-1/+0 this turn.
+  Give an enemy minion \n"<rt-trigger>On Score</rt-trigger> : I gain <rt-keyword>Burn 1</rt-keyword>".
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/blindscorch'),
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 1,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -49,13 +49,11 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target) return;
 
-    await target.modifiers.add(new BurnModifier(game, card));
     await target.modifiers.add(
-      new SimpleStatsBuffModifier('blindscorch', game, card, {
-        atk: -1,
-        cmd: -1,
-        hp: 0,
-        mixins: [new UntilEndOfTurnModifierMixin(game)]
+      new OnScoreModifier(game, card, {
+        async handler() {
+          await target.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+        }
       })
     );
   },
