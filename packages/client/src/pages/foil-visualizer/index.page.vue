@@ -5,6 +5,7 @@ import UiSwitch from '@/ui/components/UiSwitch.vue';
 import UnauthenticatedHeader from '@/UnauthenticatedHeader.vue';
 import CardListDrawer from './CardListDrawer.vue';
 import FoilControlsDrawer from './FoilControlsDrawer.vue';
+import FoilSlider from './FoilSlider.vue';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
@@ -16,13 +17,20 @@ definePage({
 const cards = Object.values(CARDS_DICTIONARY);
 const selectedCard = ref<CardBlueprint | null>(cards[0]);
 const foilOptions = ref<Partial<CardBlueprint['art'][string]['foil']>>({
+  crystal: true,
+  crystalDiamonds: true,
+  crystalLightning: true,
+  crystalLightningSpeed: 1,
+  crystalLightningDistance: 6,
+  crystalFlames: false,
   sheen: true,
   oil: false,
   gradient: false,
   lightGradient: false,
   scanlines: false,
   goldenGlare: false,
-  glitter: false
+  glitter: false,
+  blueSpark: true
 });
 
 const searchQuery = ref('');
@@ -65,7 +73,7 @@ const selectCard = (card: CardBlueprint) => {
   foilOptions.value = { ...card.art.default.foil };
 };
 
-const updateFoilOption = (key: string, value: boolean | undefined) => {
+const updateFoilOption = (key: string, value: boolean | number | undefined) => {
   foilOptions.value = {
     ...foilOptions.value,
     [key]: value
@@ -171,6 +179,44 @@ const updateFoilOption = (key: string, value: boolean | undefined) => {
           <h2>Foil Effects</h2>
           <div class="foil-controls fancy-scrollbar">
             <label class="control-item">
+              <UiSwitch v-model="foilOptions.crystal" />
+              <span>Crystal</span>
+            </label>
+            <label class="control-item">
+              <UiSwitch v-model="foilOptions.crystalDiamonds" />
+              <span>Crystal diamonds</span>
+            </label>
+            <label class="control-item">
+              <UiSwitch v-model="foilOptions.crystalLightning" />
+              <span>Crystal lightning</span>
+            </label>
+            <template v-if="foilOptions.crystalLightning">
+              <FoilSlider
+                :model-value="foilOptions.crystalLightningSpeed ?? 1"
+                label="Lightning speed"
+                :min="0"
+                :max="4"
+                :step="0.1"
+                @update:model-value="
+                  updateFoilOption('crystalLightningSpeed', $event)
+                "
+              />
+              <FoilSlider
+                :model-value="foilOptions.crystalLightningDistance ?? 6"
+                label="Lightning distance"
+                :min="0"
+                :max="30"
+                :step="1"
+                @update:model-value="
+                  updateFoilOption('crystalLightningDistance', $event)
+                "
+              />
+            </template>
+            <label class="control-item">
+              <UiSwitch v-model="foilOptions.crystalFlames" />
+              <span>Crystal flames</span>
+            </label>
+            <label class="control-item">
               <UiSwitch v-model="foilOptions.sheen" />
               <span>Sheen</span>
             </label>
@@ -221,6 +267,10 @@ const updateFoilOption = (key: string, value: boolean | undefined) => {
             <label class="control-item">
               <UiSwitch v-model="foilOptions.emboss" />
               <span>Emboss</span>
+            </label>
+            <label class="control-item">
+              <UiSwitch v-model="foilOptions.blueSpark" />
+              <span>Spark</span>
             </label>
           </div>
         </div>

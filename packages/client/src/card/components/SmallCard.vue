@@ -118,11 +118,11 @@ const {
   sprite: () => sprite,
   spriteFrame: currentFrame,
   spriteRect,
-  stats: () => [
-    showStats && isDefined(card.commandment),
-    showStats && isDefined(card.atk),
-    showStats && (isDefined(card.hp) || isDefined(card.durability))
-  ]
+  stats: () => ({
+    topRight: showStats && isDefined(card.commandment),
+    bottomLeft: showStats && isDefined(card.atk),
+    bottomRight: showStats && (isDefined(card.hp) || isDefined(card.durability))
+  })
 });
 
 // the foil flares up when the card attacks

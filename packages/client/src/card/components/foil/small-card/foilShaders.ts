@@ -1,13 +1,15 @@
 /**
- * Shaders of the foil small card.
+ * Shaders of the crystal foil.
  *
- * Everything is computed in "art pixels": the 97x81 grid the card frame is drawn on, y going down.
+ * Everything is computed in "art pixels": the grid the card frame is drawn on, y going down.
  * Anything with a shape (facets, gold, stars, flames) is snapped to that grid so the foil reads as
  * pixel art, only light falloffs are left smooth.
  *
  * Two plates are drawn per card:
  * - the back plate replaces the card frame: a cut crystal vault, molten gold lines, the sprite's aura
  * - the front plate relights the sprite, and holds what flies in front of it
+ *
+ * The lightning turns around the sprite: each plate draws the half of it that is on its side.
  */
 
 export const VERTEX_SHADER = /* glsl */ `#version 300 es
@@ -36,12 +38,15 @@ uniform vec3 uTintA;       // the two dominant colors of the sprite
 uniform vec3 uTintB;
 uniform sampler2D uSprite; // current frame of the sprite, premultiplied, with mipmaps
 uniform vec4 uSpriteRect;  // position and size of that frame on the card
-uniform sampler2D uFrame;  // the card frame
+uniform vec2 uCard;        // size of the card
+uniform vec2 uHeart;       // where the sprite stands on it
+uniform float uBrilliance; // how much the crystal shines, 0..1: the less it does, the more the sprite stands out
+uniform float uLightning;  // 1 when lightning turns around the sprite, 0 otherwise
+uniform float uSpin;        // how long the arcs have been spinning, in seconds at their normal speed
+uniform float uDistance;    // how far from the sprite they are
+uniform vec4 uBody;        // center and half size of what is drawn in the frame of the sprite, on the card
 
 const float TAU = 6.2831853;
-const vec2 CARD = vec2(97.0, 81.0);
-const vec2 CENTER = vec2(48.5, 40.5);
-const vec2 HEART = vec2(48.5, 38.5);
 
 float sq(float x) { return x * x; }
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -117,30 +122,165 @@ float silhouette(vec2 p, float lod) {
   return textureLod(uSprite, uv, lod).a * smoothstep(0.0, 5.0, min(edge.x, edge.y));
 }
 
-// the surge: a ring of light running out from the heart of the card
+// the surge: a ring of light running out from the heart of the card, faster on a bigger card
 float surge(vec2 p) {
-  float r = length(p - HEART);
-  return exp(-sq((r - uPulse * 130.0) / 10.0)) * exp(-uPulse * 1.8);
+  float r = length(p - uHeart);
+  return exp(-sq((r - uPulse * length(uCard)) / 10.0)) * exp(-uPulse * 1.8);
 }
 
 // every few seconds, a band of light crosses the card diagonally
 float sweep(vec2 p, float width) {
   float cycle = fract(uTime / 6.5 + uSeed);
-  float position = mix(-60.0, 240.0, smoothstep(0.0, 0.26, cycle));
+  float position = mix(-60.0, uCard.x + uCard.y * 0.7 + 85.0, smoothstep(0.0, 0.26, cycle));
   return exp(-sq((p.x + p.y * 0.7 - position) / width));
+}
+
+// ---- the lightning: every few seconds a bolt strikes the sprite, and charges the arcs turning around it
+
+const float STRIKE_PERIOD = 4.6;
+const float ARCS = 4.0;
+// how many times per second the small angles of the arcs change. Their big ones last longer, and spin along
+// with them: if everything changed at once, they would flicker in place instead of turning
+const float CRACKLE = 15.0;
+const float WRITHE = 4.0;
+// seconds for the lightning to go through all the colors
+const float RAINBOW_PERIOD = 7.0;
+
+// seconds since the last strike, and its number
+vec2 lastStrike() {
+  float t = uTime / STRIKE_PERIOD + uSeed * 7.0;
+  return vec2(fract(t) * STRIKE_PERIOD, floor(t));
+}
+float flash() {
+  return uLightning * uEnergy * exp(-lastStrike().x * 8.0);
+}
+// the shock wave of the strike
+float thunder(vec2 p) {
+  float age = lastStrike().x;
+  return uLightning * exp(-sq((length(p - uBody.xy) - age * 190.0) / 8.0)) * exp(-age * 4.5);
+}
+
+// a broken line: its position at x, -0.5..0.5, then its slope
+vec2 broken(float x, float seed) {
+  float i = floor(x);
+  float from = hash(vec2(i, seed));
+  float to = hash(vec2(i + 1.0, seed));
+  return vec2(mix(from, to, x - i) - 0.5, to - from);
+}
+// a bolt seen from its side: big angles, then small ones on top of them
+vec2 bolt(float x, float bigSeed, float smallSeed) {
+  vec2 big = broken(x / 11.0, bigSeed);
+  vec2 small = broken(x / 4.0, smallSeed + 31.0);
+  return vec2(big.x * 9.0 + small.x * 3.0, big.y * 9.0 / 11.0 + small.y * 3.0 / 4.0);
+}
+
+// adds a line to the lightning. x: how hot it is, y: its glow
+void strike(inout vec2 lightning, float d, float width, float power) {
+  lightning.x = max(lightning.x, step(d, width) * power);
+  lightning.y += exp(-max(d - width, 0.0) * 0.42) * power;
+}
+
+// The arcs spin around the sprite while they rise along it, each one followed by its tail.
+// side: 1 for what is in front of the sprite, -1 for what is behind
+vec2 arcs(vec2 p, float side) {
+  vec2 lightning = vec2(0.0);
+  // too far for any of them
+  if (any(greaterThan(abs(p - uBody.xy), uBody.zw + uDistance + vec2(52.0, 46.0)))) return lightning;
+  float age = lastStrike().x;
+  float charge = max(0.55 + 0.25 * uHover, 1.15 * exp(-age * 0.55));
+  for (float k = 0.0; k < ARCS; k++) {
+    float birth = uTime * 0.3 + k / ARCS + uSeed * 3.0;
+    float life = fract(birth);
+    vec2 rnd = hash2(vec2(k * 3.7 + uSeed * 19.0, floor(birth)));
+    float power = charge * smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.72, life);
+
+    // an ellipse seen from slightly above, leaning on one side or the other
+    float width = (uBody.z + uDistance + 6.0 * rnd.y) * mix(1.08, 0.82, life) + 7.0 * exp(-age * 5.0);
+    vec2 radius = vec2(width, width * (0.3 - 0.08 * uLight.y));
+    float lean = (rnd.x - 0.5) * 0.75;
+    vec2 q = p - uBody.xy - vec2(0.0, mix(0.85, -0.95, life) * uBody.w);
+    q = vec2(q.x * cos(lean) + q.y * sin(lean), q.y * cos(lean) - q.x * sin(lean));
+
+    float head = uSpin * (4.2 + 1.6 * rnd.y) + k * 2.1;
+    // how far behind the head we are, in turns. The tail being lower than the head, one depends on the other
+    float behind = 0.3;
+    vec2 e;
+    for (int i = 0; i < 3; i++) {
+      e = (q - vec2(0.0, 13.0 * behind)) / radius;
+      behind = fract((head - atan(e.y, e.x)) / TAU);
+    }
+
+    float seed = floor(uTime * CRACKLE + k * 0.37) * 1.7 + k * 23.0;
+    float slowSeed = floor(uTime * WRITHE + k * 0.37) * 2.3 + k * 41.0;
+    float turn = TAU * radius.x;
+    if (e.y * side > -0.04) {
+      float r = length(e);
+      vec2 shape = bolt(behind * turn, slowSeed, seed);
+      float d = abs((r - 1.0) * r / length(e / radius) - shape.x) / sqrt(1.0 + sq(shape.y));
+      strike(lightning, d, 0.75, power * smoothstep(0.8, 0.15, behind));
+    }
+
+    // the forks
+    for (float j = 0.0; j < 2.0; j++) {
+      vec2 fork = hash2(vec2(slowSeed, j + 5.0));
+      float start = 0.04 + 0.5 * fork.x;
+      float theta = head - start * TAU;
+      vec2 spoke = vec2(cos(theta), sin(theta));
+      if (spoke.y * side < 0.0) continue;
+      vec2 normal = normalize(spoke / radius);
+      vec2 from = spoke * radius + vec2(0.0, 13.0 * start) + normal * bolt(start * turn, slowSeed, seed).x;
+      // thrown outwards, and back
+      vec2 direction = normalize(normal + vec2(normal.y, -normal.x) * (0.3 + 1.1 * fork.y));
+      float reach = 8.0 + 13.0 * fork.y;
+      vec2 local = vec2(dot(q - from, direction), dot(q - from, vec2(-direction.y, direction.x)));
+      vec2 shape = broken(local.x / 4.5, seed + j * 7.0);
+      float d = abs(local.y - shape.x * 6.0 * smoothstep(0.0, 4.0, local.x)) / sqrt(1.0 + sq(shape.y * 1.3));
+      d = length(vec2(d, max(max(-local.x, local.x - reach), 0.0)));
+      strike(lightning, d, 0.6, power * 0.85 * smoothstep(reach + 4.0, 2.0, local.x));
+    }
+  }
+  return lightning * uLightning * uEnergy;
+}
+
+// The color of the lightning turns like a rainbow. It is a bit ahead at the bottom of the sprite, so it flows
+// along the arcs, and each card has its own.
+vec3 electric(vec2 p) {
+  float hue = uTime / RAINBOW_PERIOD + uSeed + dot(p - uBody.xy, vec2(0.0012, 0.003));
+  vec3 color = clamp(abs(fract(hue + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+  // blue and violet are dark by nature
+  return mix(color, vec3(1.0), 0.18 + 0.22 * (1.0 - luma(color)));
+}
+vec2 heat(vec2 lightning, vec2 p) {
+  // the faintest glow is cut: it would only be lost pixels far from any arc
+  float glow = min(max(lightning.y * 0.42 - 0.05, 0.0), 0.7);
+  return vec2(posterize(lightning.x, 6.0, p), posterize(glow, 7.0, p));
+}
+// as it cools down, it goes from white to the color of its glow, then to a darker shade of it
+vec3 boltColor(float heat, vec2 p) {
+  vec3 color = mix(deepen(electric(p)) * 1.6, electric(p), smoothstep(0.2, 0.45, heat));
+  return mix(color, vec3(0.96, 0.99, 1.0), smoothstep(0.45, 0.7, heat));
 }
 `;
 
 export const BACK_SHADER = /* glsl */ `${COMMON}
 
+uniform sampler2D uFrame;     // the card frame
+uniform sampler2D uGoldFrame; // the frame to find the gold lines on, when they are not golden on the one above
+uniform vec2 uLattice;        // a crossing of the argyle painted on the frame
+uniform vec4 uBanner;         // left, right, top, and where its point starts
+uniform vec4 uText;           // position and size of the text of the card, if any
+uniform float uFlames;        // 1 when the sprite burns, 0 otherwise
+uniform float uDiamonds;      // 1 when the argyle is cut in crystal, 0 when it stays as it is painted
+
 vec4 frameAt(vec2 p) {
-  if (any(lessThan(p, vec2(0.0))) || any(greaterThanEqual(p, CARD))) return vec4(0.0);
+  if (any(lessThan(p, vec2(0.0))) || any(greaterThanEqual(p, uCard))) return vec4(0.0);
   return texelFetch(uFrame, ivec2(p), 0);
 }
 
 // 1 on the bright gold lines, about a half on the bronze ones, 0 elsewhere
 float goldAt(vec2 p) {
-  vec4 c = frameAt(p);
+  if (any(lessThan(p, vec2(0.0))) || any(greaterThanEqual(p, uCard))) return 0.0;
+  vec4 c = texelFetch(uGoldFrame, ivec2(p), 0);
   return c.a * smoothstep(0.1, 0.38, c.r - c.b);
 }
 
@@ -157,8 +297,9 @@ vec3 goldRamp(float v) {
 
 // 1 inside of the banner, which ends in a point at the bottom
 float bannerAt(vec2 p) {
-  float bottom = 53.5 + (32.5 - abs(p.x - 48.5)) * 0.477;
-  return step(15.0, p.x) * step(p.x, 82.0) * step(7.0, p.y) * step(p.y, bottom);
+  float middle = (uBanner.x + uBanner.y) * 0.5;
+  float bottom = uBanner.w + (middle - uBanner.x - abs(p.x - middle)) * 0.48;
+  return step(uBanner.x, p.x) * step(p.x, uBanner.y) * step(uBanner.z, p.y) * step(p.y, bottom);
 }
 
 float nebula(vec2 p) {
@@ -167,17 +308,59 @@ float nebula(vec2 p) {
   return n * 0.65 + noise(p * 2.3 - warp * 2.0 - uTime * 0.09) * 0.35;
 }
 
+// the bolt falling on the sprite, from above the card
+vec2 skyBolt(vec2 p) {
+  vec2 last = lastStrike();
+  vec2 lightning = vec2(0.0);
+  if (last.x > 0.4) return lightning;
+  float top = -32.0;
+  float power = (1.0 - last.x / 0.4) * step(p.y, uBody.y) * smoothstep(top, top + 14.0, p.y);
+  float seed = last.y * 3.1 + floor(last.x * 12.0) * 5.3 + uSeed * 61.0;
+  float fall = uBody.y - p.y;
+  float lean = (hash(vec2(last.y, uSeed * 13.0)) - 0.5) * 0.7;
+  // each one starts from the main one, lower and lower, and goes its own way
+  for (float i = 0.0; i < 3.0; i++) {
+    float start = i * 24.0;
+    if (fall < start) break;
+    vec2 shape = bolt(fall, seed, seed);
+    float x = uBody.x + fall * lean + shape.x * 1.7 * smoothstep(0.0, 12.0, fall);
+    float slope = shape.y * 1.7;
+    if (i > 0.0) {
+      float away = fall - start;
+      vec2 own = bolt(away, seed + i * 11.0, seed + i * 11.0);
+      float aside = (i > 1.5 ? -0.8 : 0.8);
+      x += aside * away + own.x * smoothstep(0.0, 8.0, away);
+      slope += own.y;
+    }
+    float d = abs(p.x - x) / sqrt(1.0 + sq(slope));
+    strike(lightning, d, i > 0.0 ? 0.7 : 1.7, i > 0.0 ? power * 0.75 * smoothstep(40.0, 10.0, fall - start) : power * 1.3);
+  }
+  return lightning * uLightning * uEnergy;
+}
+
 void main() {
   vec2 p = platePosition();
   vec2 g = floor(p) + 0.5;
+  vec2 center = uCard * 0.5;
+  // the foil is calmer behind a text
+  vec2 inText = step(uText.xy, g) * step(g, uText.xy + uText.zw);
+  float calm = 1.0 - 0.6 * inText.x * inText.y;
 
   vec3 L = normalize(vec3(uLight.xy * 1.3, 0.8));
   vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
   float strength = uLight.z * uEnergy;
-  float ring = surge(g) * uEnergy;
-  float band = sweep(g, 11.0) * uEnergy;
+  float ring = surge(g) * uEnergy * calm;
+  float band = sweep(g, 11.0) * uEnergy * calm;
 
-  vec2 toHeart = g - HEART;
+  // x: how hot it is, y: its glow
+  vec2 lightning = vec2(0.0);
+  if (uLightning > 0.5) {
+    ring += thunder(g) * uEnergy * calm;
+    lightning = heat(arcs(g, -1.0) * 0.85 + skyBolt(g), g);
+  }
+  float hot = smoothstep(0.0, 0.3, lightning.x);
+
+  vec2 toHeart = g - uHeart;
   float reach = length(toHeart);
   float angle = atan(toHeart.y, toHeart.x);
 
@@ -195,7 +378,7 @@ void main() {
     max(silhouette(f + vec2(0.0, 6.0), 2.8) * 0.95, silhouette(f + vec2(0.0, 13.0), 3.2) * 0.8)
   );
   fire = smoothstep(0.34, 0.95, fire + (bite - 0.5) * 0.8 * smoothstep(0.02, 0.25, fire)) * (0.8 + 0.2 * uHover + ring * 0.8)
-    * smoothstep(0.15, 0.8, uEnergy); // no ember left on a dormant card
+    * smoothstep(0.15, 0.8, uEnergy) * uFlames; // no ember left on a dormant card
   fire = posterize(fire, 4.0, g);
   vec3 fireColor = mix(deepen(uTintA), uTintA, smoothstep(0.25, 0.6, fire));
   fireColor = mix(fireColor, mix(uTintA, vec3(1.0), 0.75), smoothstep(0.65, 1.0, fire));
@@ -206,7 +389,7 @@ void main() {
 
   // ---- outside of the card: what leaks out of it
   if (frame.a < 0.5) {
-    vec2 d2 = abs(g - CENTER) - CARD * 0.5 + 3.0;
+    vec2 d2 = abs(g - center) - center + 3.0;
     float d = length(max(d2, 0.0)) - 3.0;
     float halo = exp(-max(d, 0.0) * 0.21) * (0.1 + 0.22 * max(uLight.z - 0.55, 0.0) + 0.5 * uHover + ring * 1.2);
     halo *= (0.55 + 0.45 * rays) * uEnergy;
@@ -215,6 +398,9 @@ void main() {
     float flame = fire * 0.92;
     color = color * (1.0 - flame) + fireColor * flame;
     alpha = alpha * (1.0 - flame) + flame;
+    float glow = max(lightning.y, hot);
+    color = mix(color + electric(g) * lightning.y * 0.8, boltColor(lightning.x, g), hot);
+    alpha = alpha * (1.0 - glow) + glow;
     fragColor = vec4(color, alpha);
     return;
   }
@@ -226,8 +412,8 @@ void main() {
 
   // ---- the banner: the argyle of the frame, cut in crystal over a deep nebula
   if (banner > 0.5) {
-    // the lattice of the painted argyle: diamonds 16px wide, crossing at (24.5, 28.5)
-    vec2 q = g - vec2(24.5, 28.5);
+    // the lattice of the painted argyle, whose diamonds are 16px wide
+    vec2 q = g - uLattice;
     vec2 lattice = vec2(q.x + q.y, q.x - q.y) / 16.0;
     vec2 cell = floor(lattice);
     vec2 local = fract(lattice) - 0.5;
@@ -237,63 +423,72 @@ void main() {
     float table = step(max(abs(local.x), abs(local.y)), 0.25);
     vec2 side = abs(local.x) > abs(local.y) ? vec2(sign(local.x), 0.0) : vec2(0.0, sign(local.y));
     vec2 bevel = (side.x * vec2(1.0, 1.0) + side.y * vec2(1.0, -1.0)) * 0.7071 * (1.0 - table);
-    vec3 n = normalize(vec3(bevel * 0.62 + (gem - 0.5) * 0.6, 1.0));
+    // without the diamonds, there is a single flat pane in front of the nebula
+    bevel *= uDiamonds;
+    vec3 n = normalize(vec3(bevel * 0.62 + (gem - 0.5) * 0.6 * uDiamonds, 1.0));
 
-    // the tone of the painted diamond, seen through the gem
-    float m = cell.x + cell.y + 1.0;
-    float row = cell.x - cell.y;
-    vec3 tone = vec3(0.180, 0.137, 0.251);
-    if (mod(row, 2.0) < 0.5) {
-      tone = mod((m - 1.0) * 0.5 + row * 0.5, 2.0) < 0.5
-        ? vec3(0.247, 0.184, 0.333)
-        : vec3(0.126, 0.086, 0.188);
-    }
+    // the painted diamond is seen through the gem
     float diffuse = dot(bevel, L.xy);
-    color = mix(frame.rgb, tone * max(1.1 + 1.1 * diffuse, 0.7), uEnergy);
+    color *= mix(1.0, max(1.1 + 1.1 * diffuse, 0.7), uEnergy);
 
     // the nebula is refracted by each facet, so it breaks along their edges, and sits far behind them
     vec2 depth = g * 0.05 + n.xy * 0.85 + uLight.xy * (0.25 + 0.35 * uHover) + uSeed * 30.0;
     float cloud = nebula(depth);
     vec3 cloudColor = mix(deepen(uTintB), mix(deepen(uTintA), uTintA, 0.4), smoothstep(0.45, 0.85, cloud)) * 1.25;
     // dark behind the sprite, so it always stands out
-    float vault = smoothstep(4.0, 44.0, length(toHeart * vec2(1.0, 0.85)));
+    float modesty = 1.0 - uBrilliance;
+    float vault = smoothstep(4.0, 44.0 + 24.0 * modesty, length(toHeart * vec2(1.0, 0.85)));
     color *= mix(1.0, 0.62 + 0.38 * vault, uEnergy);
-    color += cloudColor * posterize(smoothstep(0.42, 0.95, cloud), 8.0, g) * (0.3 + 0.3 * strength) * (0.35 + 0.65 * vault) * uEnergy;
+    // and darker all around its silhouette
+    float hug = modesty * smoothstep(0.02, 0.45, silhouette(g, 3.5)) * uEnergy;
+    color *= 1.0 - 1.1 * hug;
+    color += cloudColor * posterize(smoothstep(0.42, 0.95, cloud), 8.0, g) * (0.3 + 0.3 * strength) * (0.35 + 0.65 * vault) * mix(0.35, 1.0, uBrilliance) * uEnergy;
 
-    // rays, then the light caught by the facets
+    // rays turning behind the sprite
     color += mix(uTintA, vec3(1.0), 0.25) * posterize(rays * smoothstep(56.0, 12.0, reach), 6.0, g) * 0.2 * uEnergy;
-    float catching = pow(max(dot(n, H), 0.0), 34.0);
-    float flare = catching * catching * 0.35 + catching * (0.38 + 0.75 * strength);
-    flare += (band * 0.9 + ring * 1.3) * (0.35 + 0.65 * gem.x);
-    flare *= 0.5 + 0.5 * vault;
-    // neighbouring gems never share the same color
-    float hue = dot(n.xy, L.xy) * 0.8 + gem.y * 0.9 + (g.x + g.y) * 0.004 + uTime * 0.035;
-    vec3 fireOfGem = holo(hue);
-    // even away from the light, crystal is never colorless
-    float ambient = (0.15 + 0.1 * diffuse + 0.1 * table) * (0.5 + 0.5 * vault) * (0.55 + 0.9 * gem.x);
-    color += fireOfGem * ambient * uEnergy;
-    color += fireOfGem * posterize(flare, 8.0, g) * uEnergy;
-    // the facet facing the light flashes white for an instant
-    color += vec3(1.0, 0.97, 1.0) * smoothstep(0.9, 1.0, catching * (0.8 + 0.3 * gem.x)) * 0.28 * strength;
-    // ridges between gems
-    float ridge = 1.0 - smoothstep(0.0, 0.07, min(0.5 - abs(local.x), 0.5 - abs(local.y)));
-    color += fireOfGem * ridge * (0.1 + 0.3 * flare) * uEnergy;
+
+    if (uDiamonds > 0.5) {
+      // the light caught by the facets
+      float catching = pow(max(dot(n, H), 0.0), 34.0);
+      float flare = catching * catching * 0.35 + catching * (0.38 + 0.75 * strength);
+      flare += (band * 0.9 + ring * 1.3) * (0.35 + 0.65 * gem.x);
+      flare *= (0.5 + 0.5 * vault) * (1.0 - hug);
+      // fewer gems catch the light at once
+      flare *= mix(smoothstep(0.35, 1.0, fract(gem.x * 7.0 + uTime * 0.05)), 1.0, uBrilliance);
+      // neighbouring gems never share the same color
+      float hue = dot(n.xy, L.xy) * 0.8 + gem.y * 0.9 + (g.x + g.y) * 0.004 + uTime * 0.035;
+      vec3 fireOfGem = holo(hue);
+      // even away from the light, crystal is never colorless
+      float ambient = (0.15 + 0.1 * diffuse + 0.1 * table) * (0.5 + 0.5 * vault) * (0.55 + 0.9 * gem.x)
+        * mix(0.7, 1.0, uBrilliance) * (1.0 - hug);
+      color += fireOfGem * ambient * uEnergy;
+      color += fireOfGem * posterize(flare, 8.0, g) * uEnergy;
+      // the facet facing the light flashes white for an instant
+      color += vec3(1.0, 0.97, 1.0) * smoothstep(0.9, 1.0, catching * (0.8 + 0.3 * gem.x)) * 0.28 * strength * uBrilliance;
+      // ridges between gems
+      float ridge = 1.0 - smoothstep(0.0, 0.07, min(0.5 - abs(local.x), 0.5 - abs(local.y)));
+      color += fireOfGem * ridge * (0.1 + 0.3 * flare) * uEnergy;
+    } else {
+      // only the sweeps and the surges shine on the pane
+      color += prism((g.x + g.y * 0.6) * 0.012 - uLight.x * 0.4 + uTime * 0.04)
+        * posterize((band * 0.45 + ring * 0.8) * (1.0 - hug), 8.0, g);
+    }
 
     // the sprite floats above the crystal and casts its shadow on it
     color *= 1.0 - 0.6 * shade * uEnergy;
   } else if (gold < 0.2 && luma(frame.rgb) > 0.07) {
     // ---- around the banner: brushed metal, its streaks follow the light
     float streak = noise(vec2(g.x * 0.07 + g.y * 0.9, 3.0)) * 0.5 + 0.5;
-    float brushed = pow(0.5 + 0.5 * cos((g.x - CENTER.x) * 0.07 - uLight.x * 2.6 + (g.y - CENTER.y) * 0.03), 5.0);
+    float brushed = pow(0.5 + 0.5 * cos((g.x - center.x) * 0.07 - uLight.x * 2.6 + (g.y - center.y) * 0.03), 5.0);
     color += prism(g.x * 0.011 + g.y * 0.02 - uLight.x * 0.35 + uTime * 0.03)
-      * posterize(brushed * streak * (0.2 + 0.3 * strength) + (band + ring) * 0.35, 12.0, g) * 0.5 * uEnergy;
+      * posterize(brushed * streak * (0.2 + 0.3 * strength) * calm + (band + ring) * 0.35, 12.0, g) * 0.5 * uEnergy;
     color *= 1.0 - 0.45 * shade * uEnergy;
   }
 
   color = mix(color, fireColor, fire * (gold > 0.2 ? 0.3 : 0.75));
 
   // ---- the gold lines are molten, two sparks of light chase each other along them
-  float turn = fract(atan((g.y - CENTER.y) * 1.2, g.x - CENTER.x) / TAU + 0.5);
+  float turn = fract(atan((g.y - center.y) * uCard.x / uCard.y, g.x - center.x) / TAU + 0.5);
   float behind = min(fract(uTime * 0.13 + uSeed - turn), fract(uTime * 0.13 + uSeed + 0.5 - turn));
   // a long tail behind, a short glow ahead
   float comet = max(exp(-behind * 17.0), exp(-(0.5 - behind) * 70.0)) * uEnergy;
@@ -301,7 +496,7 @@ void main() {
   if (gold > 0.2) {
     float flow = noise(vec2(g.x * 0.06 + uTime * 0.25, g.y * 0.06 - uTime * 0.2));
     float wave = 0.5 + 0.5 * sin(g.x * 0.085 + g.y * 0.11 - uTime * 0.8 - uLight.x * 3.2 - uLight.y * 2.2 + flow * 4.0);
-    float heat = gold * 0.36 + pow(wave, 3.0) * (0.3 + 0.35 * strength) + comet * 0.95 + band * 0.45 + ring * 0.8;
+    float heat = gold * 0.36 + (pow(wave, 3.0) * (0.3 + 0.35 * strength) + comet * 0.95) * calm * calm + band * 0.45 + ring * 0.8;
     heat = posterize(heat / 1.2, 9.0, g) * 1.2;
     vec3 metal = goldRamp(heat);
     metal = mix(metal, prism(turn * 2.0 + uTime * 0.1), smoothstep(0.45, 0.9, pow(wave, 3.0)) * 0.3 * strength);
@@ -319,11 +514,14 @@ void main() {
   }
 
   // ---- the card has a thickness: its edge catches the light too
-  vec2 outward = normalize((g - CENTER) / CARD);
-  vec2 border = min(g, CARD - g);
-  float rim = min(border.x, border.y) < 1.0 || frameAt(g + sign(g - CENTER)).a < 0.5 ? 1.0 : 0.0;
+  vec2 outward = normalize((g - center) / uCard);
+  vec2 border = min(g, uCard - g);
+  float rim = min(border.x, border.y) < 1.0 || frameAt(g + sign(g - center)).a < 0.5 ? 1.0 : 0.0;
   float facing = max(dot(outward, uLight.xy), 0.0);
   color += prism(turn + uTime * 0.06) * rim * (0.1 + facing * 0.85 * strength + ring + band * 0.5) * uEnergy;
+
+  color += electric(g) * (lightning.y * 0.75 + flash() * banner * 0.45 * (0.5 + rays));
+  color = mix(color, boltColor(lightning.x, g), hot);
 
   fragColor = vec4(color, 1.0);
 }
@@ -331,7 +529,7 @@ void main() {
 
 export const FRONT_SHADER = /* glsl */ `${COMMON}
 
-uniform vec3 uStats; // whether there is a stat at the top right, the bottom left, the bottom right
+uniform vec4 uKeepClear[4]; // position and size of what must stay readable: the stats, the text...
 
 vec4 texel(ivec2 t) {
   if (any(lessThan(t, ivec2(0))) || any(greaterThanEqual(t, textureSize(uSprite, 0)))) return vec4(0.0);
@@ -342,13 +540,16 @@ float height(ivec2 t) {
   return c.a * 0.35 + luma(c.rgb) * 1.1;
 }
 
-// additive light, clear of the stats so they can always be read
-float clearOfStats(vec2 p) {
-  float covered = max(
-    uStats.x * step(62.0, p.x) * step(p.y, 23.0),
-    max(uStats.y * step(p.x, 35.0) * step(57.0, p.y), uStats.z * step(62.0, p.x) * step(57.0, p.y))
-  );
-  return 1.0 - covered;
+// nothing flies in front of the stats and the text. It is 1 from this far from them
+float clearance(vec2 p, float margin) {
+  float clear = 1.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 rect = uKeepClear[i];
+    if (rect.z < 1.0) continue;
+    float outside = length(max(max(rect.xy - p, p - rect.xy - rect.zw), 0.0));
+    clear = min(clear, smoothstep(0.0, margin, outside));
+  }
+  return clear;
 }
 
 // four pointed stars, one art pixel thick, blinking here and there
@@ -400,7 +601,7 @@ void main() {
     vec3 sheen = prism((g.x + g.y * 0.6) * 0.014 - uLight.x * 0.55 + uLight.y * 0.25 + uTime * 0.05);
 
     color *= 1.0 + (dot(slope, L.xy) * 0.55) * strength;
-    color += sheen * spec * (0.12 + l * 0.75) * 0.55 * strength;
+    color += sheen * spec * (0.12 + l * 0.75) * 0.55 * strength * mix(0.45, 1.0, uBrilliance);
     color += mix(sheen, vec3(1.0), 0.35) * (band * 0.75 + ring * 0.9) * (0.22 + l);
 
     // the dark outline turns into a rim of light on the side of the light, and takes the sprite's color on the other
@@ -423,10 +624,33 @@ void main() {
     }
   }
 
-  float clear = clearOfStats(g) * uEnergy;
+  float clear = clearance(g, 0.5) * uEnergy;
+
+  if (uLightning > 0.5) {
+    vec2 lightning = heat(arcs(g, 1.0) * clearance(g, 9.0), g);
+    if (s.a > 0.5) {
+      // the sprite stands against the light of the strike, then sparks crawl along its outline
+      float outline = 1.0 - min(
+        min(texel(t + ivec2(1, 0)).a, texel(t - ivec2(1, 0)).a),
+        min(texel(t + ivec2(0, 1)).a, texel(t - ivec2(0, 1)).a)
+      );
+      float crawl = step(0.72, noise(g * 0.16 + vec2(floor(uTime * CRACKLE) * 3.7, uSeed * 29.0)));
+      result.rgb *= 1.0 - 0.45 * flash();
+      result.rgb = mix(result.rgb, mix(electric(g), vec3(1.0), 0.5), outline * crawl * 0.75 * (1.0 - flash()) * uEnergy);
+      result.rgb += electric(g) * lightning.y * 0.28;
+      // and stays readable behind the arcs: they are not as hot over it
+      lightning.x *= 0.78;
+    } else {
+      result.rgb += electric(g) * lightning.y * 0.7 * (1.0 - result.a);
+      result.a += lightning.y * 0.7 * (1.0 - result.a);
+    }
+    float hot = smoothstep(0.0, 0.3, lightning.x);
+    result = mix(result, vec4(boltColor(lightning.x, g), 1.0), hot);
+  }
 
   // stars on the card
-  float onCard = step(3.0, g.x) * step(g.x, 94.0) * step(3.0, g.y) * step(g.y, 78.0);
+  vec2 inCard = step(3.0, g) * step(g, uCard - 3.0);
+  float onCard = inCard.x * inCard.y;
   // fewer of them on the sprite, which must stay readable
   float star = max(stars(g, 16.0, 0.55), stars(g + 8.0, 23.0, 0.4)) * onCard * clear * (s.a > 0.5 ? 0.35 : 1.0);
   vec3 starColor = mix(prism(g.x * 0.02 + uTime * 0.1), vec3(1.0), 0.7);
@@ -440,8 +664,8 @@ void main() {
     vec2 rnd = hash2(vec2(k * 7.3, uSeed * 83.0));
     float life = fract(uTime * (0.1 + 0.1 * rnd.y) + rnd.x + k * 0.37);
     vec2 mote = vec2(
-      8.0 + fract(rnd.x * 7.7 + k * 0.618) * 81.0 + sin(uTime * 1.3 + k * 2.0) * 4.0,
-      76.0 - life * (84.0 + 18.0 * uHover)
+      8.0 + fract(rnd.x * 7.7 + k * 0.618) * (uCard.x - 16.0) + sin(uTime * 1.3 + k * 2.0) * 4.0,
+      uCard.y - 5.0 - life * (uCard.y + 3.0 + 18.0 * uHover)
     );
     vec2 d = abs(g - (floor(mote) + 0.5));
     float radius = rnd.y > 0.6 ? 1.1 : 0.5;

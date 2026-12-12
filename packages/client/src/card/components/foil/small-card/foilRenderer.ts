@@ -1,21 +1,36 @@
+import { isDefined } from '@game/shared';
 import { assets, type SpriteData } from '@/assets';
+import type { FoilLayout, Rect } from './foilLayouts';
 import { BACK_SHADER, FRONT_SHADER, VERTEX_SHADER } from './foilShaders';
 import { FoilSprites } from './foilSprites';
-
-/** A rectangle on the card, in art pixels. */
-export type Rect = { x: number; y: number; w: number; h: number };
 
 /** What is needed to draw both plates of a card. Distances are in art pixels. */
 export type FoilDrawing = {
   back: { canvas: HTMLCanvasElement; rect: Rect };
   front: { canvas: HTMLCanvasElement; rect: Rect };
-  /** device pixels per art pixel */
+  layout: FoilLayout;
+  /** assets of the card frame, and of the one where its lines are golden */
+  frame: string;
+  goldFrame: string;
+  /** whether the argyle behind the sprite is cut in crystal, or stays as it is painted */
+  hasDiamonds: boolean;
+  /** whether lightning turns around the sprite */
+  hasLightning: boolean;
+  /** how far from the sprite it turns, in art pixels */
+  lightningDistance: number;
+  /** for how long it has been turning, in seconds at its normal speed */
+  lightningSpin: number;
+  /** whether the sprite burns */
+  hasFlames: boolean;
+  /** pixels drawn per art pixel */
   scale: number;
   sprite: SpriteData;
   spriteFrame: number;
   spriteRect: Rect;
-  /** whether there is a stat at the top right, the bottom left and the bottom right */
-  stats: [boolean, boolean, boolean];
+  /** how far the sprite moved from there, the front plate being moved along with it */
+  spriteShift: { x: number; y: number };
+  /** what must stay readable, at most MAX_KEEP_CLEAR of them */
+  keepClear: Rect[];
   time: number;
   seed: number;
   energy: number;
@@ -30,6 +45,8 @@ type Program = {
   uniforms: Record<string, WebGLUniformLocation>;
 };
 
+type Atlas = { tiles: Tile[]; height: number };
+
 type Tile = {
   drawing: FoilDrawing;
   plate: FoilDrawing['back'];
@@ -43,6 +60,11 @@ type Tile = {
 const ATLAS_WIDTH = 2048;
 // the atlas only grows by steps, resizing it is expensive
 const ATLAS_HEIGHT_STEP = 256;
+// over this height, the rest goes in another atlas
+const MAX_ATLAS_HEIGHT = 2048;
+const MAX_KEEP_CLEAR = 4;
+
+const toVector = ({ x, y, w, h }: Rect) => [x, y, w, h];
 
 const createSurface = () => {
   const options: WebGLContextAttributes = {
@@ -82,8 +104,10 @@ export class FoilRenderer {
   readonly sprites: FoilSprites;
   private backProgram!: Program;
   private frontProgram!: Program;
-  private frameTexture!: WebGLTexture;
-  private isFrameReady = false;
+  private frames = new Map<
+    string,
+    { texture: WebGLTexture; isReady: boolean }
+  >();
   private isLost = false;
   private contexts = new WeakMap<
     HTMLCanvasElement,
@@ -114,7 +138,7 @@ export class FoilRenderer {
     this.frontProgram = this.createProgram(FRONT_SHADER);
     gl.bindVertexArray(gl.createVertexArray());
     gl.disable(gl.BLEND);
-    this.loadFrame();
+    this.frames.clear();
   }
 
   private createProgram(fragmentSource: string): Program {
@@ -148,16 +172,20 @@ export class FoilRenderer {
     return { program, uniforms };
   }
 
-  private loadFrame() {
+  /** The texture of a card frame, null while it loads. */
+  private getFrame(name: string) {
+    const existing = this.frames.get(name);
+    if (existing) return existing.isReady ? existing.texture : null;
+
     const { gl } = this;
-    this.isFrameReady = false;
-    this.frameTexture = gl.createTexture()!;
+    const frame = { texture: gl.createTexture()!, isReady: false };
+    this.frames.set(name, frame);
     const image = new Image();
-    image.src = assets['ui/card/v3/card-front-small'].path;
+    image.src = assets[name].path;
     image
       .decode()
       .then(() => {
-        gl.bindTexture(gl.TEXTURE_2D, this.frameTexture);
+        gl.bindTexture(gl.TEXTURE_2D, frame.texture);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
         gl.texImage2D(
           gl.TEXTURE_2D,
@@ -169,27 +197,37 @@ export class FoilRenderer {
         );
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.isFrameReady = true;
+        frame.isReady = true;
       })
       .catch(() => {
         // the cards keep their plain look without it
       });
+    return null;
   }
 
-  /** Whether everything needed to draw this card is loaded. */
-  canDraw(sprite: SpriteData, frame: number) {
-    return (
-      !this.isLost &&
-      this.isFrameReady &&
-      this.sprites.get(sprite, frame) !== null
-    );
+  /** Whether everything needed to draw this card is loaded. What is missing starts loading. */
+  canDraw({
+    sprite,
+    spriteFrame,
+    frame,
+    goldFrame
+  }: Pick<FoilDrawing, 'sprite' | 'spriteFrame' | 'frame' | 'goldFrame'>) {
+    if (this.isLost) return false;
+    const loaded = [
+      this.getFrame(frame),
+      this.getFrame(goldFrame),
+      this.sprites.get(sprite, spriteFrame)
+    ];
+    return loaded.every(isDefined);
   }
 
   draw(drawings: FoilDrawing[]) {
-    if (this.isLost || !this.isFrameReady || drawings.length === 0) return;
-    const { gl } = this;
+    if (this.isLost) return;
+    this.pack(drawings).forEach(atlas => this.drawAtlas(atlas));
+  }
 
-    const { tiles, height } = this.pack(drawings);
+  private drawAtlas({ tiles, height }: Atlas) {
+    const { gl } = this;
     const atlasHeight =
       Math.ceil(height / ATLAS_HEIGHT_STEP) * ATLAS_HEIGHT_STEP;
     if (
@@ -206,10 +244,8 @@ export class FoilRenderer {
       gl.uniform1i(program.uniforms.uSprite, 0);
       if (!isFront) {
         gl.uniform1i(program.uniforms.uFrame, 1);
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, this.frameTexture);
+        gl.uniform1i(program.uniforms.uGoldFrame, 2);
       }
-      gl.activeTexture(gl.TEXTURE0);
       tiles
         .filter(tile => tile.isFront === isFront)
         .forEach(tile => this.drawTile(tile, program));
@@ -218,9 +254,9 @@ export class FoilRenderer {
     this.copyTiles(tiles);
   }
 
-  /** Lays the plates out in rows. */
+  /** Lays the plates out in rows, in as many atlases as needed. */
   private pack(drawings: FoilDrawing[]) {
-    const tiles = drawings
+    const tiles: Tile[] = drawings
       .flatMap(drawing =>
         [false, true].map(isFront => {
           const plate = isFront ? drawing.front : drawing.back;
@@ -237,21 +273,30 @@ export class FoilRenderer {
       )
       .sort((a, b) => b.h - a.h);
 
+    const atlases: Atlas[] = [];
     let x = 0;
     let y = 0;
+    // the tiles go from the highest to the lowest: the first one of a row sets its height
     let rowHeight = 0;
     for (const tile of tiles) {
-      if (x + tile.w > ATLAS_WIDTH) {
+      let atlas = atlases.at(-1);
+      if (!atlas || x + tile.w > ATLAS_WIDTH) {
         x = 0;
         y += rowHeight;
-        rowHeight = 0;
+        rowHeight = tile.h;
+        if (!atlas || y + tile.h > MAX_ATLAS_HEIGHT) {
+          y = 0;
+          atlas = { tiles: [], height: 0 };
+          atlases.push(atlas);
+        }
       }
       tile.x = x;
       tile.y = y;
       x += tile.w;
-      rowHeight = Math.max(rowHeight, tile.h);
+      atlas.tiles.push(tile);
+      atlas.height = Math.max(atlas.height, y + tile.h);
     }
-    return { tiles, height: y + rowHeight };
+    return atlases;
   }
 
   private drawTile(tile: Tile, { uniforms }: Program) {
@@ -263,6 +308,13 @@ export class FoilRenderer {
     // WebGL counts from the bottom
     const bottom = this.surface.height - tile.y - tile.h;
     gl.viewport(tile.x, bottom, tile.w, tile.h);
+    if (!tile.isFront) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.getFrame(drawing.frame));
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, this.getFrame(drawing.goldFrame));
+    }
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sprite.texture);
 
     gl.uniform3f(uniforms.uTile, tile.x, bottom, tile.h);
@@ -281,16 +333,42 @@ export class FoilRenderer {
     );
     gl.uniform3fv(uniforms.uTintA, sprite.tints.a);
     gl.uniform3fv(uniforms.uTintB, sprite.tints.b);
+    const { size, heart, lattice, banner, text, brilliance } = drawing.layout;
+    gl.uniform2f(uniforms.uCard, size.w, size.h);
+    gl.uniform2f(uniforms.uHeart, heart.x, heart.y);
+    gl.uniform1f(uniforms.uBrilliance, brilliance);
+    gl.uniform1f(uniforms.uLightning, drawing.hasLightning ? 1 : 0);
+    gl.uniform1f(uniforms.uDistance, drawing.lightningDistance);
+    gl.uniform1f(uniforms.uSpin, drawing.lightningSpin);
     const { x, y, w, h } = drawing.spriteRect;
-    gl.uniform4f(uniforms.uSpriteRect, x, y, w, h);
+    // the front plate is already moved along with the sprite
+    const shift = tile.isFront ? { x: 0, y: 0 } : drawing.spriteShift;
+    gl.uniform4f(
+      uniforms.uBody,
+      x + shift.x + sprite.body.x * w,
+      y + shift.y + sprite.body.y * h,
+      sprite.body.halfWidth * w,
+      sprite.body.halfHeight * h
+    );
+    gl.uniform4f(uniforms.uSpriteRect, x + shift.x, y + shift.y, w, h);
     if (tile.isFront) {
-      const [topRight, bottomLeft, bottomRight] = drawing.stats;
-      gl.uniform3f(
-        uniforms.uStats,
-        Number(topRight),
-        Number(bottomLeft),
-        Number(bottomRight)
+      const keepClear = new Float32Array(MAX_KEEP_CLEAR * 4);
+      drawing.keepClear
+        .slice(0, MAX_KEEP_CLEAR)
+        .forEach((rect, i) => keepClear.set(toVector(rect), i * 4));
+      gl.uniform4fv(uniforms['uKeepClear[0]'], keepClear);
+    } else {
+      gl.uniform2f(uniforms.uLattice, lattice.x, lattice.y);
+      gl.uniform4f(
+        uniforms.uBanner,
+        banner.left,
+        banner.right,
+        banner.top,
+        banner.shoulder
       );
+      gl.uniform1f(uniforms.uFlames, drawing.hasFlames ? 1 : 0);
+      gl.uniform1f(uniforms.uDiamonds, drawing.hasDiamonds ? 1 : 0);
+      gl.uniform4fv(uniforms.uText, text ? toVector(text) : [0, 0, -1, -1]);
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

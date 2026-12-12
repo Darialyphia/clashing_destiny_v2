@@ -623,10 +623,15 @@ export const defaultCardArt = (
   default: {
     foil: {
       oil: true,
-      sheen: true,
+      // sheen: true,
       starField: true,
-      emboss: true,
-      blueSpark: true
+      // blueSpark: true,
+      crystal: true,
+      crystalDiamonds: false,
+      crystalLightning: true,
+      crystalLightningSpeed: 0.15,
+      crystalLightningDistance: 15,
+      crystalFlames: false
     },
     isFullArt,
     sprite: name,

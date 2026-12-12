@@ -35,6 +35,7 @@ import FoilEmboss from '../foil/FoilEmboss.vue';
 import { match } from 'ts-pattern';
 import { ANIMATIONS_NAMES } from '@game/engine/src/game/game.enums.js';
 import FoilBluespark from '../foil/FoilBluespark.vue';
+import FoilCrystal from '../foil/FoilCrystal.vue';
 import FactionCrest from './FactionCrest.vue';
 
 const {
@@ -78,6 +79,8 @@ const {
 }>();
 
 const root = useTemplateRef('card');
+const cardArt = useTemplateRef('cardArt');
+const getSpriteFrame = () => cardArt.value?.currentFrame ?? 0;
 
 const { pointerStyle, angle, onMousemove, onMouseleave, onMouseEnter } =
   useCardTilt(root, {
@@ -169,6 +172,7 @@ const _animationSequence = computed(() => {
         <FactionCrest v-if="isDefined(card.faction)" :faction="card.faction" />
         <CardArtComponent
           v-if="sprite"
+          ref="cardArt"
           class="card-art"
           :art="card.art"
           :sprite="sprite"
@@ -176,6 +180,19 @@ const _animationSequence = computed(() => {
           :animation-sequence="_animationSequence"
         />
         <template v-if="isFoil">
+          <FoilCrystal
+            v-if="card.art.foil.crystal && sprite"
+            :kind="card.kind"
+            :rarity="card.rarity"
+            :sprite="sprite"
+            :sprite-frame="getSpriteFrame"
+            :angle="angle"
+            :has-diamonds="card.art.foil.crystalDiamonds"
+            :has-flames="card.art.foil.crystalFlames"
+            :has-lightning="card.art.foil.crystalLightning"
+            :lightning-speed="card.art.foil.crystalLightningSpeed"
+            :lightning-distance="card.art.foil.crystalLightningDistance"
+          />
           <FoilRain v-if="card.art.foil.rain" />
           <FoilStarfield v-if="card.art.foil.starField" />
           <FoilSheen v-if="card.art.foil.sheen" />

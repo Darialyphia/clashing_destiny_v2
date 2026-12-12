@@ -1,17 +1,30 @@
 import { clamp } from '@game/shared';
-import type { SpriteData } from '@/assets';
-import { FoilRenderer, type FoilDrawing, type Rect } from './foilRenderer';
+import { FoilRenderer, type FoilDrawing } from './foilRenderer';
+import type { Rect } from './foilLayouts';
 
-const CARD_WIDTH = 97;
-const CARD_HEIGHT = 81;
-
-export type FoilActorState = {
-  sprite: SpriteData;
-  spriteFrame: number;
-  spriteRect: Rect;
-  backRect: Rect;
-  frontRect: Rect;
-  stats: FoilDrawing['stats'];
+export type FoilActorState = Pick<
+  FoilDrawing,
+  | 'layout'
+  | 'frame'
+  | 'goldFrame'
+  | 'hasDiamonds'
+  | 'hasLightning'
+  | 'lightningDistance'
+  | 'hasFlames'
+  | 'sprite'
+  | 'spriteFrame'
+  | 'spriteRect'
+  | 'spriteShift'
+  | 'keepClear'
+> & {
+  frontPlate: Rect;
+  /** how fast the lightning spins, 1 being its normal speed */
+  lightningSpeed: number;
+  /**
+   * Pixels drawn per art pixel, at most. 1 is enough when the sprite is not scaled on the card:
+   * everything is on the grid of the art, the browser only has to zoom on it.
+   */
+  maxScale: number;
   /** a dormant foil stops shining, until it wakes up with a surge */
   isDormant: boolean;
 };
@@ -23,14 +36,13 @@ export type FoilActorOptions = {
   front: HTMLCanvasElement;
   getState: () => FoilActorState;
   /** x and y: where the pointer pushes the card, -1..1. lift: 0 at rest, 1 when the card is hovered */
-  onTilt: (x: number, y: number, lift: number) => void;
+  onTilt?: (x: number, y: number, lift: number) => void;
 };
 
 // how far from a card the cursor still lights it, in pixels
 const LIGHT_REACH = 460;
 // without moving for this long, the cursor lets go of the cards around it
 const POINTER_IDLE_DELAY = 2500;
-const MAX_PIXEL_RATIO = 4;
 // minimum time between two frames, in ms: 60fps when something reacts to the player, 30fps otherwise
 const ACTIVE_INTERVAL = 14;
 const CALM_INTERVAL = 30;
@@ -44,13 +56,15 @@ const pointer = { x: -9999, y: -9999, movedAt: -Infinity };
 
 /** A foil card on the stage: where its light is, how much it shines, how it leans. */
 export class FoilActor {
-  isVisible = true;
+  isVisible = false;
   private seed = Math.random();
   private energy = 0;
   private hover = 0;
   private isHovered = false;
   private isAsleep = false;
   private pulseStart = -Infinity;
+  // it has its own clock: the arcs would jump around if their speed changed on the one of the page
+  private spin = 0;
   private light = { x: -0.4, y: -0.6, strength: 0.55 };
   private tilt = { x: 0, y: 0, lift: 0 };
   private pixelScale = 1;
@@ -97,7 +111,7 @@ export class FoilActor {
     const box = root.getBoundingClientRect();
     this.center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     this.halfSize = { x: box.width / 2 || 1, y: box.height / 2 || 1 };
-    this.pixelScale = root.offsetWidth / CARD_WIDTH;
+    this.pixelScale = root.offsetWidth / this.options.getState().layout.size.w;
   }
 
   update(now: number, delta: number, isReducedMotion: boolean): FoilDrawing {
@@ -113,6 +127,7 @@ export class FoilActor {
       state.isDormant ? 3 : 4.5,
       delta
     );
+    this.spin += delta * state.lightningSpeed;
     this.hover = approach(
       this.hover,
       this.isHovered && !state.isDormant ? 1 : 0,
@@ -128,19 +143,18 @@ export class FoilActor {
     this.updateTilt(delta, offset, isReducedMotion || state.isDormant);
 
     return {
-      back: { canvas: this.options.back, rect: state.backRect },
-      front: { canvas: this.options.front, rect: state.frontRect },
+      ...state,
+      back: { canvas: this.options.back, rect: state.layout.backPlate },
+      front: { canvas: this.options.front, rect: state.frontPlate },
       scale: clamp(
         this.pixelScale * window.devicePixelRatio,
-        0.5,
-        MAX_PIXEL_RATIO
+        1,
+        state.maxScale
       ),
-      sprite: state.sprite,
-      spriteFrame: state.spriteFrame,
-      spriteRect: state.spriteRect,
-      stats: state.stats,
       // the foil is frozen, only its light moves, with the cursor
       time: isReducedMotion ? 20 : now / 1000,
+      hasLightning: state.hasLightning && !isReducedMotion,
+      lightningSpin: this.spin,
       seed: this.seed,
       energy: this.energy,
       hover: this.hover,
@@ -211,7 +225,7 @@ export class FoilActor {
     if (!isLeaning && Math.hypot(tilt.x, tilt.y, tilt.lift) < 0.01) {
       this.tilt = { x: 0, y: 0, lift: 0 };
     }
-    this.options.onTilt(this.tilt.x, this.tilt.y, this.tilt.lift);
+    this.options.onTilt?.(this.tilt.x, this.tilt.y, this.tilt.lift);
   }
 }
 
@@ -280,10 +294,9 @@ class FoilStage {
     this.lastDraw = now;
 
     // all the reads, then all the writes
-    const ready = visible.filter(actor => {
-      const { sprite, spriteFrame } = actor.options.getState();
-      return this.renderer.canDraw(sprite, spriteFrame);
-    });
+    const ready = visible.filter(actor =>
+      this.renderer.canDraw(actor.options.getState())
+    );
     ready.forEach(actor => actor.measure(now));
     // a page coming back from the background does not jump
     const delta = Math.min(elapsed / 1000, 0.1);
@@ -303,5 +316,3 @@ export const getFoilStage = () => {
   }
   return stage;
 };
-
-export const CARD_RECT: Rect = { x: 0, y: 0, w: CARD_WIDTH, h: CARD_HEIGHT };

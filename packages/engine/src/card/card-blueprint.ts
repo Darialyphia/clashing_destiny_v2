@@ -41,6 +41,17 @@ export type CardArt = {
     starField?: boolean;
     emboss?: boolean;
     blueSpark?: boolean;
+    crystal?: boolean;
+    /** cuts the diamonds behind the sprite in crystal, when `crystal` is on */
+    crystalDiamonds?: boolean;
+    /** makes lightning turn around the sprite, when `crystal` is on */
+    crystalLightning?: boolean;
+    /** how fast it spins: 2 is twice as fast */
+    crystalLightningSpeed?: number;
+    /** how far from the sprite it is, in art pixels */
+    crystalLightningDistance?: number;
+    /** makes the sprite burn, when `crystal` is on */
+    crystalFlames?: boolean;
   };
   sprite: string;
   bg?: string;

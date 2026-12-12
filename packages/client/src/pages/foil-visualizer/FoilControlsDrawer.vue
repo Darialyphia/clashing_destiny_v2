@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiDrawer from '@/ui/components/UiDrawer.vue';
 import UiSwitch from '@/ui/components/UiSwitch.vue';
+import FoilSlider from './FoilSlider.vue';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 
 const isOpened = defineModel<boolean>('isOpened', { required: true });
@@ -10,12 +11,12 @@ const { foilOptions } = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  'update:foilOption': [key: string, value: boolean | undefined];
+  'update:foilOption': [key: string, value: boolean | number | undefined];
 }>();
 
 const updateOption = (
   key: keyof typeof foilOptions,
-  value: boolean | undefined
+  value: boolean | number | undefined
 ) => {
   emit('update:foilOption', key, value);
 };
@@ -33,6 +34,54 @@ const updateOption = (
         <h2>Foil Effects</h2>
       </div>
       <div class="foil-controls">
+        <label class="control-item">
+          <UiSwitch
+            :model-value="foilOptions.crystal"
+            @update:model-value="updateOption('crystal', $event)"
+          />
+          <span>Crystal</span>
+        </label>
+        <label class="control-item">
+          <UiSwitch
+            :model-value="foilOptions.crystalDiamonds"
+            @update:model-value="updateOption('crystalDiamonds', $event)"
+          />
+          <span>Crystal diamonds</span>
+        </label>
+        <label class="control-item">
+          <UiSwitch
+            :model-value="foilOptions.crystalLightning"
+            @update:model-value="updateOption('crystalLightning', $event)"
+          />
+          <span>Crystal lightning</span>
+        </label>
+        <template v-if="foilOptions.crystalLightning">
+          <FoilSlider
+            :model-value="foilOptions.crystalLightningSpeed ?? 1"
+            label="Lightning speed"
+            :min="0"
+            :max="4"
+            :step="0.1"
+            @update:model-value="updateOption('crystalLightningSpeed', $event)"
+          />
+          <FoilSlider
+            :model-value="foilOptions.crystalLightningDistance ?? 6"
+            label="Lightning distance"
+            :min="0"
+            :max="30"
+            :step="1"
+            @update:model-value="
+              updateOption('crystalLightningDistance', $event)
+            "
+          />
+        </template>
+        <label class="control-item">
+          <UiSwitch
+            :model-value="foilOptions.crystalFlames"
+            @update:model-value="updateOption('crystalFlames', $event)"
+          />
+          <span>Crystal flames</span>
+        </label>
         <label class="control-item">
           <UiSwitch
             :model-value="foilOptions.sheen"

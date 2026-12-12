@@ -1,11 +1,11 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { SpriteData } from '@/assets';
 import { clamp, type Nullable } from '@game/shared';
-import { CARD_RECT, FoilActor, getFoilStage } from './foilStage';
-import type { FoilDrawing, Rect } from './foilRenderer';
+import { SMALL_CARD_LAYOUT, type Rect } from './foilLayouts';
+import { useFoilActor } from './useFoilActor';
 
-// the back plate overflows the card, for what leaks out of it
-const BACK_RECT: Rect = { x: -28, y: -40, w: 153, h: 145 };
+const FRAME = 'ui/card/v3/card-front-small';
+const CARD_SIZE = SMALL_CARD_LAYOUT.size;
 // how far around the card the front plate can go to follow its sprite
 const FRONT_LIMITS = { left: -36, top: -64, right: 133, bottom: 101 };
 const FRONT_MARGIN = 4;
@@ -42,26 +42,21 @@ export const useSmallCardFoil = ({
   sprite: MaybeRefOrGetter<Nullable<SpriteData>>;
   spriteFrame: MaybeRefOrGetter<number>;
   spriteRect: MaybeRefOrGetter<Rect>;
-  stats: MaybeRefOrGetter<FoilDrawing['stats']>;
+  /** which stats are shown */
+  stats: MaybeRefOrGetter<{
+    topRight: boolean;
+    bottomLeft: boolean;
+    bottomRight: boolean;
+  }>;
   isDormant: MaybeRefOrGetter<boolean>;
 }) => {
-  const isActive = computed(
-    () => toValue(isEnabled) && !!toValue(sprite) && getFoilStage() !== null
-  );
-
   // It is laid out from the corner of the sprite, by whole pixels, so both are always on the same grid.
-  const frontRect = computed<Rect>(() => {
+  const frontPlate = computed<Rect>(() => {
     const s = toValue(spriteRect);
-    const left = Math.max(
-      Math.min(s.x, CARD_RECT.x) - FRONT_MARGIN,
-      FRONT_LIMITS.left
-    );
-    const top = Math.max(
-      Math.min(s.y, CARD_RECT.y) - FRONT_MARGIN,
-      FRONT_LIMITS.top
-    );
-    const right = clamp(s.x + s.w, CARD_RECT.w, FRONT_LIMITS.right);
-    const bottom = clamp(s.y + s.h, CARD_RECT.h, FRONT_LIMITS.bottom);
+    const left = Math.max(Math.min(s.x, 0) - FRONT_MARGIN, FRONT_LIMITS.left);
+    const top = Math.max(Math.min(s.y, 0) - FRONT_MARGIN, FRONT_LIMITS.top);
+    const right = clamp(s.x + s.w, CARD_SIZE.w, FRONT_LIMITS.right);
+    const bottom = clamp(s.y + s.h, CARD_SIZE.h, FRONT_LIMITS.bottom);
     const x = s.x + Math.floor(left - s.x);
     const y = s.y + Math.floor(top - s.y);
     return {
@@ -72,53 +67,51 @@ export const useSmallCardFoil = ({
     };
   });
 
+  const keepClear = computed<Rect[]>(() => {
+    const { topRight, bottomLeft, bottomRight } = toValue(stats);
+    return [
+      ...(topRight ? [{ x: 62, y: 0, w: 35, h: 23 }] : []),
+      ...(bottomLeft ? [{ x: 0, y: 57, w: 35, h: 24 }] : []),
+      ...(bottomRight ? [{ x: 62, y: 57, w: 35, h: 24 }] : [])
+    ];
+  });
+
   // x and y: where the pointer pushes the card, lift: how far its layers come apart
   const tilt = reactive({ x: 0, y: 0, lift: 0 });
   const isTilted = computed(() => tilt.lift > 0);
 
-  let actor: FoilActor | null = null;
-
-  watch(
-    [isActive, root, back, front, () => toValue(sprite)],
-    ([active, rootEl, backEl, frontEl, spriteData], _, onCleanup) => {
-      const stage = active ? getFoilStage() : null;
-      if (!stage || !rootEl || !backEl || !frontEl || !spriteData) return;
-
-      const created = new FoilActor({
-        root: rootEl,
-        back: backEl,
-        front: frontEl,
-        getState: () => ({
-          sprite: spriteData,
-          spriteFrame: toValue(spriteFrame),
-          spriteRect: toValue(spriteRect),
-          backRect: BACK_RECT,
-          frontRect: frontRect.value,
-          stats: toValue(stats),
-          isDormant: toValue(isDormant)
-        }),
-        onTilt: (x, y, lift) => Object.assign(tilt, { x, y, lift })
-      });
-      actor = created;
-      stage.sprites.acquire(spriteData);
-      stage.add(created);
-
-      onCleanup(() => {
-        stage.remove(created);
-        stage.sprites.release(spriteData);
-        Object.assign(tilt, { x: 0, y: 0, lift: 0 });
-        actor = null;
-      });
-    },
-    { immediate: true, flush: 'post' }
-  );
+  const { isActive, surge } = useFoilActor({
+    isEnabled,
+    root,
+    back,
+    front,
+    sprite,
+    getState: () => ({
+      layout: SMALL_CARD_LAYOUT,
+      frame: FRAME,
+      goldFrame: FRAME,
+      hasDiamonds: true,
+      hasLightning: false,
+      lightningSpeed: 1,
+      lightningDistance: 0,
+      hasFlames: true,
+      spriteFrame: toValue(spriteFrame),
+      spriteRect: toValue(spriteRect),
+      spriteShift: { x: 0, y: 0 },
+      frontPlate: frontPlate.value,
+      keepClear: keepClear.value,
+      maxScale: 4,
+      isDormant: toValue(isDormant)
+    }),
+    onTilt: (x, y, lift) => Object.assign(tilt, { x, y, lift })
+  });
 
   return {
     isActive,
     isTilted,
     tilt,
-    backStyle: toStyle(BACK_RECT, CARD_RECT),
-    frontStyle: computed(() => toStyle(frontRect.value, toValue(spriteRect))),
-    surge: () => actor?.surge()
+    backStyle: toStyle(SMALL_CARD_LAYOUT.backPlate, { x: 0, y: 0 }),
+    frontStyle: computed(() => toStyle(frontPlate.value, toValue(spriteRect))),
+    surge
   };
 };

@@ -26,13 +26,15 @@ const { art, kind, sprite, animationSequence } = defineProps<{
 //   return assets[art.main].css;
 // });
 
-const { activeFrameRect, bgPosition, imageBg } = useSprite({
+const { activeFrameRect, bgPosition, currentFrame, imageBg } = useSprite({
   animationSequence: computed(() => animationSequence),
   sprite: computed(() => sprite),
   kind: computed(() => kind),
   scale: 1,
   scalePositionByPixelScale: true
 });
+
+defineExpose({ currentFrame });
 </script>
 
 <template>

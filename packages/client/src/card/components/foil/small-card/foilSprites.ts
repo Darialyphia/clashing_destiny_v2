@@ -2,18 +2,27 @@ import { assets, type SpriteData } from '@/assets';
 
 export type Rgb = [number, number, number];
 export type Tints = { a: Rgb; b: Rgb };
+/** Where the drawing is in the frame of its sprite, as fractions of that frame. */
+export type Body = {
+  x: number;
+  y: number;
+  halfWidth: number;
+  halfHeight: number;
+};
 
 type Sheet = {
   image: HTMLImageElement;
   users: number;
   isReady: boolean;
   tints: Tints;
+  body: Body;
   frames: Map<number, WebGLTexture>;
   releaseTimeout?: ReturnType<typeof setTimeout>;
 };
 
 // violet and cyan, for sprites without any color of their own
 const FALLBACK_TINTS: Tints = { a: [0.62, 0.45, 1], b: [0.3, 0.75, 1] };
+const FALLBACK_BODY: Body = { x: 0.5, y: 0.5, halfWidth: 0.3, halfHeight: 0.3 };
 const HUE_BINS = 12;
 // a card that moves on the board is unmounted then mounted again: its sprite is kept in between
 const RELEASE_DELAY = 10_000;
@@ -87,6 +96,38 @@ export const extractTints = (pixels: Uint8ClampedArray): Tints => {
   };
 };
 
+/** Its center of mass and how much it spreads around it: a raised weapon does not count as much as the body. */
+export const findBody = (
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): Body => {
+  let count = 0;
+  const sum = { x: 0, y: 0, xx: 0, yy: 0 };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] < 128) continue;
+      count++;
+      sum.x += x;
+      sum.y += y;
+      sum.xx += x * x;
+      sum.yy += y * y;
+    }
+  }
+  if (count === 0) return FALLBACK_BODY;
+
+  const center = { x: sum.x / count, y: sum.y / count };
+  // the half size of the box that would be spread as much
+  const toHalfSize = (squares: number, mean: number) =>
+    Math.sqrt(3 * Math.max(squares / count - mean * mean, 0));
+  return {
+    x: (center.x + 0.5) / width,
+    y: (center.y + 0.5) / height,
+    halfWidth: toHalfSize(sum.xx, center.x) / width,
+    halfHeight: toHalfSize(sum.yy, center.y) / height
+  };
+};
+
 /**
  * The sprites of the foil cards, as one small texture per animation frame:
  * whole sheets are wider than what a GPU accepts.
@@ -112,6 +153,7 @@ export class FoilSprites {
       users: 1,
       isReady: false,
       tints: FALLBACK_TINTS,
+      body: FALLBACK_BODY,
       frames: new Map()
     };
     this.sheets.set(sprite.id, sheet);
@@ -119,7 +161,9 @@ export class FoilSprites {
     image
       .decode()
       .then(() => {
-        sheet.tints = extractTints(this.readFrame(sheet, sprite, 0).data);
+        const { data, width, height } = this.readFrame(sheet, sprite, 0);
+        sheet.tints = extractTints(data);
+        sheet.body = findBody(data, width, height);
         sheet.isReady = true;
       })
       .catch(() => {
@@ -149,7 +193,7 @@ export class FoilSprites {
       texture = this.upload(this.readFrame(sheet, sprite, frame));
       sheet.frames.set(frame, texture);
     }
-    return { texture, tints: sheet.tints };
+    return { texture, tints: sheet.tints, body: sheet.body };
   }
 
   /** The textures died with the WebGL context, they are uploaded again when needed. */
