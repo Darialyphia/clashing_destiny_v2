@@ -10,6 +10,13 @@ export const tutorialShrineKeeper: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/eternity-painter'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_sai_attack_swing',
+    dealDamage: 'sfx_neutral_sai_attack_impact',
+    takeDamage: 'sfx_neutral_gro_hit',
+    death: 'sfx_neutral_yun_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 3,

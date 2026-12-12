@@ -101,8 +101,8 @@ export const useBoardCardFxEvents = (
   // --- dealing combat damage: the attacker lunges at its target ---------------------------
 
   const isAttacking = ref(false);
-  const dealDamageSound = useSoundEffect('attack');
-  const attackSwingSound = useSoundEffect('attack-swing');
+  const attackSound = useSoundEffect(card.sounds.attack ?? 'attack-swing');
+  const dealDamageSound = useSoundEffect(card.sounds.dealDamage ?? 'attack');
   let lunge: ReturnType<typeof createLunge> | undefined;
   useFxEvent(FX_EVENTS.CARD_BEFORE_DEAL_COMBAT_DAMAGE, async event => {
     if (event.card !== card.id) return;
@@ -121,7 +121,7 @@ export const useBoardCardFxEvents = (
         : undefined;
     // it draws back and dashes at its target...
     await lunge?.windUp();
-    attackSwingSound.value?.play();
+    attackSound.value?.play();
     await lunge?.strike();
     // ...attacks it there, and holds while the target takes the hit
     await waitForSequenceEnd(onAttack);
@@ -146,8 +146,9 @@ export const useBoardCardFxEvents = (
   // counts the hits, so a second hit within the first one's number pops a new one
   const damageHitCount = ref(0);
   let clearDamageTimeout: ReturnType<typeof setTimeout> | undefined;
-  const hitsSound = useSoundEffect('hit');
-  const hitSound2 = useSoundEffect('hit-2');
+  const takeDamageSounds = (
+    card.sounds.takeDamage ? [card.sounds.takeDamage] : ['hit', 'hit-2']
+  ).map(id => useSoundEffect(id));
   useFxEvent(FX_EVENTS.CARD_BEFORE_TAKE_DAMAGE, async event => {
     if (event.card !== card.id) return;
     if (!unitEl.value) return;
@@ -159,8 +160,7 @@ export const useBoardCardFxEvents = (
     const amount = event.amount;
 
     isTakingDamage.value = true;
-    hitsSound.value?.play();
-    hitSound2.value?.play();
+    takeDamageSounds.forEach(sound => sound.value?.play());
 
     latestDamageAmount.value = amount;
     latestDamageDirection.value = direction;
@@ -242,8 +242,10 @@ export const useBoardCardFxEvents = (
     card.update({ isExhausted: true });
   });
 
+  const deathSound = useSoundEffect(card.sounds.death);
   useFxEvent(FX_EVENTS.CARD_BEFORE_DESTROY, async event => {
     if (event.card !== card.id) return;
+    deathSound.value?.play();
     await waitForSequenceEnd(onDestroy);
     await onVanish();
   });

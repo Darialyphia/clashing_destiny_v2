@@ -44,6 +44,17 @@ export const useSfxVolume = (multiplier = 1) => {
   );
 };
 
+/** Plays sounds whose id is only known when they play, like the one of a card an event is about. */
+export const usePlaySound = () => {
+  const volume = useSfxVolume();
+
+  return (id: string) => {
+    const howl = getShoundInstance(id);
+    if (!howl) return;
+    howl.volume(volume.value, howl.play());
+  };
+};
+
 export const useSoundEffect = (
   sound: MaybeRef<string | undefined>,
   options: SoundEffectOptions = {}

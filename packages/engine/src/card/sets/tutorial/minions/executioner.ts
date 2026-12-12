@@ -10,6 +10,13 @@ export const tutorialExecutioner: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/dagger-kiri'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_neutral_daggerkiri_attack_swing',
+    dealDamage: 'sfx_neutral_daggerkiri_hit',
+    takeDamage: 'sfx_neutral_daggerkiri_attack_impact',
+    death: 'sfx_neutral_daggerkiri_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 4,

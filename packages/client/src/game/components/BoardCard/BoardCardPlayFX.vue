@@ -6,13 +6,18 @@ const SPARK_COUNT = 14;
 const GLOW_COLOR = '255, 212, 59';
 const DROP_DURATION = 0.35;
 
+const { landingSound = 'play-card-2' } = defineProps<{
+  /** the id of the sound it makes when it lands, a generic one by default */
+  landingSound?: string;
+}>();
+
 const beamEl = useTemplateRef('beam');
 const ringEl = useTemplateRef('ring');
 const waveEl = useTemplateRef('wave');
 const sparkEls = useTemplateRef<HTMLElement[]>('sparks');
 
-const playSound = useSoundEffect('play-card');
-const playSound2 = useSoundEffect('play-card-2');
+const dropSound = useSoundEffect('play-card');
+const landSound = useSoundEffect(computed(() => landingSound));
 
 const play = (
   card: HTMLElement,
@@ -36,9 +41,9 @@ const play = (
       }
     });
 
-    playSound.value?.play();
+    dropSound.value?.play();
     setTimeout(() => {
-      playSound2.value?.play();
+      landSound.value?.play();
     }, 400);
     // the card falls down a beam of light while a ring closes in on its space
     tl.fromTo(

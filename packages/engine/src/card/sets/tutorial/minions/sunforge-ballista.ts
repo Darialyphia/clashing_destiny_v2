@@ -10,6 +10,13 @@ export const tutorialSunforgeBallista: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/war-exorcist'),
+  sounds: {
+    play: 'sfx_spell_diretidefrenzy',
+    attack: 'sfx_neutral_spiritscribe_attack_swing',
+    dealDamage: 'sfx_neutral_spiritscribe_impact',
+    takeDamage: 'sfx_neutral_spiritscribe_hit',
+    death: 'sfx_neutral_spiritscribe_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 15,

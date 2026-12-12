@@ -10,6 +10,13 @@ export const tutorialXaanInitiate: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/calligrapher'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_jadeogre_attack_swing',
+    dealDamage: 'sfx_f2_jadeogre_attack_impact',
+    takeDamage: 'sfx_f2_jadeogre_hit',
+    death: 'sfx_f2_jadeogre_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 2,

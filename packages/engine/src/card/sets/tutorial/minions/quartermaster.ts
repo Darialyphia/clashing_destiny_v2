@@ -14,6 +14,13 @@ export const tutorialQuartermaster: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/mana-forger'),
+  sounds: {
+    play: 'sfx_unit_deploy_3',
+    attack: 'sfx_neutral_artifacthunter_attack_swing',
+    dealDamage: 'sfx_neutral_artifacthunter_attack_impact',
+    takeDamage: 'sfx_neutral_artifacthunter_hit',
+    death: 'sfx_neutral_artifacthunter_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 3,

@@ -80,6 +80,11 @@ onMounted(() => {
 const unitEl = useTemplateRef('unit');
 const playFx = useTemplateRef('playFx');
 
+// a secret is set face down: its own sound would tell which one it is, so it only plays once triggered
+const landingSound = computed(() =>
+  card.kind === CARD_KINDS.SECRET ? undefined : card.sounds.play
+);
+
 // The HP shown drops on impact: the state only catches up once the whole action has played out,
 // and hands over a new card then, which drops the override.
 const hpOverride = ref<number | null>(null);
@@ -243,7 +248,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
       />
     </InspectableCard>
 
-    <BoardCardPlayFX ref="playFx" />
+    <BoardCardPlayFX ref="playFx" :landing-sound="landingSound" />
 
     <Transition name="secret-triggered">
       <img

@@ -11,6 +11,13 @@ export const bloodboundInvader: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/bloodbound-invader'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_mirkblooddevourer_attack_swing',
+    dealDamage: 'sfx_neutral_mirkblooddevourer_attack_impact',
+    takeDamage: 'sfx_neutral_mirkblooddevourer_hit',
+    death: 'sfx_neutral_mirkblooddevourer_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 1,

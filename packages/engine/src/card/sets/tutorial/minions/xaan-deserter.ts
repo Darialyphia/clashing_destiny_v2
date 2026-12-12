@@ -10,6 +10,13 @@ export const tutorialXaanDeserter: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/kaido-assasin'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_kaidoassassin_attack_swing',
+    dealDamage: 'sfx_f2_kaidoassassin_attack_impact',
+    takeDamage: 'sfx_f2_kaidoassassin_hit',
+    death: 'sfx_f2_kaidoassassin_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 2,

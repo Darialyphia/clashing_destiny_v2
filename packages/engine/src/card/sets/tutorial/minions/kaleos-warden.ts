@@ -10,6 +10,13 @@ export const tutorialKaleosWarden: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/keshrai-fanblade'),
+  sounds: {
+    play: 'sfx_unit_deploy_2',
+    attack: 'sfx_f1_elyxstormblade_attack_swing',
+    dealDamage: 'sfx_f1_elyxstormblade_attack_impact',
+    takeDamage: 'sfx_f1_elyxstormblade_hit',
+    death: 'sfx_f1_elyxstormblade_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 5,

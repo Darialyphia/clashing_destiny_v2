@@ -10,6 +10,13 @@ export const tutorialLieutenant: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/arclyte-sentinel'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_f2_stormkage_attack_swing',
+    dealDamage: 'sfx_f2_mage4winds_impact',
+    takeDamage: 'sfx_f2_stormkage_hit',
+    death: 'sfx_f2_stormkage_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 3,

@@ -2,7 +2,7 @@ import { isFunction, type JSONObject, type MaybePromise } from '@game/shared';
 import type { Game } from '../../game/game';
 import type { Player } from '../../player/player.entity';
 import { Interceptable } from '../../utils/interceptable';
-import type { CardBlueprint, Targets } from '../card-blueprint';
+import type { CardBlueprint, CardSounds, MinionSounds, Targets } from '../card-blueprint';
 import {
   CARD_EVENTS,
   type CardKind,
@@ -79,6 +79,7 @@ export type SerializedCard = {
   id: string;
   entityType: 'card';
   art: CardBlueprint['art'][string];
+  sounds: MinionSounds | CardSounds | null;
   kind: CardKind;
   rarity: Rarity;
   player: string;
@@ -578,6 +579,7 @@ export abstract class Card<
       isFoil: this.isFoil,
       foilEffectId: this.foilEffectId,
       art: this.blueprint.art.default,
+      sounds: 'sounds' in this.blueprint ? (this.blueprint.sounds ?? null) : null,
       entityType: 'card',
       rarity: this.blueprint.rarity,
       player: this.player.id,

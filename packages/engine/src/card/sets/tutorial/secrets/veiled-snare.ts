@@ -15,6 +15,9 @@ export const tutorialVeiledSnare = defineSecretBlueprint({
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('secrets/counterstrike'),
+  sounds: {
+    play: 'sfx_neutral_bluetipscorpion_attack_impact'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.TOKEN,
   manaCost: 3,

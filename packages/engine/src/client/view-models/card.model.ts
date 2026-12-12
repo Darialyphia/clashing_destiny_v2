@@ -3,7 +3,7 @@ import type { SerializedMinionCard } from '../../card/entities/minion.entity';
 import type { SerializedSpellCard } from '../../card/entities/spell.entity';
 import { getFoilEffect } from '../../card/foil-effects';
 import type { GameClient, GameStateEntities } from '../client';
-import type { SerializedTargets } from '../../card/card-blueprint';
+import type { MinionSounds, SerializedTargets } from '../../card/card-blueprint';
 import type { PlayerViewModel } from './player.model';
 import type { ModifierViewModel } from './modifier.model';
 import type { GameClientState } from '../controllers/state-controller';
@@ -102,6 +102,11 @@ export class CardViewModel {
       foilMain: this.data.art.foilMain ? `cards/${this.data.art.foilMain}` : undefined,
       sprite: `cards/${this.data.art.sprite}`
     };
+  }
+
+  /** The card's own sounds. Only minions have others than `play`, and a sound the card lacks is undefined. */
+  get sounds(): MinionSounds {
+    return this.data.sounds ?? {};
   }
 
   get isSelected() {

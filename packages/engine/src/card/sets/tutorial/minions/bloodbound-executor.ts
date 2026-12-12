@@ -11,6 +11,13 @@ export const bloodboundExecutor: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/bloodbound-executor'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2tank_attack_swing',
+    dealDamage: 'sfx_f2tank_attack_impact',
+    takeDamage: 'sfx_f2tank_hit_3',
+    death: 'sfx_f2tank_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 3,
