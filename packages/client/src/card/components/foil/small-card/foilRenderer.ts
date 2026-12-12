@@ -333,12 +333,23 @@ export class FoilRenderer {
     );
     gl.uniform3fv(uniforms.uTintA, sprite.tints.a);
     gl.uniform3fv(uniforms.uTintB, sprite.tints.b);
-    const { size, heart, lattice, banner, text, brilliance } = drawing.layout;
+    const {
+      size,
+      heart,
+      lattice,
+      banner,
+      text,
+      brilliance,
+      strikePeriod,
+      reach
+    } = drawing.layout;
     gl.uniform2f(uniforms.uCard, size.w, size.h);
     gl.uniform2f(uniforms.uHeart, heart.x, heart.y);
     gl.uniform1f(uniforms.uBrilliance, brilliance);
     gl.uniform1f(uniforms.uLightning, drawing.hasLightning ? 1 : 0);
+    gl.uniform1f(uniforms.uReach, reach);
     gl.uniform1f(uniforms.uDistance, drawing.lightningDistance);
+    gl.uniform1f(uniforms.uStrikePeriod, strikePeriod);
     gl.uniform1f(uniforms.uSpin, drawing.lightningSpin);
     const { x, y, w, h } = drawing.spriteRect;
     // the front plate is already moved along with the sprite

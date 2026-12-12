@@ -1,14 +1,17 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { SpriteData } from '@/assets';
-import { clamp, type Nullable } from '@game/shared';
+import type { CardArt } from '@game/engine/src/card/card-blueprint';
+import type { Nullable } from '@game/shared';
 import { SMALL_CARD_LAYOUT, type Rect } from './foilLayouts';
 import { useFoilActor } from './useFoilActor';
 
 const FRAME = 'ui/card/v3/card-front-small';
 const CARD_SIZE = SMALL_CARD_LAYOUT.size;
 // how far around the card the front plate can go to follow its sprite
-const FRONT_LIMITS = { left: -36, top: -64, right: 133, bottom: 101 };
+const FRONT_LIMITS = { left: -36, top: -64, right: 137, bottom: 105 };
 const FRONT_MARGIN = 4;
+// the lightning turns further away from the sprite
+const LIGHTNING_MARGIN = 24;
 
 const toStyle = (rect: Rect, origin: { x: number; y: number }) => {
   const toPixels = (value: number) => `calc(${value}px * var(--pixel-scale))`;
@@ -26,6 +29,7 @@ const toStyle = (rect: Rect, origin: { x: number; y: number }) => {
  */
 export const useSmallCardFoil = ({
   isEnabled,
+  effects,
   root,
   back,
   front,
@@ -36,6 +40,8 @@ export const useSmallCardFoil = ({
   isDormant
 }: {
   isEnabled: MaybeRefOrGetter<boolean>;
+  /** the foil options of the card, it has the same crystal as the normal sized one */
+  effects: MaybeRefOrGetter<CardArt['foil']>;
   root: Readonly<Ref<HTMLElement | null>>;
   back: Readonly<Ref<HTMLCanvasElement | null>>;
   front: Readonly<Ref<HTMLCanvasElement | null>>;
@@ -53,17 +59,26 @@ export const useSmallCardFoil = ({
   // It is laid out from the corner of the sprite, by whole pixels, so both are always on the same grid.
   const frontPlate = computed<Rect>(() => {
     const s = toValue(spriteRect);
-    const left = Math.max(Math.min(s.x, 0) - FRONT_MARGIN, FRONT_LIMITS.left);
-    const top = Math.max(Math.min(s.y, 0) - FRONT_MARGIN, FRONT_LIMITS.top);
-    const right = clamp(s.x + s.w, CARD_SIZE.w, FRONT_LIMITS.right);
-    const bottom = clamp(s.y + s.h, CARD_SIZE.h, FRONT_LIMITS.bottom);
+    const margin = toValue(effects).crystalLightning
+      ? LIGHTNING_MARGIN
+      : FRONT_MARGIN;
+    const left = Math.max(Math.min(s.x, 0) - margin, FRONT_LIMITS.left);
+    const top = Math.max(Math.min(s.y, 0) - margin, FRONT_LIMITS.top);
+    const right = Math.min(
+      Math.max(s.x + s.w, CARD_SIZE.w) + margin,
+      FRONT_LIMITS.right
+    );
+    const bottom = Math.min(
+      Math.max(s.y + s.h, CARD_SIZE.h) + margin,
+      FRONT_LIMITS.bottom
+    );
     const x = s.x + Math.floor(left - s.x);
     const y = s.y + Math.floor(top - s.y);
     return {
       x,
       y,
-      w: Math.ceil(right - x) + FRONT_MARGIN,
-      h: Math.ceil(bottom - y) + FRONT_MARGIN
+      w: Math.ceil(right - x),
+      h: Math.ceil(bottom - y)
     };
   });
 
@@ -90,11 +105,11 @@ export const useSmallCardFoil = ({
       layout: SMALL_CARD_LAYOUT,
       frame: FRAME,
       goldFrame: FRAME,
-      hasDiamonds: true,
-      hasLightning: false,
-      lightningSpeed: 1,
-      lightningDistance: 0,
-      hasFlames: true,
+      hasDiamonds: !!toValue(effects).crystalDiamonds,
+      hasFlames: !!toValue(effects).crystalFlames,
+      hasLightning: !!toValue(effects).crystalLightning,
+      lightningSpeed: toValue(effects).crystalLightningSpeed ?? 1,
+      lightningDistance: toValue(effects).crystalLightningDistance ?? 6,
       spriteFrame: toValue(spriteFrame),
       spriteRect: toValue(spriteRect),
       spriteShift: { x: 0, y: 0 },

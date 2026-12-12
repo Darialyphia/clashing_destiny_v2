@@ -157,7 +157,7 @@ const updateFoilOption = (key: string, value: boolean | number | undefined) => {
               :foil-overrides="foilOptions"
             />
           </div>
-          <!-- the foil of the small card has no options: it adapts to the card by itself -->
+          <!-- of all the options, the small card only has the diamonds, the lightning and the flames -->
           <h2>Small card</h2>
           <div v-if="selectedCard" class="small-card-preview">
             <BlueprintSmallCard
@@ -165,6 +165,7 @@ const updateFoilOption = (key: string, value: boolean | number | undefined) => {
               :key="`${selectedCard.id}-${scale}`"
               :style="{ '--pixel-scale': scale }"
               :blueprint="selectedCard"
+              :foil-overrides="foilOptions"
               :sprite-scale="
                 selectedCard.kind === CARD_KINDS.LOCATION ? 1 : 1.5
               "

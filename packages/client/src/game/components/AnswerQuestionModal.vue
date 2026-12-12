@@ -125,6 +125,10 @@ const choices = computed(() => {
 </template>
 
 <style scoped lang="postcss">
+.content {
+  --card-text-color: #d1b07d;
+}
+
 .board-toggle {
   position: fixed;
   bottom: var(--size-8);

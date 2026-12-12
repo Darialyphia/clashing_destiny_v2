@@ -42,8 +42,10 @@ uniform vec2 uCard;        // size of the card
 uniform vec2 uHeart;       // where the sprite stands on it
 uniform float uBrilliance; // how much the crystal shines, 0..1: the less it does, the more the sprite stands out
 uniform float uLightning;  // 1 when lightning turns around the sprite, 0 otherwise
+uniform float uStrikePeriod; // seconds between two strikes
 uniform float uSpin;        // how long the arcs have been spinning, in seconds at their normal speed
 uniform float uDistance;    // how far from the sprite they are
+uniform float uReach;       // how far from its middle they can go, whatever their distance
 uniform vec4 uBody;        // center and half size of what is drawn in the frame of the sprite, on the card
 
 const float TAU = 6.2831853;
@@ -137,7 +139,6 @@ float sweep(vec2 p, float width) {
 
 // ---- the lightning: every few seconds a bolt strikes the sprite, and charges the arcs turning around it
 
-const float STRIKE_PERIOD = 4.6;
 const float ARCS = 4.0;
 // how many times per second the small angles of the arcs change. Their big ones last longer, and spin along
 // with them: if everything changed at once, they would flicker in place instead of turning
@@ -148,16 +149,20 @@ const float RAINBOW_PERIOD = 7.0;
 
 // seconds since the last strike, and its number
 vec2 lastStrike() {
-  float t = uTime / STRIKE_PERIOD + uSeed * 7.0;
-  return vec2(fract(t) * STRIKE_PERIOD, floor(t));
+  float t = uTime / uStrikePeriod + uSeed * 7.0;
+  return vec2(fract(t) * uStrikePeriod, floor(t));
+}
+// nothing crackles on a dormant card
+float current() {
+  return uLightning * smoothstep(0.15, 0.8, uEnergy);
 }
 float flash() {
-  return uLightning * uEnergy * exp(-lastStrike().x * 8.0);
+  return current() * exp(-lastStrike().x * 8.0);
 }
 // the shock wave of the strike
 float thunder(vec2 p) {
   float age = lastStrike().x;
-  return uLightning * exp(-sq((length(p - uBody.xy) - age * 190.0) / 8.0)) * exp(-age * 4.5);
+  return current() * exp(-sq((length(p - uBody.xy) - age * 190.0) / 8.0)) * exp(-age * 4.5);
 }
 
 // a broken line: its position at x, -0.5..0.5, then its slope
@@ -187,7 +192,8 @@ vec2 arcs(vec2 p, float side) {
   // too far for any of them
   if (any(greaterThan(abs(p - uBody.xy), uBody.zw + uDistance + vec2(52.0, 46.0)))) return lightning;
   float age = lastStrike().x;
-  float charge = max(0.55 + 0.25 * uHover, 1.15 * exp(-age * 0.55));
+  // a surge charges them as much as a strike
+  float charge = max(0.55 + 0.25 * uHover, 1.15 * exp(-min(age, uPulse) * 0.55));
   for (float k = 0.0; k < ARCS; k++) {
     float birth = uTime * 0.3 + k / ARCS + uSeed * 3.0;
     float life = fract(birth);
@@ -195,7 +201,7 @@ vec2 arcs(vec2 p, float side) {
     float power = charge * smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.72, life);
 
     // an ellipse seen from slightly above, leaning on one side or the other
-    float width = (uBody.z + uDistance + 6.0 * rnd.y) * mix(1.08, 0.82, life) + 7.0 * exp(-age * 5.0);
+    float width = min(uBody.z + uDistance + 6.0 * rnd.y, uReach - 8.0 * rnd.y) * mix(1.08, 0.82, life) + 7.0 * exp(-age * 5.0);
     vec2 radius = vec2(width, width * (0.3 - 0.08 * uLight.y));
     float lean = (rnd.x - 0.5) * 0.75;
     vec2 q = p - uBody.xy - vec2(0.0, mix(0.85, -0.95, life) * uBody.w);
@@ -239,7 +245,7 @@ vec2 arcs(vec2 p, float side) {
       strike(lightning, d, 0.6, power * 0.85 * smoothstep(reach + 4.0, 2.0, local.x));
     }
   }
-  return lightning * uLightning * uEnergy;
+  return lightning * current();
 }
 
 // The color of the lightning turns like a rainbow. It is a bit ahead at the bottom of the sprite, so it flows
@@ -335,7 +341,7 @@ vec2 skyBolt(vec2 p) {
     float d = abs(p.x - x) / sqrt(1.0 + sq(slope));
     strike(lightning, d, i > 0.0 ? 0.7 : 1.7, i > 0.0 ? power * 0.75 * smoothstep(40.0, 10.0, fall - start) : power * 1.3);
   }
-  return lightning * uLightning * uEnergy;
+  return lightning * current();
 }
 
 void main() {
@@ -355,7 +361,7 @@ void main() {
   // x: how hot it is, y: its glow
   vec2 lightning = vec2(0.0);
   if (uLightning > 0.5) {
-    ring += thunder(g) * uEnergy * calm;
+    ring += thunder(g) * calm;
     lightning = heat(arcs(g, -1.0) * 0.85 + skyBolt(g), g);
   }
   float hot = smoothstep(0.0, 0.3, lightning.x);
@@ -636,7 +642,7 @@ void main() {
       );
       float crawl = step(0.72, noise(g * 0.16 + vec2(floor(uTime * CRACKLE) * 3.7, uSeed * 29.0)));
       result.rgb *= 1.0 - 0.45 * flash();
-      result.rgb = mix(result.rgb, mix(electric(g), vec3(1.0), 0.5), outline * crawl * 0.75 * (1.0 - flash()) * uEnergy);
+      result.rgb = mix(result.rgb, mix(electric(g), vec3(1.0), 0.5), outline * crawl * 0.75 * (1.0 - flash()) * current());
       result.rgb += electric(g) * lightning.y * 0.28;
       // and stays readable behind the arcs: they are not as hot over it
       lightning.x *= 0.78;

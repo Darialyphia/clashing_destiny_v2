@@ -12,6 +12,10 @@ export type FoilLayout = {
   banner: { left: number; right: number; top: number; shoulder: number };
   /** 0..1: how much the crystal shines. The less it does, the more the sprite stands out on it. */
   brilliance: number;
+  /** seconds between two bolts striking the sprite, when there is lightning around it */
+  strikePeriod: number;
+  /** how far from the middle of the sprite its lightning can go */
+  reach: number;
   /** the text of the card, the foil is calmer behind it */
   text?: Rect;
   /** the back plate overflows the card, for what leaks out of it */
@@ -24,6 +28,10 @@ export const SMALL_CARD_LAYOUT: FoilLayout = {
   lattice: { x: 25, y: 30 },
   banner: { left: 15, right: 82, top: 7, shoulder: 53 },
   brilliance: 1,
+  // there can be a dozen of them on the board, they must not all be struck at once
+  strikePeriod: 9,
+  // and the stats of the cards around it must stay readable
+  reach: 45,
   backPlate: { x: -28, y: -40, w: 153, h: 145 }
 };
 
@@ -34,6 +42,8 @@ export const CARD_LAYOUT: FoilLayout = {
   banner: { left: 25, right: 102, top: 6, shoulder: 69 },
   // the sprite is smaller on this card: the crystal must not compete with it
   brilliance: 0.45,
+  strikePeriod: 4.6,
+  reach: 80,
   text: { x: 8, y: 108, w: 111, h: 68 },
   backPlate: { x: -24, y: -32, w: 175, h: 240 }
 };

@@ -3,7 +3,10 @@ import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import SmallCard from './SmallCard.vue';
 import { sprites } from '@/assets';
 
-const { blueprint } = defineProps<{ blueprint: CardBlueprint }>();
+const { blueprint, foilOverrides = {} } = defineProps<{
+  blueprint: CardBlueprint;
+  foilOverrides?: Partial<CardBlueprint['art'][string]['foil']>;
+}>();
 
 const sprite = computed(() => {
   return sprites[`cards/${blueprint.art.default.sprite}`];
@@ -15,7 +18,7 @@ const sprite = computed(() => {
     :card="{
       id: blueprint.id,
       art: {
-        foil: blueprint.art.default.foil,
+        foil: { ...blueprint.art.default.foil, ...foilOverrides },
         bg: `cards/${blueprint.art.default.bg}`,
         main: `cards/${blueprint.art.default.main}`,
         sprite: `cards/${blueprint.art.default.sprite}`,

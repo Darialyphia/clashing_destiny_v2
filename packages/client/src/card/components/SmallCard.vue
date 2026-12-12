@@ -111,6 +111,7 @@ const {
   surge: surgeFoil
 } = useSmallCardFoil({
   isEnabled: () => !!isFoil,
+  effects: () => card.art.foil,
   isDormant: () => isFoilDormant,
   root,
   back: useTemplateRef<HTMLCanvasElement>('foilBack'),
