@@ -9,6 +9,7 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 
 export const arclyteSentinel: MinionBlueprint = {
   id: 'arclyte-sentinel',
@@ -41,11 +42,18 @@ export const arclyteSentinel: MinionBlueprint = {
             eventName: GAME_EVENTS.AFTER_SCORE,
             filter(event) {
               return (
-                !!card.battlefield?.equals(event.data.battlefield) &&
+                card.location === event.data.card.location &&
                 event.data.card.isEnemy(card)
               );
             },
             async handler() {
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Arclyte Sentinel triggered'
+                })
+              );
               await card.modifiers.add(
                 new SimpleStatsBuffModifier('arclyte-sentinel-buff', game, card, {
                   cmd: 1,
