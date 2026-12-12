@@ -21,7 +21,11 @@ const route = useRoute();
         <FancyButton
           text="Back"
           size="md"
-          :to="to ?? { name: (route.query.from as any) ?? 'ClientHome' }"
+          :to="
+            route.query.from
+              ? { name: route.query.from as any }
+              : (to ?? { name: 'ClientHome' })
+          "
         />
       </Sound>
     </Sound>

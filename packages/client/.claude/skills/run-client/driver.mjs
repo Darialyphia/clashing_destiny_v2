@@ -405,6 +405,19 @@ const commands = {
   async hover(selector) {
     await page.locator(selector).first().hover();
   },
+  async press(key) {
+    await page.keyboard.press(key);
+  },
+  async hold(args) {
+    const [key, ms] = args.split(' ');
+    await page.keyboard.down(key);
+    await page.waitForTimeout(Number(ms));
+    await page.keyboard.up(key);
+  },
+  async viewport(size) {
+    const [width, height] = size.split(' ').map(Number);
+    await page.setViewportSize({ width, height });
+  },
   async move(coords) {
     const [x, y] = coords.split(/\s+/).map(Number);
     await page.mouse.move(x, y);
