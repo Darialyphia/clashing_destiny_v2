@@ -19,6 +19,9 @@ export const juxtaposition: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/juxtaposition'),
+  sounds: {
+    play: 'sfx_neutral_crossbones_attack_swing'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
   manaCost: 2,

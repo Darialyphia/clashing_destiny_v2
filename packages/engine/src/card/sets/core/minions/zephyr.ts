@@ -17,6 +17,13 @@ export const zephyr: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/zephyr'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning',
+    attack: 'sfx_f3_orbweaver_attack_swing',
+    dealDamage: 'sfx_f3_orbweaver_impact',
+    takeDamage: 'sfx_f3_orbweaver_hit',
+    death: 'sfx_f3_orbweaver_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,

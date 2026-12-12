@@ -18,6 +18,13 @@ export const pantheran: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/pantheran'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning',
+    attack: 'sfx_neutral_makantorwarbeast_attack_swing',
+    dealDamage: 'sfx_f6_boreanbear_attack_impact',
+    takeDamage: 'sfx_f6_boreanbear_hit',
+    death: 'sfx_f6_boreanbear_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 6,

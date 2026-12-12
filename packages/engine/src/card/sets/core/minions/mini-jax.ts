@@ -12,6 +12,13 @@ export const miniJax: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/minijax'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_neutral_jaxtruesight_attack_swing',
+    dealDamage: 'sfx_neutral_jaxtruesight_attack_impact',
+    takeDamage: 'sfx_neutral_firespitter_hit',
+    death: 'sfx_neutral_jaxtruesight_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 1,

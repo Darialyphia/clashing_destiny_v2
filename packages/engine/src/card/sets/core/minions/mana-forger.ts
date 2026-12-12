@@ -16,6 +16,13 @@ export const manaForger: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/mana-forger'),
+  sounds: {
+    play: 'sfx_unit_deploy_3',
+    attack: 'sfx_neutral_artifacthunter_attack_swing',
+    dealDamage: 'sfx_neutral_artifacthunter_attack_impact',
+    takeDamage: 'sfx_neutral_artifacthunter_hit',
+    death: 'sfx_neutral_artifacthunter_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 3,

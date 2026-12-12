@@ -15,6 +15,9 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/draining-wave'),
+  sounds: {
+    play: 'sfx_neutral_alcuinloremaster_attack_impact'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 3,

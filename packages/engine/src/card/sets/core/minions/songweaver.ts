@@ -15,6 +15,13 @@ export const songweaver: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/songweaver'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_neutral_songweaver_attack_swing',
+    dealDamage: 'sfx_neutral_songweaver_attack_impact',
+    takeDamage: 'sfx_neutral_pandora_hit',
+    death: 'sfx_neutral_songweaver_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,

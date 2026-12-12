@@ -16,6 +16,9 @@ export const holyImmolation = defineSecretBlueprint({
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/holy-immolation'),
+  sounds: {
+    play: 'sfx_f2_jadeogre_attack_impact'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.EPIC,
   manaCost: 4,

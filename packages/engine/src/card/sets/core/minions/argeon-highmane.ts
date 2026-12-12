@@ -20,6 +20,13 @@ export const argeonHighmane: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/argeon-highmane'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_f1_general_attack_swing',
+    dealDamage: 'sfx_f6_draugarlord_attack_impact_',
+    takeDamage: 'sfx_f1_general_hit',
+    death: 'sfx_f1general_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 8,

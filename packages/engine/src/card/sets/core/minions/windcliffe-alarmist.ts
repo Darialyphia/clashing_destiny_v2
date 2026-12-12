@@ -18,6 +18,13 @@ export const windcliffeAlarmist: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/windcliffe-alarmist'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_neutral_rook_attack_swing',
+    dealDamage: 'sfx_neutral_rook_attack_impact',
+    takeDamage: 'sfx_f2_kaidoassassin_hit',
+    death: 'sfx_neutral_windstopper_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,

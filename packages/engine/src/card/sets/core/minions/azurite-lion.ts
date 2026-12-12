@@ -14,6 +14,13 @@ export const azuriteLion: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/azurite-lion'),
+  sounds: {
+    play: 'sfx_spell_diretidefrenzy',
+    attack: 'sfx_neutral_beastsaberspinetiger_attack_swing',
+    dealDamage: 'sfx_neutral_beastsaberspinetiger_attack_impact',
+    takeDamage: 'sfx_neutral_beastsaberspinetiger_hit',
+    death: 'sfx_neutral_beastsaberspinetiger_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,

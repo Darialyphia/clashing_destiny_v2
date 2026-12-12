@@ -10,6 +10,13 @@ export const tutorialSilverguardKnight: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/silverguard-knight'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_f1tank_attack_swing',
+    dealDamage: 'sfx_f1tank_attack_impact',
+    takeDamage: 'sfx_f1tank_hit',
+    death: 'sfx_f1tank_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 4,

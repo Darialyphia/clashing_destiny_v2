@@ -15,6 +15,13 @@ export const warJudicator: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/war-judicator'),
+  sounds: {
+    play: 'sfx_unit_deploy_3',
+    attack: 'sfx_f5_vindicator_attack_impact',
+    dealDamage: 'sfx_neutral_grimrock_attack_impact',
+    takeDamage: 'sfx_neutral_grimrock_hit',
+    death: 'sfx_neutral_grimrock_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

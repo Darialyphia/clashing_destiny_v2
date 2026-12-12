@@ -17,6 +17,13 @@ export const zuraelTheLifegiver: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/zurael-the-lifegiver'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_zurael_attack_swing',
+    dealDamage: 'sfx_neutral_zurael_attack_impact',
+    takeDamage: 'sfx_neutral_zurael_hit',
+    death: 'sfx_neutral_zurael_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 10,

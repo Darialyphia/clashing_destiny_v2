@@ -25,6 +25,13 @@ export const fireblazeObelysk: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/fireblaze-obelysk'),
+  sounds: {
+    play: 'sfx_spell_divineblood',
+    attack: 'sfx_neutral_monsterdreamoracle_attack_swing',
+    dealDamage: 'sfx_f1_general_attack_impact',
+    takeDamage: 'sfx_neutral_monsterdreamoracle_hit',
+    death: 'sfx_neutral_golembloodshard_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 4,

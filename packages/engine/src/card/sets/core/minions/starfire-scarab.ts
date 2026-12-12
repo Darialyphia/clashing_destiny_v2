@@ -22,6 +22,13 @@ export const starfireScarab: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/starfire-scarab'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning',
+    attack: 'sfx_spell_blaststarfire',
+    dealDamage: 'sfx_neutral_hailstonehowler_impact',
+    takeDamage: 'sfx_neutral_hailstonehowler_hit',
+    death: 'sfx_neutral_hailstonehowler_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 6,

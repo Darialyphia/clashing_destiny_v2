@@ -17,6 +17,9 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/aegis-barrier'),
+  sounds: {
+    play: 'sfx_spell_forcebarrier'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 3,

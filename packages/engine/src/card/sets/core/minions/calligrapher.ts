@@ -14,6 +14,13 @@ export const calligrapher: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/calligrapher'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_jadeogre_attack_swing',
+    dealDamage: 'sfx_f2_jadeogre_attack_impact',
+    takeDamage: 'sfx_f2_jadeogre_hit',
+    death: 'sfx_f2_jadeogre_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

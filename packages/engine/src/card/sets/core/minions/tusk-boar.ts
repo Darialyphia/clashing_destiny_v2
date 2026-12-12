@@ -47,6 +47,13 @@ export const tuskBoar: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/tusk-boar'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_f6_seismicelemental_attack_impact',
+    dealDamage: 'sfx_f2_lanternfox_death',
+    takeDamage: 'sfx_neutral_golembloodshard_hit',
+    death: 'sfx_f2_lanternfox_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 4,

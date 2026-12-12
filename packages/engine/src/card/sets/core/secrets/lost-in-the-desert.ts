@@ -25,6 +25,9 @@ export const lostInTheDesert = defineSecretBlueprint({
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/lost-in-the-desert'),
+  sounds: {
+    play: 'sfx_spell_phoenixfire'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,
   manaCost: 3,

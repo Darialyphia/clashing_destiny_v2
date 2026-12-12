@@ -19,6 +19,9 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/circle-of-life'),
+  sounds: {
+    play: 'sfx_neutral_spelljammer_attack_swing'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
   manaCost: 7,

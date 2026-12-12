@@ -28,6 +28,9 @@ export const obscuringBlow = defineSecretBlueprint({
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('secrets/obscuring-blow'),
+  sounds: {
+    play: 'sfx_neutral_khymera_death'
+  },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,
   manaCost: 2,

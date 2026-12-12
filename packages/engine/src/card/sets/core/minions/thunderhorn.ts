@@ -17,6 +17,13 @@ export const thunderhorn: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/thunderhorn'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_f6_seismicelemental_attack_impact',
+    dealDamage: 'sfx_f2_lanternfox_death',
+    takeDamage: 'sfx_neutral_golembloodshard_hit',
+    death: 'sfx_f2_lanternfox_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

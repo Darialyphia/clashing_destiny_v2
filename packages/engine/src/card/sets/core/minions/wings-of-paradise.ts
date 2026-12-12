@@ -15,6 +15,13 @@ export const wingsOfParadise: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/wings-of-paradise'),
+  sounds: {
+    play: 'sfx_neutral_ubo_attack_swing',
+    attack: 'sfx_neutral_wingsofparadise_attack_swing',
+    dealDamage: 'sfx_neutral_wingsofparadise_attack_impact',
+    takeDamage: 'sfx_neutral_wingsofparadise_hit',
+    death: 'sfx_neutral_wingsofparadise_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 3,

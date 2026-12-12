@@ -15,6 +15,13 @@ export const dancingBlades: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/dancing-blades'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_neutral_dancingblades_attack_swing',
+    dealDamage: 'sfx_neutral_dancingblades_attack_impact',
+    takeDamage: 'sfx_neutral_dancingblades_hit',
+    death: 'sfx_neutral_dancingblades_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

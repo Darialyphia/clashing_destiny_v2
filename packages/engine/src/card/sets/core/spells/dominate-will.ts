@@ -33,6 +33,9 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/dominate-will'),
+  sounds: {
+    play: 'sfx_spell_voidpulse'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
   manaCost: 7,

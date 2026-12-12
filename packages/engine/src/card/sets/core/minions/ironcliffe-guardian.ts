@@ -14,6 +14,13 @@ export const ironcliffeGuardian: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/ironcliffe-guardian'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_f1_ironcliffeguardian_attack_swing',
+    dealDamage: 'sfx_f1_ironcliffeguardian_attack_impact',
+    takeDamage: 'sfx_f1_ironcliffeguardian_hit',
+    death: 'sfx_f1_ironcliffeguardian_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 7,

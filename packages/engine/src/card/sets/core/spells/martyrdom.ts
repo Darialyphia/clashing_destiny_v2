@@ -14,6 +14,9 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/martyrdom'),
+  sounds: {
+    play: 'sfx_spell_martyrdom'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 3,

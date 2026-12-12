@@ -14,6 +14,9 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('artifacts/arclyte-regalia'),
+  sounds: {
+    play: 'sfx_victory_crest'
+  },
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.TOKEN,
   manaCost: 3,

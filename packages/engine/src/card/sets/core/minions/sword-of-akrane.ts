@@ -17,6 +17,13 @@ export const swordOfAkrane: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/sword-of-akrane'),
+  sounds: {
+    play: 'sfx_unit_deploy_3',
+    attack: 'sfx_f1_sunriser_attack_swing',
+    dealDamage: 'sfx_f1_sunriser_attack_impact',
+    takeDamage: 'sfx_f1_sunriser_hit_noimpact',
+    death: 'sfx_neutral_dancingblades_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 4,

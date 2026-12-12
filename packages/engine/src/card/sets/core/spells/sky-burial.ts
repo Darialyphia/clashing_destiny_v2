@@ -26,6 +26,9 @@ export const skyBurial: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/sky-burial'),
+  sounds: {
+    play: 'sfx_neutral_swordmechaz0r_death'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
   manaCost: 5,

@@ -19,6 +19,9 @@ export const phoenixFire: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/phoenix-fire'),
+  sounds: {
+    play: 'sfx_spell_phoenixfire'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 2,

@@ -24,6 +24,13 @@ export const zirixStarstrider: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/zirix-starstrider'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning',
+    attack: 'sfx_f3_general_attack_swing',
+    dealDamage: 'sfx_f3_general_attack_impact',
+    takeDamage: 'sfx_f3_general_hit',
+    death: 'sfx_neutral_swornavenger_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 6,

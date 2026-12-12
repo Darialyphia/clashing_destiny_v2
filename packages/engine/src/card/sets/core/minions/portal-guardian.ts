@@ -20,6 +20,13 @@ export const portalGuardian: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/portal-guardian'),
+  sounds: {
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_f1_oserix_attack_swing',
+    dealDamage: 'sfx_f1_oserix_attack_impact',
+    takeDamage: 'sfx_f1_oserix_hit',
+    death: 'sfx_f1_oserix_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 4,

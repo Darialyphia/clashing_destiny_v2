@@ -22,6 +22,9 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/blindscorch'),
+  sounds: {
+    play: 'sfx_spell_blindscorch'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 1,

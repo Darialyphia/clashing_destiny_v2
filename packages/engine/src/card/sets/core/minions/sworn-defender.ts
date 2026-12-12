@@ -26,6 +26,13 @@ export const swornDefender: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/sworn-defender'),
+  sounds: {
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_neutral_sunseer_attack_swing',
+    dealDamage: 'sfx_neutral_sunseer_attack_impact',
+    takeDamage: 'sfx_neutral_sunseer_hit',
+    death: 'sfx_neutral_sunseer_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

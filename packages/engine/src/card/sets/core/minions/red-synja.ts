@@ -19,6 +19,13 @@ export const redSynja: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/red-synja'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_redsynja_attack_swing',
+    dealDamage: 'sfx_neutral_redsynja_attack_impact',
+    takeDamage: 'sfx_neutral_redsynja_hit',
+    death: 'sfx_neutral_redsynja_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 7,

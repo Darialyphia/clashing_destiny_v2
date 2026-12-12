@@ -17,6 +17,13 @@ export const scintilla: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/scintilla'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_neutral_redsynja_attack_swing',
+    dealDamage: 'sfx_f2melee_attack_impact_1',
+    takeDamage: 'sfx_f2melee_hit_2',
+    death: 'sfx_f2melee_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,

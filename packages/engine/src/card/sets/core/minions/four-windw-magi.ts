@@ -18,6 +18,13 @@ export const fourWindsMagi: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/four-winds-magi'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_mage4winds_attack_swing',
+    dealDamage: 'sfx_f2_mage4winds_impact',
+    takeDamage: 'sfx_f2_mage4winds_hit',
+    death: 'sfx_f2_mage4winds_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

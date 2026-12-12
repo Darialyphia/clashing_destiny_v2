@@ -15,6 +15,9 @@ export const timeMaelstrom: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/time-maelstrom'),
+  sounds: {
+    play: 'sfx_spell_manavortex'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
   manaCost: 6,

@@ -19,6 +19,9 @@ export const tutorialTrueStrike: SpellBlueprint<MinionCard> = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('spells/true-strike'),
+  sounds: {
+    play: 'sfx_spell_truestrike'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.TOKEN,
   manaCost: 2,

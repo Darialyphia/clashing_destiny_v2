@@ -15,6 +15,9 @@ export const ghostLightning: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/ghost-lightning'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 2,

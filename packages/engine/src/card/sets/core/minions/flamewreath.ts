@@ -18,6 +18,13 @@ export const flamewreath: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/flamewreath'),
+  sounds: {
+    play: 'sfx_f4_blacksolus_attack_swing',
+    attack: 'sfx_f3_anubis_attack_impact',
+    dealDamage: 'sfx_f4_siren_attack_impact',
+    takeDamage: 'sfx_f3_anubis_hit',
+    death: 'sfx_f3_anubis_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

@@ -19,6 +19,13 @@ export const saphireSeer: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/sapphire-seer'),
+  sounds: {
+    play: 'sfx_spell_diretidefrenzy',
+    attack: 'sfx_neutral_spiritscribe_attack_swing',
+    dealDamage: 'sfx_neutral_spiritscribe_impact',
+    takeDamage: 'sfx_neutral_spiritscribe_hit',
+    death: 'sfx_neutral_spiritscribe_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,

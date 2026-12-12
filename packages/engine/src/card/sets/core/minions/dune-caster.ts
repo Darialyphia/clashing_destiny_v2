@@ -17,6 +17,13 @@ export const duneCaster: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/dune-caster'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning',
+    attack: 'sfx_f3_dunecaster_attack_swing',
+    dealDamage: 'sfx_f3_dunecaster_impact',
+    takeDamage: 'sfx_f3_dunecaster_hit',
+    death: 'sfx_f3_dunecaster_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

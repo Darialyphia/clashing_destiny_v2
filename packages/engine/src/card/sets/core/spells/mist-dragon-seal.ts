@@ -26,6 +26,9 @@ export const mistDragonSeal: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/mist-dragon-seal'),
+  sounds: {
+    play: 'sfx_spell_mistdragonseal'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 2,

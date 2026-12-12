@@ -18,6 +18,13 @@ export const tutorialKaleosXaan: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/kaleos-xaan'),
+  sounds: {
+    play: 'sfx_unit_deploy_1',
+    attack: 'sfx_f2general_attack_swing',
+    dealDamage: 'sfx_f2general_attack_impact_3',
+    takeDamage: 'sfx_f2general_hit_2',
+    death: 'sfx_f2general_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 7,

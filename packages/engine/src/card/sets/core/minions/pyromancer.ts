@@ -25,6 +25,13 @@ export const pyromancer: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/pyromancer'),
+  sounds: {
+    play: 'sfx_spell_blindscorch',
+    attack: 'sfx_spell_blaststarfire',
+    dealDamage: 'sfx_spell_immolation_a',
+    takeDamage: 'sfx_f4_engulfingshadow_attack_impact',
+    death: 'sfx_f1_elyxstormblade_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

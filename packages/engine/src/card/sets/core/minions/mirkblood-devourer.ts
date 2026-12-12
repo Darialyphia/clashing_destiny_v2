@@ -15,6 +15,13 @@ export const mirkbloodDevourer: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/mirkblood-devourer'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_mirkblooddevourer_attack_swing',
+    dealDamage: 'sfx_neutral_mirkblooddevourer_attack_impact',
+    takeDamage: 'sfx_neutral_mirkblooddevourer_hit',
+    death: 'sfx_neutral_mirkblooddevourer_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 4,

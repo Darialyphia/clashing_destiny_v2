@@ -19,6 +19,13 @@ export const suntideMaiden: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/suntide-maiden'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_neutral_gambitgirl_attack_swing',
+    dealDamage: 'sfx_neutral_jaxtruesight_death',
+    takeDamage: 'sfx_neutral_luxignis_hit',
+    death: 'sfx_neutral_pandora_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,

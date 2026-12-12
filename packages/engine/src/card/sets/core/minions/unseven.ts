@@ -16,6 +16,13 @@ export const unseven: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/unseven'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_f2_chakriavatar_attack_swing',
+    dealDamage: 'sfx_neutral_arakiheadhunter_impact',
+    takeDamage: 'sfx_neutral_arakiheadhunter_hit',
+    death: 'sfx_f2_mage4winds_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 4,

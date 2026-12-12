@@ -18,6 +18,13 @@ export const peacekeeper: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/peacekeeper'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_f1_oserix_attack_swing',
+    dealDamage: 'sfx_f1_oserix_attack_impact',
+    takeDamage: 'sfx_f1_oserix_hit',
+    death: 'sfx_f1_oserix_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

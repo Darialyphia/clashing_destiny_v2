@@ -21,6 +21,9 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/assassination-protocol'),
+  sounds: {
+    play: 'sfx_spell_innerfocus'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
   manaCost: 2,

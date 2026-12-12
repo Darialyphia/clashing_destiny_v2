@@ -16,6 +16,13 @@ export const heartseeker: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/heartseeker'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f1_windbladecommander_attack_swing',
+    dealDamage: 'sfx_f1_windbladecommander_attack_impact',
+    takeDamage: 'sfx_f1_windbladecommander_hit',
+    death: 'sfx_neutral_gambitgirl_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

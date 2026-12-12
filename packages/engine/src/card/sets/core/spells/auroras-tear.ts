@@ -20,6 +20,9 @@ export const aurorasTear: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/auroras-tear'),
+  sounds: {
+    play: 'sfx_neutral_spelljammer_attack_swing'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
   manaCost: 3,

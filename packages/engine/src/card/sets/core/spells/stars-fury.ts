@@ -18,6 +18,9 @@ export const starsFury: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/stars-fury'),
+  sounds: {
+    play: 'sfx_spell_starsfury'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
   manaCost: 6,

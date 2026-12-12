@@ -17,6 +17,13 @@ export const lanternFox: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/lantern-fox'),
+  sounds: {
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_f2_lanternfox_attack_swing',
+    dealDamage: 'sfx_f2_lanternfox_attack_impact',
+    takeDamage: 'sfx_f2_lanternfox_hit',
+    death: 'sfx_f2_lanternfox_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,

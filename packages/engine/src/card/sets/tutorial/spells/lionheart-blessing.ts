@@ -15,6 +15,9 @@ export const tutorialLionheartBlessing: SpellBlueprint<MinionCard> = {
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('spells/lionheart-blessing'),
+  sounds: {
+    play: 'sfx_spell_lionheartblessing'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.TOKEN,
   manaCost: 1,

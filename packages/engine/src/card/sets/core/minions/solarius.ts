@@ -21,6 +21,13 @@ export const solarius: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/solarius'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_sunseer_attack_swing',
+    dealDamage: 'sfx_neutral_rook_attack_impact',
+    takeDamage: 'sfx_neutral_sunseer_hit',
+    death: 'sfx_spell_sunbloom'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 4,

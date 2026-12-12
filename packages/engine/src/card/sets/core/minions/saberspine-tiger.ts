@@ -14,6 +14,13 @@ export const saberspineTiger: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/saberspine-tiger'),
+  sounds: {
+    play: 'sfx_unit_deploy_1',
+    attack: 'sfx_f6_boreanbear_attack_swing',
+    dealDamage: 'sfx_neutral_beastsaberspinetiger_attack_impact',
+    takeDamage: 'sfx_neutral_beastsaberspinetiger_hit',
+    death: 'sfx_neutral_beastsaberspinetiger_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,

@@ -16,6 +16,13 @@ export const jaxi: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/jaxi'),
+  sounds: {
+    play: 'sfx_neutral_sai_hit',
+    attack: 'sfx_neutral_jaxi_attack_swing',
+    dealDamage: 'sfx_neutral_jaxi_impact',
+    takeDamage: 'sfx_neutral_jaxi_hit',
+    death: 'sfx_neutral_jaxi_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

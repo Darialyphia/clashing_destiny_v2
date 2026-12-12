@@ -14,6 +14,13 @@ export const kaidoAssassin: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/kaido-assasin'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_kaidoassassin_attack_swing',
+    dealDamage: 'sfx_f2_kaidoassassin_attack_impact',
+    takeDamage: 'sfx_f2_kaidoassassin_hit',
+    death: 'sfx_f2_kaidoassassin_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

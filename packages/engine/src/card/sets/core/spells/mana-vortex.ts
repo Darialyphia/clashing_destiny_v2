@@ -14,6 +14,9 @@ export const manaVortex: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/mana-vortex'),
+  sounds: {
+    play: 'sfx_spell_manavortex'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
   manaCost: 1,

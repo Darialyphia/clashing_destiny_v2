@@ -19,6 +19,13 @@ export const fiz: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/fiz'),
+  sounds: {
+    play: 'sfx_spell_diretidefrenzy',
+    attack: 'sfx_neutral_beastsaberspinetiger_attack_swing',
+    dealDamage: 'sfx_neutral_beastsaberspinetiger_attack_impact',
+    takeDamage: 'sfx_neutral_beastsaberspinetiger_hit',
+    death: 'sfx_f6_draugarlord_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 2,

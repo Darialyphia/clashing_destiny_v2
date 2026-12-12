@@ -20,6 +20,13 @@ export const aymaraHealer: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/aymara-healer'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_f3_aymarahealer_attack_swing',
+    dealDamage: 'sfx_f3_aymarahealer_impact',
+    takeDamage: 'sfx_f3_aymarahealer_hit',
+    death: 'sfx_f3_aymarahealer_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 6,

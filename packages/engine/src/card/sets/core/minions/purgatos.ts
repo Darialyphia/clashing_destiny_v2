@@ -14,6 +14,13 @@ export const purgatos: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/purgatos'),
+  sounds: {
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_neutral_dancingblades_attack_swing',
+    dealDamage: 'sfx_neutral_golemdragonbone_impact',
+    takeDamage: 'sfx_neutral_dancingblades_hit',
+    death: 'sfx_neutral_golemdragonbone_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 7,

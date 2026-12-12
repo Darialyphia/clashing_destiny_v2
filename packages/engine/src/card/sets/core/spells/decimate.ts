@@ -14,6 +14,9 @@ export const decimate: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/decimate'),
+  sounds: {
+    play: 'sfx_spell_heavenstrike'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,
   manaCost: 6,

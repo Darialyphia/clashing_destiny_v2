@@ -14,6 +14,9 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/inner_focus'),
+  sounds: {
+    play: 'sfx_spell_innerfocus'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
   manaCost: 3,

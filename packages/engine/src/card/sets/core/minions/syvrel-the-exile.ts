@@ -22,6 +22,13 @@ export const syvrelTheExile: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/syvrel-the-exile'),
+  sounds: {
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_neutral_syvrel_attack_swing',
+    dealDamage: 'sfx_neutral_syvrel_attack_impact',
+    takeDamage: 'sfx_neutral_syvrel_hit',
+    death: 'sfx_neutral_syvrel_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 4,

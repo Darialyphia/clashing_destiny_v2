@@ -16,6 +16,9 @@ export const entropicDecay: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/entropic-decay'),
+  sounds: {
+    play: 'sfx_spell_entropicdecay'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
   manaCost: 3,

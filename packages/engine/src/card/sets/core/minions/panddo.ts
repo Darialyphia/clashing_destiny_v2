@@ -14,6 +14,13 @@ export const panddo: MinionBlueprint = {
   collectable: false,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/panddo'),
+  sounds: {
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_jadeogre_attack_swing',
+    dealDamage: 'sfx_neutral_spelljammer_attack_impact',
+    takeDamage: 'sfx_neutral_spelljammer_hit',
+    death: 'sfx_neutral_spelljammer_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
   manaCost: 1,

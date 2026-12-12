@@ -19,6 +19,13 @@ export const sunriser: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/sunriser'),
+  sounds: {
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_f1_sunriser_attack_swing',
+    dealDamage: 'sfx_f1_sunriser_attack_impact',
+    takeDamage: 'sfx_f1_sunriser_hit_noimpact',
+    death: 'sfx_f1_sunriser_death_alt'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 4,

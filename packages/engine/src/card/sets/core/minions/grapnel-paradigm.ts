@@ -19,6 +19,13 @@ export const grapnelParadigm: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/grapnel-paradigm'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_neutral_sunseer_attack_swing',
+    dealDamage: 'sfx_neutral_sunseer_attack_impact',
+    takeDamage: 'sfx_neutral_sunseer_hit',
+    death: 'sfx_neutral_sunseer_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 5,

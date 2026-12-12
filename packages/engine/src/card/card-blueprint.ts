@@ -61,6 +61,21 @@ export type CardArt = {
   isFullArt: boolean;
 };
 
+/**
+ * The sounds of a card: file names in the client's `assets/sfx` folder, without their extension.
+ * A missing sound means that the card has no specific one for that event.
+ */
+export type CardSounds = {
+  play?: string;
+};
+
+export type MinionSounds = CardSounds & {
+  attack?: string;
+  dealDamage?: string;
+  takeDamage?: string;
+  death?: string;
+};
+
 // fields shared by every card that goes in the main deck (minions, spells, artifacts, secrets)
 export type LeveledCardBlueprint = {
   // player level required to play the card
@@ -153,6 +168,7 @@ export const serializeTargets = (targets: Targets): SerializedTargets => {
 export type MinionBlueprint = CardBlueprintBase &
   LeveledCardBlueprint & {
   kind: Extract<CardKind, typeof CARD_KINDS.MINION>;
+  sounds?: MinionSounds;
   manaCost: number;
   manaSupply: number;
   maxHp: number;
@@ -173,6 +189,7 @@ export type MinionBlueprint = CardBlueprintBase &
 export type SpellBlueprint<T extends AnyCard = AnyCard> = CardBlueprintBase &
   LeveledCardBlueprint & {
   kind: Extract<CardKind, typeof CARD_KINDS.SPELL>;
+  sounds?: CardSounds;
   manaCost: number;
   manaSupply: number;
   speed: CardSpeed;
@@ -190,6 +207,7 @@ export type ArtifactBlueprint = CardBlueprintBase &
   manaCost: number;
   manaSupply: number;
   kind: Extract<CardKind, typeof CARD_KINDS.ARTIFACT>;
+  sounds?: CardSounds;
   durability: number;
   abilities: AbilityBlueprint<ArtifactCard, AnyCard>[];
   onInit: (game: Game, card: ArtifactCard) => Promise<void>;
@@ -212,6 +230,7 @@ export type SecretBlueprint<
 > = CardBlueprintBase &
   LeveledCardBlueprint & {
   kind: Extract<CardKind, typeof CARD_KINDS.SECRET>;
+  sounds?: CardSounds;
   manaCost: number;
   manaSupply: number;
   onInit: (game: Game, card: SecretCard) => Promise<void>;

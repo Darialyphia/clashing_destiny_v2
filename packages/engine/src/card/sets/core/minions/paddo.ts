@@ -23,6 +23,13 @@ export const paddo: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/paddo'),
+  sounds: {
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_grimrock_attack_swing',
+    dealDamage: 'sfx_f5_unstableleviathan_attack_impact',
+    takeDamage: 'sfx_f5_unstableleviathan_hit',
+    death: 'sfx_f5_unstableleviathan_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
   manaCost: 7,

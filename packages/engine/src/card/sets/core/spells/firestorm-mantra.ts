@@ -14,6 +14,9 @@ export const firestormMantra: SpellBlueprint<LocationCard> = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/firestorm-mantra'),
+  sounds: {
+    play: 'sfx_spell_voidpulse02'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
   manaCost: 4,

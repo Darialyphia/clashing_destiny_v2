@@ -15,6 +15,9 @@ export const tempest: SpellBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('spells/tempest'),
+  sounds: {
+    play: 'sfx_spell_heavenstrike'
+  },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
   manaCost: 4,

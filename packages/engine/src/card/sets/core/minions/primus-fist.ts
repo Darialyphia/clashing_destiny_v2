@@ -15,6 +15,13 @@ export const primusFist: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/primus-fist'),
+  sounds: {
+    play: 'sfx_unit_deploy',
+    attack: 'sfx_f5_vindicator_attack_impact',
+    dealDamage: 'sfx_neutral_grimrock_attack_impact',
+    takeDamage: 'sfx_neutral_grimrock_hit',
+    death: 'sfx_neutral_grimrock_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,

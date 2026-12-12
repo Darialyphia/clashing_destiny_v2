@@ -15,6 +15,13 @@ export const windbladeAdept: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/windblade-adept'),
+  sounds: {
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_f2melee_attack_swing_2',
+    dealDamage: 'sfx_f2melee_attack_impact_1',
+    takeDamage: 'sfx_f2melee_hit_2',
+    death: 'sfx_f2melee_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 2,

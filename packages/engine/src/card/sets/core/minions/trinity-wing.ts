@@ -17,6 +17,13 @@ export const trinityWing: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/trinity-wing'),
+  sounds: {
+    play: 'sfx_unit_deploy_2',
+    attack: 'sfx_spell_blindscorch',
+    dealDamage: 'sfx_f2_lanternfox_attack_impact',
+    takeDamage: 'sfx_f2_jadeogre_hit',
+    death: 'sfx_f6_draugarlord_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 5,
