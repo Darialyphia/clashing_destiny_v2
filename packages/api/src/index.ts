@@ -55,6 +55,7 @@ export {
 } from './convex/currency/currency.constants';
 export type { OpenBoosterPackOutput } from './convex/card/usecases/openBoosterPack.usecase';
 export type { RerollBoosterPackCardOutput } from './convex/card/usecases/rerollBoosterPackCard.usecase';
+export { COSMETIC_KINDS, type CosmeticKind } from './convex/cosmetic/cosmetic.constants';
 export { SHOP_CATEGORIES, type ShopCategory } from './convex/shop/shop.constants';
 export { type ShopOffer } from './convex/shop/catalog';
 export type { GetCatalogByCategoryOutput } from './convex/shop/usecases/getCatalogByCategory.usecase';

@@ -13,6 +13,7 @@ import type * as auth_passwordReset from "../auth/passwordReset.js";
 import type * as card_boosterPackPurchase from "../card/boosterPackPurchase.js";
 import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
+import type * as cosmetics from "../cosmetics.js";
 import type * as crons from "../crons.js";
 import type * as currency from "../currency.js";
 import type * as currency_gameRewards from "../currency/gameRewards.js";
@@ -74,6 +75,7 @@ declare const fullApi: ApiFromModules<{
   "card/boosterPackPurchase": typeof card_boosterPackPurchase;
   "card/cardCopies": typeof card_cardCopies;
   cards: typeof cards;
+  cosmetics: typeof cosmetics;
   crons: typeof crons;
   currency: typeof currency;
   "currency/gameRewards": typeof currency_gameRewards;

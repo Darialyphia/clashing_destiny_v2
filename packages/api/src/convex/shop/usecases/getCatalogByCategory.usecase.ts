@@ -5,6 +5,8 @@ import { shopCatalog } from '../catalog';
 import type { TransactionReadRepository } from '../../currency/repositories/transaction-read.repository';
 import type { AuthSession } from '../../auth/entities/session.entity';
 import { ensureAuthenticated } from '../../auth/auth.utils';
+import type { OwnedCosmeticReadRepository } from '../../cosmetic/repositories/ownedCosmetic.repository';
+import { isAlreadyOwned } from '../rules/alreadyOwned.rule';
 import { CURRENCY_SOURCES } from '../../currency/currency.constants';
 
 export interface GetCatalogByCategoryInput {
@@ -38,6 +40,7 @@ export class GetCatalogByCategoryUseCase
   constructor(
     protected ctx: {
       transactionReadRepo: TransactionReadRepository;
+      ownedCosmeticReadRepo: OwnedCosmeticReadRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -53,6 +56,9 @@ export class GetCatalogByCategoryUseCase
       this.ctx.session!.userId,
       CURRENCY_SOURCES.SHOP_PURCHASE
     );
+    const ownedCosmetics = await this.ctx.ownedCosmeticReadRepo.getByOwnerId(
+      this.ctx.session!.userId
+    );
     return {
       items: items.map(item => ({
         sku: item.sku,
@@ -64,16 +70,18 @@ export class GetCatalogByCategoryUseCase
         price: item.price,
         hot: item.hot,
         quantity: item.quantity,
-        canPurchase: item.purchaseLimits.every(rule =>
-          rule.canPurchase(
-            transactions.map(tx => {
-              return {
-                sku: tx.metadata!.sku,
-                purchasedAt: new Date(tx.createdAt)
-              };
-            })
+        canPurchase:
+          !isAlreadyOwned(item.contents, ownedCosmetics) &&
+          item.purchaseLimits.every(rule =>
+            rule.canPurchase(
+              transactions.map(tx => {
+                return {
+                  sku: tx.metadata!.sku,
+                  purchasedAt: new Date(tx.createdAt)
+                };
+              })
+            )
           )
-        )
       }))
     };
   }

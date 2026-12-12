@@ -3,7 +3,8 @@ import { isDefined } from '@game/shared';
 import { ensureAuthenticated } from '../../auth/auth.utils';
 import type { AuthSession } from '../../auth/entities/session.entity';
 import type { CardId } from '../../card/entities/card.entity';
-import type { FoilEffectRepository } from '../../card/repositories/foilEffect.repository';
+import { COSMETIC_KINDS } from '../../cosmetic/cosmetic.constants';
+import type { OwnedCosmeticRepository } from '../../cosmetic/repositories/ownedCosmetic.repository';
 import { type UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
 import { AppError, DomainError } from '../../utils/error';
@@ -27,7 +28,7 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
   constructor(
     private ctx: {
       deckRepo: DeckRepository;
-      foilEffectRepo: FoilEffectRepository;
+      ownedCosmeticRepo: OwnedCosmeticRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -39,7 +40,10 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
       .filter(id => id !== DEFAULT_FOIL_EFFECT.id);
     if (effectIds.length === 0) return;
 
-    const ownedIds = await this.ctx.foilEffectRepo.getOwnedIds(userId);
+    const cosmetics = await this.ctx.ownedCosmeticRepo.getByOwnerId(userId);
+    const ownedIds = cosmetics
+      .filter(({ kind }) => kind === COSMETIC_KINDS.FOIL_EFFECT)
+      .map(({ itemId }) => itemId);
     if (effectIds.some(id => !ownedIds.includes(id))) {
       throw new DomainError('You do not own this foil effect');
     }

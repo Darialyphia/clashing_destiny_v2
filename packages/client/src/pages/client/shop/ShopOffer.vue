@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  COSMETIC_KINDS,
   CURRENCY_TYPES,
   type CurrencyType,
   type GetCatalogByCategoryOutput
@@ -24,9 +25,12 @@ import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 const icon = computed(() => assets[`shop/${offer.icon}`]?.path);
 
 // foil effects are shown on a card rather than with an icon
-const foilEffectId = computed(
-  () => offer.contents.find(item => item.type === 'foilEffect')?.effectId
-);
+const foilEffectId = computed(() => {
+  const cosmetic = offer.contents.find(item => item.type === 'cosmetic');
+  return cosmetic?.kind === COSMETIC_KINDS.FOIL_EFFECT
+    ? cosmetic.itemId
+    : undefined;
+});
 const showcase = computed(
   () => foilEffectId.value && FOIL_EFFECT_DISPLAY[foilEffectId.value].showcase
 );

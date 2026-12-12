@@ -2,13 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FOIL_EFFECT, FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
 import type { AuthSession } from '../src/convex/auth/entities/session.entity';
 import type { CardId } from '../src/convex/card/entities/card.entity';
+import { COSMETIC_KINDS } from '../src/convex/cosmetic/cosmetic.constants';
 import { CURRENCY_TYPES } from '../src/convex/currency/currency.constants';
 import { Deck, type DeckDoc, type DeckId } from '../src/convex/deck/entities/deck.entity';
 import { DeckMapper } from '../src/convex/deck/mappers/deck.mapper';
 import { UpdateDeckUseCase } from '../src/convex/deck/usecases/updateDeck.usecase';
 import type { GameId } from '../src/convex/game/entities/game.entity';
 import { GetGameInfosUseCase } from '../src/convex/game/usecases/getGameInfos.usecase';
-import { shopCatalog } from '../src/convex/shop/catalog';
+import { shopCatalog, type ShopReward } from '../src/convex/shop/catalog';
+import { isAlreadyOwned } from '../src/convex/shop/rules/alreadyOwned.rule';
 import { SHOP_CATEGORIES } from '../src/convex/shop/shop.constants';
 import { PurchaseItemUseCase } from '../src/convex/shop/usecases/purchaseItem.usecase';
 import type { UserId } from '../src/convex/users/entities/user.entity';
@@ -16,6 +18,8 @@ import type { UserId } from '../src/convex/users/entities/user.entity';
 const alice = 'alice' as UserId;
 const session = { userId: alice } as AuthSession;
 const deckId = 'deck' as DeckId;
+const ownedFoilEffects = (ids: string[]) =>
+  ids.map(itemId => ({ kind: COSMETIC_KINDS.FOIL_EFFECT, itemId }));
 const [foil, otherFoil] = ['card-1', 'card-2'] as CardId[];
 
 const foilEffectOffers = shopCatalog.filter(
@@ -29,7 +33,11 @@ describe('foil effect offers', () => {
     expect(sold).toEqual(
       Object.values(FOIL_EFFECTS)
         .filter(effect => effect !== DEFAULT_FOIL_EFFECT)
-        .map(effect => ({ type: 'foilEffect', effectId: effect.id }))
+        .map(effect => ({
+          type: 'cosmetic',
+          kind: COSMETIC_KINDS.FOIL_EFFECT,
+          itemId: effect.id
+        }))
     );
   });
 
@@ -41,13 +49,19 @@ describe('foil effect offers', () => {
 });
 
 describe('buying a foil effect', () => {
-  const setup = (purchasedSkus: string[] = []) => {
+  const setup = ({
+    purchasedSkus = [],
+    ownedIds = []
+  }: { purchasedSkus?: string[]; ownedIds?: string[] } = {}) => {
     const spend = vi.fn(async () => ({ transactionId: 'tx' }));
     const grant = vi.fn(async () => {});
     const useCase = new PurchaseItemUseCase({
       session,
       currencyService: { spend },
-      foilEffectRepo: { grant },
+      ownedCosmeticRepo: {
+        grant,
+        getByOwnerId: async () => ownedFoilEffects(ownedIds)
+      },
       transactionRepo: {
         getByUserIdAndSource: async () =>
           purchasedSkus.map(sku => ({ metadata: { sku }, createdAt: Date.now() }))
@@ -69,11 +83,17 @@ describe('buying a foil effect', () => {
 
     expect(spend).toHaveBeenCalledOnce();
     expect(grant).toHaveBeenCalledOnce();
-    expect(grant).toHaveBeenCalledWith(alice, 'storm');
+    expect(grant).toHaveBeenCalledWith(
+      alice,
+      expect.objectContaining({ kind: COSMETIC_KINDS.FOIL_EFFECT, itemId: 'storm' })
+    );
   });
 
-  it('is refused, without paying, when the player already bought it', async () => {
-    const { spend, grant, buy } = setup(['foil_effect_storm']);
+  it.each([
+    ['bought it', { purchasedSkus: ['foil_effect_storm'] }],
+    ['got it without buying it', { ownedIds: ['storm'] }]
+  ])('is refused, without paying, when the player already %s', async (_, player) => {
+    const { spend, grant, buy } = setup(player);
 
     await expect(buy()).rejects.toThrow();
 
@@ -82,11 +102,34 @@ describe('buying a foil effect', () => {
   });
 
   it('is still possible after buying another one', async () => {
-    const { grant, buy } = setup(['foil_effect_blaze']);
+    const { grant, buy } = setup({
+      purchasedSkus: ['foil_effect_blaze'],
+      ownedIds: ['blaze']
+    });
 
     await buy();
 
     expect(grant).toHaveBeenCalledOnce();
+  });
+});
+
+describe('isAlreadyOwned', () => {
+  const storm = { type: 'cosmetic', kind: COSMETIC_KINDS.FOIL_EFFECT, itemId: 'storm' };
+  const gold = { type: 'currency', currencyType: CURRENCY_TYPES.GOLD, amount: 10 };
+
+  it.each([
+    ['the only cosmetic is owned', [storm], ['storm'], true],
+    [
+      'one cosmetic of several is missing',
+      [storm, { ...storm, itemId: 'blaze' }],
+      ['storm'],
+      false
+    ],
+    ['there is something else than cosmetics', [storm, gold], ['storm'], false]
+  ])('when %s', (_, contents, ownedIds, expected) => {
+    expect(isAlreadyOwned(contents as ShopReward[], ownedFoilEffects(ownedIds))).toBe(
+      expected
+    );
   });
 });
 
@@ -95,7 +138,7 @@ describe('choosing the foil effects of a deck', () => {
     const saved: any[] = [];
     const useCase = new UpdateDeckUseCase({
       session,
-      foilEffectRepo: { getOwnedIds: async () => ownedIds },
+      ownedCosmeticRepo: { getByOwnerId: async () => ownedFoilEffects(ownedIds) },
       deckRepo: {
         findById: async () =>
           new Deck(deckId, {

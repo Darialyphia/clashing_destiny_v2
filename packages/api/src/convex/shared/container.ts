@@ -19,6 +19,7 @@ import * as cardProviders from '../card/card.providers';
 import * as friendProviders from '../friend/friend.providers';
 import * as lobbyProviders from '../lobby/lobby.providers';
 import * as giftProviders from '../gift/gift.providers';
+import * as cosmeticProviders from '../cosmetic/cosmetic.providers';
 import * as currencyProviders from '../currency/currency.providers';
 import * as shopProviders from '../shop/shop.providers';
 import * as tutorialProviders from '../tutorial/tutorial.providers';
@@ -64,6 +65,7 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
     ...friendProviders.queryDependencies,
     ...lobbyProviders.queryDependencies,
     ...giftProviders.queryDependencies,
+    ...cosmeticProviders.queryDependencies,
     ...currencyProviders.queryDependencies,
     ...shopProviders.queryDependencies,
     ...tutorialProviders.queryDependencies,
@@ -102,6 +104,7 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     ...friendProviders.mutationDependencies,
     ...lobbyProviders.mutationDependencies,
     ...giftProviders.mutationDependencies,
+    ...cosmeticProviders.mutationDependencies,
     ...currencyProviders.mutationDependencies,
     ...shopProviders.mutationDependencies,
     ...tutorialProviders.mutationDependencies,

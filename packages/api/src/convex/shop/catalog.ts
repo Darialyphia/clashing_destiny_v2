@@ -1,5 +1,6 @@
 import { FOIL_EFFECTS, type FoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { PackType } from '../card/card.constants';
+import { COSMETIC_KINDS, type Cosmetic } from '../cosmetic/cosmetic.constants';
 import { CURRENCY_TYPES, type CurrencyType } from '../currency/currency.constants';
 import type { AvailabilityRule } from './rules/availability.rule';
 import { PurchaseLimitRule } from './rules/purchaseLimit.rule';
@@ -16,10 +17,7 @@ export type ShopReward =
       currencyType: CurrencyType;
       amount: number;
     }
-  | {
-      type: 'foilEffect';
-      effectId: FoilEffectId;
-    };
+  | ({ type: 'cosmetic' } & Cosmetic);
 
 export type ShopOffer = {
   sku: string;
@@ -72,7 +70,7 @@ const makeFoilEffectOffer = (
       min: 1,
       max: 1
     },
-    contents: [{ type: 'foilEffect', effectId }],
+    contents: [{ type: 'cosmetic', kind: COSMETIC_KINDS.FOIL_EFFECT, itemId: effectId }],
     availability: [],
     purchaseLimits: [new PurchaseLimitRule({ type: 'lifetime', max: 1 }, sku)]
   };

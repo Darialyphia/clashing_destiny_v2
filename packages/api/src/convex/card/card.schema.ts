@@ -25,10 +25,10 @@ const REROLLED_CARD_VALIDATOR = v.object({
 });
 
 export const cardSchemas = {
-  // one row per foil effect a player owns, the default one excepted as everybody has it
+  // Legacy: one row per foil effect a player owns, replaced by ownedCosmetics.
+  // Emptied by the moveFoilEffectsToCosmetics migration; remove once it has run in production.
   ownedFoilEffects: defineTable({
     ownerId: v.id('users'),
-    // not a union of the known ids: an effect can be withdrawn while players still own it
     effectId: v.string()
   }).index('by_owner_id', ['ownerId']),
 

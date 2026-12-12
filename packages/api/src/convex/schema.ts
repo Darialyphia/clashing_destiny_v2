@@ -9,6 +9,7 @@ import { cardSchemas } from './card/card.schema';
 import { friendSchemas } from './friend/friend.schemas';
 import { lobbySchemas } from './lobby/lobby.schemas';
 import { giftSchemas } from './gift/gift.schemas';
+import { cosmeticSchemas } from './cosmetic/cosmetic.schemas';
 import { currencySchemas } from './currency/currency.schemas';
 import { tutorialSchemas } from './tutorial/tutorial.schemas';
 
@@ -22,6 +23,7 @@ export default defineSchema({
   ...friendSchemas,
   ...lobbySchemas,
   ...giftSchemas,
+  ...cosmeticSchemas,
   ...currencySchemas,
   ...tutorialSchemas
 });

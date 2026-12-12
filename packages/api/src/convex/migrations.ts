@@ -8,6 +8,8 @@ import { BOOSTER_PACK_STATUS } from './card/card.constants';
 import { resolveLegacyDeckFaction } from './deck/deck.utils';
 import { GAME_STATUS } from './game/game.constants';
 import { gameResultFor } from './game/gameResults';
+import { COSMETIC_KINDS } from './cosmetic/cosmetic.constants';
+import { OwnedCosmeticRepository } from './cosmetic/repositories/ownedCosmetic.repository';
 import { TutorialProgressRepository } from './tutorial/repositories/tutorialProgress.repository';
 
 export const migrations = new Migrations(components.migrations, { schema });
@@ -212,6 +214,18 @@ export const backfillGamePlayerResults = migrations.define({
   }
 });
 
+// Every cosmetic a player owns is now in one table, whatever its kind.
+export const moveFoilEffectsToCosmetics = migrations.define({
+  table: 'ownedFoilEffects',
+  migrateOne: async (ctx, { _id, ownerId, effectId }) => {
+    await new OwnedCosmeticRepository({ db: ctx.db }).grant(ownerId, {
+      kind: COSMETIC_KINDS.FOIL_EFFECT,
+      itemId: effectId
+    });
+    await ctx.db.delete(_id);
+  }
+});
+
 export const runAll = migrations.runner([
   internal.migrations.setPremiumCurrency,
   internal.migrations.setDefaultGiftIcon,
@@ -221,5 +235,6 @@ export const runAll = migrations.runner([
   internal.migrations.replaceRuneCardsInUnopenedBoosterPacks,
   internal.migrations.setDeckFactions,
   internal.migrations.migrateCompletedMissions,
-  internal.migrations.backfillGamePlayerResults
+  internal.migrations.backfillGamePlayerResults,
+  internal.migrations.moveFoilEffectsToCosmetics
 ]);

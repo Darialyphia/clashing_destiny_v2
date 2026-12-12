@@ -13,7 +13,8 @@ import { match } from 'ts-pattern';
 import type { AwardCurrencyUseCase } from '../../currency/usecases/awardCurrency.usecase';
 import { BoosterPackPurchase } from '../../card/boosterPackPurchase';
 import type { BoosterPackRepository } from '../../card/repositories/booster-pack.repository';
-import type { FoilEffectRepository } from '../../card/repositories/foilEffect.repository';
+import type { OwnedCosmeticRepository } from '../../cosmetic/repositories/ownedCosmetic.repository';
+import { isAlreadyOwned } from '../rules/alreadyOwned.rule';
 import { assert } from '@game/shared';
 import { DomainError } from '../../utils/error';
 import type { TransactionId } from '../../currency/entities/transaction.entity';
@@ -40,7 +41,7 @@ export class PurchaseItemUseCase
       walletRepo: WalletRepository;
       transactionRepo: TransactionRepository;
       boosterPackRepo: BoosterPackRepository;
-      foilEffectRepo: FoilEffectRepository;
+      ownedCosmeticRepo: OwnedCosmeticRepository;
       eventEmitter: EventEmitter;
       currencyService: CurrencyService;
       awardCurrencyUseCase: AwardCurrencyUseCase;
@@ -90,8 +91,8 @@ export class PurchaseItemUseCase
           .with({ type: 'currency' }, async item => {
             await this.provideCurrency(userId, item);
           })
-          .with({ type: 'foilEffect' }, async item => {
-            await this.ctx.foilEffectRepo.grant(userId, item.effectId);
+          .with({ type: 'cosmetic' }, async item => {
+            await this.ctx.ownedCosmeticRepo.grant(userId, item);
           })
           .exhaustive();
       }
@@ -125,6 +126,12 @@ export class PurchaseItemUseCase
       new DomainError(
         `Cannot purchase product with SKU '${purchase.sku}' due to purchase limits`
       )
+    );
+
+    const ownedCosmetics = await this.ctx.ownedCosmeticRepo.getByOwnerId(session.userId);
+    assert(
+      !isAlreadyOwned(purchase.product!.contents, ownedCosmetics),
+      new DomainError(`You already own the product with SKU '${purchase.sku}'`)
     );
 
     const transaction = await this.pay(session.userId, purchase);
