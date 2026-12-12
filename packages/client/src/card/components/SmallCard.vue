@@ -3,14 +3,8 @@ import { isDefined, type Nullable } from '@game/shared';
 import { CARD_KINDS, type CardKind } from '@game/engine/src/card/card.enums';
 import CardGlare from './CardGlare.vue';
 import { useCardTilt } from '../composables/useCardtilt';
-import FoilScanlines from './foil/FoilScanlines.vue';
 import FoilSheen from './foil/FoilSheen.vue';
-import FoilOil from './foil/FoilOil.vue';
-import FoilGradient from './foil/FoilGradient.vue';
-import FoilLightGradient from './foil/FoilLightGradient.vue';
-import FoilGoldenGlare from './foil/FoilGoldenGlare.vue';
-import FoilBrightShine from './foil/FoilBrightShine.vue';
-import FoilGlitter from './foil/FoilGlitter.vue';
+import { useSmallCardFoil } from './foil/small-card/useSmallCardFoil';
 import { type SpriteData } from '@/assets';
 import type { CardArt } from '@game/engine/src/card/card-blueprint';
 import { match } from 'ts-pattern';
@@ -20,6 +14,7 @@ import { useSprite } from '@/shared/composables/useSprite.js';
 const {
   card,
   isFoil,
+  isFoilDormant = false,
   showStats = false,
   sprite,
   animationSequence,
@@ -42,6 +37,8 @@ const {
     manaCost?: number | null;
   };
   isFoil?: boolean;
+  // the foil stops shining, e.g. while the card is exhausted
+  isFoilDormant?: boolean;
   showStats?: boolean;
   sprite: Nullable<SpriteData>;
   animationSequence?: string[];
@@ -73,7 +70,7 @@ const _animationSequence = computed(() => {
     .exhaustive();
 });
 
-const { activeFrameRect, bgPosition, imageBg, on } = useSprite({
+const { activeFrameRect, bgPosition, currentFrame, imageBg, on } = useSprite({
   animationSequence: _animationSequence,
   sprite: computed(() => sprite ?? null),
   kind: computed(() => card.kind),
@@ -86,6 +83,55 @@ const onSequenceEnd = (e: { animationSequence: string[] }) => {
   emit('artSequenceEnd', e);
 };
 on('sequenceEnd', onSequenceEnd);
+
+// where the CSS below puts the sprite on the card
+const CARD_SIZE = { w: 97, h: 81 };
+const SPRITE_BOTTOM = 10;
+const spriteRect = computed(() => {
+  const { width: w, height: h } = activeFrameRect.value;
+  const offset = match(card.kind)
+    .with(CARD_KINDS.ARTIFACT, () => -16)
+    .with(CARD_KINDS.SPELL, CARD_KINDS.SECRET, () => -12)
+    .with(CARD_KINDS.MINION, CARD_KINDS.LOCATION, () => 0)
+    .exhaustive();
+  return {
+    x: (CARD_SIZE.w - w) / 2,
+    y: CARD_SIZE.h - SPRITE_BOTTOM - h + offset,
+    w,
+    h
+  };
+});
+
+const {
+  isActive: isFoilActive,
+  isTilted: isFoilTilted,
+  tilt: foilTilt,
+  backStyle: foilBackStyle,
+  frontStyle: foilFrontStyle,
+  surge: surgeFoil
+} = useSmallCardFoil({
+  isEnabled: () => !!isFoil,
+  isDormant: () => isFoilDormant,
+  root,
+  back: useTemplateRef<HTMLCanvasElement>('foilBack'),
+  front: useTemplateRef<HTMLCanvasElement>('foilFront'),
+  sprite: () => sprite,
+  spriteFrame: currentFrame,
+  spriteRect,
+  stats: () => [
+    showStats && isDefined(card.commandment),
+    showStats && isDefined(card.atk),
+    showStats && (isDefined(card.hp) || isDefined(card.durability))
+  ]
+});
+
+// the foil flares up when the card attacks
+watch(
+  () => _animationSequence.value[0],
+  animation => {
+    if (animation === ANIMATIONS_NAMES.ATTACK) surgeFoil();
+  }
+);
 
 // counts each stat's changes, so it bumps again on each one: up and green for a gain, red for a loss
 type BumpedStat = 'commandment' | 'atk' | 'hp';
@@ -115,11 +161,29 @@ const bumpClass = (stat: BumpedStat) =>
 <template>
   <div
     class="small-card"
-    :class="card.kind.toLocaleLowerCase()"
+    :class="[
+      card.kind.toLocaleLowerCase(),
+      { foil: isFoilActive, 'foil-tilted': isFoilTilted }
+    ]"
     :data-flip-id="`card_${card.id}`"
     ref="card"
   >
-    <div class="card-front">
+    <div
+      class="card-front"
+      :style="
+        isFoilTilted && {
+          '--foil-tilt-x': foilTilt.x,
+          '--foil-tilt-y': foilTilt.y,
+          '--foil-lift': foilTilt.lift
+        }
+      "
+    >
+      <canvas
+        v-if="isFoilActive"
+        ref="foilBack"
+        class="foil-plate"
+        :style="foilBackStyle"
+      />
       <div
         class="art"
         v-if="sprite"
@@ -132,10 +196,14 @@ const bumpClass = (stat: BumpedStat) =>
           '--background-height': `calc(${sprite?.sheetSize.h ?? 0}px * var(--sprite-scale) * var(--pixel-scale))`
         }"
       >
-        <FoilScanlines v-if="isFoil && card.art.foil.scanlines" />
-        <FoilGlitter v-if="isFoil && card.art.foil.glitter" />
-        <div class="sprite" />
-        <FoilBrightShine v-if="isFoil && card.art.foil.brightShine" />
+        <div class="sprite">
+          <canvas
+            v-if="isFoilActive"
+            ref="foilFront"
+            class="foil-plate"
+            :style="foilFrontStyle"
+          />
+        </div>
       </div>
 
       <template v-if="showStats">
@@ -211,14 +279,9 @@ const bumpClass = (stat: BumpedStat) =>
         </div>
       </template>
 
-      <template v-if="isFoil">
-        <FoilSheen v-if="card.art.foil.sheen" />
-        <FoilOil v-if="card.art.foil.oil" />
-        <FoilGradient v-if="card.art.foil.gradient" />
-        <FoilLightGradient v-if="card.art.foil.lightGradient" />
-        <FoilGoldenGlare v-if="card.art.foil.goldenGlare" />
-      </template>
-      <CardGlare />
+      <!-- for the browsers that cannot draw the real one -->
+      <FoilSheen v-if="isFoil && !isFoilActive" />
+      <CardGlare v-if="!isFoilActive" />
     </div>
     <div class="card-back">
       <CardGlare />
@@ -230,8 +293,6 @@ const bumpClass = (stat: BumpedStat) =>
 .small-card {
   --glare-x: calc(1px * v-bind('pointerStyle?.glareX'));
   --glare-y: calc(1px * v-bind('pointerStyle?.glareY'));
-  --foil-oil-x: calc(1px * v-bind('pointerStyle?.foilOilX'));
-  --foil-oil-y: calc(1px * v-bind('pointerStyle?.foilOilY'));
   --foil-animated-toggle: ;
   width: calc(var(--card-small-v3-width) * var(--pixel-scale));
   height: calc(var(--card-small-v3-height) * var(--pixel-scale));
@@ -251,8 +312,14 @@ const bumpClass = (stat: BumpedStat) =>
     grid-row: 1;
   }
 
-  &.location {
+  &.location:not(.foil) {
     overflow: hidden;
+  }
+
+  /* flat: the leaning card must not sink into the board, only its own layers have depth */
+  &.foil-tilted {
+    transform-style: flat;
+    z-index: 1;
   }
 }
 
@@ -266,6 +333,20 @@ const bumpClass = (stat: BumpedStat) =>
   transform-style: preserve-3d;
   --glare-mask: url('@/assets/ui/card/masks/frame-overflow-mask.png');
   --foil-mask: url('@/assets/ui/card/masks/frame-overflow-mask.png');
+
+  .foil-tilted > & {
+    transform: perspective(calc(380px * var(--pixel-scale)))
+      translateZ(calc(14px * var(--pixel-scale) * var(--foil-lift)))
+      rotateX(calc(-17deg * var(--foil-tilt-y)))
+      rotateY(calc(17deg * var(--foil-tilt-x)));
+  }
+}
+
+.foil-plate {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  backface-visibility: hidden;
 }
 
 .card-back {
@@ -449,6 +530,13 @@ const bumpClass = (stat: BumpedStat) =>
 
 .small-card:not(:hover) .art {
   z-index: 1;
+}
+/* the sprite comes out of the card, and the stats stay in front of it */
+.foil-tilted .art {
+  translate: 0 0 calc(20px * var(--pixel-scale) * var(--foil-lift));
+}
+.foil-tilted .stat {
+  translate: 0 0 calc(26px * var(--pixel-scale) * var(--foil-lift));
 }
 .art {
   position: absolute;

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
 import UiSwitch from '@/ui/components/UiSwitch.vue';
 import UnauthenticatedHeader from '@/UnauthenticatedHeader.vue';
 import CardListDrawer from './CardListDrawer.vue';
 import FoilControlsDrawer from './FoilControlsDrawer.vue';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
+import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 
 definePage({
@@ -145,6 +147,21 @@ const updateFoilOption = (key: string, value: boolean | undefined) => {
               :blueprint="selectedCard"
               is-foil
               :foil-overrides="foilOptions"
+            />
+          </div>
+          <!-- the foil of the small card has no options: it adapts to the card by itself -->
+          <h2>Small card</h2>
+          <div v-if="selectedCard" class="small-card-preview">
+            <BlueprintSmallCard
+              v-for="scale in [3, 1]"
+              :key="`${selectedCard.id}-${scale}`"
+              :style="{ '--pixel-scale': scale }"
+              :blueprint="selectedCard"
+              :sprite-scale="
+                selectedCard.kind === CARD_KINDS.LOCATION ? 1 : 1.5
+              "
+              is-foil
+              show-stats
             />
           </div>
         </div>
@@ -355,6 +372,14 @@ const updateFoilOption = (key: string, value: boolean | undefined) => {
   align-items: center;
   padding: var(--size-8);
   min-height: 600px;
+}
+
+.small-card-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--size-10);
+  padding: 120px var(--size-8) var(--size-8);
 }
 
 .controls-section {
