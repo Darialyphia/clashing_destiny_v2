@@ -27,8 +27,7 @@ export const ERASED_USER_ROWS: UserRowsLocator[] = [
   { table: 'gifts', index: 'by_receiver_id', field: 'receiverId' },
   { table: 'wallets', index: 'by_user', field: 'userId' },
   { table: 'currencyTransactions', index: 'by_user', field: 'userId' },
-  { table: 'tutorialProgress', index: 'by_user_id', field: 'userId' },
-  { table: 'completedMissions', index: 'by_user_id', field: 'userId' }
+  { table: 'tutorialProgress', index: 'by_user_id', field: 'userId' }
 ];
 
 // references left in place on purpose, as "table.field", with the reason
