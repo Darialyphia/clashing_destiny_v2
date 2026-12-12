@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAME_PHASES } from '../../src/game/game.enums';
+import { GAME_EVENTS } from '../../src/game/game.events';
 import { SimpleSupplyModifier } from '../../src/modifier/modifiers/simple-supply-modifier';
 import { TEST_PLAYER_IDS, TestSession } from '../helpers/test-session';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
@@ -105,6 +106,24 @@ describe('Hand-based mana', () => {
     await playToNextTurn(session);
 
     expect(session.player1.mana).toBe(12);
+  });
+
+  it('announces the mana set for each player, so the client can show the hand supplying it', async () => {
+    const session = await start();
+    const announced: Array<{ player: string; amount: number; mana: number }> = [];
+    session.game.on(GAME_EVENTS.PLAYER_AFTER_SET_MANA, event => {
+      announced.push({
+        ...event.serialize(),
+        mana: event.data.player.mana
+      });
+    });
+
+    await playToNextTurn(session);
+
+    expect(announced).toEqual([
+      { player: TEST_PLAYER_IDS.player1, amount: 15, mana: 15 },
+      { player: TEST_PLAYER_IDS.player2, amount: 15, mana: 15 }
+    ]);
   });
 
   it('lets effects give mana beyond the amount set at the start of the turn', async () => {

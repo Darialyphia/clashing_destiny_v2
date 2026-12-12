@@ -1,7 +1,7 @@
 import type { Game } from '../../game/game';
 import { PLAYER_EVENTS } from '../player.enums';
 import type { Player } from '../player.entity';
-import { PlayerManaChangeEvent } from '../player.events';
+import { PlayerManaChangeEvent, PlayerSetManaEvent } from '../player.events';
 import type { Interceptable } from '../../utils/interceptable';
 import { GAME_EVENTS } from '../../game/game.events';
 import { GAME_PHASES } from '../../game/game.enums';
@@ -26,8 +26,17 @@ export class ManaManagerComponent {
         event.data.to.state === GAME_PHASES.MAIN &&
         event.data.from === GAME_PHASES.DRAW
       ) {
-        this._maxMana = this.manaRegen;
-        this._mana = this._maxMana;
+        const amount = this.manaRegen;
+        await this.game.emit(
+          PLAYER_EVENTS.PLAYER_BEFORE_SET_MANA,
+          new PlayerSetManaEvent({ player: this.player, amount })
+        );
+        this._maxMana = amount;
+        this._mana = amount;
+        await this.game.emit(
+          PLAYER_EVENTS.PLAYER_AFTER_SET_MANA,
+          new PlayerSetManaEvent({ player: this.player, amount })
+        );
       }
     });
   }

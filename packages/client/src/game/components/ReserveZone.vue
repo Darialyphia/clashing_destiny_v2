@@ -4,6 +4,7 @@ import type { PlayerViewModel } from '@game/engine/src/client/view-models/player
 import { useGameUi, useMyPlayer } from '../composables/useGameClient';
 import { useDropTargetHover } from '../composables/useDropTargetHover';
 import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
+import { useManaSupplyFx } from '../composables/useManaSupplyFx';
 
 const { player } = defineProps<{ player: PlayerViewModel }>();
 
@@ -37,10 +38,16 @@ const tooltipText = computed(() => {
 // .player-mana relies on the CSS `scale` property, which gsap would fold into its own transform,
 // so we pulse an inner wrapper instead
 const manaPulseEl = useTemplateRef('manaPulse');
+
+// at the start of the turn the counter fills up as the hand supplies the mana, and pulses itself as it does
+const { displayedMana } = useManaSupplyFx(() => player, manaPulseEl);
+const shownMana = computed(() => displayedMana.value ?? player.mana);
+
 watch(
   () => player.mana,
   (mana, previousMana) => {
     if (!manaPulseEl.value || mana === previousMana) return;
+    if (displayedMana.value !== null) return;
     gsap.fromTo(
       manaPulseEl.value,
       { scale: 1 },
@@ -114,7 +121,7 @@ const onCardEnter = (el: Element, done: () => void) => {
       :id="ui.DOMSelectors.currentMana(player.id).id"
     >
       <div ref="manaPulse">
-        <rt-mana>{{ player.mana }}</rt-mana>
+        <rt-mana>{{ shownMana }}</rt-mana>
       </div>
     </div>
     <Transition name="cost-preview">

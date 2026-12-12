@@ -9,6 +9,7 @@ import {
 import GameCard from './GameCard.vue';
 import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
+import CardText from '@/card/components/CardText.vue';
 
 const { client, playerId } = useGameClient();
 const _isOpened = ref(false);
@@ -88,7 +89,7 @@ const choices = computed(() => {
   >
     <div class="content">
       <p class="text-5 mb-4 text-center" v-if="!isShowingBoard">
-        {{ label }}
+        <CardText :text="label" />
       </p>
       <div class="question-source">
         <GameCard

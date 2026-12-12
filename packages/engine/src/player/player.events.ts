@@ -29,6 +29,22 @@ export class PlayerManaChangeEvent extends TypedSerializableEvent<
   }
 }
 
+/**
+ * Mana is set to the total Supply of the hand at the start of the turn.
+ * Only the total is sent: which of the opponent's hidden cards supplied it is not revealed.
+ */
+export class PlayerSetManaEvent extends TypedSerializableEvent<
+  { player: Player; amount: number },
+  { player: string; amount: number }
+> {
+  serialize() {
+    return {
+      player: this.data.player.id,
+      amount: this.data.amount
+    };
+  }
+}
+
 export class PlayerGainVictoryPointEvent extends TypedSerializableEvent<
   { player: Player; amount: number; total: number },
   { player: string; amount: number; total: number }
@@ -73,6 +89,8 @@ export type PlayerEventMap = {
   [PLAYER_EVENTS.PLAYER_AFTER_DRAW]: PlayerDrawEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_MANA_CHANGE]: PlayerManaChangeEvent;
   [PLAYER_EVENTS.PLAYER_AFTER_MANA_CHANGE]: PlayerManaChangeEvent;
+  [PLAYER_EVENTS.PLAYER_BEFORE_SET_MANA]: PlayerSetManaEvent;
+  [PLAYER_EVENTS.PLAYER_AFTER_SET_MANA]: PlayerSetManaEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_GAIN_VICTORY_POINT]: PlayerGainVictoryPointEvent;
   [PLAYER_EVENTS.PLAYER_AFTER_GAIN_VICTORY_POINT]: PlayerGainVictoryPointEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_GAIN_EXP]: PlayerGainExpEvent;
