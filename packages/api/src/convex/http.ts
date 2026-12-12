@@ -22,7 +22,8 @@ const grantPremiumPurchase = async (
   await ctx.runMutation(internal.currency.grantPremiumPurchase, {
     userId: purchase.userId as Id<'users'>,
     amount: purchase.amount,
-    checkoutSessionId: purchase.checkoutSessionId
+    checkoutSessionId: purchase.checkoutSessionId,
+    currency: purchase.currency
   });
 };
 

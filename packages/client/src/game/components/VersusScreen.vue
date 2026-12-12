@@ -116,7 +116,7 @@ watch(
           <div class="avatar-wrap">
             <img
               class="avatar"
-              :src="assets['avatars/erina'].path"
+              :src="assets['avatars/argeon'].path"
               :alt="`${side.player.username}'s avatar`"
             />
           </div>

@@ -95,7 +95,8 @@ export const grantPremiumPurchase = internalMutationWithContainer({
   args: {
     userId: v.id('users'),
     amount: v.number(),
-    checkoutSessionId: v.string()
+    checkoutSessionId: v.string(),
+    currency: v.union(v.string(), v.null())
   },
   handler: async (container, args) => {
     const useCase = container.resolve<GrantPremiumPurchaseUseCase>(

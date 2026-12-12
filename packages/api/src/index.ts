@@ -68,6 +68,10 @@ export {
   type TutorialMissionId
 } from './convex/tutorial/tutorial.constants';
 export type { PremiumPack } from './convex/stripe';
+export {
+  premiumMonetaryValue,
+  premiumReferencePack
+} from './convex/currency/premiumValue';
 export type { GetProfileOutput as Profile } from './convex/profile/usecases/getProfile.usecase';
 export type { MatchHistoryEntry } from './convex/profile/usecases/getMatchHistory.usecase';
 export { ONLINE_ROOM_ID } from './convex/presence/presence.constants';

@@ -8,6 +8,7 @@ export interface GrantPremiumPurchaseInput {
   userId: UserId;
   amount: number;
   checkoutSessionId: string;
+  currency: string | null;
 }
 
 export interface GrantPremiumPurchaseOutput {
@@ -39,7 +40,9 @@ export class GrantPremiumPurchaseUseCase
       amount: input.amount,
       currencyType: CURRENCY_TYPES.PREMIUM,
       source: CURRENCY_SOURCES.PREMIUM_PURCHASE,
-      sourceId: input.checkoutSessionId
+      sourceId: input.checkoutSessionId,
+      // the player's first purchase decides in which currency EU rules want prices shown to them
+      metadata: { currency: input.currency }
     });
 
     return { granted: true };

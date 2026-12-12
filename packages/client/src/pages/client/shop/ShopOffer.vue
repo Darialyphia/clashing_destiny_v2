@@ -2,19 +2,23 @@
 import {
   COSMETIC_KINDS,
   CURRENCY_TYPES,
+  premiumMonetaryValue,
   type CurrencyType,
-  type GetCatalogByCategoryOutput
+  type GetCatalogByCategoryOutput,
+  type PremiumPack
 } from '@game/api';
 import { assets } from '@/assets';
 import { match } from 'ts-pattern';
-const { offer } = defineProps<{
+const { offer, gemReferencePack } = defineProps<{
   offer: GetCatalogByCategoryOutput['items'][number];
+  // null while gem packs are loading, or when they aren't sold
+  gemReferencePack: PremiumPack | null;
 }>();
 import GoldIcon from '@/player/components/GodlIcon.vue';
 import CraftignShardIcon from '@/player/components/CraftingShardIcon.vue';
 import PremiumGemIcon from '@/player/components/PremiumGemIcon.vue';
 import UiModal from '@/ui/components/UiModal.vue';
-import { useShopPurchase } from './useShop';
+import { formatPrice, useShopPurchase } from './useShop';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { useMe } from '@/auth/composables/useMe';
 import { useToast } from '@/ui/composables/useToast';
@@ -41,6 +45,12 @@ const getCurrencyComponent = (currency: CurrencyType) => {
     .with(CURRENCY_TYPES.CRAFTING_SHARDS, () => CraftignShardIcon)
     .with(CURRENCY_TYPES.PREMIUM, () => PremiumGemIcon)
     .exhaustive();
+};
+
+// the other currencies can't be bought, so they have no real money value
+const getRealPrice = (amount: number, currency: CurrencyType) => {
+  if (currency !== CURRENCY_TYPES.PREMIUM || !gemReferencePack) return null;
+  return `${formatPrice(premiumMonetaryValue(amount, gemReferencePack))}`;
 };
 
 const isDetailsModalOpened = ref(false);
@@ -135,6 +145,12 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
             class="currency-icon"
           />
           {{ price.amount }}
+          <span
+            v-if="getRealPrice(price.amount, price.currency)"
+            class="real-price"
+          >
+            {{ getRealPrice(price.amount, price.currency) }}
+          </span>
         </div>
       </template>
     </div>
@@ -185,6 +201,12 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
         <div class="summary-row">
           <span>Price per unit</span>
           <span class="currency-value">
+            <span
+              v-if="getRealPrice(selectedPrice, currency)"
+              class="real-price"
+            >
+              {{ getRealPrice(selectedPrice, currency) }}
+            </span>
             {{ selectedPrice }}
             <component
               :is="getCurrencyComponent(currency)"
@@ -218,6 +240,9 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
         <div class="summary-row total-row">
           <span>Total deducted</span>
           <span class="currency-value">
+            <span v-if="getRealPrice(totalPrice, currency)" class="real-price">
+              {{ getRealPrice(totalPrice, currency) }}
+            </span>
             {{ totalPrice }}
             <component
               :is="getCurrencyComponent(currency)"
@@ -354,6 +379,15 @@ const isFree = computed(() => offer.price.every(price => price.amount === 0));
   align-items: center;
   font-size: var(--font-size-3);
   font-weight: var(--font-weight-7);
+}
+
+.real-price {
+  margin-inline: var(--size-1);
+  font-size: 0.6em;
+  font-weight: var(--font-weight-4);
+  white-space: nowrap;
+  align-self: start;
+  opacity: 0.6;
 }
 
 .purchase-modal {

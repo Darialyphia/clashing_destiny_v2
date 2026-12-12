@@ -16,19 +16,6 @@ definePage({
     <BackButton class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0" />
     <PageTitle title="Learn to Play" />
     <section class="surface">
-      <h2 class="dual-text" data-text="Rule book">Rule book</h2>
-      <p>
-        For a comprehensive guide on how to play the game, please refer to our
-        <RouterLink
-          :to="{ name: 'HowToPlay' }"
-          class="c-primary underline font-bold"
-        >
-          How To Play
-        </RouterLink>
-        section.
-      </p>
-
-      <h2 class="dual-text" data-text="Tutorial Missions">Tutorial Missions</h2>
       <ul>
         <li v-for="mission in missions" :key="mission.id">
           <RouterLink

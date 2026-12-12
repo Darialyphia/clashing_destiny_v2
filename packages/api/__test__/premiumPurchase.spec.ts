@@ -62,7 +62,8 @@ const paidSession = {
   id: 'cs_test_123',
   mode: 'payment',
   payment_status: 'paid',
-  metadata: { userId: 'user_1', premiumAmount: '500' }
+  metadata: { userId: 'user_1', premiumAmount: '500' },
+  currency: 'eur'
 };
 
 describe('premiumPurchaseFromCheckoutSession', () => {
@@ -70,8 +71,18 @@ describe('premiumPurchaseFromCheckoutSession', () => {
     expect(premiumPurchaseFromCheckoutSession(paidSession)).toEqual({
       userId: 'user_1',
       amount: 500,
-      checkoutSessionId: 'cs_test_123'
+      checkoutSessionId: 'cs_test_123',
+      currency: 'eur'
     });
+  });
+
+  it('returns the local currency when Stripe converted the price', () => {
+    expect(
+      premiumPurchaseFromCheckoutSession({
+        ...paidSession,
+        presentment_details: { presentment_currency: 'pln' }
+      })?.currency
+    ).toBe('pln');
   });
 
   it.each(['unpaid', 'no_payment_required'])(

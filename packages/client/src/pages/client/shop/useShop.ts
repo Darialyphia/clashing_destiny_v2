@@ -27,7 +27,7 @@ export const useShopPurchase = (onSuccess?: () => void) => {
 };
 
 // packs are read from the Stripe catalog by an action, so they are fetched once rather than subscribed to
-export const usePremiumPacks = () => {
+export const usePremiumPacks = (enabled: MaybeRefOrGetter<boolean>) => {
   const packs = ref<PremiumPack[]>([]);
   const { mutate, isLoading, error } = useConvexAction(
     api.stripe.listPremiumPacks,
@@ -38,7 +38,13 @@ export const usePremiumPacks = () => {
     }
   );
   const load = () => mutate({});
-  onMounted(load);
+  watch(
+    () => toValue(enabled),
+    isEnabled => {
+      if (isEnabled) load();
+    },
+    { immediate: true }
+  );
 
   return { packs, isLoading, error, reload: load };
 };

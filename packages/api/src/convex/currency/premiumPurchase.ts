@@ -34,6 +34,8 @@ export interface PremiumPurchase {
   userId: string;
   amount: number;
   checkoutSessionId: string;
+  // what the player paid with: the local currency when Stripe converted the price
+  currency: string | null;
 }
 
 // how much of a purchase's premium currency should be taken back once `reversedAmount`
@@ -57,6 +59,8 @@ export interface CheckoutSessionLike {
   mode: string;
   payment_status: string;
   metadata: Record<string, string> | null;
+  currency: string | null;
+  presentment_details?: { presentment_currency: string };
 }
 
 // metadata is written server-side when the checkout session is created, so it can be trusted
@@ -69,5 +73,10 @@ export const premiumPurchaseFromCheckoutSession = (
   const amount = Number(session.metadata?.premiumAmount);
   if (!userId || !isPositiveInteger(amount)) return null;
 
-  return { userId, amount, checkoutSessionId: session.id };
+  return {
+    userId,
+    amount,
+    checkoutSessionId: session.id,
+    currency: session.presentment_details?.presentment_currency ?? session.currency
+  };
 };

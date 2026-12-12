@@ -25,19 +25,12 @@ const {
   kind: CardKind;
   rarity: Rarity;
   sprite: SpriteData;
-  /** a getter: the card must not render again at each frame of its sprite */
   spriteFrame: () => number;
-  /** how much the card is tilted, in degrees */
   angle: { x: number; y: number };
-  /** cuts the diamonds painted behind the sprite in crystal, otherwise they stay as they are */
   hasDiamonds?: boolean;
-  /** makes the sprite burn */
   hasFlames?: boolean;
-  /** makes lightning turn around the sprite */
   hasLightning?: boolean;
-  /** how fast it spins: 2 is twice as fast */
   lightningSpeed?: number;
-  /** how far from the sprite it is, in art pixels */
   lightningDistance?: number;
 }>();
 

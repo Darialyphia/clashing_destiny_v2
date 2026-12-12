@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { useMe } from '@/auth/composables/useMe';
 import BackButton from '@/shared/components/BackButton.vue';
-import { SHOP_CATEGORIES, type ShopCategory } from '@game/api';
+import {
+  premiumReferencePack,
+  SHOP_CATEGORIES,
+  type ShopCategory
+} from '@game/api';
 import ShopOffer from './ShopOffer.vue';
-import { useCatalogByCategory, usePremiumCurrencyEnabled } from './useShop';
+import {
+  useCatalogByCategory,
+  usePremiumCurrencyEnabled,
+  usePremiumPacks
+} from './useShop';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
 import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
 import { Icon } from '@iconify/vue';
@@ -41,6 +49,14 @@ const isPremiumCurrencyEnabled = usePremiumCurrencyEnabled();
 const showGems = computed(
   () => isPremiumCurrencyEnabled.value && isGemsSelected.value
 );
+const {
+  packs,
+  isLoading: isLoadingPacks,
+  error: packsError,
+  reload: reloadPacks
+} = usePremiumPacks(isPremiumCurrencyEnabled);
+// gives the real money value of the offers sold for gems
+const gemReferencePack = computed(() => premiumReferencePack(packs.value));
 const selectCategory = (category: ShopCategory) => {
   selectedCategoryId.value = category.id;
   isGemsSelected.value = false;
@@ -122,7 +138,13 @@ onMounted(() => {
       </aside>
 
       <section class="category-content">
-        <PremiumPacks v-if="showGems" />
+        <PremiumPacks
+          v-if="showGems"
+          :packs="packs"
+          :is-loading="isLoadingPacks"
+          :has-error="!!packsError"
+          @reload="reloadPacks"
+        />
         <div v-else-if="isLoading" class="loading-state">
           <UiSpinner size="8" />
           <span>Loading catalog...</span>
@@ -139,7 +161,7 @@ onMounted(() => {
         </div>
         <ul v-else class="offer-grid">
           <li v-for="offer in catalog.items" :key="offer.sku">
-            <ShopOffer :offer="offer" />
+            <ShopOffer :offer="offer" :gem-reference-pack="gemReferencePack" />
           </li>
         </ul>
       </section>

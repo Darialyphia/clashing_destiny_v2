@@ -12,7 +12,7 @@ const { name } = defineProps<{
     <RouterLink :to="{ name: 'Profile', params: { slug: slug } }">
       <img
         class="avatar"
-        :src="assets['avatars/erina'].path"
+        :src="assets['avatars/argeon'].path"
         alt="User Avatar"
       />
     </RouterLink>

@@ -2,10 +2,17 @@
 import { Icon } from '@iconify/vue';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
 import { useToast } from '@/ui/composables/useToast';
+import type { PremiumPack } from '@game/api';
 import PremiumPackOffer from './PremiumPackOffer.vue';
-import { useBuyPremiumPack, usePremiumPacks } from './useShop';
+import { useBuyPremiumPack } from './useShop';
 
-const { packs, isLoading, error, reload } = usePremiumPacks();
+const { packs, isLoading, hasError } = defineProps<{
+  packs: PremiumPack[];
+  isLoading: boolean;
+  hasError: boolean;
+}>();
+
+const emit = defineEmits<{ reload: [] }>();
 
 const { add: addToast } = useToast();
 const buyingPriceId = ref<string | null>(null);
@@ -30,10 +37,10 @@ const buy = (priceId: string) => {
     <UiSpinner size="8" />
     <span>Loading gem packs...</span>
   </div>
-  <div v-else-if="error" class="state">
+  <div v-else-if="hasError" class="state">
     <Icon icon="mdi:alert-circle-outline" width="48" height="48" class="state-icon" />
     <h3>Gem packs could not be loaded</h3>
-    <button type="button" class="retry" @click="reload">Try again</button>
+    <button type="button" class="retry" @click="emit('reload')">Try again</button>
   </div>
   <div v-else-if="packs.length === 0" class="state">
     <Icon

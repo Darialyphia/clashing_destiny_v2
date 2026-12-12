@@ -18,6 +18,7 @@ import type * as crons from "../crons.js";
 import type * as currency from "../currency.js";
 import type * as currency_gameRewards from "../currency/gameRewards.js";
 import type * as currency_premiumPurchase from "../currency/premiumPurchase.js";
+import type * as currency_premiumValue from "../currency/premiumValue.js";
 import type * as currency_spendingAmount from "../currency/spendingAmount.js";
 import type * as deck_premadeDecks from "../deck/premadeDecks.js";
 import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPremadeDeck.js";
@@ -80,6 +81,7 @@ declare const fullApi: ApiFromModules<{
   currency: typeof currency;
   "currency/gameRewards": typeof currency_gameRewards;
   "currency/premiumPurchase": typeof currency_premiumPurchase;
+  "currency/premiumValue": typeof currency_premiumValue;
   "currency/spendingAmount": typeof currency_spendingAmount;
   "deck/premadeDecks": typeof deck_premadeDecks;
   "deck/usecases/grantPremadeDeck": typeof deck_usecases_grantPremadeDeck;
