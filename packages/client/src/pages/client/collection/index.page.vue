@@ -4,6 +4,8 @@ import DeckList from './DeckList.vue';
 import DeckEditor from './DeckEditor.vue';
 import Collection from './Collection.vue';
 import CollectionFilters from './CollectionFilters.vue';
+import DeckCardGhosts from './DeckCardGhosts.vue';
+import { provideDeckCardDrag } from './useDeckCardDrag';
 import CardDetailsModal from './CardDetailsModal/index.vue';
 import { useResponsive } from '@/shared/composables/useResponsive';
 
@@ -15,7 +17,9 @@ definePage({
   }
 });
 
-const { isEditingDeck, cardScale } = provideCollectionPage();
+const collection = provideCollectionPage();
+const { isEditingDeck, cardScale } = collection;
+const { deckZone, dragged, willDrop } = provideDeckCardDrag(collection);
 
 const isSidebarContentDisplayed = ref(false);
 setTimeout(() => {
@@ -33,7 +37,16 @@ const { isSmallViewport } = useResponsive();
 
     <CardDetailsModal />
 
-    <aside class="right-sidebar surface">
+    <DeckCardGhosts />
+
+    <aside
+      ref="deckZone"
+      class="right-sidebar surface"
+      :class="{
+        'drop-target': dragged?.source === 'collection',
+        'is-over': dragged?.source === 'collection' && willDrop
+      }"
+    >
       <template v-if="isSidebarContentDisplayed">
         <DeckList v-if="!isEditingDeck" />
         <DeckEditor v-else />
@@ -77,8 +90,9 @@ const { isSmallViewport } = useResponsive();
   overflow-y: hidden;
   grid-row: 1 / -1;
   grid-column: 2;
-  transition: translate 0.75s var(--ease-bounce-2);
-  transition-delay: 0.4s;
+  transition:
+    translate 0.75s var(--ease-bounce-2) 0.4s,
+    filter 0.2s var(--ease-2);
   overflow-x: hidden;
   @starting-style {
     translate: 100% 0;
@@ -86,6 +100,13 @@ const { isSmallViewport } = useResponsive();
   @screen lt-lg {
     grid-column: 2;
     padding-inline: var(--size-3);
+  }
+
+  &.drop-target {
+    filter: drop-shadow(0 0 4px hsl(var(--yellow-5-hsl) / 0.6));
+  }
+  &.is-over {
+    filter: brightness(1.2) drop-shadow(0 0 10px var(--yellow-5));
   }
 }
 </style>

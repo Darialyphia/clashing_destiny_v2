@@ -25,6 +25,12 @@ import { useRouteQuery } from '@vueuse/router';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import type { DeckFactionId } from '@game/engine/src/card/factions/factions';
 
+export type DeckChange = {
+  type: 'added' | 'removed';
+  cardId: string;
+  blueprintId: string;
+};
+
 export type CollectionContext = CardListContext & {
   viewMode: Ref<'expanded' | 'compact'>;
   isEditingDeck: Ref<boolean>;
@@ -34,6 +40,8 @@ export type CollectionContext = CardListContext & {
     meta: DeckBuilderCardMeta;
   }) => void;
   removeCardFromDeck: (cardId: string) => void;
+  /** the last change made by the player to the deck being edited */
+  lastDeckChange: Ref<Nullable<DeckChange>>;
   playCardAddDeniedSound: () => void;
   decks: Ref<UserDeck[]>;
   createDeck: (factionId: DeckFactionId) => void;
@@ -92,6 +100,8 @@ export const provideCollectionPage = () => {
     )
   ) as Ref<DeckBuilderViewModel>;
 
+  const lastDeckChange = shallowRef<Nullable<DeckChange>>(null);
+
   const selectedDeckId = useRouteQuery('deck') as Ref<Nullable<DeckId>>;
 
   const selectedDeck = computed(
@@ -102,6 +112,7 @@ export const provideCollectionPage = () => {
     newDeck => {
       // while editing a deck, Off-faction cards show their reduced Supply
       deckFactionId.value = newDeck?.factionId ?? null;
+      lastDeckChange.value = null;
 
       if (!newDeck) {
         deckBuilder.value.reset();
@@ -239,12 +250,25 @@ export const provideCollectionPage = () => {
     deckBuilder,
     addCardToDeck: card => {
       changeDeck(() => deckBuilder.value.addCard(card));
+      lastDeckChange.value = {
+        type: 'added',
+        cardId: card.meta.cardId,
+        blueprintId: card.blueprintId
+      };
       addCardSound.value?.play();
     },
     removeCardFromDeck: cardId => {
+      const card = deckBuilder.value.getCardById(cardId);
+      if (!card) return;
       changeDeck(() => deckBuilder.value.removeCard(cardId));
+      lastDeckChange.value = {
+        type: 'removed',
+        cardId,
+        blueprintId: card.blueprintId
+      };
       removeCardSound.value?.play();
     },
+    lastDeckChange,
     playCardAddDeniedSound: () => {
       cardAddDeniedSound.value?.play();
     },

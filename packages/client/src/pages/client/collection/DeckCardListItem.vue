@@ -10,7 +10,8 @@ import { sprites } from '@/assets';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import type { DeckBuilderCardMeta } from '@/card/deck-builder.model';
 import { useCardTilt } from '@/card/composables/useCardtilt';
-import { useCollectionPage } from './useCollectionPage';
+import { useCollectionPage, type DeckChange } from './useCollectionPage';
+import { useDeckCardDrag } from './useDeckCardDrag';
 import FoilSheen from '@/card/components/foil/FoilSheen.vue';
 import FoilOil from '@/card/components/foil/FoilOil.vue';
 import FoilEmboss from '@/card/components/foil/FoilEmboss.vue';
@@ -30,7 +31,33 @@ const { card } = defineProps<{
   };
 }>();
 
-const { removeCardFromDeck, deckFactionId } = useCollectionPage();
+const { removeCardFromDeck, deckFactionId, lastDeckChange, deckEditorOptions } =
+  useCollectionPage();
+
+const { dragged, onPointerdown } = useDeckCardDrag();
+const isDragged = computed(
+  () =>
+    dragged.value?.source === 'deck' &&
+    dragged.value.card.cardId === card.meta.cardId
+);
+
+const isPreviewOpened = ref(false);
+
+// a new id for every change, so that the animation restarts when the same card changes again
+const feedback = ref<{ id: number; type: DeckChange['type'] } | null>(null);
+let nextFeedbackId = 0;
+watch(
+  lastDeckChange,
+  change => {
+    if (!change) return;
+    const isSameCard = deckEditorOptions.value.collapseFoil
+      ? change.blueprintId === card.blueprintId
+      : change.cardId === card.meta.cardId;
+    if (!isSameCard) return;
+    feedback.value = { id: nextFeedbackId++, type: change.type };
+  },
+  { immediate: true }
+);
 
 const root = useTemplateRef('root');
 const { pointerStyle, onMousemove, onMouseleave, onMouseEnter } = useCardTilt(
@@ -69,13 +96,34 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
 </script>
 
 <template>
-  <HoverCardRoot :open-delay="100" :close-delay="0">
-    <HoverCardTrigger v-bind="$attrs" as-child>
-      <li
+  <HoverCardRoot
+    :open="isPreviewOpened && !dragged"
+    :open-delay="100"
+    :close-delay="0"
+    @update:open="isPreviewOpened = $event"
+  >
+    <HoverCardTrigger as-child>
+      <div
         ref="root"
-        :class="card.blueprint.kind.toLocaleLowerCase()"
+        :class="[
+          card.blueprint.kind.toLocaleLowerCase(),
+          { dragged: isDragged }
+        ]"
         class="deck-item"
-        @click="removeCardFromDeck(card.meta!.cardId)"
+        @click="removeCardFromDeck(card.meta.cardId)"
+        @pointerdown="
+          onPointerdown($event, {
+            card: {
+              blueprint: card.blueprint,
+              cardId: card.meta.cardId,
+              isFoil: card.meta.isFoil
+            },
+            source: 'deck',
+            element: root,
+            canDrag: true
+          })
+        "
+        @dragstart.prevent
         @mousemove="onMousemove"
         @mouseenter="onMouseEnter"
         @mouseleave="onMouseleave"
@@ -109,7 +157,17 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
         </span>
 
         <CardGlare />
-      </li>
+
+        <div
+          v-if="feedback"
+          :key="feedback.id"
+          class="feedback"
+          :class="feedback.type"
+          @animationend.self="feedback = null"
+        >
+          <span>{{ feedback.type === 'added' ? '+1' : '-1' }}</span>
+        </div>
+      </div>
     </HoverCardTrigger>
     <HoverCardPortal>
       <HoverCardContent side="left" :side-offset="10">
@@ -144,17 +202,65 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
     center center,
     calc(100% + 40px) -35px;
   background-size: cover, calc(2px * 96);
-  transition: transform 0.3s var(--ease-2);
   overflow: hidden;
   margin-block: var(--size-1);
+  /* on touch devices, swiping vertically scrolls the list and swiping sideways drags the card */
+  touch-action: pan-y;
 
-  @starting-style {
-    opacity: 0;
-    transform: translateX(-3rem);
+  &.dragged {
+    opacity: 0.4;
   }
 
   @screen lt-lg {
     padding-left: var(--size-1);
+  }
+}
+
+@keyframes deck-item-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes deck-item-count {
+  from {
+    transform: translateY(60%);
+  }
+  30% {
+    transform: translateY(0);
+  }
+}
+
+.feedback {
+  --feedback-color: var(--yellow-5);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: var(--size-3);
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--feedback-color));
+  box-shadow: inset 0 0 0 2px var(--feedback-color);
+  animation: deck-item-flash 0.7s var(--ease-in-2) forwards;
+
+  &.removed {
+    --feedback-color: var(--red-7);
+  }
+
+  > span {
+    font-size: var(--font-size-3);
+    font-weight: var(--font-weight-8);
+    -webkit-text-stroke: 4px black;
+    paint-order: stroke fill;
+    animation: deck-item-count 0.7s var(--ease-out-3);
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 }
 

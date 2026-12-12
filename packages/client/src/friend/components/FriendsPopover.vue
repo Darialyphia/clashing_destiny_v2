@@ -14,6 +14,7 @@ import {
 } from '../composables/useFriends';
 import FriendListItem from './FriendListItem.vue';
 import FriendConversation from './FriendConversation.vue';
+import FancyButton from '@/ui/components/FancyButton.vue';
 
 const { isOpened } = defineProps<{ isOpened: boolean }>();
 
@@ -69,7 +70,7 @@ const { mutate: declineRequest } = useDeclineFriendRequest();
         <div class="friends-popover">
           <div class="friends-list surface">
             <header>
-              <h2>Friends</h2>
+              <h2>Your friends</h2>
               <span v-if="friends?.length" class="count">
                 {{ friends.length }}
               </span>
@@ -77,20 +78,20 @@ const { mutate: declineRequest } = useDeclineFriendRequest();
 
             <form
               class="add-friend"
-              @submit.prevent="sendFriendRequest({ receiverUsername: username })"
+              @submit.prevent="
+                sendFriendRequest({ receiverUsername: username })
+              "
             >
               <UiTextInput
                 v-model="username"
                 placeholder="Add a friend by username"
                 class="flex-1"
               />
-              <UiButton
+              <FancyButton
                 class="primary-button"
-                :disabled="!username.trim()"
-                :is-loading="isSendingRequest"
-              >
-                Add
-              </UiButton>
+                :disabled="!username.trim() || isSendingRequest"
+                text="Add"
+              />
             </form>
 
             <div class="sections fancy-scrollbar">
@@ -194,6 +195,13 @@ const { mutate: declineRequest } = useDeclineFriendRequest();
   gap: var(--size-4);
 }
 
+h2 {
+  font-size: var(--font-size-1);
+  font-weight: var(--font-weight-4);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #d1b07d;
+}
 header {
   display: flex;
   align-items: center;

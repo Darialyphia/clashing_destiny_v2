@@ -32,14 +32,16 @@ export const theOstracon: LocationBlueprint = {
               event.data.card.isAlive &&
               event.data.locationCard.equals(card),
             async handler(event) {
-              await game.emit(
-                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-                new CardEffectTriggeredEvent({
-                  card,
-                  message: 'The Ostracon effect triggered'
-                })
-              );
-              await event.data.card.destroy(card);
+              await game.inputSystem.schedule(async () => {
+                await game.emit(
+                  GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                  new CardEffectTriggeredEvent({
+                    card,
+                    message: 'The Ostracon effect triggered'
+                  })
+                );
+                await event.data.card.destroy(card);
+              });
             }
           })
         ]

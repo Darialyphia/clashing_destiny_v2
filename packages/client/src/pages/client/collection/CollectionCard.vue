@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useResponsive } from '@/shared/composables/useResponsive';
 import { useCollectionPage } from './useCollectionPage';
+import { useDeckCardDrag, type DeckCard } from './useDeckCardDrag';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import type { CardId } from '@game/api';
@@ -20,7 +21,6 @@ const {
   isEditingDeck,
   selectCard,
   selectedCard,
-  addCardToDeck,
   playCardAddDeniedSound,
   deckFactionId
 } = useCollectionPage();
@@ -46,6 +46,20 @@ const canAddCard = computed(() => {
   );
 });
 
+const root = useTemplateRef('root');
+
+const { dragged, onPointerdown, addFromElement } = useDeckCardDrag();
+const deckCard = computed<DeckCard>(() => ({
+  blueprint: card.card,
+  cardId: card.id as CardId,
+  isFoil: card.isFoil
+}));
+const isDragged = computed(
+  () =>
+    dragged.value?.source === 'collection' &&
+    dragged.value.card.cardId === card.id
+);
+
 const onClick = () => {
   if (!isEditingDeck.value) return;
   if (!canAddCard.value) {
@@ -53,13 +67,7 @@ const onClick = () => {
     return;
   }
 
-  addCardToDeck({
-    blueprintId: card.card.id,
-    meta: {
-      cardId: card.id as CardId,
-      isFoil: card.isFoil
-    }
-  });
+  addFromElement(deckCard.value, root.value);
 };
 
 const isInvisible = ref(false);
@@ -77,11 +85,10 @@ watch(selectedCard, () => {
 
 const { isTouchDevice } = useResponsive();
 const onRightClick = () => {
-  if (isTouchDevice) return;
+  if (isTouchDevice || dragged.value) return;
   selectCard(card.id);
 };
 
-const root = useTemplateRef('root');
 useDoubleTap(root, () => {
   selectCard(card.id);
 });
@@ -97,10 +104,21 @@ useDoubleTap(root, () => {
       class="collection-card"
       :class="{
         disabled: card.copiesOwned === 0 || (isEditingDeck && !canAddCard),
-        invisible: isInvisible
+        invisible: isInvisible,
+        editing: isEditingDeck,
+        dragged: isDragged
       }"
       :data-flip-id="`collection-card-${card.id}`"
       @click="onClick"
+      @pointerdown="
+        onPointerdown($event, {
+          card: deckCard,
+          source: 'collection',
+          element: root,
+          canDrag: canAddCard
+        })
+      "
+      @dragstart.prevent
       @contextmenu.prevent="onRightClick"
     />
 
@@ -124,6 +142,15 @@ useDoubleTap(root, () => {
   &.invisible {
     opacity: 0;
     pointer-events: none;
+  }
+
+  /* on touch devices, swiping vertically scrolls the list and swiping sideways drags the card */
+  &.editing {
+    touch-action: pan-y;
+  }
+
+  &.dragged {
+    opacity: 0.4;
   }
 }
 

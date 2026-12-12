@@ -101,6 +101,9 @@ const tag = computed(() => {
       border-image-source: url('@/assets/ui/button-disabled.png');
       cursor: not-allowed;
       opacity: 0.8;
+      & .content::after {
+        background-image: linear-gradient(#cdd1c7, #cdd1c7 50%, #6b7f7e 50%);
+      }
     }
 
     &,
