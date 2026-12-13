@@ -8,14 +8,17 @@ import {
 } from '@game/api';
 import ShopOffer from './ShopOffer.vue';
 import ShopStage from './ShopStage.vue';
-import ShopWallet from './ShopWallet.vue';
+import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
+import {
+  SHOP_GEMS_CATEGORY,
+  usePremiumCurrencyEnabled
+} from '@/player/composables/usePremiumCurrency';
 import {
   getBestValuePack,
   getBoosterSavings,
   getEmptyCategoryIds,
   SHOP_CONTEXT,
   useCatalogByCategory,
-  usePremiumCurrencyEnabled,
   usePremiumPacks
 } from './useShop';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
@@ -50,7 +53,7 @@ const categories = Object.values(SHOP_CATEGORIES);
 // computed once: the sidebar marks the categories that have nothing for sale yet
 const emptyCategoryIds = getEmptyCategoryIds();
 
-// in the url so that other pages can link to a category
+// in the url so that other pages can link to a category, or to the gem packs
 const selectedCategoryId = useRouteQuery<string>(
   'category',
   SHOP_CATEGORIES.BOOSTER_PACKS.id
@@ -65,11 +68,11 @@ const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
 const savings = computed(() => getBoosterSavings(catalog.value?.items ?? []));
 
 // gem packs are sold through Stripe, not the shop catalog, so they get their own client-side category
-const isGemsSelected = ref(false);
-// hidden while the deployment's Stripe configuration is incomplete
 const isPremiumCurrencyEnabled = usePremiumCurrencyEnabled();
 const showGems = computed(
-  () => isPremiumCurrencyEnabled.value && isGemsSelected.value
+  () =>
+    isPremiumCurrencyEnabled.value &&
+    selectedCategoryId.value === SHOP_GEMS_CATEGORY
 );
 const {
   packs,
@@ -82,16 +85,13 @@ const gemReferencePack = computed(() => premiumReferencePack(packs.value));
 const bestValuePack = computed(() => getBestValuePack(packs.value));
 
 const tabSound = useSoundEffect('sfx_ui_tab_in', { volume: 0.5, throttle: 80 });
+// on the query rather than the sidebar, as the wallet's "Get gems" link switches tabs too
+watch(selectedCategoryId, () => tabSound.value?.play());
 const selectCategory = (category: ShopCategory) => {
-  if (!showGems.value && selectedCategory.value.id === category.id) return;
   selectedCategoryId.value = category.id;
-  isGemsSelected.value = false;
-  tabSound.value?.play();
 };
 const selectGems = () => {
-  if (showGems.value) return;
-  isGemsSelected.value = true;
-  tabSound.value?.play();
+  selectedCategoryId.value = SHOP_GEMS_CATEGORY;
 };
 
 provide(SHOP_CONTEXT, {
@@ -102,15 +102,6 @@ provide(SHOP_CONTEXT, {
   showGems: selectGems
 });
 
-const header = computed(() =>
-  showGems.value
-    ? {
-        name: 'Gems',
-        description:
-          'Gems buy booster packs, bundles and cosmetics in the shop.'
-      }
-    : selectedCategory.value
-);
 const contentKey = computed(() =>
   showGems.value ? 'gems' : selectedCategory.value.id
 );
@@ -123,7 +114,6 @@ onMounted(() => {
   const checkout = route.query.checkout;
   if (checkout !== 'success' && checkout !== 'cancel') return;
 
-  isGemsSelected.value = true;
   addToast(
     checkout === 'success'
       ? {
@@ -138,7 +128,9 @@ onMounted(() => {
           variant: 'info'
         }
   );
-  router.replace({ query: { ...route.query, checkout: undefined } });
+  router.replace({
+    query: { ...route.query, category: SHOP_GEMS_CATEGORY, checkout: undefined }
+  });
 });
 </script>
 
@@ -151,7 +143,7 @@ onMounted(() => {
         <h1 class="dual-text" data-text="Shop">Shop</h1>
         <span class="title-ornament" aria-hidden="true" />
       </div>
-      <ShopWallet class="header-wallet" />
+      <PlayerCurrencies class="header-wallet" />
     </header>
 
     <main class="shop-layout">
@@ -208,12 +200,6 @@ onMounted(() => {
       </aside>
 
       <section class="category-content">
-        <header :key="contentKey" class="category-header">
-          <h2 class="category-title dual-text" :data-text="header.name">
-            {{ header.name }}
-          </h2>
-        </header>
-
         <div :key="contentKey" class="category-body">
           <PremiumPacks
             v-if="showGems"

@@ -18,15 +18,10 @@ import {
 import { shopCatalog } from '@game/api/src/convex/shop/catalog';
 import { FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
-import { useConvexAction, useConvexQuery } from '@convex-vue/core';
-import type { InjectionKey } from 'vue';
+import { useConvexAction } from '@convex-vue/core';
+import type { InjectionKey, Ref } from 'vue';
 
 export type CatalogOffer = GetCatalogByCategoryOutput['items'][number];
-
-export const usePremiumCurrencyEnabled = () => {
-  const { data } = useConvexQuery(api.stripe.premiumCurrencyStatus, {});
-  return computed(() => data.value?.premiumCurrencyEnabled ?? false);
-};
 
 export const useCatalogByCategory = (
   category: MaybeRefOrGetter<ShopCategory>
@@ -124,7 +119,10 @@ const pricePerPack = (offer: CatalogOffer, currency: CurrencyType) => {
   if (reward.type !== 'boosterPack') return null;
   const price = offer.price.find(p => p.currency === currency);
   if (!price || price.amount === 0) return null;
-  return { packType: reward.packType, unitPrice: price.amount / reward.quantity };
+  return {
+    packType: reward.packType,
+    unitPrice: price.amount / reward.quantity
+  };
 };
 
 /**
@@ -181,7 +179,10 @@ export const getBestValuePack = (packs: PremiumPack[]) => {
 };
 
 /** The cheapest pack that covers a shortfall of gems, or the biggest one when none does. */
-export const getPackForShortfall = (packs: PremiumPack[], shortfall: number) => {
+export const getPackForShortfall = (
+  packs: PremiumPack[],
+  shortfall: number
+) => {
   if (!packs.length) return null;
   const sorted = [...packs].sort((a, b) => a.unitAmount - b.unitAmount);
   return (
@@ -269,7 +270,12 @@ export const getOfferContents = (
         icon: 'i-game-icons-sparkles'
       };
     }
-    return { key, quantity: null, label: 'Cosmetic', icon: 'i-game-icons-present' };
+    return {
+      key,
+      quantity: null,
+      label: 'Cosmetic',
+      icon: 'i-game-icons-present'
+    };
   });
 
 /** The art of the pack an offer made only of booster packs sells, and how many of them it holds. */
@@ -291,52 +297,6 @@ export const getBoosterPackCount = (offer: CatalogOffer) =>
       reward.type === 'boosterPack' ? total + reward.quantity : total,
     0
   );
-
-/**
- * Follows a number by counting up or down to it, and tells which way it last moved.
- * The first known value is shown at once: undefined means it is still loading.
- */
-export const useTweenedNumber = (
-  source: () => number | undefined,
-  duration = 700
-) => {
-  const value = ref(source() ?? 0);
-  const direction = ref<'up' | 'down' | null>(null);
-  let frame = 0;
-  let directionTimeout: ReturnType<typeof setTimeout> | undefined;
-
-  watch(source, (to, previous) => {
-    if (to === undefined) return;
-    cancelAnimationFrame(frame);
-    clearTimeout(directionTimeout);
-    if (previous === undefined) {
-      value.value = to;
-      return;
-    }
-    const from = value.value;
-    if (from === to) return;
-    direction.value = to > from ? 'up' : 'down';
-    directionTimeout = setTimeout(() => {
-      direction.value = null;
-    }, duration + 400);
-
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - progress) ** 3;
-      value.value = Math.round(from + (to - from) * eased);
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-  });
-
-  onScopeDispose(() => {
-    cancelAnimationFrame(frame);
-    clearTimeout(directionTimeout);
-  });
-
-  return { value, direction };
-};
 
 /** What the shop page shares with its offers, so one can send the player to the gem packs. */
 export type ShopContext = {
