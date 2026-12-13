@@ -1,4 +1,4 @@
-export const rawAssets = import.meta.glob('./**/*.{png,jpg}', {
+export const rawAssets = import.meta.glob('./**/*.{png,jpg,webp}', {
   eager: true,
   query: 'url'
 }) as Record<string, { default: string }>;

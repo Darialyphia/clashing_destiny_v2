@@ -45,7 +45,9 @@ const showcase = computed(
 
 // offers of booster packs show the pack itself, stacked when there are several
 const boosterArt = computed(() => getBoosterArt(offer, assets));
-const stackLayers = computed(() => Math.min(3, boosterArt.value?.quantity ?? 0));
+const stackLayers = computed(() =>
+  Math.min(3, boosterArt.value?.quantity ?? 0)
+);
 
 const isFree = computed(() => offer.price.every(price => price.amount === 0));
 const ownedLabel = computed(() =>
@@ -71,7 +73,9 @@ const isDetailsModalOpened = ref(false);
       <template v-if="offer.canPurchase">
         <ShopRibbon v-if="offer.hot" color="red">Hot!</ShopRibbon>
         <ShopRibbon v-if="isFree" color="gold">Free</ShopRibbon>
-        <ShopRibbon v-if="savings" color="green">Save {{ savings }}%</ShopRibbon>
+        <ShopRibbon v-if="savings" color="green">
+          Save {{ savings }}%
+        </ShopRibbon>
       </template>
     </template>
 
@@ -118,12 +122,17 @@ const isDetailsModalOpened = ref(false);
         <span class="i-mdi-chevron-right free-arrow" aria-hidden="true" />
       </div>
       <div v-else class="prices">
-        <template v-for="(price, priceIndex) in offer.price" :key="price.currency">
+        <template
+          v-for="(price, priceIndex) in offer.price"
+          :key="price.currency"
+        >
           <span v-if="priceIndex > 0" class="or">or</span>
           <ShopPrice
             :amount="price.amount"
             :currency="price.currency"
-            :real-price="getRealPrice(price.amount, price.currency, gemReferencePack)"
+            :real-price="
+              getRealPrice(price.amount, price.currency, gemReferencePack)
+            "
           />
         </template>
       </div>

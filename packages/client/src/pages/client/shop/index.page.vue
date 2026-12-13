@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assets } from '@/assets';
 import { useMe } from '@/auth/composables/useMe';
 import BackButton from '@/shared/components/BackButton.vue';
 import {
@@ -40,14 +41,14 @@ definePage({
 const { data: me } = useMe();
 
 const CATEGORY_ICONS: Record<ShopCategory['id'], string> = {
-  [SHOP_CATEGORIES.BOOSTER_PACKS.id]: 'i-game-icons-card-random',
-  [SHOP_CATEGORIES.STARTER_DECKS.id]: 'i-game-icons-card-pickup',
-  [SHOP_CATEGORIES.BUNDLES.id]: 'i-game-icons-open-treasure-chest',
-  [SHOP_CATEGORIES.CARD_SKINS.id]: 'i-game-icons-paint-brush',
-  [SHOP_CATEGORIES.ALT_ARTS.id]: 'i-game-icons-mona-lisa',
-  [SHOP_CATEGORIES.FOIL_EFFECTS.id]: 'i-game-icons-sparkles',
-  [SHOP_CATEGORIES.AVATARS.id]: 'i-game-icons-visored-helm',
-  [SHOP_CATEGORIES.EMOTES.id]: 'i-game-icons-chat-bubble'
+  [SHOP_CATEGORIES.BOOSTER_PACKS.id]: 'booster_packs',
+  [SHOP_CATEGORIES.STARTER_DECKS.id]: 'starter_decks',
+  [SHOP_CATEGORIES.BUNDLES.id]: 'bundles',
+  [SHOP_CATEGORIES.CARD_SKINS.id]: 'card_skins',
+  [SHOP_CATEGORIES.ALT_ARTS.id]: 'alt_arts',
+  [SHOP_CATEGORIES.FOIL_EFFECTS.id]: 'foil_effects',
+  [SHOP_CATEGORIES.AVATARS.id]: 'avatars',
+  [SHOP_CATEGORIES.EMOTES.id]: 'emotes'
 };
 const categories = Object.values(SHOP_CATEGORIES);
 // computed once: the sidebar marks the categories that have nothing for sale yet
@@ -186,7 +187,7 @@ onMounted(() => {
               >
                 <span
                   class="category-icon"
-                  :class="CATEGORY_ICONS[category.id]"
+                  :style="`--bg: url(${assets[`shop/${CATEGORY_ICONS[category.id]}`]?.path})`"
                   aria-hidden="true"
                 />
                 <span class="category-name">{{ category.name }}</span>
@@ -248,8 +249,12 @@ onMounted(() => {
   flex-direction: column;
   gap: var(--size-4);
   padding: var(--size-5) clamp(var(--size-4), 4vw, var(--size-9));
-  background-image: url('@/assets/backgrounds/main-menu-overlay.png');
-  background-size: cover;
+  background:
+    url('@/assets/backgrounds/main-menu-overlay.png'),
+    url('@/assets/backgrounds/shop.webp');
+  background-size:
+    100% 100%,
+    cover;
   background-attachment: fixed;
   color: var(--text-1);
 }
@@ -311,7 +316,7 @@ onMounted(() => {
 .shop-layout {
   flex: 1;
   display: grid;
-  grid-template-columns: 18rem minmax(0, 1fr);
+  grid-template-columns: 22rem minmax(0, 1fr);
   align-items: stretch;
   gap: var(--size-5);
 }
@@ -410,7 +415,7 @@ onMounted(() => {
   border: 1px solid transparent;
   color: var(--text-2);
   font-family: 'Lato', sans-serif;
-  font-size: var(--font-size-1);
+  font-size: var(--font-size-3);
   font-weight: var(--font-weight-7);
   text-align: start;
   transition:
@@ -449,9 +454,6 @@ onMounted(() => {
     &::before {
       scale: 1;
     }
-    .category-icon {
-      filter: drop-shadow(0 0 6px currentColor);
-    }
   }
 
   &.soon:not(.selected) {
@@ -464,9 +466,10 @@ onMounted(() => {
 
 .category-icon {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
   color: var(--primary);
+  background: var(--bg) no-repeat center/cover;
+  width: calc(110px / 3);
+  height: calc(110px / 3);
 }
 
 .category-name {
