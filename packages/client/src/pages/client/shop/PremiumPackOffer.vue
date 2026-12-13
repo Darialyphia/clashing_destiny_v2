@@ -1,94 +1,122 @@
 <script setup lang="ts">
 import type { PremiumPack } from '@game/api';
+import { assets } from '@/assets';
 import PremiumGemIcon from '@/player/components/PremiumGemIcon.vue';
-import { formatPrice } from './useShop';
+import ShopCard from './ShopCard.vue';
+import ShopRibbon from './ShopRibbon.vue';
+import { formatPrice, getPackImage, GEMS_ACCENT } from './useShop';
 
-const { pack, isLoading, disabled } = defineProps<{
+const {
+  pack,
+  bonus = 0,
+  isBestValue = false,
+  isLoading = false,
+  index = 0
+} = defineProps<{
   pack: PremiumPack;
-  isLoading: boolean;
-  disabled: boolean;
+  // how many more gems for the money than the reference pack, in percent
+  bonus?: number;
+  isBestValue?: boolean;
+  isLoading?: boolean;
+  index?: number;
 }>();
 
-const emit = defineEmits<{ buy: [] }>();
+const emit = defineEmits<{ select: [] }>();
+
+const image = computed(() => getPackImage(pack, assets));
 </script>
 
 <template>
-  <button
-    class="offer-card surface-transparent"
-    :disabled="disabled"
-    :aria-busy="isLoading"
-    @click="emit('buy')"
+  <ShopCard
+    :accent="GEMS_ACCENT"
+    :featured="isBestValue"
+    :busy="isLoading"
+    :seed="index + pack.premiumAmount"
+    :index="index"
+    :aria-label="`${pack.name} for ${formatPrice(pack)}`"
+    @select="emit('select')"
   >
-    <img v-if="pack.image" :src="pack.image" :alt="pack.name" class="icon" />
-    <PremiumGemIcon v-else class="icon fallback-icon" />
+    <template #ribbons>
+      <ShopRibbon v-if="isBestValue" color="gold">Best value</ShopRibbon>
+      <ShopRibbon v-if="bonus" color="pink">+{{ bonus }}% gems</ShopRibbon>
+    </template>
 
-    <div class="name">{{ pack.name }}</div>
+    <template #art>
+      <img v-if="image" :src="image" alt="" class="pack-art" />
+      <PremiumGemIcon v-else class="fallback-art" />
+    </template>
 
-    <p v-if="pack.description" class="description">{{ pack.description }}</p>
+    <h3 class="pack-name dual-text" :data-text="pack.name">{{ pack.name }}</h3>
+    <p v-if="pack.description" class="pack-description">
+      {{ pack.description }}
+    </p>
 
-    <div class="price">
-      {{ isLoading ? 'Redirecting...' : formatPrice(pack) }}
-    </div>
-  </button>
+    <template #footer>
+      <span class="price-plate">
+        <span class="price-text dual-text" :data-text="formatPrice(pack)">
+          {{ formatPrice(pack) }}
+        </span>
+      </span>
+    </template>
+  </ShopCard>
 </template>
 
 <style scoped lang="postcss">
-.offer-card {
-  width: 260px;
-  aspect-ratio: 3/4;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  --pixel-scale: 1;
-  -webkit-text-stroke: 3px black;
-  paint-order: stroke fill;
-  background: linear-gradient(to top, #0004, transparent);
-  border-radius: var(--size-2);
-  position: relative;
-  &:hover:not(:disabled) {
-    box-shadow: 0 0 10px #fff8;
-  }
-  &:disabled {
-    cursor: wait;
-    opacity: 0.7;
-  }
+.pack-art {
+  width: calc(107px * 2);
+  height: calc(108px * 2);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 10px 14px #000c);
 }
 
-.icon {
-  width: calc(107px * var(--pixel-scale));
-  height: calc(108px * var(--pixel-scale));
-  object-fit: contain;
-  filter: drop-shadow(0 8px 12px hsl(0 0% 0% / 0.55));
-  margin-inline: auto;
-}
-
-.fallback-icon {
-  --pixel-scale: 3;
-  width: calc(32px * var(--pixel-scale));
-  height: calc(32px * var(--pixel-scale));
+.fallback-art {
+  --pixel-scale: 5;
   image-rendering: pixelated;
 }
 
-.name {
-  margin-block-start: var(--size-2);
-  font-size: var(--font-size-3);
-  font-weight: var(--font-weight-7);
+.pack-name {
+  margin: 0;
+  font-family: 'Lato', sans-serif;
+  font-size: var(--font-size-4);
+  font-weight: var(--font-weight-9);
+  line-height: 1.2;
+  --dual-text-stroke: 4px;
+  --top-color: #ffe3f1;
+  --bottom-color: #ff8cc4;
 }
 
-.description {
-  opacity: 0.6;
+.pack-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
   font-size: var(--font-size-0);
-  text-align: left;
-  margin-block: auto;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
-.price {
-  margin-block-start: auto;
-  padding: var(--size-2);
-  border: 1px solid hsl(var(--color-primary-hsl) / 0.5);
-  background: hsl(var(--color-primary-hsl) / 0.15);
-  color: var(--primary);
+.price-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 10rem;
+  padding: 0.45em 1.2em;
+  border-image: url('@/assets/ui/button.png') 38 fill / 38px;
+  font-family: 'Cinzel Decorative', serif;
   font-size: var(--font-size-3);
-  font-weight: var(--font-weight-7);
+  font-weight: var(--font-weight-9);
+  transition: filter 0.2s var(--ease-2);
+}
+
+.shop-card:hover .price-plate {
+  filter: brightness(1.35);
+}
+
+.price-text {
+  --top-color: #efef9f;
+  --bottom-color: #d7ad42;
+  --dual-text-stroke: 3px;
 }
 </style>

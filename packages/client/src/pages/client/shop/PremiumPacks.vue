@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Icon } from '@iconify/vue';
-import UiSpinner from '@/ui/components/UiSpinner.vue';
-import { useToast } from '@/ui/composables/useToast';
 import type { PremiumPack } from '@game/api';
+import UiSpinner from '@/ui/components/UiSpinner.vue';
 import PremiumPackOffer from './PremiumPackOffer.vue';
-import { useBuyPremiumPack } from './useShop';
+import PremiumPackModal from './PremiumPackModal.vue';
+import { getPackBonus, useShopContext } from './useShop';
 
 const { packs, isLoading, hasError } = defineProps<{
   packs: PremiumPack[];
@@ -14,21 +13,13 @@ const { packs, isLoading, hasError } = defineProps<{
 
 const emit = defineEmits<{ reload: [] }>();
 
-const { add: addToast } = useToast();
-const buyingPriceId = ref<string | null>(null);
-const { mutate: createCheckout } = useBuyPremiumPack(() => {
-  buyingPriceId.value = null;
-  addToast({
-    title: 'Could not start the purchase',
-    description: 'Please try again in a moment.',
-    variant: 'error'
-  });
-});
+const { gemReferencePack, bestValuePack } = useShopContext();
 
-const buy = (priceId: string) => {
-  buyingPriceId.value = priceId;
-  // on success the page navigates to Stripe, so the loading state is left on
-  createCheckout({ priceId });
+const selectedPack = ref<PremiumPack | null>(null);
+const isModalOpened = ref(false);
+const select = (pack: PremiumPack) => {
+  selectedPack.value = pack;
+  isModalOpened.value = true;
 };
 </script>
 
@@ -38,43 +29,45 @@ const buy = (priceId: string) => {
     <span>Loading gem packs...</span>
   </div>
   <div v-else-if="hasError" class="state">
-    <Icon icon="mdi:alert-circle-outline" width="48" height="48" class="state-icon" />
+    <span class="i-game-icons-cut-diamond state-icon" aria-hidden="true" />
     <h3>Gem packs could not be loaded</h3>
     <button type="button" class="retry" @click="emit('reload')">Try again</button>
   </div>
   <div v-else-if="packs.length === 0" class="state">
-    <Icon
-      icon="mdi:emoticon-sad-outline"
-      width="48"
-      height="48"
-      class="state-icon"
-    />
+    <span class="i-game-icons-cut-diamond state-icon" aria-hidden="true" />
     <h3>No gem pack available right now</h3>
   </div>
-  <ul v-else class="offer-grid">
-    <li v-for="pack in packs" :key="pack.priceId">
-      <PremiumPackOffer
-        :pack="pack"
-        :is-loading="buyingPriceId === pack.priceId"
-        :disabled="buyingPriceId !== null"
-        @buy="buy(pack.priceId)"
-      />
-    </li>
-  </ul>
+  <template v-else>
+    <ul class="offer-grid">
+      <li v-for="(pack, index) in packs" :key="pack.priceId">
+        <PremiumPackOffer
+          :pack="pack"
+          :index="index"
+          :bonus="getPackBonus(pack, gemReferencePack)"
+          :is-best-value="bestValuePack?.priceId === pack.priceId"
+          @select="select(pack)"
+        />
+      </li>
+    </ul>
+    <PremiumPackModal
+      v-if="selectedPack"
+      v-model:is-opened="isModalOpened"
+      :pack="selectedPack"
+    />
+  </template>
 </template>
 
 <style scoped lang="postcss">
 .offer-grid {
-  display: flex;
-  gap: var(--size-5);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 19rem));
+  gap: var(--size-6) var(--size-5);
   margin: 0;
-  padding: 0;
+  padding: var(--size-2) 0 var(--size-4);
   list-style: none;
 }
 
 .state {
-  height: 100%;
   min-height: 360px;
   display: flex;
   align-items: center;
@@ -92,7 +85,9 @@ const buy = (priceId: string) => {
 }
 
 .state-icon {
-  color: var(--primary);
+  width: 56px;
+  height: 56px;
+  color: hsl(330 85% 70%);
 }
 
 .retry {

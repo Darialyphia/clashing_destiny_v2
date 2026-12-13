@@ -7,16 +7,22 @@ import {
   type ShopCategory
 } from '@game/api';
 import ShopOffer from './ShopOffer.vue';
+import ShopStage from './ShopStage.vue';
+import ShopWallet from './ShopWallet.vue';
 import {
+  getBestValuePack,
+  getBoosterSavings,
+  getEmptyCategoryIds,
+  SHOP_CONTEXT,
   useCatalogByCategory,
   usePremiumCurrencyEnabled,
   usePremiumPacks
 } from './useShop';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
-import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
-import { Icon } from '@iconify/vue';
+import PremiumGemIcon from '@/player/components/PremiumGemIcon.vue';
 import PremiumPacks from './PremiumPacks.vue';
 import { useToast } from '@/ui/composables/useToast';
+import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import { useRouteQuery } from '@vueuse/router';
 
 definePage({
@@ -30,6 +36,20 @@ definePage({
 
 const { data: me } = useMe();
 
+const CATEGORY_ICONS: Record<ShopCategory['id'], string> = {
+  [SHOP_CATEGORIES.BOOSTER_PACKS.id]: 'i-game-icons-card-random',
+  [SHOP_CATEGORIES.STARTER_DECKS.id]: 'i-game-icons-card-pickup',
+  [SHOP_CATEGORIES.BUNDLES.id]: 'i-game-icons-open-treasure-chest',
+  [SHOP_CATEGORIES.CARD_SKINS.id]: 'i-game-icons-paint-brush',
+  [SHOP_CATEGORIES.ALT_ARTS.id]: 'i-game-icons-mona-lisa',
+  [SHOP_CATEGORIES.FOIL_EFFECTS.id]: 'i-game-icons-sparkles',
+  [SHOP_CATEGORIES.AVATARS.id]: 'i-game-icons-visored-helm',
+  [SHOP_CATEGORIES.EMOTES.id]: 'i-game-icons-chat-bubble'
+};
+const categories = Object.values(SHOP_CATEGORIES);
+// computed once: the sidebar marks the categories that have nothing for sale yet
+const emptyCategoryIds = getEmptyCategoryIds();
+
 // in the url so that other pages can link to a category
 const selectedCategoryId = useRouteQuery<string>(
   'category',
@@ -37,11 +57,13 @@ const selectedCategoryId = useRouteQuery<string>(
 );
 const selectedCategory = computed<ShopCategory>(
   () =>
-    Object.values(SHOP_CATEGORIES).find(
-      category => category.id === selectedCategoryId.value
-    ) ?? SHOP_CATEGORIES.BOOSTER_PACKS
+    categories.find(category => category.id === selectedCategoryId.value) ??
+    SHOP_CATEGORIES.BOOSTER_PACKS
 );
 const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
+// how much the bigger booster offers save, by sku
+const savings = computed(() => getBoosterSavings(catalog.value?.items ?? []));
+
 // gem packs are sold through Stripe, not the shop catalog, so they get their own client-side category
 const isGemsSelected = ref(false);
 // hidden while the deployment's Stripe configuration is incomplete
@@ -57,10 +79,41 @@ const {
 } = usePremiumPacks(isPremiumCurrencyEnabled);
 // gives the real money value of the offers sold for gems
 const gemReferencePack = computed(() => premiumReferencePack(packs.value));
+const bestValuePack = computed(() => getBestValuePack(packs.value));
+
+const tabSound = useSoundEffect('sfx_ui_tab_in', { volume: 0.5, throttle: 80 });
 const selectCategory = (category: ShopCategory) => {
+  if (!showGems.value && selectedCategory.value.id === category.id) return;
   selectedCategoryId.value = category.id;
   isGemsSelected.value = false;
+  tabSound.value?.play();
 };
+const selectGems = () => {
+  if (showGems.value) return;
+  isGemsSelected.value = true;
+  tabSound.value?.play();
+};
+
+provide(SHOP_CONTEXT, {
+  packs,
+  isPremiumCurrencyEnabled,
+  gemReferencePack,
+  bestValuePack,
+  showGems: selectGems
+});
+
+const header = computed(() =>
+  showGems.value
+    ? {
+        name: 'Gems',
+        description:
+          'Gems buy booster packs, bundles and cosmetics in the shop.'
+      }
+    : selectedCategory.value
+);
+const contentKey = computed(() =>
+  showGems.value ? 'gems' : selectedCategory.value.id
+);
 
 // Stripe Checkout redirects back here with ?checkout=success|cancel
 const route = useRoute();
@@ -91,24 +144,46 @@ onMounted(() => {
 
 <template>
   <div v-if="me" class="shop-page">
-    <div class="shop-topbar">
-      <BackButton />
-      <PlayerCurrencies />
-    </div>
+    <header class="shop-header">
+      <BackButton class="header-back" />
+      <div class="shop-title">
+        <span class="title-ornament" aria-hidden="true" />
+        <h1 class="dual-text" data-text="Shop">Shop</h1>
+        <span class="title-ornament" aria-hidden="true" />
+      </div>
+      <ShopWallet class="header-wallet" />
+    </header>
 
-    <main class="shop-layout surface-transparent">
-      <aside class="shop-sidebar">
-        <nav class="shop-categories" aria-label="Shop categories">
-          <ul>
-            <li
-              v-for="category in Object.values(SHOP_CATEGORIES)"
-              :key="category.id"
-            >
+    <main class="shop-layout">
+      <aside class="shop-sidebar surface">
+        <nav aria-label="Shop categories">
+          <button
+            v-if="isPremiumCurrencyEnabled"
+            type="button"
+            class="gems-tab"
+            :class="{ selected: showGems }"
+            :aria-current="showGems ? 'page' : undefined"
+            @click="selectGems"
+          >
+            <PremiumGemIcon class="gems-tab-icon" />
+            <span class="gems-tab-text">
+              <span class="gems-tab-name">Gems</span>
+              <span class="gems-tab-hint">Top up your balance</span>
+            </span>
+            <span
+              class="i-mdi-chevron-right gems-tab-arrow"
+              aria-hidden="true"
+            />
+          </button>
+
+          <ul class="categories">
+            <li v-for="category in categories" :key="category.id">
               <button
                 type="button"
                 class="category"
                 :class="{
-                  selected: !showGems && selectedCategory.id === category.id
+                  selected: !showGems && selectedCategory.id === category.id,
+                  soon: emptyCategoryIds.has(category.id)
                 }"
                 :aria-current="
                   !showGems && selectedCategory.id === category.id
@@ -117,20 +192,15 @@ onMounted(() => {
                 "
                 @click="selectCategory(category)"
               >
-                <span class="category-dot" aria-hidden="true" />
-                {{ category.name }}
-              </button>
-            </li>
-            <li v-if="isPremiumCurrencyEnabled">
-              <button
-                type="button"
-                class="category"
-                :class="{ selected: showGems }"
-                :aria-current="showGems ? 'page' : undefined"
-                @click="isGemsSelected = true"
-              >
-                <span class="category-dot" aria-hidden="true" />
-                Gems
+                <span
+                  class="category-icon"
+                  :class="CATEGORY_ICONS[category.id]"
+                  aria-hidden="true"
+                />
+                <span class="category-name">{{ category.name }}</span>
+                <span v-if="emptyCategoryIds.has(category.id)" class="soon-tag">
+                  Soon
+                </span>
               </button>
             </li>
           </ul>
@@ -138,32 +208,47 @@ onMounted(() => {
       </aside>
 
       <section class="category-content">
-        <PremiumPacks
-          v-if="showGems"
-          :packs="packs"
-          :is-loading="isLoadingPacks"
-          :has-error="!!packsError"
-          @reload="reloadPacks"
-        />
-        <div v-else-if="isLoading" class="loading-state">
-          <UiSpinner size="8" />
-          <span>Loading catalog...</span>
-        </div>
-        <div v-else-if="catalog.items.length === 0" class="empty-state">
-          <Icon
-            icon="mdi:emoticon-sad-outline"
-            width="48"
-            height="48"
-            class="empty-icon"
+        <header :key="contentKey" class="category-header">
+          <h2 class="category-title dual-text" :data-text="header.name">
+            {{ header.name }}
+          </h2>
+        </header>
+
+        <div :key="contentKey" class="category-body">
+          <PremiumPacks
+            v-if="showGems"
+            :packs="packs"
+            :is-loading="isLoadingPacks"
+            :has-error="!!packsError"
+            @reload="reloadPacks"
           />
-          <h3>No product available for this category</h3>
-          <p>Check another category for the next opportunity.</p>
+          <div v-else-if="isLoading" class="loading-state">
+            <UiSpinner size="8" />
+            <span>Stocking the shelves...</span>
+          </div>
+          <div v-else-if="!catalog?.items.length" class="empty-state">
+            <ShopStage class="empty-stage" :sparkles="5" :seed="3">
+              <span
+                class="empty-icon"
+                :class="CATEGORY_ICONS[selectedCategory.id]"
+                aria-hidden="true"
+              />
+            </ShopStage>
+            <h3>
+              New {{ selectedCategory.name.toLowerCase() }} are on their way
+            </h3>
+            <p>Nothing on these shelves yet. Check back soon!</p>
+          </div>
+          <ul v-else class="offer-grid">
+            <li v-for="(offer, index) in catalog?.items ?? []" :key="offer.sku">
+              <ShopOffer
+                :offer="offer"
+                :index="index"
+                :savings="savings.get(offer.sku)"
+              />
+            </li>
+          </ul>
         </div>
-        <ul v-else class="offer-grid">
-          <li v-for="offer in catalog.items" :key="offer.sku">
-            <ShopOffer :offer="offer" :gem-reference-pack="gemReferencePack" />
-          </li>
-        </ul>
       </section>
     </main>
   </div>
@@ -171,188 +256,406 @@ onMounted(() => {
 
 <style scoped lang="postcss">
 .shop-page {
-  min-height: 100vh;
+  --pixel-scale: 1;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4);
+  padding: var(--size-5) clamp(var(--size-4), 4vw, var(--size-9));
   background-image: url('@/assets/backgrounds/main-menu-overlay.png');
   background-size: cover;
   background-attachment: fixed;
-  padding: var(--size-5) clamp(var(--size-4), 5vw, var(--size-10));
   color: var(--text-1);
 }
 
-.shop-layout {
-  margin: 0 auto;
+/* --- header --- */
+.shop-header {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--size-8);
-  padding: var(--size-7);
-  background: linear-gradient(to top, #000a, #0006);
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--size-4);
 }
 
+.header-wallet {
+  justify-self: end;
+}
+
+.shop-title {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4);
+
+  h1 {
+    margin: 0;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: var(--font-size-7);
+    font-weight: var(--font-weight-9);
+    line-height: 1.1;
+    --dual-text-stroke: 3px;
+    filter: drop-shadow(0 0 20px #000) drop-shadow(0 0 40px #000);
+  }
+}
+
+.title-ornament {
+  position: relative;
+  width: clamp(2rem, 8vw, 9rem);
+  height: 2px;
+  background: linear-gradient(to right, transparent, #d1b07d);
+  filter: drop-shadow(0 1px 0 #000);
+
+  &:last-child {
+    rotate: 180deg;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    translate: 0 -50%;
+    rotate: 45deg;
+    background: var(--primary);
+    box-shadow: 0 0 10px var(--primary);
+  }
+}
+
+/* --- layout --- */
+.shop-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--size-5);
+}
+
+/* --- sidebar --- */
 .shop-sidebar {
+  align-self: start;
   position: sticky;
   top: var(--size-5);
-  min-height: 360px;
+  padding: var(--size-5) var(--size-4);
+
+  nav {
+    display: grid;
+    gap: var(--size-4);
+  }
+}
+
+.gems-tab {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  padding: var(--size-5) var(--size-2);
-  border-inline-end: 1px solid hsl(var(--color-primary-hsl) / 0.2);
+  align-items: center;
+  gap: var(--size-3);
+  width: 100%;
+  padding: var(--size-2) var(--size-3) var(--size-2) var(--size-2);
+  overflow: hidden;
+  border: 2px solid hsl(330 80% 62% / 0.55);
+  background:
+    linear-gradient(110deg, transparent 30%, #fff3 45%, transparent 60%) -150%
+      0 / 250% 100% no-repeat,
+    linear-gradient(to right, hsl(330 70% 35% / 0.7), hsl(280 60% 20% / 0.6));
+  box-shadow: 0 0 16px hsl(330 85% 62% / 0.25);
+  text-align: start;
+  animation: gem-shimmer 4s var(--ease-in-out-2) infinite;
+  transition:
+    box-shadow 0.25s var(--ease-2),
+    border-color 0.25s var(--ease-2),
+    translate 0.2s var(--ease-out-3);
+
+  &:hover,
+  &:focus-visible,
+  &.selected {
+    border-color: #ffc2e2;
+    box-shadow:
+      0 0 24px hsl(330 85% 62% / 0.6),
+      inset 0 0 12px hsl(330 85% 70% / 0.35);
+  }
+  &:hover {
+    translate: 3px 0;
+  }
 }
 
-.sidebar-heading p,
-.sidebar-heading span {
-  margin: 0;
+.gems-tab-icon {
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px hsl(330 85% 62% / 0.8));
 }
 
-.sidebar-heading p {
-  color: var(--primary);
-  font-size: var(--font-size-00);
-  font-weight: var(--font-weight-8);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.sidebar-heading div > span {
-  display: block;
-  margin-block-start: var(--size-1);
-  color: var(--text-3);
-  font-size: var(--font-size-000);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.sidebar-note p {
-  margin: 0;
-}
-
-.shop-categories {
-  padding-block-start: var(--size-5);
-}
-
-.shop-categories ul {
+.gems-tab-text {
+  flex: 1;
   display: grid;
-  gap: var(--size-2);
+  line-height: 1.2;
+}
+
+.gems-tab-name {
+  color: #ffe3f1;
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-9);
+}
+
+.gems-tab-hint {
+  color: hsl(330 60% 82%);
+  font-size: var(--font-size-00);
+}
+
+.gems-tab-arrow {
+  color: #ffc2e2;
+  font-size: var(--font-size-3);
+}
+
+.categories {
+  display: grid;
+  gap: var(--size-1);
   margin: 0;
-  padding: 0;
+  padding: var(--size-3) 0 0;
+  border-top: 1px solid hsl(var(--color-primary-hsl) / 0.2);
   list-style: none;
 }
 
 .category {
-  width: 100%;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--size-2);
-  padding: var(--size-3);
+  gap: var(--size-3);
+  width: 100%;
+  padding: var(--size-2) var(--size-3);
   border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: 'Lato', sans-serif;
   font-size: var(--font-size-1);
   font-weight: var(--font-weight-7);
   text-align: start;
-  text-transform: capitalize;
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease,
-    background 0.2s ease;
+    color 0.2s var(--ease-2),
+    border-color 0.2s var(--ease-2),
+    background 0.2s var(--ease-2),
+    padding 0.2s var(--ease-out-3);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 15%;
+    bottom: 15%;
+    width: 3px;
+    background: var(--primary);
+    box-shadow: 0 0 10px var(--primary);
+    scale: 1 0;
+    transition: scale 0.25s var(--ease-out-3);
+  }
+
+  &:hover {
+    padding-inline-start: var(--size-4);
+    color: var(--text-1);
+    background: hsl(var(--color-primary-hsl) / 0.06);
+  }
+
+  &.selected {
+    border-color: hsl(var(--color-primary-hsl) / 0.35);
+    background: linear-gradient(
+      to right,
+      hsl(var(--color-primary-hsl) / 0.2),
+      hsl(var(--color-primary-hsl) / 0.02)
+    );
+    color: var(--primary);
+    &::before {
+      scale: 1;
+    }
+    .category-icon {
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+  }
+
+  &.soon:not(.selected) {
+    color: var(--text-3);
+    .category-icon {
+      opacity: 0.5;
+    }
+  }
 }
 
-.category:hover,
-.category.selected {
-  border-color: hsl(var(--color-primary-hsl) / 0.35);
-  background: hsl(var(--color-primary-hsl) / 0.08);
+.category-icon {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
   color: var(--primary);
 }
 
-.category-dot {
-  width: 6px;
-  height: 6px;
-  border: 1px solid currentColor;
-  transform: rotate(45deg);
+.category-name {
+  flex: 1;
 }
 
-.category.selected .category-dot {
-  background: currentColor;
-  box-shadow: 0 0 12px currentColor;
+.soon-tag {
+  padding: 1px var(--size-2);
+  border: 1px solid hsl(var(--color-primary-hsl) / 0.25);
+  border-radius: var(--radius-pill);
+  color: var(--text-3);
+  font-size: var(--font-size-000);
+  font-weight: var(--font-weight-8);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
+/* --- content --- */
 .category-content {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  height: 100%;
+  padding: var(--size-6) var(--size-7) var(--size-7);
+}
+
+.category-header {
+  margin-bottom: var(--size-6);
+  animation: header-enter 0.45s var(--ease-out-3);
+}
+
+.category-title {
+  margin: 0;
+  font-family: 'Cinzel Decorative', serif;
+  /* its lowercase o is a swash that turns Booster into Bꝏster: the capitals are plain */
+  text-transform: uppercase;
+  font-size: var(--font-size-6);
+  font-weight: var(--font-weight-9);
+  line-height: 1.15;
+  --dual-text-stroke: 4px;
+}
+
+.category-description {
+  margin: var(--size-1) 0 0;
+  color: var(--text-2);
+}
+
+.category-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .offer-grid {
-  display: flex;
-  gap: var(--size-5);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 19rem));
+  gap: var(--size-6) var(--size-5);
   margin: 0;
-  padding: 0;
+  padding: var(--size-2) 0 var(--size-4);
   list-style: none;
 }
 
 .loading-state,
 .empty-state {
-  height: 100%;
+  flex: 1;
+  min-height: 360px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: var(--size-3);
-  border: 1px dashed hsl(var(--color-primary-hsl) / 0.25);
   color: var(--text-2);
   text-align: center;
 }
 
 .empty-state {
   h3 {
-    font-size: var(--font-size-3);
+    margin: var(--size-2) 0 0;
+    font-size: var(--font-size-4);
+    color: var(--text-1);
   }
-
-  h3,
   p {
     margin: 0;
   }
 }
 
+.empty-stage {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  mask-image: radial-gradient(circle, black 55%, transparent 71%);
+}
+
 .empty-icon {
+  width: 72px;
+  height: 72px;
   color: var(--primary);
+  filter: drop-shadow(0 0 12px hsl(var(--color-primary-hsl) / 0.6));
+  animation: float 3s var(--ease-in-out-2) infinite alternate;
 }
 
-.shop-topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-block-end: var(--size-5);
+@keyframes header-enter {
+  from {
+    opacity: 0;
+    translate: -16px 0;
+  }
 }
 
-@screen lt-md {
+@keyframes float {
+  from {
+    translate: 0 4px;
+  }
+  to {
+    translate: 0 -4px;
+  }
+}
+
+@keyframes gem-shimmer {
+  0%,
+  60% {
+    background-position:
+      -150% 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      250% 0,
+      0 0;
+  }
+}
+
+/* --- small screens --- */
+@screen lt-lg {
   .shop-page {
     padding: var(--size-3);
   }
 
+  .shop-header {
+    grid-template-columns: auto 1fr;
+  }
+
+  .shop-title {
+    display: none;
+  }
+
   .shop-layout {
-    display: block;
-    padding: var(--size-4);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .shop-sidebar {
     position: static;
-    min-height: 0;
-    padding: 0 0 var(--size-4);
-    border-inline-end: 0;
-    border-block-end: 1px solid hsl(var(--color-primary-hsl) / 0.2);
+    padding: var(--size-3);
+
+    nav {
+      display: flex;
+      gap: var(--size-2);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
   }
 
-  .shop-categories {
-    padding-block-start: 0;
-    overflow-x: auto;
-    scrollbar-width: thin;
+  .gems-tab {
+    width: auto;
+    flex-shrink: 0;
   }
 
-  .shop-categories ul {
+  .gems-tab-hint,
+  .gems-tab-arrow {
+    display: none;
+  }
+
+  .categories {
     display: flex;
-    width: max-content;
-    gap: var(--size-2);
+    padding: 0;
+    border-top: 0;
   }
 
   .category {
@@ -361,7 +664,19 @@ onMounted(() => {
   }
 
   .category-content {
-    padding-block-start: var(--size-5);
+    padding: var(--size-4);
+  }
+
+  .offer-grid {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gems-tab,
+  .empty-icon,
+  .category-header {
+    animation: none;
   }
 }
 </style>
