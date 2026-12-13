@@ -17,6 +17,7 @@ const { card } = defineProps<{
 }>();
 
 const {
+  mode,
   deckBuilder,
   isEditingDeck,
   selectCard,
@@ -61,7 +62,16 @@ const isDragged = computed(
     dragged.value.card.cardId === card.id
 );
 
+// on the Cards page, the selected card is shown in the crafting sidebar
+const isSelectedForCrafting = computed(
+  () => mode === 'cards' && selectedCard.value?.id === card.id
+);
+
 const onClick = () => {
+  if (mode === 'cards') {
+    selectCard(card.id);
+    return;
+  }
   if (!isEditingDeck.value) return;
   if (!canAddCard.value) {
     playCardAddDeniedSound();
@@ -73,6 +83,8 @@ const onClick = () => {
 
 const isInvisible = ref(false);
 watch(selectedCard, () => {
+  // the card details modal only exists on the Decks page
+  if (mode === 'cards') return;
   // we add a delay to avoid flickering when right clicking a card to see the modal
   // because the modal has some Flip shenanigans going on
   if (selectedCard.value?.id === card.id) {
@@ -108,7 +120,9 @@ useDoubleTap(root, () => {
         disabled: card.copiesOwned === 0 || (isEditingDeck && !canAddCard),
         invisible: isInvisible,
         editing: isEditingDeck,
-        dragged: isDragged
+        dragged: isDragged,
+        selected: isSelectedForCrafting,
+        selectable: mode === 'cards'
       }"
       :data-flip-id="`collection-card-${card.id}`"
       @click="onClick"
@@ -154,6 +168,11 @@ useDoubleTap(root, () => {
   &.dragged {
     opacity: 0.4;
   }
+
+  &.selected {
+    filter: drop-shadow(0 0 2px var(--primary))
+      drop-shadow(0 0 10px var(--primary));
+  }
 }
 
 .collection-card.disabled {
@@ -161,7 +180,12 @@ useDoubleTap(root, () => {
   opacity: 0.75;
 }
 
-.collection-card:not(.disabled):hover {
+.collection-card.disabled.selected {
+  filter: grayscale(50%) brightness(60%) drop-shadow(0 0 2px var(--primary))
+    drop-shadow(0 0 10px var(--primary));
+}
+
+.collection-card:is(:not(.disabled), .selectable):hover {
   cursor: url('@/assets/ui/cursor-hover.png'), auto;
 }
 .copies-owned {

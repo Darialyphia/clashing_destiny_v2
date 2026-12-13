@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { provideCollectionPage } from './useCollectionPage';
-import DeckList from './DeckList.vue';
+import DeckGrid from './DeckGrid.vue';
 import DeckEditor from './DeckEditor.vue';
 import Collection from './Collection.vue';
 import CollectionFilters from './CollectionFilters.vue';
@@ -10,28 +10,43 @@ import CardDetailsModal from './CardDetailsModal/index.vue';
 import { useResponsive } from '@/shared/composables/useResponsive';
 
 definePage({
-  name: 'Collection',
-  path: '/client/collection',
+  name: 'Decks',
+  path: '/client/collection/decks',
   meta: {
     wrapperClass: 'page-blur'
   }
 });
 
-const collection = provideCollectionPage();
+const collection = provideCollectionPage('decks');
 const { isEditingDeck, cardScale } = collection;
 const { deckZone, dragged, willDrop } = provideDeckCardDrag(collection);
 
+// the deck editor appears once its sidebar has slid in
 const isSidebarContentDisplayed = ref(false);
-setTimeout(() => {
-  isSidebarContentDisplayed.value = true;
-}, 1000);
+watch(
+  isEditingDeck,
+  (isEditing, _, onCleanup) => {
+    isSidebarContentDisplayed.value = false;
+    if (!isEditing) return;
+    const timeout = setTimeout(() => {
+      isSidebarContentDisplayed.value = true;
+    }, 1000);
+    onCleanup(() => clearTimeout(timeout));
+  },
+  { immediate: true }
+);
 
 const { isSmallViewport } = useResponsive();
 </script>
 
 <template>
-  <div class="page" :style="{ '--card-scale': cardScale[0] }">
-    <CollectionFilters v-if="!isSmallViewport" class="collection-header" />
+  <DeckGrid v-if="!isEditingDeck" />
+  <div v-else class="page" :style="{ '--card-scale': cardScale[0] }">
+    <CollectionFilters
+      v-if="!isSmallViewport"
+      class="collection-header"
+      :back-to="{ name: 'Decks' }"
+    />
 
     <Collection />
 
@@ -47,10 +62,7 @@ const { isSmallViewport } = useResponsive();
         'is-over': dragged?.source === 'collection' && willDrop
       }"
     >
-      <template v-if="isSidebarContentDisplayed">
-        <DeckList v-if="!isEditingDeck" />
-        <DeckEditor v-else />
-      </template>
+      <DeckEditor v-if="isSidebarContentDisplayed" />
     </aside>
   </div>
 </template>

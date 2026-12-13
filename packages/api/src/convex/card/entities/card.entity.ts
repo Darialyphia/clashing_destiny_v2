@@ -4,7 +4,10 @@ import { Entity } from '../../shared/entity';
 import type { UserId } from '../../users/entities/user.entity';
 import { CardCopies } from '../cardCopies';
 import { cardsBySet } from '@game/engine/src/generated/cards';
-import { DECRAFTING_REWARD_PER_RARITY } from '../card.constants';
+import {
+  DECRAFTING_REWARD_PER_RARITY,
+  FOIL_DECRAFTING_REWARD_MULTIPLIER
+} from '../card.constants';
 
 export type CardDoc = Doc<'cards'>;
 export type CardId = Id<'cards'>;
@@ -33,7 +36,8 @@ export class Card extends Entity<CardId, CardData> {
 
   get decraftRewardPerCopy() {
     assert(isDefined(this.blueprint), new Error('Card blueprint not found'));
-    return DECRAFTING_REWARD_PER_RARITY[this.blueprint.rarity];
+    const multiplier = this.data.isFoil ? FOIL_DECRAFTING_REWARD_MULTIPLIER : 1;
+    return DECRAFTING_REWARD_PER_RARITY[this.blueprint.rarity] * multiplier;
   }
 
   get ownerId() {

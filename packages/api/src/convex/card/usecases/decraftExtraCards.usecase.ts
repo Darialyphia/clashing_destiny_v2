@@ -6,7 +6,7 @@ import type { WalletRepository } from '../../currency/repositories/wallet.reposi
 import type { EventEmitter } from '../../shared/eventEmitter';
 import { isDefined } from '@game/shared';
 import { cardsBySet } from '@game/engine/src/generated/cards';
-import { DECRAFTING_REWARD_PER_RARITY, MAX_COPIES_PER_CARD } from '../card.constants';
+import { MAX_DECK_COPIES_PER_KIND } from '@game/engine/src/card/validators/standard.validator';
 import { CURRENCY_SOURCES, CURRENCY_TYPES } from '../../currency/currency.constants';
 import type { AwardCurrencyUseCase } from '../../currency/usecases/awardCurrency.usecase';
 
@@ -50,12 +50,12 @@ export class DecraftExtraCardsUseCase implements UseCase<never, DecraftExtraCard
         continue;
       }
 
-      const maxCopiesAllowed = MAX_COPIES_PER_CARD;
-      const extraCopies = card.copiesOwned.value - maxCopiesAllowed;
+      // foil and regular copies are counted apart, so the copies a deck uses are never touched
+      const extraCopies =
+        card.copiesOwned.value - MAX_DECK_COPIES_PER_KIND[blueprint.kind];
 
       if (extraCopies > 0) {
-        const rewardPerCopy = DECRAFTING_REWARD_PER_RARITY[blueprint.rarity];
-        const shardsGained = rewardPerCopy * extraCopies;
+        const shardsGained = card.decraftRewardPerCopy * extraCopies;
 
         card.removeCopies(extraCopies);
         await this.ctx.cardRepo.save(card);

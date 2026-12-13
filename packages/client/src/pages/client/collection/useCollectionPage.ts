@@ -32,7 +32,11 @@ export type DeckChange = {
   blueprintId: string;
 };
 
+/** cards: browsing and crafting the collection, decks: listing and editing decks */
+export type CollectionPageMode = 'cards' | 'decks';
+
 export type CollectionContext = CardListContext & {
+  mode: CollectionPageMode;
   viewMode: Ref<'expanded' | 'compact'>;
   isEditingDeck: Ref<boolean>;
   deckBuilder: Ref<DeckBuilderViewModel>;
@@ -78,7 +82,7 @@ export const CollectionInjectionKey = Symbol(
   'collection'
 ) as InjectionKey<CollectionContext>;
 
-export const provideCollectionPage = () => {
+export const provideCollectionPage = (mode: CollectionPageMode) => {
   const {
     isLoading,
     cards,
@@ -208,7 +212,7 @@ export const provideCollectionPage = () => {
     }
     router.push({
       name: 'Shop',
-      query: { category: SHOP_CATEGORIES.FOIL_EFFECTS.id, from: 'Collection' }
+      query: { category: SHOP_CATEGORIES.FOIL_EFFECTS.id, from: 'Decks' }
     });
   };
 
@@ -264,6 +268,7 @@ export const provideCollectionPage = () => {
   const { isSmallViewport } = useResponsive();
 
   const api: CollectionContext = {
+    mode,
     selectedCard,
     selectCard,
     unselectCard,

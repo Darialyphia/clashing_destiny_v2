@@ -81,8 +81,14 @@ export const useCrafting = (
           remainingCopies: data.remainingCopies
         });
         addToast({
-          title: 'Card disenchanted',
-          description: `${card.value.card.name} was disenchanted for ${decraftingReward.value} shards.`,
+          title:
+            data.copiesDecrafted > 1
+              ? 'Cards disenchanted'
+              : 'Card disenchanted',
+          description:
+            data.copiesDecrafted > 1
+              ? `${data.copiesDecrafted} copies of ${card.value.card.name} were disenchanted for ${data.craftingShardsGained} shards.`
+              : `${card.value.card.name} was disenchanted for ${data.craftingShardsGained} shards.`,
           variant: 'success'
         });
       },

@@ -25,6 +25,9 @@ import {
   FACTIONS,
   type FactionId
 } from '@game/engine/src/card/factions/factions';
+import type { RouterLinkProps } from 'vue-router';
+
+const { backTo } = defineProps<{ backTo: RouterLinkProps['to'] }>();
 
 const {
   textFilter,
@@ -119,7 +122,7 @@ const toggleMinManaCostFilter = (cost: number) => {
 
 <template>
   <header class="filters-header surface">
-    <BackButton />
+    <BackButton :to="backTo" />
 
     <Icon icon="material-symbols:zoom-in" width="2rem" />
     <SliderRoot

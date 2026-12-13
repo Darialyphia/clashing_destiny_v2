@@ -137,5 +137,3 @@ export const DECRAFTING_REWARD_PER_RARITY: Record<Rarity, number> = {
 };
 
 export const FOIL_DECRAFTING_REWARD_MULTIPLIER = 2;
-
-export const MAX_COPIES_PER_CARD = 3;

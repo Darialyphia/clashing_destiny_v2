@@ -41,7 +41,7 @@ const selectedDeckId = computed({
       <p v-if="!decks.length">
         You have no valid deck in this format.
         <br />
-        <RouterLink :to="{ name: 'Collection' }" class="c-primary underline">
+        <RouterLink :to="{ name: 'Decks' }" class="c-primary underline">
           Go to collection
         </RouterLink>
       </p>

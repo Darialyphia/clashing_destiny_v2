@@ -178,7 +178,7 @@ const route = useRoute();
     <button
       class="details-toggle"
       aria-label="Toggle details"
-      @click="isDetailsOpened = !isDetailsOpened"
+      @click.stop="isDetailsOpened = !isDetailsOpened"
     />
     <UiDrawer v-model:is-opened="isDetailsOpened" title="Deck details">
       <div class="deck-details surface">
@@ -232,7 +232,7 @@ const route = useRoute();
               class="mt-4"
               text="Edit Deck"
               :to="{
-                name: 'Collection',
+                name: 'Decks',
                 query: { from: route.name, deck: deck.id }
               }"
             />

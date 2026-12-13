@@ -24,6 +24,8 @@ declare module 'vue-router/auto-routes' {
     'ClientNotFound': RouteRecordInfo<'ClientNotFound', '/client/:path(.*)', { path: ParamValue<true> }, { path: ParamValue<false> }>,
     'Boosters': RouteRecordInfo<'Boosters', '/client/boosters', Record<never, never>, Record<never, never>>,
     'Collection': RouteRecordInfo<'Collection', '/client/collection', Record<never, never>, Record<never, never>>,
+    'CollectionCards': RouteRecordInfo<'CollectionCards', '/client/collection/cards', Record<never, never>, Record<never, never>>,
+    'Decks': RouteRecordInfo<'Decks', '/client/collection/decks', Record<never, never>, Record<never, never>>,
     'CurrentGame': RouteRecordInfo<'CurrentGame', '/client/game', Record<never, never>, Record<never, never>>,
     'Gifts': RouteRecordInfo<'Gifts', '/client/gifts', Record<never, never>, Record<never, never>>,
     'Lobbies': RouteRecordInfo<'Lobbies', '/client/lobby', Record<never, never>, Record<never, never>>,

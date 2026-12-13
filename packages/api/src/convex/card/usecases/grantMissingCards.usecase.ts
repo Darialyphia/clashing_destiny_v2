@@ -1,4 +1,4 @@
-import type { CardKind } from '@game/engine/src/card/card.enums';
+import { MAX_DECK_COPIES_PER_KIND } from '@game/engine/src/card/validators/standard.validator';
 import { GIFT_KINDS, GIFT_SOURCES } from '../../gift/gift.constants';
 import type { GiftRepository } from '../../gift/repositories/gift.repository';
 import type { UseCase } from '../../usecase';
@@ -25,13 +25,6 @@ export class GrantMissingCardsUseCase
   async execute(
     input: GrantMissingCardsUseCaseInput
   ): Promise<GrantMissingCardsUseCaseOutput> {
-    const MAX_COPIES_PER_KIND: Record<CardKind, number> = {
-      MINION: 2,
-      SPELL: 2,
-      ARTIFACT: 2,
-      SECRET: 2,
-      LOCATION: 1
-    };
     const cardsToGift: Array<{ blueprintId: string; copies: number }> = [];
 
     const allCardsDef = Object.values(cardsBySet).flat();
@@ -40,7 +33,7 @@ export class GrantMissingCardsUseCase
       const card = await this.ctx.cardRepo.findIdentical(input.userId, cardName, false);
       const copiesOwned = card?.copiesOwned.value ?? 0;
       const cardDef = allCardsDef.find(c => c.id === cardName);
-      const MAX_COPIES = cardDef ? MAX_COPIES_PER_KIND[cardDef.kind] : 0;
+      const MAX_COPIES = cardDef ? MAX_DECK_COPIES_PER_KIND[cardDef.kind] : 0;
 
       if (copiesOwned < MAX_COPIES) {
         const copiesNeeded = MAX_COPIES - copiesOwned;

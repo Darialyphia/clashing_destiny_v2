@@ -8,6 +8,15 @@ import {
   type DeckValidatorOptions
 } from './deck.validator';
 
+/** the copies of a card a deck can have, foil and regular versions together */
+export const MAX_DECK_COPIES_PER_KIND: Record<CardKind, number> = {
+  [CARD_KINDS.ARTIFACT]: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
+  [CARD_KINDS.MINION]: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
+  [CARD_KINDS.SPELL]: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
+  [CARD_KINDS.LOCATION]: 1,
+  [CARD_KINDS.SECRET]: defaultConfig.MAX_MAIN_DECK_CARD_COPIES
+};
+
 class InvalidDeckSizeRule<TMeta> extends DeckValidationRule<TMeta> {
   constructor() {
     super({
@@ -107,16 +116,7 @@ export class StandardDeckValidator<TMeta> extends DeckValidator<TMeta> {
           defaultConfig.MAX_LOCATION_CARDS
         )
       ],
-      cardRules: [
-        new UnknownCardRule(),
-        new TooManyCopiesRule({
-          ARTIFACT: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
-          MINION: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
-          SPELL: defaultConfig.MAX_MAIN_DECK_CARD_COPIES,
-          LOCATION: 1,
-          SECRET: defaultConfig.MAX_MAIN_DECK_CARD_COPIES
-        })
-      ]
+      cardRules: [new UnknownCardRule(), new TooManyCopiesRule(MAX_DECK_COPIES_PER_KIND)]
     });
   }
 }
