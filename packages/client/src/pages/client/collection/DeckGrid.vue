@@ -102,16 +102,9 @@ const isFactionPickerOpened = ref(false);
   height: calc(141px * 2);
   background: url(@/assets/ui/card/v3/deck.png);
   background-size: cover;
-  filter: grayscale(0.8) brightness(0.6);
   transition: filter 0.2s var(--ease-2);
-
-  &:hover,
-  &:focus-visible {
-    filter: none;
-  }
 }
 
-/* in the hexagon, where a deck shows its cover */
 .new-deck-icon {
   position: absolute;
   top: 70px;

@@ -20,7 +20,7 @@ export const rashasTomb: LocationBlueprint = {
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('locations/rashas-tomb'),
   speed: CARD_SPEED.SLOW,
   tags: [],
   async onInit(game, card) {

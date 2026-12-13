@@ -19,7 +19,7 @@ export const celandineEmbassy: LocationBlueprint = {
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('locations/celandine-embassy'),
   speed: CARD_SPEED.SLOW,
   tags: [],
   async onInit(game, card) {

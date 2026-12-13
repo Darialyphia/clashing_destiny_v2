@@ -19,7 +19,7 @@ export const xaanUndercity: LocationBlueprint = {
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('locations/xaan-undercity'),
   speed: CARD_SPEED.SLOW,
   tags: [],
   async onInit(game, card) {

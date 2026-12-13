@@ -18,7 +18,7 @@ export const theLostRuins: LocationBlueprint = {
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
-  art: defaultCardArt('placeholder'),
+  art: defaultCardArt('locations/the-lost-ruins'),
   speed: CARD_SPEED.SLOW,
   tags: [],
   async onInit(game, card) {
