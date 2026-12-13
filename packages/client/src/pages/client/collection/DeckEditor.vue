@@ -5,6 +5,7 @@ import CardTypeStats from './CardTypeStats.vue';
 import DeckCardList from './DeckCardList.vue';
 import DeckFooter from './DeckFooter.vue';
 import FoilEffectPicker from './FoilEffectPicker.vue';
+import DeckCosmeticsModal from './DeckCosmeticsModal.vue';
 import { useCollectionPage } from './useCollectionPage';
 
 const { deckBuilder } = useCollectionPage();
@@ -20,6 +21,7 @@ const { deckBuilder } = useCollectionPage();
     <DeckCardList />
     <DeckFooter />
     <FoilEffectPicker />
+    <DeckCosmeticsModal />
   </div>
 </template>
 

@@ -63,6 +63,7 @@ const getDisplayedDeck = (deck: UserDeck) => ({
   id: deck.id,
   name: deck.name,
   factionId: deck.factionId,
+  coverBlueprintId: deck.coverBlueprintId,
   cards: deck.cards,
   isValid: deck.isValid
 });

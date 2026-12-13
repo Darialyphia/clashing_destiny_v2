@@ -25,6 +25,8 @@ export type DeckBuilderCardMeta = {
 export type DeckBuilderDeck = ValidatableDeck<DeckBuilderCardMeta> & {
   /** the foil effect of every foil card of the deck, the default one if there is none */
   foilEffectId?: string | null;
+  /** the blueprint whose sprite is shown on the deck, its most expensive minion if there is none */
+  coverBlueprintId?: string | null;
 };
 export class DeckBuilderViewModel {
   /**
@@ -138,6 +140,11 @@ export class DeckBuilderViewModel {
 
   setFoilEffect(effectId: string | null) {
     this._deck.foilEffectId = effectId;
+  }
+
+  /** null: the deck shows its most expensive minion */
+  setCover(blueprintId: string | null) {
+    this._deck.coverBlueprintId = blueprintId;
   }
 
   /** null: the card uses the foil effect of the deck */

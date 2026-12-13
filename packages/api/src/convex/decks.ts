@@ -53,6 +53,7 @@ export const update = mutationWithContainer({
     deckId: v.id('decks'),
     name: v.string(),
     foilEffectId: v.optional(v.string()),
+    coverBlueprintId: v.optional(v.string()),
     cards: v.array(
       v.object({
         cardId: v.id('cards'),
@@ -68,6 +69,7 @@ export const update = mutationWithContainer({
       deckId: arg.deckId,
       name: arg.name,
       foilEffectId: arg.foilEffectId,
+      coverBlueprintId: arg.coverBlueprintId,
       cards: arg.cards
     });
   }

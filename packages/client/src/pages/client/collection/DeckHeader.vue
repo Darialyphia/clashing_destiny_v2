@@ -5,9 +5,8 @@ import { Icon } from '@iconify/vue';
 import UiModal from '@/ui/components/UiModal.vue';
 import DeckPoster from '@/card/components/DeckPoster.vue';
 import FactionIcon from '@/card/components/FactionIcon.vue';
-import FoilEffectButton from './FoilEffectButton.vue';
 
-const { deckBuilder, foilEffectTarget } = useCollectionPage();
+const { deckBuilder, isDeckCosmeticsOpened } = useCollectionPage();
 const isPosterOpened = ref(false);
 </script>
 
@@ -39,9 +38,33 @@ const isPosterOpened = ref(false);
       class="flex-1"
       placeholder="Deck Name"
     />
-    <FoilEffectButton
-      :effect-id="deckBuilder.deck.foilEffectId ?? null"
-      @click="foilEffectTarget = { type: 'deck' }"
-    />
+    <button
+      class="cosmetics-button"
+      aria-label="Deck cosmetics"
+      title="Deck cosmetics"
+      @click="isDeckCosmeticsOpened = true"
+    >
+      <Icon icon="mdi:palette" />
+    </button>
   </div>
 </template>
+
+<style scoped lang="postcss">
+.cosmetics-button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  color: var(--primary);
+  background: #000a;
+  border: solid 1px currentColor;
+  border-radius: var(--radius-round);
+  transition: scale 0.15s;
+
+  &:hover {
+    scale: 1.15;
+  }
+}
+</style>

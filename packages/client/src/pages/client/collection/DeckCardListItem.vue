@@ -39,7 +39,7 @@ const {
   lastDeckChange,
   deckEditorOptions,
   getFoilEffectId,
-  foilEffectTarget
+  foilEffectCardId
 } = useCollectionPage();
 
 const { hasBoughtFoilEffects } = useMyFoilEffects();
@@ -173,9 +173,7 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
           class="foil-effect"
           :class="{ 'is-inherited': !card.meta.foilEffectId }"
           :effect-id="foilEffectId"
-          @click.stop="
-            foilEffectTarget = { type: 'card', cardId: card.meta.cardId }
-          "
+          @click.stop="foilEffectCardId = card.meta.cardId"
         />
 
         <CardGlare />

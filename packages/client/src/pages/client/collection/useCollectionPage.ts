@@ -32,10 +32,6 @@ export type DeckChange = {
   blueprintId: string;
 };
 
-export type FoilEffectTarget =
-  | { type: 'deck' }
-  | { type: 'card'; cardId: string };
-
 export type CollectionContext = CardListContext & {
   viewMode: Ref<'expanded' | 'compact'>;
   isEditingDeck: Ref<boolean>;
@@ -70,8 +66,10 @@ export type CollectionContext = CardListContext & {
   deckEditorOptions: Ref<{ collapseFoil: boolean }>;
   /** the foil effect a card has in the deck being edited, null when none is */
   getFoilEffectId: (cardId: string) => string | null;
-  /** what the player is choosing a foil effect for: the whole deck or one of its cards */
-  foilEffectTarget: Ref<Nullable<FoilEffectTarget>>;
+  /** the card of the deck the player is choosing a foil effect for */
+  foilEffectCardId: Ref<Nullable<string>>;
+  /** whether the player is choosing the sprite and foil effect of the deck being edited */
+  isDeckCosmeticsOpened: Ref<boolean>;
   /** saves the deck being edited, then opens the foil effects of the shop */
   goToFoilEffectShop: () => Promise<void>;
 };
@@ -134,6 +132,7 @@ export const provideCollectionPage = () => {
         id: newDeck.id,
         factionId: newDeck.factionId,
         foilEffectId: newDeck.foilEffectId,
+        coverBlueprintId: newDeck.coverBlueprintId,
         isEqual(first, second) {
           return first.meta.cardId === second.meta.cardId;
         },
@@ -187,6 +186,7 @@ export const provideCollectionPage = () => {
     deckId,
     name: deckBuilder.value.deck.name,
     foilEffectId: deckBuilder.value.deck.foilEffectId ?? undefined,
+    coverBlueprintId: deckBuilder.value.deck.coverBlueprintId ?? undefined,
     cards: deckBuilder.value.deck.cards.map(card => ({
       cardId: card.meta.cardId,
       copies: card.copies,
@@ -337,7 +337,8 @@ export const provideCollectionPage = () => {
       isEditingDeck.value
         ? deckBuilder.value.getCardFoilEffectId(cardId)
         : null,
-    foilEffectTarget: ref(null),
+    foilEffectCardId: ref(null),
+    isDeckCosmeticsOpened: ref(false),
     goToFoilEffectShop
   };
 

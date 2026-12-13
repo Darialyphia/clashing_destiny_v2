@@ -15,6 +15,7 @@ export interface UpdateDeckInput {
   deckId: DeckId;
   name: string;
   foilEffectId?: string;
+  coverBlueprintId?: string;
   cards: Array<{ cardId: CardId; copies: number; foilEffectId?: string }>;
 }
 
@@ -64,6 +65,7 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
     deck.update({
       name: input.name,
       foilEffectId: input.foilEffectId,
+      coverBlueprintId: input.coverBlueprintId,
       cards: input.cards
     });
     await this.ctx.deckRepo.save(deck);

@@ -20,11 +20,14 @@ import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import ManaCurveChart from './ManaCurveChart.vue';
 import type { FactionId } from '@game/engine/src/card/factions/factions';
 import FactionIcon from '@/card/components/FactionIcon.vue';
+import { getDeckCover } from '@/card/deck-cover';
 
 export type DisplayedDeck = {
   id: string;
   name: string;
   factionId: FactionId | null;
+  // null: the deck shows its most expensive minion
+  coverBlueprintId?: string | null;
   cards: {
     blueprintId: string;
     copies: number;
@@ -48,28 +51,23 @@ const violations = computed(() =>
   deck.isValid.result === 'failure' ? deck.isValid.violations : []
 );
 
-const mostExpensiveCard = computed(() =>
-  mainDeck.value.reduce((acc, current) => {
-    if (current.blueprint.kind === CARD_KINDS.LOCATION) return acc;
-    if (acc.blueprint.kind === CARD_KINDS.LOCATION) return current;
-    if (current.blueprint.manaCost > acc.blueprint.manaCost) return current;
-    return acc;
-  }, mainDeck.value[0])
+const coverCard = computed(
+  () => getDeckCover(mainDeck.value, deck.coverBlueprintId)!
 );
 
 const sprite = computed(
-  () => sprites[`cards/${mostExpensiveCard.value.blueprint.art.default.sprite}`]
+  () => sprites[`cards/${coverCard.value.blueprint.art.default.sprite}`]
 );
 
 const animationSequence = computed(() =>
-  match(mostExpensiveCard.value.blueprint.kind)
+  match(coverCard.value.blueprint.kind)
     .with(CARD_KINDS.MINION, () => [ANIMATIONS_NAMES.BREATHING])
     .otherwise(() => [ANIMATIONS_NAMES.DEFAULT])
 );
 const { activeFrameRect, bgPosition, imageBg } = useSprite({
   animationSequence,
   sprite,
-  kind: computed(() => mostExpensiveCard.value.blueprint.kind),
+  kind: computed(() => coverCard.value.blueprint.kind),
   scale: 1,
   repeat: true,
   scalePositionByPixelScale: true,
@@ -152,7 +150,7 @@ const route = useRoute();
     >
       <div
         class="art"
-        :class="[mostExpensiveCard.blueprint.kind.toLocaleLowerCase()]"
+        :class="[coverCard.blueprint.kind.toLocaleLowerCase()]"
         :style="{
           '--bg-position': bgPosition,
           '--width': `${activeFrameRect.width}px`,
@@ -189,7 +187,7 @@ const route = useRoute();
             <div
               v-if="sprite"
               class="details-art"
-              :class="[mostExpensiveCard.blueprint.kind.toLocaleLowerCase()]"
+              :class="[coverCard.blueprint.kind.toLocaleLowerCase()]"
               :style="{
                 '--bg-position': bgPosition,
                 '--width': `${activeFrameRect.width}px`,

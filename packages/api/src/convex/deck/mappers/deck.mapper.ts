@@ -11,6 +11,7 @@ export class DeckMapper {
       ownerId: deck.ownerId,
       factionId: deck.factionId,
       foilEffectId: deck.foilEffectId,
+      coverBlueprintId: deck.coverBlueprintId,
       cards: deck.cards
     };
   }

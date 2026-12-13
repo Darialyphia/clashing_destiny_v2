@@ -12,6 +12,8 @@ export type GetDecksOutput = Array<{
   id: DeckId;
   factionId: DeckFactionId | null;
   foilEffectId: string | null;
+  // null: the deck shows its most expensive minion
+  coverBlueprintId: string | null;
   cards: Array<{
     cardId: CardId;
     isFoil: boolean;
@@ -59,6 +61,7 @@ export class GetDecksUseCase implements UseCase<never, GetDecksOutput> {
       name: deck.name,
       factionId: deck.factionId ?? null,
       foilEffectId: deck.foilEffectId ?? null,
+      coverBlueprintId: deck.coverBlueprintId ?? null,
       cards
     };
   }
