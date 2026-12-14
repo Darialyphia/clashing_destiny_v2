@@ -50,7 +50,7 @@ export const pyromancer: MinionBlueprint = {
     await card.modifiers.add(
       new ChannelModifier('pyromancer-burn', game, card, {
         async handler() {
-          if (!card.modifiers.has(EmpoweredModifier)) return;
+          if (card.modifiers.has(EmpoweredModifier)) return;
           await card.modifiers.add(new EmpoweredModifier(game, card));
         },
         mixins: [

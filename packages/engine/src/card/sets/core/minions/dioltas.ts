@@ -40,8 +40,8 @@ export const dioltas: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 4,
-  maxHp: 6,
-  commandment: 2,
+  maxHp: 5,
+  commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
@@ -55,7 +55,11 @@ export const dioltas: MinionBlueprint = {
             eventName: GAME_EVENTS.CARD_BEFORE_DESTROY,
             filter: event => {
               const dying = event.data.card;
-              return isMinion(dying) && !dying.equals(card) && card.isOnSameBattlefieldAs(dying);
+              return (
+                isMinion(dying) &&
+                !dying.equals(card) &&
+                card.isOnSameBattlefieldAs(dying)
+              );
             },
             async handler() {
               const battlefield = card.battlefield;
