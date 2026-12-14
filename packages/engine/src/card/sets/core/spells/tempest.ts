@@ -4,7 +4,6 @@ import { anywhereTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
-import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const tempest: SpellBlueprint = {
   id: 'tempest',
@@ -20,7 +19,7 @@ export const tempest: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 3,
   exp: 1,

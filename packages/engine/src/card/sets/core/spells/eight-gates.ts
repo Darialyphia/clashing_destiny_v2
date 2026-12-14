@@ -23,7 +23,7 @@ export const eightGates: SpellBlueprint<MinionCard> = {
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
   level: 3,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   exp: 1,
   factionId: FACTION_IDS.SONGHAI,

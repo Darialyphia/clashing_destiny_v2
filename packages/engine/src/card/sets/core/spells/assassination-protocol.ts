@@ -2,21 +2,30 @@ import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import {
   defaultCardArt,
-  emptyBoardSpaceTargetRules,
+  isMinion,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
+import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
-import { StealthModifier } from '../../../../modifier/modifiers/stealth.modifier';
-import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+
+const getReplacementCandidates = (card: AnyCard, maxCost: number, exclude: MinionCard) =>
+  card.player.cardManager.hand.filter(
+    (candidate): candidate is MinionCard =>
+      isMinion(candidate) && !candidate.equals(exclude) && candidate.manaCost <= maxCost
+  );
+
+const isValidRecallTarget = (card: AnyCard, minion: MinionCard) =>
+  minion.isOnBattlefield &&
+  getReplacementCandidates(card, minion.manaCost, minion).length > 0;
 
 export const assassinationProtocol: SpellBlueprint<MinionCard> = {
   id: 'assassinationProtocol',
   name: 'Assassination Protocol',
   description: dedent /*html*/ `
-  Move an ally with a cost of <rt-mana>3</rt-mana> or less. Give it <rt-keyword>Stealth</rt-keyword> and <rt-keyword>Backstab 1</rt-keyword> this turn.
+  Swap an ally minion at a battlefield with a minion in your hand with the same mana cost or less. Give it <rt-keyword>Backstab 1</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -34,61 +43,68 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) =>
-    singleAllyMinionTargetRules.canPlay(
-      game,
-      card,
-      minion => minion.manaCost <= 3 && minion.canMove
+    singleAllyMinionTargetRules.canPlay(game, card, minion =>
+      isValidRecallTarget(card, minion)
     ),
-  getTargets: async (game, card) => {
-    const minionToMove = await singleAllyMinionTargetRules.getTargets({
+  getTargets: (game, card) => {
+    const predicate = (minion: MinionCard) => isValidRecallTarget(card, minion);
+
+    return singleAllyMinionTargetRules.getTargets({
       game,
       card,
-      timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
+      label: 'Select an ally minion at a battlefield to recall',
+      timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(
+        game,
+        card,
+        predicate
+      ),
       canCancel: true,
-      predicate: minion => minion.manaCost <= 3 && minion.canMove,
+      predicate,
       aiHints: {
         shouldPick: () => 1
       }
     });
-
-    if (minionToMove.cancelled) return { cancelled: true, result: null };
-
-    const destination = await emptyBoardSpaceTargetRules.getTargets({
-      game,
-      card,
-      predicate: space =>
-        space.player.equals(card.player) && minionToMove.result.cards[0].canMoveTo(space),
-      label: 'Select a space to move the minion to.'
-    });
-
-    if (destination.cancelled) return { cancelled: true, result: null };
-
-    return {
-      cancelled: false,
-      result: {
-        cards: minionToMove.result.cards,
-        spaces: destination.result.spaces,
-        effect: null
-      }
-    };
   },
   async onInit() {},
   async onPlay(game, card, targets) {
-    const target = targets.cards[0];
-    if (!target) return;
+    const recalled = targets.cards[0];
+    if (!recalled?.isOnBattlefield) return;
 
-    const destination = targets.spaces[0];
-    if (!destination) return;
+    // capture these before the minion leaves the board: its space is where the
+    // replacement goes, and its cost may change once its board modifiers are gone
+    const space = recalled.position;
+    const maxCost = recalled.manaCost;
+    if (!space) return;
 
-    await target.move(destination.position.zone, destination.position.index);
+    const choices = getReplacementCandidates(card, maxCost, recalled);
+    if (choices.length === 0) return;
 
-    await target.modifiers.add(
-      new StealthModifier(game, card, { mixins: [new UntilEndOfTurnModifierMixin(game)] })
-    );
-    await target.modifiers.add(
+    await recalled.addToHand();
+
+    const choice = await game.interaction.chooseCards<MinionCard, false>({
+      canCancel: false,
+      players: {
+        [card.player.id]: {
+          label: 'Choose a minion to play',
+          minChoiceCount: 1,
+          maxChoiceCount: 1,
+          choices: choices.map(minion => ({
+            card: minion,
+            aiHints: { shouldPick: () => minion.manaCost }
+          })),
+          timeoutFallback: [choices[0]]
+        }
+      }
+    });
+
+    const minion = choice.result[card.player.id].cards[0];
+    if (!minion || !space.isEmpty) return;
+
+    await minion.playImmediatelyAt(space, { shouldExhaust: false });
+
+    await minion.modifiers.add(
       new BackstabModifier(game, card, {
-        amount: 1,
-        mixins: [new UntilEndOfTurnModifierMixin(game)]
+        amount: 1
       })
     );
   },

@@ -22,7 +22,7 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 3,
   exp: 1,

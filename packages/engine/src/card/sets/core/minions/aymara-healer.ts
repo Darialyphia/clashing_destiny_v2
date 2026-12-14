@@ -28,7 +28,7 @@ export const aymaraHealer: MinionBlueprint = {
     death: 'sfx_f3_aymarahealer_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.LEGENDARY,
   manaCost: 6,
   manaSupply: 2,
   level: 3,
@@ -38,7 +38,7 @@ export const aymaraHealer: MinionBlueprint = {
   tags: [],
   atk: 2,
   maxHp: 6,
-  commandment: 1,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

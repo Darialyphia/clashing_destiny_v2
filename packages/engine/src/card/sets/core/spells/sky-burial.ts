@@ -31,7 +31,7 @@ export const skyBurial: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

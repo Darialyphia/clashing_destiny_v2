@@ -20,7 +20,7 @@ export const ghostLightning: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 1,
   manaSupply: 2,
   level: 2,
   exp: 1,

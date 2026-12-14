@@ -12,7 +12,6 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
   name: 'Aegis Barrier',
   description: dedent /*html*/ `
   Give an ally minion <rt-keyword>Shield</rt-keyword>.
-  <rt-keyword>Instant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -22,7 +21,7 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -40,9 +39,7 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
         shouldPick: () => 1
       }
     }),
-  async onInit(game, card) {
-    await card.modifiers.add(new InstantModifier(game, card));
-  },
+  async onInit() {},
   async onPlay(game, card, targets) {
     const [target] = targets.cards;
     if (!target) return;

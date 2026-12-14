@@ -22,7 +22,7 @@ export const starsFury: SpellBlueprint = {
     play: 'sfx_spell_starsfury'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.LEGENDARY,
+  rarity: RARITIES.EPIC,
   manaCost: 6,
   manaSupply: 2,
   level: 3,

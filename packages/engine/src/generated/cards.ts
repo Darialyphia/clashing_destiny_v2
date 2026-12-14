@@ -504,7 +504,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "firestormMantra",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "SPELL",
     "factionId": "SONGHAI"
   },
@@ -847,7 +847,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "aymara-healer",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -910,7 +910,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "stars-fury",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },
@@ -1155,7 +1155,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "god-palm-black-tiger",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
@@ -1239,7 +1239,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "dominateWill",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },

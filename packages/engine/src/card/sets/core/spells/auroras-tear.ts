@@ -1,21 +1,15 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import {
-  anywhereTargetRules,
-  defaultCardArt,
-  isArtifact,
-  isMinion
-} from '../../../card-utils';
+import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const aurorasTear: SpellBlueprint = {
+export const aurorasTear: SpellBlueprint<MinionCard> = {
   id: 'aurorasTear',
   name: "Aurora's Tear",
   description: dedent /*html*/ `
-  Ally minions get +0/+1/+0 this turn, plus +1/+0/+0 for each ally Artifact in play.
+  Put an ally minion into its owner's <rt-keyword>Reserve</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -32,30 +26,24 @@ export const aurorasTear: SpellBlueprint = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.FAST,
   tags: [],
-  shouldHideTargetArrows: true,
-  canPlay: () => true,
+  canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
   getTargets: (game, card) =>
-    anywhereTargetRules.getTargets({ game, card, canCancel: true }),
+    singleAllyMinionTargetRules.getTargets({
+      game,
+      card,
+      label: 'Select an ally minion to put into your Reserve',
+      timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
+      canCancel: true,
+      aiHints: {
+        shouldPick: () => 1
+      }
+    }),
   async onInit() {},
-  async onPlay(game, card) {
-    // getAllCardsInPlay also returns modifier sources (ex: equipped artifacts),
-    // which can belong to the opponent, hence the ally checks
-    const cardsInPlay = card.player.boardSide
-      .getAllCardsInPlay()
-      .filter(c => c.isAlly(card));
-    const allies = cardsInPlay.filter(isMinion);
-    const artifactCount = new Set(cardsInPlay.filter(isArtifact).map(a => a.id)).size;
+  async onPlay(game, card, targets) {
+    const [target] = targets.cards;
+    if (!target) return;
 
-    for (const ally of allies) {
-      await ally.modifiers.add(
-        new SimpleStatsBuffModifier('auroras-tear', game, card, {
-          cmd: artifactCount,
-          atk: 1,
-          hp: 0,
-          mixins: [new UntilEndOfTurnModifierMixin(game)]
-        })
-      );
-    }
+    await target.addToReserve();
   },
   aiHints: {
     shouldPlay: () => 1

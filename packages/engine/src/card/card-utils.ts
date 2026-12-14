@@ -168,7 +168,7 @@ export const singleEnemyTargetRules = {
       return (
         candidate.isEnemy(card.player) &&
         candidate.canBeTargeted(card) &&
-        predicate?.(candidate)
+        (predicate?.(candidate) ?? true)
       );
     });
 
@@ -228,7 +228,7 @@ export const singleAllyTargetRules = {
       return (
         candidate.isAlly(card.player) &&
         candidate.canBeTargeted(card) &&
-        predicate?.(candidate)
+        (predicate?.(candidate) ?? true)
       );
     });
 
@@ -288,7 +288,7 @@ export const singleEnemyMinionTargetRules = {
       return (
         candidate.isEnemy(card.player) &&
         candidate.canBeTargeted(card) &&
-        predicate?.(candidate)
+        (predicate?.(candidate) ?? true)
       );
     });
 
@@ -401,7 +401,7 @@ export const singleAllyMinionTargetRules = {
       return (
         candidate.isAlly(card.player) &&
         candidate.canBeTargeted(card) &&
-        predicate?.(candidate)
+        (predicate?.(candidate) ?? true)
       );
     });
 
@@ -461,7 +461,7 @@ export const singleMinionTargetRules = {
     const elligible = game.cardSystem.getAllCardsInPlay().filter(candidate => {
       if (!isMinion(candidate)) return false;
 
-      return candidate.canBeTargeted(card) && predicate?.(candidate);
+      return candidate.canBeTargeted(card) && (predicate?.(candidate) ?? true);
     });
 
     return [elligible[0]];

@@ -21,7 +21,7 @@ export const backstep: SpellBlueprint<MinionCard> = {
   id: 'backstep',
   name: 'Backstep',
   description: dedent /*html*/ `
-  An ally minion at a battlefield deals 1 damage in front of it, thenn moves to your base.
+  An ally minion at a battlefield deals 1 damage in front of it, then moves to your base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

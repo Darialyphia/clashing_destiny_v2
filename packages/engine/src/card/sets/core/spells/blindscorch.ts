@@ -8,8 +8,6 @@ import {
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
-import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 
@@ -17,7 +15,7 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
   id: 'blindscorch',
   name: 'Blindscorch',
   description: dedent /*html*/ `
-  Give an enemy minion \n"<rt-trigger>On Score</rt-trigger> : I gain <rt-keyword>Burn 1</rt-keyword>".
+  Give an enemy minion \n"<rt-trigger>On Score</rt-trigger> : I gain <rt-keyword>Burn 1</rt-keyword> and my opponent draws a card".
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -56,6 +54,7 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
       new OnScoreModifier(game, card, {
         async handler() {
           await target.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+          await target.player.opponent.cardManager.draw(1);
         }
       })
     );

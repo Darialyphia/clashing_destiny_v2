@@ -219,6 +219,12 @@ export const KEYWORDS = {
       'Enemies on the same battlefield as this can only attack this minion if able.',
     aliases: []
   },
+  RECALL: {
+    id: 'recall',
+    name: 'Recall',
+    description: "Return a minion to its owner's hand.",
+    aliases: []
+  },
   RESERVE: {
     id: 'reserve',
     name: 'Reserve',

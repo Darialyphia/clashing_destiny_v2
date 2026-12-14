@@ -5,14 +5,14 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { InstantMoveModifier } from '../../../../modifier/modifiers/instant-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 
 export const scintilla: MinionBlueprint = {
   id: 'scintilla',
   name: 'Scintilla',
   description: dedent /*html*/ `
-  While <rt-keyword>Empowered</rt-keyword>, I have +1/+1/+1 and <rt-keyword>Instant Move</rt-keyword>.
+  While <rt-keyword>Empowered</rt-keyword>, I have +1/+1/+1 and <rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -75,7 +75,7 @@ export const scintilla: MinionBlueprint = {
     );
 
     await card.modifiers.add(
-      new InstantMoveModifier(game, card, {
+      new VigilantModifier(game, card, {
         mixins: [
           new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]
