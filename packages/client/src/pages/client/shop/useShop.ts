@@ -26,27 +26,11 @@ export type CatalogOffer = GetCatalogByCategoryOutput['items'][number];
 export const useCatalogByCategory = (
   category: MaybeRefOrGetter<ShopCategory>
 ) => {
-  const categoryId = computed(() => toValue(category).id);
-  const query = useAuthedQuery(
+  return useAuthedQuery(
     api.shop.catalogByCategory,
-    computed(() => ({ category: categoryId.value }))
+    computed(() => ({ category: toValue(category).id })),
+    { keepPreviousData: true }
   );
-
-  // the query keeps the previous category's result until the new one arrives:
-  // hide it, or the old offers play their enter animation before being swapped out
-  const loadedCategoryId = ref(
-    query.data.value === undefined ? null : categoryId.value
-  );
-  watch(query.data, () => {
-    loadedCategoryId.value = categoryId.value;
-  });
-  const isCurrent = computed(() => loadedCategoryId.value === categoryId.value);
-
-  return {
-    ...query,
-    data: computed(() => (isCurrent.value ? query.data.value : undefined)),
-    isLoading: computed(() => !isCurrent.value || query.isLoading.value)
-  };
 };
 
 export const useShopPurchase = (

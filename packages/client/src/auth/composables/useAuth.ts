@@ -67,9 +67,7 @@ export const useAuthedQuery = <Query extends QueryReference>(
   return useConvexQuery(
     query,
     computed(() => ({ ...toValue(args), sessionId: sessionId.value })),
-    {
-      enabled: options.enabled
-    }
+    options
   );
 };
 

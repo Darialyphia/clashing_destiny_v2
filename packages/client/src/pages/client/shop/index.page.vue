@@ -64,9 +64,11 @@ const selectedCategory = computed<ShopCategory>(
     categories.find(category => category.id === selectedCategoryId.value) ??
     SHOP_CATEGORIES.BOOSTER_PACKS
 );
-const { data: catalog, isLoading } = useCatalogByCategory(selectedCategory);
-// how much the bigger booster offers save, by sku
-const savings = computed(() => getBoosterSavings(catalog.value?.items ?? []));
+const {
+  data: catalog,
+  isLoading,
+  isPlaceholderData
+} = useCatalogByCategory(selectedCategory);
 
 // gem packs are sold through Stripe, not the shop catalog, so they get their own client-side category
 const isPremiumCurrencyEnabled = usePremiumCurrencyEnabled();
@@ -103,8 +105,36 @@ provide(SHOP_CONTEXT, {
   showGems: selectGems
 });
 
+type ShownContent =
+  | { kind: 'gems' }
+  | {
+      kind: 'catalog';
+      category: ShopCategory;
+      catalog: typeof catalog.value;
+      isLoading: boolean;
+    };
+
+// on a category switch the current content stays until the new category's offers arrive,
+// so the body is swapped, and its enter animations played, only once and on the right offers.
+// a computed rather than a watcher: it is read at render, after the query has flagged its data as a placeholder
+const shown = computed<ShownContent>(previous => {
+  if (showGems.value) return { kind: 'gems' };
+  if (isPlaceholderData.value && previous) return previous;
+  return {
+    kind: 'catalog',
+    category: selectedCategory.value,
+    catalog: catalog.value,
+    isLoading: isLoading.value
+  };
+});
 const contentKey = computed(() =>
-  showGems.value ? 'gems' : selectedCategory.value.id
+  shown.value.kind === 'gems' ? 'gems' : shown.value.category.id
+);
+// how much the bigger booster offers save, by sku
+const savings = computed(() =>
+  getBoosterSavings(
+    shown.value.kind === 'catalog' ? (shown.value.catalog?.items ?? []) : []
+  )
 );
 
 // Stripe Checkout redirects back here with ?checkout=success|cancel
@@ -203,31 +233,34 @@ onMounted(() => {
       <section class="category-content">
         <div :key="contentKey" class="category-body">
           <PremiumPacks
-            v-if="showGems"
+            v-if="shown.kind === 'gems'"
             :packs="packs"
             :is-loading="isLoadingPacks"
             :has-error="!!packsError"
             @reload="reloadPacks"
           />
-          <div v-else-if="isLoading" class="loading-state">
+          <div v-else-if="shown.isLoading" class="loading-state">
             <UiSpinner size="8" />
             <span>Stocking the shelves...</span>
           </div>
-          <div v-else-if="!catalog?.items.length" class="empty-state">
+          <div v-else-if="!shown.catalog?.items.length" class="empty-state">
             <ShopStage class="empty-stage" :sparkles="5" :seed="3">
               <span
                 class="empty-icon"
-                :class="CATEGORY_ICONS[selectedCategory.id]"
+                :class="CATEGORY_ICONS[shown.category.id]"
                 aria-hidden="true"
               />
             </ShopStage>
             <h3>
-              New {{ selectedCategory.name.toLowerCase() }} are on their way
+              New {{ shown.category.name.toLowerCase() }} are on their way
             </h3>
             <p>Nothing on these shelves yet. Check back soon!</p>
           </div>
           <ul v-else class="offer-grid">
-            <li v-for="(offer, index) in catalog?.items ?? []" :key="offer.sku">
+            <li
+              v-for="(offer, index) in shown.catalog?.items ?? []"
+              :key="offer.sku"
+            >
               <ShopOffer
                 :offer="offer"
                 :index="index"

@@ -30,6 +30,8 @@ export const useConvexAuth = () => {
 
 export type UseConvexQueryOptions = {
   enabled?: MaybeRef<boolean>;
+  // when the args change, keep showing the previous result until the new one arrives instead of going back to loading
+  keepPreviousData?: boolean;
 };
 
 export type QueryReference = FunctionReference<'query'>;
@@ -39,13 +41,17 @@ export const useConvexQuery = <Query extends QueryReference>(
   options: UseConvexQueryOptions = { enabled: true }
 ) => {
   const client = useConvex();
+  const readCache = (
+    queryArgs: FunctionArgs<Query>
+  ): FunctionReturnType<Query> | undefined =>
+    client.client.localQueryResult(getFunctionName(query), queryArgs);
 
-  const data = ref<FunctionReturnType<Query>>(
-    client.client.localQueryResult(getFunctionName(query), toValue(args))
-  );
+  const data = ref<FunctionReturnType<Query>>(readCache(toValue(args)));
   const error = ref<Nullable<Error>>();
+  // true while data still holds the result of the previous args (only with keepPreviousData)
+  const isPlaceholderData = ref(false);
 
-  let unsub: () => void;
+  let unsub: (() => void) | undefined;
   const isEnabled = computed(() => unref(options.enabled) ?? true);
 
   let resolve: (data: FunctionReturnType<Query>) => void;
@@ -57,17 +63,20 @@ export const useConvexQuery = <Query extends QueryReference>(
 
   const bind = () => {
     unsub?.();
+    unsub = undefined;
     if (isEnabled.value) {
       unsub = client.onUpdate(
         query,
         toValue(args),
         newData => {
           data.value = newData;
+          isPlaceholderData.value = false;
           resolve?.(newData);
           error.value = null;
         },
         err => {
           data.value = null;
+          isPlaceholderData.value = false;
           reject(err);
           error.value = err;
         }
@@ -75,14 +84,28 @@ export const useConvexQuery = <Query extends QueryReference>(
     }
   };
 
+  // args getters often build a new object on every run: only rebind when the values actually change
+  const argsKey = computed(() => JSON.stringify(toValue(args)));
+  watch(argsKey, () => {
+    // the result we hold belongs to the previous args: swap it for the new args' cached result, if convex has one.
+    // onUpdate would also deliver a cached result, but only on the next tick
+    const cached = readCache(toValue(args));
+    if (cached !== undefined || !options.keepPreviousData) {
+      data.value = cached;
+      isPlaceholderData.value = false;
+    } else {
+      isPlaceholderData.value = data.value !== undefined;
+    }
+    bind();
+  });
   watch(isEnabled, bind, { immediate: true });
-  watch(() => toValue(args), bind, { deep: true });
 
   return {
     suspense: () => suspensePromise,
     data,
     error,
-    isLoading: computed(() => data.value === undefined)
+    isLoading: computed(() => data.value === undefined),
+    isPlaceholderData
   };
 };
 
