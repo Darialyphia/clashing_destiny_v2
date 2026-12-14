@@ -1,0 +1,663 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CARD_LOCATIONS } from '../../src/card/card.enums';
+import type { AnyCard } from '../../src/card/entities/card.entity';
+import type { MinionCard } from '../../src/card/entities/minion.entity';
+import type { SecretCard } from '../../src/card/entities/secret.entity';
+import type { SpellCard } from '../../src/card/entities/spell.entity';
+import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
+import { OnEnterModifier } from '../../src/modifier/modifiers/on-enter.modifier';
+import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
+import { AbilityDamage } from '../../src/utils/damage';
+import { deckOf, makeTestMinion, makeTestSecret } from '../helpers/test-cards';
+import {
+  TEST_PLAYER_IDS,
+  TestSession,
+  type DeckCard,
+  type TestPlayerId
+} from '../helpers/test-session';
+
+const p1 = TEST_PLAYER_IDS.player1;
+const p2 = TEST_PLAYER_IDS.player2;
+const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
+const RIGHT = CARD_LOCATIONS.RIGHT_BATTLEFIELD;
+
+const filler = makeTestMinion({ id: 'test-filler', manaSupply: 2, maxHp: 4 });
+const onEnterMinion = makeTestMinion({
+  id: 'test-on-enter',
+  manaSupply: 2,
+  async onInit(game, card) {
+    await card.modifiers.add(new OnEnterModifier(game, card, { async handler() {} }));
+  }
+});
+const testSecret = makeTestSecret('test-secret');
+
+const isMainPhase = (snapshot: any) =>
+  snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
+
+describe('Neutral minions', () => {
+  const sessions: TestSession[] = [];
+
+  afterEach(() => {
+    for (const session of sessions.splice(0)) session.shutdown();
+  });
+
+  const start = async ({ player1Deck }: { player1Deck?: DeckCard[] } = {}) => {
+    const session = await TestSession.builder()
+      .withBlueprints(filler, onEnterMinion, testSecret)
+      .withConfig({ SHOULD_PAY_MANA: false })
+      .withPlayer1Deck(player1Deck ?? deckOf(filler.id, 10))
+      .withPlayer2Deck(deckOf(filler.id, 10))
+      .build();
+    sessions.push(session);
+    await session.waitForSnapshot(isMainPhase);
+    return session;
+  };
+
+  const waitForInteraction = (session: TestSession) =>
+    vi.waitFor(() =>
+      expect(session.game.interaction.getState()).not.toBe(INTERACTION_STATES.IDLE)
+    );
+
+  const giveInitiativeTo = async (session: TestSession, playerId: TestPlayerId) => {
+    const current = session.game.turnSystem.initiativePlayer;
+    if (current.id !== playerId) await session.pass(current.id as TestPlayerId);
+  };
+
+  const playMinionAt = async (
+    session: TestSession,
+    playerId: TestPlayerId,
+    blueprintId: string,
+    zone: 'base' | typeof LEFT | typeof RIGHT,
+    index: number,
+    onEnter?: () => Promise<void>
+  ) => {
+    const card = await session.addCardToHand<MinionCard>(playerId, blueprintId);
+    await giveInitiativeTo(session, playerId);
+    const playing = session.declarePlay(playerId, card.id);
+    await waitForInteraction(session);
+    await session.dispatch({
+      type: 'selectSpaceOnBoard',
+      payload: { playerId, id: session.getBoardSpace(playerId, zone, index).id }
+    });
+    if (onEnter) {
+      await waitForInteraction(session);
+      await onEnter();
+    }
+    await playing;
+    return card;
+  };
+
+  const playMinion = (
+    session: TestSession,
+    playerId: TestPlayerId,
+    blueprintId: string,
+    index: number,
+    onEnter?: () => Promise<void>
+  ) => playMinionAt(session, playerId, blueprintId, 'base', index, onEnter);
+
+  const addMinion = (
+    session: TestSession,
+    playerId: TestPlayerId,
+    blueprintId: string,
+    zone: 'base' | typeof LEFT | typeof RIGHT,
+    index: number
+  ) => session.addMinionToBoard(playerId, blueprintId, zone, index) as Promise<MinionCard>;
+
+  const moveMinion = async (
+    session: TestSession,
+    minion: MinionCard,
+    zone: typeof LEFT | typeof RIGHT,
+    index: number
+  ) => {
+    const playerId = minion.player.id as TestPlayerId;
+    await giveInitiativeTo(session, playerId);
+    await session.move(playerId, minion.id, zone, index);
+  };
+
+  const score = async (session: TestSession, minion: MinionCard) => {
+    const playerId = minion.player.id as TestPlayerId;
+    await giveInitiativeTo(session, playerId);
+    await session.dispatch({ type: 'score', payload: { playerId, minionId: minion.id } });
+  };
+
+  const selectCard = (session: TestSession, playerId: TestPlayerId, card: AnyCard) =>
+    session.dispatch({ type: 'selectCardOnBoard', payload: { playerId, cardId: card.id } });
+
+  const passToNextTurn = async (
+    session: TestSession,
+    onTurnEnd?: () => Promise<void>
+  ) => {
+    const turn = session.game.turnSystem.elapsedTurns;
+    const first = session.game.turnSystem.initiativePlayer;
+    await session.pass(first.id as TestPlayerId);
+    const ending = session.pass(first.opponent.id as TestPlayerId);
+    if (onTurnEnd) {
+      await waitForInteraction(session);
+      await onTurnEnd();
+    }
+    await ending;
+    await session.waitForSnapshot(
+      snapshot =>
+        isMainPhase(snapshot) && session.game.turnSystem.elapsedTurns === turn + 1
+    );
+  };
+
+  const locationAt = (session: TestSession, zone: typeof LEFT | typeof RIGHT) => {
+    const key = zone === LEFT ? 'leftBattlefield' : 'rightBattlefield';
+    return (
+      session.player1.boardSide[key].locationCard ??
+      session.player2.boardSide[key].locationCard
+    )!;
+  };
+
+  const placeSecret = async (
+    session: TestSession,
+    playerId: TestPlayerId,
+    zone: typeof LEFT | typeof RIGHT
+  ) => {
+    const player = session.getPlayer(playerId);
+    const secret = await session.game.cardSystem.addCard<SecretCard>(
+      player,
+      testSecret.id,
+      false
+    );
+    const battlefield =
+      zone === LEFT ? player.boardSide.leftBattlefield : player.boardSide.rightBattlefield;
+    await secret.playImmediatelyAt(battlefield, { cards: [], spaces: [], effect: null });
+    return secret;
+  };
+
+  describe('Maw', () => {
+    it('gains +0/+2/+2 when a card is discarded', async () => {
+      const session = await start();
+      const handSize = session.getCardsInHand(p1).length;
+
+      const maw = await playMinion(session, p1, 'maw', 0, () =>
+        session.chooseCards(p1, [0])
+      );
+
+      expect(maw.atk).toBe(3);
+      expect(maw.maxHp).toBe(3);
+      expect(maw.commandment).toBe(0);
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize - 1);
+    });
+
+    it('keeps its stats when nothing is discarded', async () => {
+      const session = await start();
+      const handSize = session.getCardsInHand(p1).length;
+
+      const maw = await playMinion(session, p1, 'maw', 0, () =>
+        session.chooseCards(p1, [])
+      );
+
+      expect(maw.atk).toBe(1);
+      expect(maw.maxHp).toBe(1);
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize);
+    });
+  });
+
+  describe('Sun Seer', () => {
+    const commit = (session: TestSession, top: string[], bottom: string[]) =>
+      session.dispatch({
+        type: 'commitRearrangeCards',
+        payload: {
+          playerId: p1,
+          buckets: [
+            { id: 'top', cards: top },
+            { id: 'bottom', cards: bottom }
+          ]
+        }
+      });
+
+    it('can put the next Location at the bottom of the Location deck', async () => {
+      const session = await start();
+      const locationDeck = session.player1.cardManager.locationDeck;
+      const [next] = locationDeck.peek(1);
+
+      await playMinion(session, p1, 'sun-seer', 0, () => commit(session, [], [next.id]));
+
+      expect(locationDeck.cards.at(-1)).toBe(next);
+      expect(locationDeck.peek(1)[0]).not.toBe(next);
+    });
+
+    it('can keep the next Location on top', async () => {
+      const session = await start();
+      const locationDeck = session.player1.cardManager.locationDeck;
+      const order = [...locationDeck.cards];
+
+      await playMinion(session, p1, 'sun-seer', 0, () => commit(session, [order[0].id], []));
+
+      expect(locationDeck.cards).toEqual(order);
+    });
+  });
+
+  describe('Araki Headhunter', () => {
+    it('gains +0/+1/+0 when you play another minion with On Enter', async () => {
+      const session = await start();
+      const araki = await addMinion(session, p1, 'araki-headhunter', 'base', 0);
+
+      await playMinion(session, p1, onEnterMinion.id, 1);
+      expect(araki.atk).toBe(2);
+
+      await playMinion(session, p1, filler.id, 2);
+      expect(araki.atk).toBe(2);
+    });
+
+    it('ignores minions with On Enter played by the opponent', async () => {
+      const session = await start();
+      const araki = await addMinion(session, p1, 'araki-headhunter', 'base', 0);
+
+      await playMinion(session, p2, onEnterMinion.id, 0);
+
+      expect(araki.atk).toBe(1);
+    });
+  });
+
+  describe('Cryptographer', () => {
+    it('destroys the enemy Secret', async () => {
+      const session = await start();
+      const secret = await placeSecret(session, p2, LEFT);
+      const handSize = session.getCardsInHand(p1).length;
+
+      await playMinion(session, p1, 'cryptographer', 0);
+
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.player2.boardSide.leftBattlefield.secretCard).toBeNull();
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize);
+    });
+
+    it('destroys the enemy Secret on the chosen battlefield when there are two', async () => {
+      const session = await start();
+      const leftSecret = await placeSecret(session, p2, LEFT);
+      const rightSecret = await placeSecret(session, p2, RIGHT);
+
+      await playMinion(session, p1, 'cryptographer', 0, () =>
+        selectCard(session, p1, locationAt(session, RIGHT))
+      );
+
+      expect(rightSecret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(leftSecret.location).toBe(LEFT);
+    });
+
+    it('draws a card when the opponent has no Secret', async () => {
+      const session = await start();
+      const ownSecret = await placeSecret(session, p1, LEFT);
+      const handSize = session.getCardsInHand(p1).length;
+
+      await playMinion(session, p1, 'cryptographer', 0);
+
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize + 1);
+      expect(ownSecret.location).toBe(LEFT);
+    });
+  });
+
+  describe('Ghost Lynx', () => {
+    it('moves the enemy minion in front of it to its base when it engages', async () => {
+      const session = await start();
+      const lynx = await addMinion(session, p1, 'ghost-lynx', 'base', 0);
+      const inFront = await addMinion(session, p2, filler.id, LEFT, 1);
+      const besides = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      await moveMinion(session, lynx, LEFT, 1);
+
+      expect(inFront.location).toBe(CARD_LOCATIONS.BASE);
+      expect(besides.location).toBe(LEFT);
+    });
+
+    it('does not move a Rooted minion', async () => {
+      const session = await start();
+      const lynx = await addMinion(session, p1, 'ghost-lynx', 'base', 0);
+      const inFront = await addMinion(session, p2, filler.id, LEFT, 1);
+      await inFront.modifiers.add(new RootedModifier(session.game, inFront));
+
+      await moveMinion(session, lynx, LEFT, 1);
+
+      expect(inFront.location).toBe(LEFT);
+    });
+  });
+
+  describe('Silhouette Tracer', () => {
+    it('copies the Influence and Attack of the enemy minion in front of it', async () => {
+      const session = await start();
+      const tracer = await addMinion(session, p1, 'silhouette-tracer', 'base', 0);
+      const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
+
+      await moveMinion(session, tracer, LEFT, 0);
+
+      expect(tracer.atk).toBe(argeon.atk);
+      expect(tracer.commandment).toBe(argeon.commandment);
+      expect(tracer.maxHp).toBe(3);
+    });
+
+    it('keeps its stats when no enemy is in front of it', async () => {
+      const session = await start();
+      const tracer = await addMinion(session, p1, 'silhouette-tracer', 'base', 0);
+      await addMinion(session, p2, 'argeon-highmane', LEFT, 1);
+
+      await moveMinion(session, tracer, LEFT, 0);
+
+      expect(tracer.atk).toBe(1);
+      expect(tracer.commandment).toBe(1);
+    });
+  });
+
+  describe('Arrow Whistler', () => {
+    it('deals 1 damage to an enemy minion at a battlefield at the end of the turn', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'arrow-whistler', 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      await passToNextTurn(session, () => selectCard(session, p1, enemy));
+
+      expect(enemy.remainingHp).toBe(3);
+    });
+
+    it('does nothing when it is exhausted', async () => {
+      const session = await start();
+      const whistler = await addMinion(session, p1, 'arrow-whistler', 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      await whistler.exhaust();
+
+      await passToNextTurn(session);
+
+      expect(enemy.remainingHp).toBe(4);
+    });
+  });
+
+  describe('Dustwailer', () => {
+    it('exhausts the enemy minions on its battlefield when destroyed there', async () => {
+      const session = await start();
+      const dustwailer = await addMinion(session, p1, 'dustwailer', LEFT, 0);
+      const enemyHere = await addMinion(session, p2, filler.id, LEFT, 1);
+      const enemyElsewhere = await addMinion(session, p2, filler.id, RIGHT, 0);
+
+      await dustwailer.destroy(dustwailer);
+
+      expect(enemyHere.isExhausted).toBe(true);
+      expect(enemyElsewhere.isExhausted).toBe(false);
+    });
+
+    it('exhausts nobody when destroyed in the base', async () => {
+      const session = await start();
+      const dustwailer = await addMinion(session, p1, 'dustwailer', 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      await dustwailer.destroy(dustwailer);
+
+      expect(enemy.isExhausted).toBe(false);
+    });
+  });
+
+  describe('Moebius', () => {
+    it('swaps its Attack and Health at the start of every turn', async () => {
+      const session = await start();
+      const moebius = await addMinion(session, p1, 'moebius', 'base', 0);
+
+      await passToNextTurn(session);
+      expect(moebius.atk).toBe(5);
+      expect(moebius.maxHp).toBe(1);
+
+      await passToNextTurn(session);
+      expect(moebius.atk).toBe(1);
+      expect(moebius.maxHp).toBe(5);
+    });
+
+    it('swaps its current Health, so damage does not carry over', async () => {
+      const session = await start();
+      const moebius = await addMinion(session, p1, 'moebius', 'base', 0);
+      await moebius.takeDamage(moebius, new AbilityDamage(3));
+
+      await passToNextTurn(session);
+
+      expect(moebius.atk).toBe(2);
+      expect(moebius.maxHp).toBe(1);
+      expect(moebius.remainingHp).toBe(1);
+    });
+  });
+
+  describe('Alcuin Loremaster', () => {
+    it("adds a copy of the opponent's last spell to your hand, costing 1 less", async () => {
+      const session = await start();
+      const tempest = await session.addCardToHand<SpellCard>(p2, 'tempest');
+      await giveInitiativeTo(session, p2);
+      // Tempest asks for a space before it resolves
+      const casting = session.declarePlay(p2, tempest.id);
+      await waitForInteraction(session);
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p2, id: session.getBoardSpace(p2, 'base', 0).id }
+      });
+      await casting;
+      expect(tempest.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+
+      await playMinion(session, p1, 'alcuin-loremaster', 0);
+
+      const copy = session
+        .getCardsInHand(p1)
+        .find(card => card.blueprintId === 'tempest') as SpellCard;
+      expect(copy).toBeDefined();
+      expect(copy.equals(tempest)).toBe(false);
+      expect(copy.manaCost).toBe(tempest.blueprint.manaCost - 1);
+    });
+
+    it('adds nothing when no spell was played', async () => {
+      const session = await start();
+      const handSize = session.getCardsInHand(p1).length;
+
+      await playMinion(session, p1, 'alcuin-loremaster', 0);
+
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize);
+    });
+  });
+
+  describe('Rift Walker', () => {
+    it('swaps the two Locations when it engages, and their effects follow', async () => {
+      // Austerity: minions at its battlefield have -2/+0/+0
+      const session = await start({
+        player1Deck: [...deckOf(filler.id, 10), ...deckOf('austerity', 4)]
+      });
+      const left = locationAt(session, LEFT);
+      const right = locationAt(session, RIGHT);
+      const austerityZone = left.blueprintId === 'austerity' ? LEFT : RIGHT;
+      const otherZone = austerityZone === LEFT ? RIGHT : LEFT;
+      const enemy = await addMinion(session, p2, 'azurite-lion', otherZone, 0);
+      const walker = await addMinion(session, p1, 'rift-walker', 'base', 0);
+      expect(enemy.commandment).toBe(2);
+
+      await moveMinion(session, walker, LEFT, 0);
+
+      expect(locationAt(session, LEFT)).toBe(right);
+      expect(locationAt(session, RIGHT)).toBe(left);
+      expect(left.location).toBe(RIGHT);
+      expect(right.location).toBe(LEFT);
+      expect(enemy.commandment).toBe(0);
+    });
+  });
+
+  describe('Archon Spellbinder', () => {
+    it('makes enemy spells cost 1 more', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'archon-spellbinder', 'base', 0);
+
+      const enemySpell = await session.addCardToHand<SpellCard>(p2, 'phoenixFire');
+      const ownSpell = await session.addCardToHand<SpellCard>(p1, 'phoenixFire');
+
+      expect(enemySpell.manaCost).toBe(3);
+      expect(ownSpell.manaCost).toBe(2);
+    });
+
+    it('protects itself and its allies on its battlefield from enemy spell targeting', async () => {
+      const session = await start();
+      const archon = await addMinion(session, p1, 'archon-spellbinder', LEFT, 0);
+      const allyHere = await addMinion(session, p1, filler.id, LEFT, 1);
+      const allyElsewhere = await addMinion(session, p1, filler.id, RIGHT, 0);
+
+      const enemySpell = await session.addCardToHand<SpellCard>(p2, 'phoenixFire');
+      const ownSpell = await session.addCardToHand<SpellCard>(p1, 'phoenixFire');
+
+      expect(archon.canBeTargeted(enemySpell)).toBe(false);
+      expect(allyHere.canBeTargeted(enemySpell)).toBe(false);
+      expect(allyElsewhere.canBeTargeted(enemySpell)).toBe(true);
+      expect(allyHere.canBeTargeted(ownSpell)).toBe(true);
+    });
+  });
+
+  describe('Dreamgazer', () => {
+    it('is summoned, ready, where the opponent scores to lead by 3 or more', async () => {
+      const session = await start();
+      const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
+      const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
+
+      await score(session, argeon);
+
+      expect(dreamgazer.location).toBe(LEFT);
+      expect(dreamgazer.isExhausted).toBe(false);
+    });
+
+    it('stays in hand when the lead is less than 3', async () => {
+      const session = await start();
+      const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
+      const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
+      session.player1.boardSide.leftBattlefield.setScore(1);
+
+      await score(session, argeon);
+
+      expect(dreamgazer.location).toBe(CARD_LOCATIONS.HAND);
+    });
+
+    it('stays in hand when you score', async () => {
+      const session = await start();
+      const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
+      const argeon = await addMinion(session, p1, 'argeon-highmane', LEFT, 0);
+
+      await score(session, argeon);
+
+      expect(dreamgazer.location).toBe(CARD_LOCATIONS.HAND);
+    });
+  });
+
+  describe('Aethermaster', () => {
+    it('gives 1 extra mana at the start of next turn when it channels in the base', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'aethermaster', 'base', 0);
+
+      await passToNextTurn(session);
+      expect(session.player1.mana).toBe(session.player1.maxMana + 1);
+      expect(session.player2.mana).toBe(session.player2.maxMana);
+
+      await passToNextTurn(session);
+      expect(session.player1.mana).toBe(session.player1.maxMana + 1);
+    });
+
+    it('gives no mana at a battlefield', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'aethermaster', LEFT, 0);
+
+      await passToNextTurn(session);
+
+      expect(session.player1.mana).toBe(session.player1.maxMana);
+    });
+
+    it('gives no mana when it is exhausted', async () => {
+      const session = await start();
+      const aethermaster = await addMinion(session, p1, 'aethermaster', 'base', 0);
+      await aethermaster.exhaust();
+
+      await passToNextTurn(session);
+
+      expect(session.player1.mana).toBe(session.player1.maxMana);
+    });
+  });
+
+  describe('Dioltas', () => {
+    // moved in for real: fixtures placed straight on a battlefield emit no event to enable its effect
+    const deployDioltas = async (session: TestSession) => {
+      const dioltas = await addMinion(session, p1, 'dioltas', 'base', 0);
+      await moveMinion(session, dioltas, LEFT, 0);
+      return dioltas;
+    };
+
+    it('has Cleave', async () => {
+      const session = await start();
+      const dioltas = await addMinion(session, p1, 'dioltas', LEFT, 0);
+
+      expect(dioltas.keywords.some(keyword => keyword.id === 'cleave')).toBe(true);
+    });
+
+    it('gains 1 influence when another minion dies on its battlefield, on either side', async () => {
+      const session = await start();
+      const dioltas = await deployDioltas(session);
+      const ally = await addMinion(session, p1, filler.id, LEFT, 1);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      const battlefield = session.player1.boardSide.leftBattlefield;
+
+      await enemy.destroy(dioltas);
+      expect(battlefield.commandmentScore).toBe(1);
+
+      await ally.destroy(dioltas);
+      expect(battlefield.commandmentScore).toBe(2);
+      expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(0);
+    });
+
+    it('ignores deaths elsewhere and its own death', async () => {
+      const session = await start();
+      const dioltas = await deployDioltas(session);
+      const enemyElsewhere = await addMinion(session, p2, filler.id, RIGHT, 0);
+
+      await enemyElsewhere.destroy(dioltas);
+      await dioltas.destroy(dioltas);
+
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
+      expect(session.player1.boardSide.rightBattlefield.commandmentScore).toBe(0);
+    });
+
+    it('does nothing in the base', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'dioltas', 'base', 0);
+      const ally = await addMinion(session, p1, filler.id, 'base', 1);
+
+      await ally.destroy(ally);
+
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
+      expect(session.player1.boardSide.rightBattlefield.commandmentScore).toBe(0);
+    });
+  });
+
+  describe('Frostbone Naga', () => {
+    it('can be played at a battlefield, unlike minions without Airdrop', async () => {
+      const session = await start();
+      const naga = await session.addCardToHand<MinionCard>(p1, 'frostbone-naga');
+      const other = await session.addCardToHand<MinionCard>(p1, filler.id);
+      const leftSpace = session.getBoardSpace(p1, LEFT, 0);
+
+      expect(naga.potentialSummonPositions).toContain(leftSpace);
+      expect(other.potentialSummonPositions).not.toContain(leftSpace);
+    });
+
+    it('deals 2 damage to all other minions on the battlefield it is played at', async () => {
+      const session = await start();
+      const allyHere = await addMinion(session, p1, filler.id, LEFT, 1);
+      const enemyHere = await addMinion(session, p2, filler.id, LEFT, 0);
+      const enemyElsewhere = await addMinion(session, p2, filler.id, RIGHT, 0);
+      const allyInBase = await addMinion(session, p1, filler.id, 'base', 0);
+
+      const naga = await playMinionAt(session, p1, 'frostbone-naga', LEFT, 0);
+
+      expect(naga.location).toBe(LEFT);
+      expect(naga.remainingHp).toBe(6);
+      expect(allyHere.remainingHp).toBe(2);
+      expect(enemyHere.remainingHp).toBe(2);
+      expect(enemyElsewhere.remainingHp).toBe(4);
+      expect(allyInBase.remainingHp).toBe(4);
+    });
+
+    it('deals no damage when played in the base', async () => {
+      const session = await start();
+      const allyInBase = await addMinion(session, p1, filler.id, 'base', 1);
+
+      await playMinionAt(session, p1, 'frostbone-naga', 'base', 0);
+
+      expect(allyInBase.remainingHp).toBe(4);
+    });
+  });
+});

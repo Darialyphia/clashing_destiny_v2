@@ -8,6 +8,12 @@ export type Keyword = {
 };
 
 export const KEYWORDS = {
+  AIRDROP: {
+    id: 'airdrop',
+    name: 'Airdrop',
+    description: 'This minion can be played at a battlefield.',
+    aliases: []
+  },
   ATTACKER: {
     id: 'attacker',
     name: 'Attacker X',
@@ -315,7 +321,7 @@ export const KEYWORDS = {
   STUNNED: {
     id: 'stunned',
     name: 'Stunned',
-    description: 'This minion is exhausted and has 0 attack until the end of the turn.',
+    description: 'This minion is exhausted and does not ready at the start of next turn.',
     aliases: ['Stun']
   },
   TOUGH: {

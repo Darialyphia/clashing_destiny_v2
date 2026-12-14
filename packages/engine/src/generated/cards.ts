@@ -154,6 +154,22 @@ export const cards = {
 "purgatos": "purgatos",
 "eonbound-recruit": "eonbound-recruit",
 "lantern-fox": "lantern-fox",
+"araki-headhunter": "araki-headhunter",
+"maw": "maw",
+"sun-seer": "sun-seer",
+"cryptographer": "cryptographer",
+"ghost-lynx": "ghost-lynx",
+"silhouette-tracer": "silhouette-tracer",
+"alcuin-loremaster": "alcuin-loremaster",
+"archon-spellbinder": "archon-spellbinder",
+"arrow-whistler": "arrow-whistler",
+"dreamgazer": "dreamgazer",
+"dustwailer": "dustwailer",
+"moebius": "moebius",
+"rift-walker": "rift-walker",
+"aethermaster": "aethermaster",
+"dioltas": "dioltas",
+"frostbone-naga": "frostbone-naga",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -334,7 +350,23 @@ export const collectableCards = {
 "zurael-the-lifegiver": "zurael-the-lifegiver",
 "purgatos": "purgatos",
 "eonbound-recruit": "eonbound-recruit",
-"lantern-fox": "lantern-fox"
+"lantern-fox": "lantern-fox",
+"araki-headhunter": "araki-headhunter",
+"maw": "maw",
+"sun-seer": "sun-seer",
+"cryptographer": "cryptographer",
+"ghost-lynx": "ghost-lynx",
+"silhouette-tracer": "silhouette-tracer",
+"alcuin-loremaster": "alcuin-loremaster",
+"archon-spellbinder": "archon-spellbinder",
+"arrow-whistler": "arrow-whistler",
+"dreamgazer": "dreamgazer",
+"dustwailer": "dustwailer",
+"moebius": "moebius",
+"rift-walker": "rift-walker",
+"aethermaster": "aethermaster",
+"dioltas": "dioltas",
+"frostbone-naga": "frostbone-naga"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1368,6 +1400,118 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "MINION",
     "factionId": "SONGHAI"
+  },
+  {
+    "id": "araki-headhunter",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "maw",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "sun-seer",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "cryptographer",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "ghost-lynx",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "silhouette-tracer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "alcuin-loremaster",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "archon-spellbinder",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "arrow-whistler",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "dreamgazer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "dustwailer",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "moebius",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "rift-walker",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "aethermaster",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "dioltas",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "frostbone-naga",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   }
 ],
 "TUTORIAL": [
@@ -1760,6 +1904,22 @@ export const cardShortIds: Record<string, number> = {
 "purgatos": 167,
 "eonbound-recruit": 170,
 "lantern-fox": 171,
+"araki-headhunter": 188,
+"maw": 189,
+"sun-seer": 190,
+"cryptographer": 191,
+"ghost-lynx": 192,
+"silhouette-tracer": 193,
+"alcuin-loremaster": 194,
+"archon-spellbinder": 195,
+"arrow-whistler": 196,
+"dreamgazer": 197,
+"dustwailer": 198,
+"moebius": 199,
+"rift-walker": 200,
+"aethermaster": 201,
+"dioltas": 202,
+"frostbone-naga": 203,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -1977,5 +2137,21 @@ export const cardIdByShortId: Record<number, string> = {
 "184": "tutorial-kaleos-xaan",
 "185": "tutorial-sunforge-arena",
 "186": "tutorial-windcliffe-watch",
-"187": "tutorial-xaan-gardens"
+"187": "tutorial-xaan-gardens",
+"188": "araki-headhunter",
+"189": "maw",
+"190": "sun-seer",
+"191": "cryptographer",
+"192": "ghost-lynx",
+"193": "silhouette-tracer",
+"194": "alcuin-loremaster",
+"195": "archon-spellbinder",
+"196": "arrow-whistler",
+"197": "dreamgazer",
+"198": "dustwailer",
+"199": "moebius",
+"200": "rift-walker",
+"201": "aethermaster",
+"202": "dioltas",
+"203": "frostbone-naga"
 } as const;

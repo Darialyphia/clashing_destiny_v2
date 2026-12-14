@@ -147,6 +147,22 @@ import { zuraelTheLifegiver } from './core/minions/zurael-the-lifegiver';
 import { purgatos } from './core/minions/purgatos';
 import { eonboundRecruit } from './core/minions/eonbound-recruit';
 import { lanternFox } from './core/minions/lantern-fox';
+import { arakiHeadhunter } from './core/minions/araki-headhunter';
+import { maw } from './core/minions/maw';
+import { sunSeer } from './core/minions/sun-seer';
+import { cryptographer } from './core/minions/cryptographer';
+import { ghostLynx } from './core/minions/ghost-lynx';
+import { silhouetteTracer } from './core/minions/silhouette-tracer';
+import { alcuinLoremaster } from './core/minions/alcuin-loremaster';
+import { archonSpellbinder } from './core/minions/archon-spellbinder';
+import { arrowWhistler } from './core/minions/arrow-whistler';
+import { dreamgazer } from './core/minions/dreamgazer';
+import { dustwailer } from './core/minions/dustwailer';
+import { moebius } from './core/minions/moebius';
+import { riftWalker } from './core/minions/rift-walker';
+import { aethermaster } from './core/minions/aethermaster';
+import { dioltas } from './core/minions/dioltas';
+import { frostboneNaga } from './core/minions/frostbone-naga';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -298,6 +314,22 @@ export const coreSet: CardSet = {
     zuraelTheLifegiver,
     purgatos,
     eonboundRecruit,
-    lanternFox
+    lanternFox,
+    arakiHeadhunter,
+    maw,
+    sunSeer,
+    cryptographer,
+    ghostLynx,
+    silhouetteTracer,
+    alcuinLoremaster,
+    archonSpellbinder,
+    arrowWhistler,
+    dreamgazer,
+    dustwailer,
+    moebius,
+    riftWalker,
+    aethermaster,
+    dioltas,
+    frostboneNaga
   ]
 };

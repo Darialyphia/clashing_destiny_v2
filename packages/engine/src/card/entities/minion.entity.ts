@@ -84,6 +84,7 @@ export type MinionCardInterceptors = CardInterceptors & {
   canMove: Interceptable<boolean, MinionCard>;
   canMoveManually: Interceptable<boolean, MinionCard>;
   canMoveBetweenBattlefields: Interceptable<boolean, MinionCard>;
+  canBePlayedAtBattlefield: Interceptable<boolean, MinionCard>;
 
   shouldDealDamageFirst: Interceptable<boolean, MinionCard>;
   shouldSwitchInitiativeAfterMovingManually: Interceptable<boolean, MinionCard>;
@@ -127,6 +128,7 @@ export class MinionCard extends Card<
         canMove: new Interceptable(),
         canMoveManually: new Interceptable(),
         canMoveBetweenBattlefields: new Interceptable(),
+        canBePlayedAtBattlefield: new Interceptable(),
         shouldSwitchInitiativeAfterMovingManually: new Interceptable(),
         shouldSwitchInitiativeAfterAttacking: new Interceptable(),
         shouldSwitchInitiativeAfterScoring: new Interceptable(),
@@ -525,8 +527,21 @@ export class MinionCard extends Card<
     this.updatePlayedAt();
   }
 
+  get canBePlayedAtBattlefield(): boolean {
+    return this.interceptors.canBePlayedAtBattlefield.getValue(false, this);
+  }
+
   get potentialSummonPositions() {
-    return this.player.boardSide.base.filter(space => space.isEmpty);
+    const boardSide = this.player.boardSide;
+    const spaces = this.canBePlayedAtBattlefield
+      ? [
+          ...boardSide.base,
+          ...boardSide.leftBattlefield.spaces,
+          ...boardSide.rightBattlefield.spaces
+        ]
+      : boardSide.base;
+
+    return spaces.filter(space => space.isEmpty);
   }
 
   private async selectPosition() {

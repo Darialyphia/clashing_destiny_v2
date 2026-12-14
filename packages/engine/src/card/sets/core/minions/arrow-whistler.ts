@@ -1,0 +1,75 @@
+import dedent from 'dedent';
+import type { MinionBlueprint } from '../../../card-blueprint';
+import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
+import type { MinionCard } from '../../../entities/minion.entity';
+import { AbilityDamage } from '../../../../utils/damage';
+import { FACTION_IDS } from '../../../factions/factions';
+
+export const arrowWhistler: MinionBlueprint = {
+  id: 'arrow-whistler',
+  name: 'Arrow Whistler',
+  description: dedent /*html*/ `
+  <rt-keyword>Channel</rt-keyword>: Deal 1 damage to an enemy minion at a battlefield.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('minions/arrow-whistler'),
+  sounds: {
+    play: 'sfx_spell_blindscorch',
+    attack: 'sfx_neutral_firespitter_attack_swing',
+    dealDamage: 'sfx_neutral_firespitter_attack_impact',
+    takeDamage: 'sfx_neutral_firespitter_hit',
+    death: 'sfx_neutral_firespitter_death'
+  },
+  kind: CARD_KINDS.MINION,
+  rarity: RARITIES.COMMON,
+  manaCost: 4,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.NEUTRAL,
+  speed: CARD_SPEED.SLOW,
+  tags: [],
+  atk: 2,
+  maxHp: 4,
+  commandment: 1,
+  canPlay: () => true,
+  abilities: [],
+  async onInit(game, card) {
+    await card.modifiers.add(
+      new ChannelModifier('arrow-whistler-channel', game, card, {
+        async handler() {
+          const predicate = (minion: MinionCard) => minion.isOnBattlefield;
+          if (!singleEnemyMinionTargetRules.canPlay(game, card, predicate)) return;
+
+          const result = await singleEnemyMinionTargetRules.getTargets({
+            game,
+            card,
+            label: 'Select an enemy minion at a battlefield to deal 1 damage to',
+            predicate,
+            aiHints: { shouldPick: () => 1 },
+            timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
+              game,
+              card,
+              predicate
+            )
+          });
+          if (result.cancelled) return;
+
+          const target = result.result.cards[0];
+          if (!target) return;
+          await target.takeDamage(card, new AbilityDamage(1));
+        }
+      })
+    );
+  },
+  async onPlay() {},
+  aiHints: {
+    shouldPlay: () => 1,
+    shouldAttack: () => 1,
+    shouldMove: () => 1,
+    getThreatScore: () => 1
+  }
+};
