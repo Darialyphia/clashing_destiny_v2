@@ -4,10 +4,10 @@ import {
   type RouteLocationNormalized,
   type RouteLocationRaw
 } from 'vue-router';
-import type { Nullable } from '@game/shared';
+import { ONE_MINUTE_IN_MS, type Nullable } from '@game/shared';
 import { until } from '@vueuse/core';
-
 import { ConvexVueClient } from './client';
+import { CacheRegistry } from './cache';
 
 type NavigationGuardOptions =
   | {
@@ -47,6 +47,12 @@ export const CONVEX_AUTH_INJECTION_KEY = Symbol('convex-auth') as InjectionKey<{
   getToken(opts: { forceRefreshToken: boolean }): Promise<Nullable<string>>;
 }>;
 
+export const CONVEX_CACHE_INJECTION_KEY = Symbol(
+  'ConvexCache'
+) as InjectionKey<{
+  registry: CacheRegistry;
+}>;
+
 export const createConvexVue = ({
   clientOptions,
   convexUrl,
@@ -57,6 +63,14 @@ export const createConvexVue = ({
       const client = new ConvexVueClient(convexUrl, clientOptions);
       app.provide(CONVEX_INJECTION_KEY, client);
       app.config.globalProperties.$convex = client;
+
+      const cacheState = {
+        registry: new CacheRegistry(client, {
+          expiration: ONE_MINUTE_IN_MS * 5,
+          maxIdleEntries: 50
+        })
+      };
+      app.provide(CONVEX_CACHE_INJECTION_KEY, cacheState);
 
       if (!auth) return;
 

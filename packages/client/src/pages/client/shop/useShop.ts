@@ -29,7 +29,7 @@ export const useCatalogByCategory = (
   return useAuthedQuery(
     api.shop.catalogByCategory,
     computed(() => ({ category: toValue(category).id })),
-    { keepPreviousData: true }
+    { keepPreviousData: false }
   );
 };
 

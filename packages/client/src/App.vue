@@ -6,7 +6,6 @@ import UiToaster from './ui/components/UiToaster.vue';
 import { provideToast } from './ui/composables/useToast';
 import AppUpdateGate from './app-update/AppUpdateGate.vue';
 
-// const { loaded } = useAssets();
 provideAuth();
 provideToast();
 </script>

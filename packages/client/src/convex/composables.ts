@@ -4,8 +4,10 @@ import {
   type FunctionReturnType,
   getFunctionName,
   type PaginationOptions,
-  type PaginationResult
+  type PaginationResult,
+  type FunctionReference_future
 } from 'convex/server';
+import { convexToJson } from 'convex/values';
 import {
   type MaybeRef,
   type MaybeRefOrGetter,
@@ -13,12 +15,24 @@ import {
   computed,
   unref,
   toValue,
-  watch
+  watch,
+  getCurrentScope,
+  onScopeDispose
 } from 'vue';
-import { CONVEX_INJECTION_KEY, CONVEX_AUTH_INJECTION_KEY } from './plugin';
+import {
+  CONVEX_INJECTION_KEY,
+  CONVEX_AUTH_INJECTION_KEY,
+  CONVEX_CACHE_INJECTION_KEY
+} from './plugin';
 import { type BetterOmit, type Nullable, type Prettify } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import type { OptimisticUpdate } from 'convex/browser';
+import { nanoid } from 'nanoid';
+
+// subscriptions are opened outside of vue, so they have to be closed when the component (or effect scope) using them goes away
+const onDispose = (cleanup: () => void) => {
+  if (getCurrentScope()) onScopeDispose(cleanup);
+};
 
 export const useConvex = () => {
   return useSafeInject(CONVEX_INJECTION_KEY);
@@ -27,6 +41,17 @@ export const useConvex = () => {
 export const useConvexAuth = () => {
   return useSafeInject(CONVEX_AUTH_INJECTION_KEY);
 };
+
+export const useConvexCache = () => useSafeInject(CONVEX_CACHE_INJECTION_KEY);
+
+function createQueryKey<
+  Query extends FunctionReference<'query'> | FunctionReference_future<'query'>
+>(query: Query, args: FunctionArgs<Query>): string {
+  const queryString = getFunctionName(query);
+  const key = [queryString, convexToJson(args)];
+  const queryKey = JSON.stringify(key);
+  return queryKey;
+}
 
 export type UseConvexQueryOptions = {
   enabled?: MaybeRef<boolean>;
@@ -41,6 +66,31 @@ export const useConvexQuery = <Query extends QueryReference>(
   options: UseConvexQueryOptions = { enabled: true }
 ) => {
   const client = useConvex();
+  const { registry } = useConvexCache();
+  const queryKey = computed(() => createQueryKey(query, toValue(args)));
+  const isEnabled = computed(() => unref(options.enabled) ?? true);
+
+  let cacheId: string | undefined;
+  watch(
+    [queryKey, isEnabled],
+    () => {
+      const previousId = cacheId;
+      cacheId = undefined;
+      if (isEnabled.value) {
+        cacheId = nanoid(6);
+        registry?.start(cacheId, queryKey.value, query, toValue(args));
+      }
+      // ending only starts the eviction timer: the previous query stays held for `expiration`
+      if (previousId) registry?.end(previousId);
+    },
+    { immediate: true }
+  );
+
+  onDispose(() => {
+    if (cacheId) registry?.end(cacheId);
+    cacheId = undefined;
+  });
+
   const readCache = (
     queryArgs: FunctionArgs<Query>
   ): FunctionReturnType<Query> | undefined =>
@@ -52,7 +102,6 @@ export const useConvexQuery = <Query extends QueryReference>(
   const isPlaceholderData = ref(false);
 
   let unsub: (() => void) | undefined;
-  const isEnabled = computed(() => unref(options.enabled) ?? true);
 
   let resolve: (data: FunctionReturnType<Query>) => void;
   let reject: (err: Error) => void;
@@ -99,6 +148,10 @@ export const useConvexQuery = <Query extends QueryReference>(
     bind();
   });
   watch(isEnabled, bind, { immediate: true });
+  onDispose(() => {
+    unsub?.();
+    unsub = undefined;
+  });
 
   return {
     suspense: () => suspensePromise,
@@ -167,7 +220,10 @@ export const useConvexPaginatedQuery = <T>(
     }
   };
 
+  let isDisposed = false;
   const loadPage = (index: number) => {
+    // a reset can schedule a reload after the scope is gone
+    if (isDisposed) return;
     subscribers.value[index]?.();
     if (pages.value.length) {
       isLoadingMore.value = true;
@@ -211,6 +267,11 @@ export const useConvexPaginatedQuery = <T>(
   });
 
   loadPage(0);
+  onDispose(() => {
+    isDisposed = true;
+    subscribers.value.forEach(unsub => unsub());
+    subscribers.value = [];
+  });
 
   return {
     suspense: () => suspensePromise,
