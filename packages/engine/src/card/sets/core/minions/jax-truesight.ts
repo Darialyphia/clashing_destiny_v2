@@ -35,8 +35,8 @@ export const jaxTruesight: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 5,
-  commandment: 2,
+  maxHp: 4,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

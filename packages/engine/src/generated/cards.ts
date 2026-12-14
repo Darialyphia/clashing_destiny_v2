@@ -1369,7 +1369,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "trinity-wing",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },

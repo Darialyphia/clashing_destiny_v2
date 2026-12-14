@@ -48,7 +48,7 @@ describe('Chronomancer', () => {
     return card;
   };
 
-  it('reserves the card played before it and stays on the board', async () => {
+  it('reserves a copy of the card played before it, leaving the original on the board', async () => {
     const session = await start();
     const { resync, waitToCatchUp } = await connectClient(session, p1);
 
@@ -58,8 +58,11 @@ describe('Chronomancer', () => {
     await waitToCatchUp();
 
     expect(chronomancer.location).toBe(CARD_LOCATIONS.BASE);
-    expect(previous.location).toBe(CARD_LOCATIONS.RESERVE);
-    expect(session.getCardsInReserve(p1)).toEqual([previous]);
+    expect(previous.location).toBe(CARD_LOCATIONS.BASE);
+    const reserve = session.getCardsInReserve(p1);
+    expect(reserve).toHaveLength(1);
+    expect(reserve[0]).not.toBe(previous);
+    expect(reserve[0].blueprintId).toBe(filler.id);
     expect(resync).not.toHaveBeenCalled();
   });
 

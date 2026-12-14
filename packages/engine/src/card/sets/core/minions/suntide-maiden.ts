@@ -14,7 +14,7 @@ export const suntideMaiden: MinionBlueprint = {
   id: 'suntide-maiden',
   name: 'Suntide Maiden',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 4</rt-keyword>: gain <rt-timing>End of Turn</rt-timing>: heal me and my allies here for 3.
+  <rt-keyword>Zeal 5</rt-keyword>: gain <rt-timing>End of Turn</rt-timing>: heal me and my allies here for 3.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -36,14 +36,14 @@ export const suntideMaiden: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 1,
-  maxHp: 5,
-  commandment: 2,
+  maxHp: 4,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('suntide-maiden-zeal', game, card, {
-        amount: 4,
+        amount: 5,
         zealedModifiers: [
           new Modifier<MinionCard>('suntide-maiden-end-of-turn-heal', game, card, {
             mixins: [

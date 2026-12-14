@@ -10,7 +10,7 @@ export const chronomancer: MinionBlueprint = {
   id: 'chronomancer',
   name: 'Chronomancer',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger>: <rt-keyword>Reserve</rt-keyword> the last card you played this turn.
+  <rt-trigger>On Enter</rt-trigger>: <rt-keyword>Reserve</rt-keyword> a copy of the last card you played this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -46,7 +46,13 @@ export const chronomancer: MinionBlueprint = {
           cardToReserve = card.player.cardTracker.lastPlayedCardThisTurn?.card;
         },
         async handler() {
-          await cardToReserve?.addToReserve();
+          if (!cardToReserve) return;
+          const copy = await card.player.generateCard(
+            cardToReserve.blueprintId,
+            cardToReserve.isFoil,
+            cardToReserve.foilEffectId
+          );
+          await copy.addToReserve();
         }
       })
     );

@@ -2,6 +2,7 @@ import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { AttackerModifier } from '../../../../modifier/modifiers/attacker.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { InstantMoveModifier } from '../../../../modifier/modifiers/instant-move.modifier';
 
@@ -9,7 +10,7 @@ export const saberspineTiger: MinionBlueprint = {
   id: 'saberspine-tiger',
   name: 'Saberspine Tiger',
   description: dedent /*html*/ `
-  <rt-keyword>Instant Move</rt-keyword>.
+  <rt-keyword>Instant Move</rt-keyword>, <rt-keyword>Attacker 1</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -37,6 +38,7 @@ export const saberspineTiger: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new InstantMoveModifier(game, card));
+    await card.modifiers.add(new AttackerModifier(game, card, { amount: 1 }));
   },
   async onPlay() {},
   aiHints: {

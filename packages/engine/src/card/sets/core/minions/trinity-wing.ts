@@ -3,8 +3,6 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
-import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { DoubleAttackModifier } from '../../../../modifier/modifiers/double-attack.modifier';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
 
@@ -25,7 +23,7 @@ export const trinityWing: MinionBlueprint = {
     death: 'sfx_f6_draugarlord_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.RARE,
   manaCost: 6,
   manaSupply: 3,
   level: 1,

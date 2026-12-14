@@ -13,7 +13,7 @@ export const dustwailer: MinionBlueprint = {
   id: 'dustwailer',
   name: 'Dustwailer',
   description: dedent /*html*/ `
-  <rt-trigger>On Destroyed</rt-trigger> If I was at a battlefield, exhaust all enemy minions there.
+  <rt-location locations="battlefield"></rt-location><rt-trigger>On Destroyed</rt-trigger>, exhaust all enemy minions there.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -28,7 +28,7 @@ export const dustwailer: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 4,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.NEUTRAL,
