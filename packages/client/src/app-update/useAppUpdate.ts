@@ -1,5 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/vue';
-import { useConvexQuery } from '@convex-vue/core';
+import { useConvexQuery } from '@/convex/composables';
 import {
   useDocumentVisibility,
   useEventListener,

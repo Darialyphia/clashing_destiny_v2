@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useConvexQuery } from '@convex-vue/core';
+import { useConvexQuery } from '@/convex/composables';
 import { api } from '@game/api';
 import { RARITIES } from '@game/engine/src/card/card.enums';
 import type {

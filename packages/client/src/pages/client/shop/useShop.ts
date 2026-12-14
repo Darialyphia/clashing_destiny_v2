@@ -18,7 +18,7 @@ import {
 import { shopCatalog } from '@game/api/src/convex/shop/catalog';
 import { FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
-import { useConvexAction } from '@convex-vue/core';
+import { useConvexAction } from '@/convex/composables';
 import type { InjectionKey, Ref } from 'vue';
 
 export type CatalogOffer = GetCatalogByCategoryOutput['items'][number];
@@ -26,10 +26,27 @@ export type CatalogOffer = GetCatalogByCategoryOutput['items'][number];
 export const useCatalogByCategory = (
   category: MaybeRefOrGetter<ShopCategory>
 ) => {
-  return useAuthedQuery(
+  const categoryId = computed(() => toValue(category).id);
+  const query = useAuthedQuery(
     api.shop.catalogByCategory,
-    computed(() => ({ category: toValue(category).id }))
+    computed(() => ({ category: categoryId.value }))
   );
+
+  // the query keeps the previous category's result until the new one arrives:
+  // hide it, or the old offers play their enter animation before being swapped out
+  const loadedCategoryId = ref(
+    query.data.value === undefined ? null : categoryId.value
+  );
+  watch(query.data, () => {
+    loadedCategoryId.value = categoryId.value;
+  });
+  const isCurrent = computed(() => loadedCategoryId.value === categoryId.value);
+
+  return {
+    ...query,
+    data: computed(() => (isCurrent.value ? query.data.value : undefined)),
+    isLoading: computed(() => !isCurrent.value || query.isLoading.value)
+  };
 };
 
 export const useShopPurchase = (

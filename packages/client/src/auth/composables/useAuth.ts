@@ -7,7 +7,7 @@ import {
   type MutationReference,
   type QueryReference,
   type UseConvexQueryOptions
-} from '@convex-vue/core';
+} from '@/convex/composables';
 import type { SessionId } from '@game/api';
 import type { Ref } from 'vue';
 import type { FunctionArgs } from 'convex/server';
@@ -90,7 +90,7 @@ export const useAuthedAction = <Action extends ActionReference>(
   };
 };
 
-export const useAuthedMutation =<Mutation extends MutationReference>(
+export const useAuthedMutation = <Mutation extends MutationReference>(
   ...args: Parameters<typeof useConvexMutation<Mutation>>
 ) => {
   const { sessionId } = useAuth();

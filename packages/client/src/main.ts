@@ -15,7 +15,7 @@ import App from './App.vue';
 // import { useAssetsProvider } from './shared/composables/useAssets';
 import gsap from 'gsap';
 import { MotionPathPlugin, Flip } from 'gsap/all';
-import { createConvexVue } from '@convex-vue/core';
+
 import Vue3TouchEvents, {
   type Vue3TouchEventsOptions
 } from 'vue3-touch-events';
@@ -29,6 +29,7 @@ import Dynamic from './shared/components/RichText/Dynamic.vue';
 import Exhaust from './shared/components/RichText/Exhaust.vue';
 import Timing from './shared/components/RichText/Timing.vue';
 import LevelBonus from './shared/components/RichText/LevelBonus.vue';
+import { createConvexVue } from './convex/plugin';
 
 gsap.install(window);
 gsap.registerPlugin(MotionPathPlugin);

@@ -1,6 +1,6 @@
 import { useAuth, useAuthedQuery } from '@/auth/composables/useAuth';
 import { api, GAME_TYPES, type GameType } from '@game/api';
-import { useConvexPaginatedQuery } from '@convex-vue/core';
+import { useConvexPaginatedQuery } from '@/convex/composables';
 
 export const useProfile = (slug: MaybeRefOrGetter<string>) =>
   useAuthedQuery(

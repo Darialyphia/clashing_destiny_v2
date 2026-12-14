@@ -7,7 +7,7 @@ import { useMe } from '@/auth/composables/useMe';
 import { useToast } from '@/ui/composables/useToast';
 import { getErrorMessage } from '@/utils/formatters';
 import { api, GAME_STATUS, type UserId } from '@game/api';
-import { useConvexPaginatedQuery } from '@convex-vue/core';
+import { useConvexPaginatedQuery } from '@/convex/composables';
 
 const useErrorToast = (title: string) => {
   const { add } = useToast();

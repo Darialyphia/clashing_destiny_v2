@@ -1,5 +1,5 @@
 import { useAuth, useAuthedMutation } from '@/auth/composables/useAuth';
-import { useConvexMutation, useConvexQuery } from '@convex-vue/core';
+import { useConvexMutation, useConvexQuery } from '@/convex/composables';
 import { api } from '@game/api';
 
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 10_000;
@@ -8,7 +8,9 @@ const DEFAULT_HIDDEN_HEARTBEAT_INTERVAL_MS = 60_000;
 
 // Only one call runs at a time; calls made meanwhile collapse into one, made with the latest args.
 // A dropped call's promise never settles.
-const singleFlight = <TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>) => {
+const singleFlight = <TArgs, TResult>(
+  fn: (args: TArgs) => Promise<TResult>
+) => {
   let inFlight = false;
   let next: { args: TArgs; resolve: (result: TResult) => void } | null = null;
 
@@ -59,7 +61,9 @@ export const usePresenceHeartbeat = (
   }: PresenceOptions = {}
 ) => {
   const { sessionId: authSessionId } = useAuth();
-  const { mutate: heartbeatMutation } = useAuthedMutation(api.presence.heartbeat);
+  const { mutate: heartbeatMutation } = useAuthedMutation(
+    api.presence.heartbeat
+  );
   const { mutate: disconnect } = useConvexMutation(api.presence.disconnect);
   const heartbeat = singleFlight(heartbeatMutation);
 
@@ -80,7 +84,8 @@ export const usePresenceHeartbeat = (
       let timer: ReturnType<typeof setInterval> | undefined;
 
       // the server disconnects the session when no heartbeat came within 2.5x the interval it last received
-      const currentInterval = () => (document.hidden ? hiddenInterval : interval);
+      const currentInterval = () =>
+        document.hidden ? hiddenInterval : interval;
 
       const sendHeartbeat = async () => {
         const result = await heartbeat({
@@ -116,10 +121,18 @@ export const usePresenceHeartbeat = (
       const onBeforeUnload = () => {
         if (!sessionToken) return;
         const body = new Blob(
-          [JSON.stringify({ path: 'presence:disconnect', args: { sessionToken } })],
+          [
+            JSON.stringify({
+              path: 'presence:disconnect',
+              args: { sessionToken }
+            })
+          ],
           { type: 'application/json' }
         );
-        navigator.sendBeacon(`${import.meta.env.VITE_CONVEX_URL}/api/mutation`, body);
+        navigator.sendBeacon(
+          `${import.meta.env.VITE_CONVEX_URL}/api/mutation`,
+          body
+        );
       };
 
       startHeartbeats();
