@@ -8,10 +8,11 @@ import { Modifier } from '../../../../modifier/modifier.entity';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 
 export const emberCenser: ArtifactBlueprint = {
   id: 'ember-censer',
-  name: 'Wildfire-ankh',
+  name: 'Wildfire Ankh',
   description: dedent /*html*/ `
   <rt-timing>End of turn</rt-timing>: inflict <rt-keyword>Burn 1</rt-keyword> to all enemy minions. This loses 1 durability.
   `,
@@ -43,6 +44,13 @@ export const emberCenser: ArtifactBlueprint = {
             async handler() {
               if (!card.isOnBoard) return;
 
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Wildfire Ankh effect triggered.'
+                })
+              );
               for (const enemy of [...card.player.enemyMinions]) {
                 await enemy.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
               }

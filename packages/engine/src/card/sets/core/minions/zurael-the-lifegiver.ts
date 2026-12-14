@@ -7,6 +7,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 
 export const zuraelTheLifegiver: MinionBlueprint = {
   id: 'zurael-the-lifegiver',
@@ -56,6 +57,14 @@ export const zuraelTheLifegiver: MinionBlueprint = {
             async handler(event) {
               const space = card.player.boardSide.base.find(space => space.isEmpty);
               if (!space) return;
+
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Zurael, the Lifegiver effect triggered.'
+                })
+              );
 
               const copy = await card.player.generateCard<MinionCard>(
                 event.data.card.blueprintId,

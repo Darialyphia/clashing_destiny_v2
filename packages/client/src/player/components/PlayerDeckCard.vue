@@ -21,6 +21,7 @@ import ManaCurveChart from './ManaCurveChart.vue';
 import type { FactionId } from '@game/engine/src/card/factions/factions';
 import FactionIcon from '@/card/components/FactionIcon.vue';
 import { getDeckCover } from '@/card/deck-cover';
+import { useResizeObserver } from '@vueuse/core';
 
 export type DisplayedDeck = {
   id: string;
@@ -51,27 +52,41 @@ const violations = computed(() =>
   deck.isValid.result === 'failure' ? deck.isValid.violations : []
 );
 
-const coverCard = computed(
-  () => getDeckCover(mainDeck.value, deck.coverBlueprintId)!
+const coverCard = computed(() =>
+  getDeckCover(mainDeck.value, deck.coverBlueprintId)
 );
 
-const sprite = computed(
-  () => sprites[`cards/${coverCard.value.blueprint.art.default.sprite}`]
+const sprite = computed(() =>
+  coverCard.value
+    ? sprites[`cards/${coverCard.value.blueprint.art.default.sprite}`]
+    : null
 );
 
-const animationSequence = computed(() =>
-  match(coverCard.value.blueprint.kind)
+const animationSequence = computed(() => {
+  if (!coverCard.value) return [];
+  return match(coverCard.value.blueprint.kind)
     .with(CARD_KINDS.MINION, () => [ANIMATIONS_NAMES.BREATHING])
-    .otherwise(() => [ANIMATIONS_NAMES.DEFAULT])
-);
+    .otherwise(() => [ANIMATIONS_NAMES.DEFAULT]);
+});
 const { activeFrameRect, bgPosition, imageBg } = useSprite({
   animationSequence,
   sprite,
-  kind: computed(() => coverCard.value.blueprint.kind),
+  kind: computed(() => coverCard.value?.blueprint.kind ?? CARD_KINDS.MINION),
   scale: 1,
   repeat: true,
   scalePositionByPixelScale: true,
   animated: false
+});
+
+// Width of the deck name in ems, used in CSS to shrink the font so the name fits on one line.
+// The ratio does not depend on the font size, so resizing the text does not trigger a new measurement loop.
+const deckNameText = useTemplateRef('deck-name-text');
+const deckNameEmWidth = ref(0);
+useResizeObserver(deckNameText, ([entry]) => {
+  const el = entry.target as HTMLElement;
+  const fontSize = parseFloat(getComputedStyle(el).fontSize);
+  if (!fontSize) return;
+  deckNameEmWidth.value = entry.contentRect.width / fontSize;
 });
 
 const isDetailsOpened = ref(false);
@@ -149,6 +164,7 @@ const route = useRoute();
       }"
     >
       <div
+        v-if="coverCard && sprite"
         class="art"
         :class="[coverCard.blueprint.kind.toLocaleLowerCase()]"
         :style="{
@@ -162,11 +178,19 @@ const route = useRoute();
         <div class="sprite" />
       </div>
       <div
-        class="deck-name dual-text"
-        :data-text="deck.name"
-        style="--dual-text-stroke-offset-y: -2px"
+        class="deck-name"
+        :style="{
+          '--name-em-width': deckNameEmWidth > 0 ? deckNameEmWidth : undefined
+        }"
       >
-        {{ deck.name }}
+        <span
+          ref="deck-name-text"
+          class="dual-text"
+          :data-text="deck.name"
+          style="--dual-text-stroke-offset-y: -2px"
+        >
+          {{ deck.name }}
+        </span>
       </div>
       <FactionIcon
         v-if="deck.factionId"
@@ -185,7 +209,7 @@ const route = useRoute();
         <div class="details-scroller fancy-scrollbar">
           <header class="relative">
             <div
-              v-if="sprite"
+              v-if="sprite && coverCard"
               class="details-art"
               :class="[coverCard.blueprint.kind.toLocaleLowerCase()]"
               :style="{
@@ -265,17 +289,26 @@ const route = useRoute();
 }
 
 .deck-name {
+  --name-box-width: 180px;
+  --name-max-font-size: var(--font-size-3);
   position: absolute;
-  bottom: 62px;
+  bottom: 60px;
   left: 50%;
   transform: translateX(-50%);
-  flex: 1 1 0%;
-  text-align: left;
-  align-self: stretch;
-  font-size: var(--font-size-3);
+  width: var(--name-box-width);
+  text-align: center;
+  white-space: nowrap;
+  font-size: min(
+    var(--name-max-font-size),
+    calc(var(--name-box-width) / var(--name-em-width, 1))
+  );
   font-weight: var(--font-weight-7);
   @screen lt-lg {
-    font-size: var(--font-size-1);
+    --name-max-font-size: var(--font-size-1);
+  }
+
+  > span {
+    display: inline-block;
   }
 }
 
