@@ -3,6 +3,7 @@ import type { NetworkAdapter } from '@game/engine/src/client/client';
 import { provideGameClient } from '../composables/useGameClient';
 import { useFxAdapter } from '../composables/useFxAdapter';
 import GameScene from './GameScene.vue';
+import GameSettingsButton from './GameSettingsButton.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import type { GameInfos, SpectatorPerspective } from '@game/api';
 import { useSpectatorSocket } from '../composables/useSpectatorSocket';
@@ -71,6 +72,7 @@ socket.value.on('clockUpdate', updatedClocks => {
     }"
   >
     <template #menu>
+      <GameSettingsButton />
       <FancyButton
         text="Surrender"
         variant="error"

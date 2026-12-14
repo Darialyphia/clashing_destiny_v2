@@ -2,6 +2,8 @@
 import SandboxTools from './SandboxTools.vue';
 import { provideSandbox } from '../composables/useSandbox';
 import GameScene from './GameScene.vue';
+import GameSettingsButton from './GameSettingsButton.vue';
+import { useAutoPass } from '../composables/useAutoPass';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
 
@@ -13,6 +15,7 @@ const sandbox = provideSandbox({
   rngSeed: `sandbox-${Math.random().toString(36).substring(2, 15)}`,
   players
 });
+useAutoPass(sandbox);
 </script>
 
 <template>
@@ -23,6 +26,7 @@ const sandbox = provideSandbox({
     }"
   >
     <template #menu>
+      <GameSettingsButton />
       <FancyButton
         :to="{ name: 'ClientHome' }"
         text="Quit"

@@ -6,6 +6,10 @@ import { useUserSettings } from '@/shared/composables/useUserSettings';
 import ChangePasswordForm from '@/auth/components/ChangePasswordForm.vue';
 import DeleteAccountForm from '@/auth/components/DeleteAccountForm.vue';
 import UiSwitch from '@/ui/components/UiSwitch.vue';
+import {
+  areNotificationsSupported,
+  requestNotificationPermission
+} from '@/utils/notifications';
 
 const isOpened = defineModel<boolean>('isOpened', { required: true });
 
@@ -13,6 +17,22 @@ const { settings, save } = useUserSettings();
 
 const isChangingPassword = ref(false);
 const isDeleteAccountOpened = ref(false);
+
+const notificationError = ref<string | null>(null);
+const onInitiativeNotificationChange = async (isEnabled?: boolean) => {
+  notificationError.value = null;
+  if (isEnabled) {
+    const permission = await requestNotificationPermission();
+    if (permission !== 'granted') {
+      settings.value.gameplay.initiativeNotification = false;
+      notificationError.value = areNotificationsSupported()
+        ? 'Notifications are blocked: allow them in your browser settings.'
+        : 'Your browser does not support notifications.';
+      return;
+    }
+  }
+  save();
+};
 </script>
 
 <template>
@@ -44,6 +64,27 @@ const isDeleteAccountOpened = ref(false);
           </SliderRoot>
           <span class="volume-value">{{ settings.sound.sfxVolume[0] }}</span>
         </label>
+      </section>
+
+      <section>
+        <h3>Gameplay</h3>
+        <label class="toggle">
+          <UiSwitch
+            v-model="settings.gameplay.autoPass"
+            @update:model-value="save"
+          />
+          <span>Auto pass when I have nothing to do</span>
+        </label>
+        <label class="toggle">
+          <UiSwitch
+            v-model="settings.gameplay.initiativeNotification"
+            @update:model-value="onInitiativeNotificationChange"
+          />
+          <span>Notify me when I get the initiative in the background</span>
+        </label>
+        <p v-if="notificationError" class="notification-error">
+          {{ notificationError }}
+        </p>
       </section>
 
       <section>
@@ -127,6 +168,16 @@ h3 {
   display: flex;
   align-items: center;
   gap: var(--size-3);
+}
+
+.toggle + .toggle {
+  margin-block-start: var(--size-3);
+}
+
+.notification-error {
+  margin-block-start: var(--size-2);
+  color: var(--red-5);
+  font-size: var(--font-size-0);
 }
 
 .volume-value {

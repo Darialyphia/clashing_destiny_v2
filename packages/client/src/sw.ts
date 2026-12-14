@@ -21,6 +21,20 @@ self.addEventListener('message', (event: any) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+// focuses the game when a notification it sent is clicked, see utils/notifications.ts
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then(windowClients => {
+        const [client] = windowClients;
+        if (client) return client.focus();
+        return self.clients.openWindow('/client');
+      })
+  );
+});
+
 /** `bytes` is added at build time, see `manifestTransforms` in vite.config.ts. */
 type ManifestEntry = PrecacheEntry & { bytes?: number };
 

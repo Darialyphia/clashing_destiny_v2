@@ -7,6 +7,9 @@ import { provideGameClient } from '../composables/useGameClient';
 import { useFxAdapter } from '../composables/useFxAdapter';
 import { useMe } from '@/auth/composables/useMe';
 import GameScene from './GameScene.vue';
+import GameSettingsButton from './GameSettingsButton.vue';
+import { useAutoPass } from '../composables/useAutoPass';
+import { useInitiativeNotification } from '../composables/useInitiativeNotification';
 import GameOverScreen from './GameOverScreen.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import UiModal from '@/ui/components/UiModal.vue';
@@ -30,13 +33,15 @@ const networkAdapter: NetworkAdapter = {
 
 const fxAdapter = useFxAdapter();
 
-const { client } = provideGameClient({
+const { client, playerId } = provideGameClient({
   networkAdapter,
   fxAdapter,
   gameType: 'online',
   playerId: me.value!.id,
   isSpectator: false
 });
+useAutoPass({ client, playerId });
+useInitiativeNotification({ client, playerId });
 
 socket.value.on('gameInitialState', async state => {
   console.log('Received initial game state', state);
@@ -72,6 +77,7 @@ socket.value.on('clockUpdate', updatedClocks => {
     }"
   >
     <template #menu>
+      <GameSettingsButton />
       <FancyButton
         text="Surrender"
         variant="error"

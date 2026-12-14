@@ -68,7 +68,8 @@ export class ArtifactCard extends Card<
   }
 
   get isCorrectPhaseToPlay() {
-    return this.game.gamePhaseSystem.getContext().state === GAME_PHASES.PLAY_CARD;
+    const currentPhase = this.game.gamePhaseSystem.getContext().state;
+    return currentPhase === GAME_PHASES.PLAY_CARD || currentPhase === GAME_PHASES.MAIN;
   }
 
   canPlay(): boolean {
