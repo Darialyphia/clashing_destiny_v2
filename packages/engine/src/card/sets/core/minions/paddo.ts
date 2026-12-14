@@ -11,13 +11,13 @@ import {
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
+import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 
 export const paddo: MinionBlueprint = {
   id: 'paddo',
   name: 'Paddo',
   description: dedent /*html*/ `
-  <rt-keyword>Intimidate</rt-keyword>.
+  <rt-keyword>Overwhelm</rt-keyword>.
   <rt-trigger>On Enter</rt-trigger> Deal 4 damage to an enemy minion in base.
   `,
   collectable: true,
@@ -39,13 +39,13 @@ export const paddo: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 5,
-  maxHp: 3,
+  atk: 6,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new IntimidateModifier(game, card));
+    await card.modifiers.add(new OverwhelmModifier(game, card));
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {

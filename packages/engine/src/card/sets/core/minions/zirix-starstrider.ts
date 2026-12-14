@@ -17,7 +17,6 @@ export const zirixStarstrider: MinionBlueprint = {
   id: 'zirix-starstrider',
   name: 'Zirix Starstrider',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 1</rt-keyword>.
   <rt-trigger>On Enter</rt-trigger> Summon a Wind Dervish in your base.
   <rt-trigger>On Move</rt-trigger> Move up to 2 <rt-card>Wind Dervish</rt-card> here and ready them. 
   `,
@@ -42,11 +41,10 @@ export const zirixStarstrider: MinionBlueprint = {
   tags: [],
   atk: 4,
   maxHp: 6,
-  commandment: 2,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {

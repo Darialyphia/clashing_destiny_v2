@@ -35,7 +35,7 @@ export const zuraelTheLifegiver: MinionBlueprint = {
   tags: [],
   atk: 6,
   maxHp: 8,
-  commandment: 3,
+  commandment: 4,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
