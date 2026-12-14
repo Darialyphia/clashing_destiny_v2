@@ -104,7 +104,7 @@ export default defineConfig(({ mode }) => {
         filename: 'sw.ts',
         strategies: 'injectManifest',
         injectManifest: {
-          maximumFileSizeToCacheInBytes: 4000000,
+          maximumFileSizeToCacheInBytes: 10000000,
           // Workbox drops each file's `size` from the manifest it injects:
           // keep it as `bytes` for the update download progress (see sw.ts).
           manifestTransforms: [

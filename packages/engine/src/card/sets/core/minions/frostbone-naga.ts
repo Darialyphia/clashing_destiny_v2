@@ -37,7 +37,7 @@ export const frostboneNaga: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 6,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

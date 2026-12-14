@@ -6,10 +6,6 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import type { Game } from '../../../../game/game';
 import { FACTION_IDS } from '../../../factions/factions';
 
-/**
- * A Location sits on the battlefield of the player who owns it, so each one moves to the
- * other battlefield of its own owner. Like the rotation, the moved Locations are played again.
- */
 const swapLocations = async (game: Game) => {
   const { player1, player2 } = game.playerSystem;
   const left =
@@ -47,7 +43,7 @@ export const riftWalker: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -55,7 +51,7 @@ export const riftWalker: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 5,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
