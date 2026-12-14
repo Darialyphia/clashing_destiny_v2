@@ -1,6 +1,7 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
+import type { MinionCard } from '../../../entities/minion.entity';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
@@ -9,7 +10,7 @@ export const purgatos: MinionBlueprint = {
   id: 'purgatos',
   name: 'Purgatos',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> Destroy all damaged minions.
+  <rt-trigger>On Enter</rt-trigger> Destroy a damaged minion.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -23,7 +24,7 @@ export const purgatos: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 7,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -31,7 +32,7 @@ export const purgatos: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 4,
-  maxHp: 5,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
@@ -39,12 +40,26 @@ export const purgatos: MinionBlueprint = {
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {
-          const targets = [...card.player.enemyMinions, ...card.player.minions].filter(
-            minion => minion.remainingHp < minion.maxHp
-          );
-          for (const target of targets) {
-            await target.destroy(card);
-          }
+          const isDamaged = (minion: MinionCard) => minion.remainingHp < minion.maxHp;
+          if (!singleMinionTargetRules.canPlay(game, card, isDamaged)) return;
+
+          const targetResult = await singleMinionTargetRules.getTargets({
+            game,
+            card,
+            label: 'Select a damaged minion to destroy',
+            predicate: isDamaged,
+            canCancel: false,
+            timeoutFallback: [],
+            aiHints: {
+              shouldPick: () => 1
+            }
+          });
+
+          if (targetResult.cancelled) return;
+
+          const target = targetResult.result.cards[0];
+          if (!target) return;
+          await target.destroy(card);
         }
       })
     );

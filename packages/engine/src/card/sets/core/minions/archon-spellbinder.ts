@@ -39,9 +39,9 @@ export const archonSpellbinder: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 5,
+  atk: 3,
   maxHp: 7,
-  commandment: 2,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

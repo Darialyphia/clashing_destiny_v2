@@ -26,7 +26,7 @@ export const dustwailer: MinionBlueprint = {
     death: 'sfx_neutral_dragonlark_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.RARE,
   manaCost: 4,
   manaSupply: 2,
   level: 1,

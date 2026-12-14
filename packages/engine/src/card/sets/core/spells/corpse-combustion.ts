@@ -15,7 +15,7 @@ export const corpseCombustion: SpellBlueprint<MinionCard> = {
   id: 'corpseCombustion',
   name: 'Corpse Combustion',
   description: dedent /*html*/ `
-  Destroy a unit with <rt-keyword>Burn</rt-keyword>. Inflict <rt-keyword>Burn 1</rt-keyword> to adjacent enemies.
+  Destroy a minion with <rt-keyword>Burn</rt-keyword>. Inflict <rt-keyword>Burn 1</rt-keyword> to adjacent enemies.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

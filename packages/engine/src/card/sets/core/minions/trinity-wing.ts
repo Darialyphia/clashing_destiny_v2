@@ -12,7 +12,7 @@ export const trinityWing: MinionBlueprint = {
   id: 'trinity-wing',
   name: 'Trinity Wing',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> Choose one: I gain <rt-keyword>Protector</rt-keyword>, <rt-keyword>Double Attack</rt-keyword> or <rt-keyword>Flanking</rt-keyword>.
+  <rt-keyword>Protector</rt-keyword>, <rt-keyword>Flanking</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -26,51 +26,21 @@ export const trinityWing: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 5,
-  manaSupply: 2,
+  manaCost: 6,
+  manaSupply: 3,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 5,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(
-      new OnEnterModifier(game, card, {
-        async handler() {
-          const answer = await game.interaction.askQuestion({
-            player: card.player,
-            source: card,
-            canCancel: false,
-            questionId: 'trinity-wing-choice',
-            label: 'Choose a keyword for Trinity Wing',
-            timeoutFallback: 'protector',
-            choices: [
-              { id: 'protector', label: 'Protector', aiHints: { shouldPick: () => 1 } },
-              {
-                id: 'double-attack',
-                label: 'Double Attack',
-                aiHints: { shouldPick: () => 1 }
-              },
-              { id: 'flanking', label: 'Flanking', aiHints: { shouldPick: () => 1 } }
-            ]
-          });
-          if (answer.cancelled) return;
-
-          if (answer.result === 'protector') {
-            await card.modifiers.add(new ProtectorModifier(game, card));
-          } else if (answer.result === 'double-attack') {
-            await card.modifiers.add(new DoubleAttackModifier(game, card));
-          } else if (answer.result === 'flanking') {
-            await card.modifiers.add(new FlankingModifier(game, card));
-          }
-        }
-      })
-    );
+    await card.modifiers.add(new ProtectorModifier(game, card));
+    await card.modifiers.add(new FlankingModifier(game, card));
   },
   async onPlay() {},
   aiHints: {

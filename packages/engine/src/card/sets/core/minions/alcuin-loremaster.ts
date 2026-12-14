@@ -6,12 +6,16 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 import type { SpellCard } from '../../../entities/spell.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import type { MinionCard } from '../../../entities/minion.entity';
 
 export const alcuinLoremaster: MinionBlueprint = {
   id: 'alcuin-loremaster',
   name: 'Alcuin Loremaster',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> Add a copy of the last spell played this game to your hand. It costs 1 less.
+  <rt-location locations="battlefield"></rt-location> When an enemy scores here, <rt-keyword>Reserve</rt-keyword> a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -25,38 +29,31 @@ export const alcuinLoremaster: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 5,
-  manaSupply: 2,
+  manaCost: 4,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 3,
+  atk: 2,
   maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new OnEnterModifier(game, card, {
-        async handler() {
-          // by either player: a copy of an opponent's spell is Off-faction, Loyalty included
-          const lastSpell = game.cardSystem.getLastPlayedCard<SpellCard>(isSpell);
-          if (!lastSpell) return;
-
-          const copy = await card.player.generateCard<SpellCard>(
-            lastSpell.blueprintId,
-            lastSpell.isFoil,
-            lastSpell.foilEffectId
-          );
-          await copy.modifiers.add(
-            new SimpleManacostModifier('alcuin-loremaster-discount', game, card, {
-              amount: -1
-            })
-          );
-          await copy.addToHand();
-        }
+      new WhileOnBattlefieldModifier<MinionCard>('alcuin-loremaster', game, card, {
+        mixins: [
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.AFTER_SCORE,
+            filter: event =>
+              card.isEnemy(event.data.card) && card.location === event.data.card.location,
+            async handler() {
+              await card.player.cardManager.drawIntoReserve(1);
+            }
+          })
+        ]
       })
     );
   },

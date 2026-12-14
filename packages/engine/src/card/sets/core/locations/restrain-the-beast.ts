@@ -13,7 +13,7 @@ export const restrainTheBeast: LocationBlueprint = {
   collectable: true,
   name: 'Restrain the Beast',
   description: dedent /*html*/ `
-    When a creature with 4 Attack or more moves to this battlefield, exhaust it.
+    When a minion with 4 Attack or more moves to this battlefield, exhaust it.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
