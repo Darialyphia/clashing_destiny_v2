@@ -13,7 +13,7 @@ import { startOfUtcDay } from '../../utils/utcDay';
 export type CheckInInput = Record<string, never>;
 
 export type CheckInOutput = {
-  dailyLoginReward: number | null;
+  dailyLoginReward: { gold: number; premium: number } | null;
 };
 
 export class CheckInUseCase implements UseCase<CheckInInput, CheckInOutput> {
@@ -43,7 +43,18 @@ export class CheckInUseCase implements UseCase<CheckInInput, CheckInOutput> {
       currencyType: CURRENCY_TYPES.GOLD,
       source: CURRENCY_SOURCES.DAILY_LOGIN
     });
+    await this.ctx.awardCurrencyUseCase.execute({
+      userId: session.userId,
+      amount: CURRENCY_REWARDS.DAILY_LOGIN_PREMIUM,
+      currencyType: CURRENCY_TYPES.PREMIUM,
+      source: CURRENCY_SOURCES.DAILY_LOGIN
+    });
 
-    return { dailyLoginReward: CURRENCY_REWARDS.DAILY_LOGIN };
+    return {
+      dailyLoginReward: {
+        gold: CURRENCY_REWARDS.DAILY_LOGIN,
+        premium: CURRENCY_REWARDS.DAILY_LOGIN_PREMIUM
+      }
+    };
   }
 }

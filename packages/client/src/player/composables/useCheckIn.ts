@@ -11,7 +11,7 @@ export const useCheckIn = () => {
       if (dailyLoginReward === null) return;
       add({
         title: 'Daily login reward',
-        description: `You received ${dailyLoginReward} gold.`,
+        description: `You received ${dailyLoginReward.gold} gold and ${dailyLoginReward.premium} gems.`,
         variant: 'success'
       });
     }

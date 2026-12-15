@@ -4,7 +4,7 @@ export const CURRENCY_SOURCES = {
   GAME_VICTORY: 'game_victory', // gold reward when winning a game
   GAME_PARTICIPATION: 'game_participation', // gold reward for playing a matchmaking game
   QUEST_COMPLETION: 'quest_completion', // gold reward for completing a quest
-  DAILY_LOGIN: 'daily_login', // gold reward for daily login
+  DAILY_LOGIN: 'daily_login', // gold and gems reward for daily login
   SIGNUP_BONUS: 'signup_bonus', // gold reward when an account is registered
   GIFT: 'gift', // content of a claimed gift
   ACHIEVEMENT: 'achievement', // gold reward for achieving milestones
@@ -33,6 +33,7 @@ export const CURRENCY_REWARDS = {
   GAME_VICTORY_BASE: 40,
   GAME_PARTICIPATION: 20,
   DAILY_LOGIN: 100,
+  DAILY_LOGIN_PREMIUM: 25,
   SIGNUP_BONUS: 100
 } as const;
 
