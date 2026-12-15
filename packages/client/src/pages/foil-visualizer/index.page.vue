@@ -157,7 +157,7 @@ const updateFoilOption = (key: string, value: boolean | number | undefined) => {
               :foil-overrides="foilOptions"
             />
           </div>
-          <!-- of all the options, the small card only has the diamonds, the lightning and the flames -->
+          <!-- of all the options, the small card only has the diamonds, the lightning, the flames and the singularity -->
           <h2>Small card</h2>
           <div v-if="selectedCard" class="small-card-preview">
             <BlueprintSmallCard
@@ -216,6 +216,10 @@ const updateFoilOption = (key: string, value: boolean | number | undefined) => {
             <label class="control-item">
               <UiSwitch v-model="foilOptions.crystalFlames" />
               <span>Crystal flames</span>
+            </label>
+            <label class="control-item">
+              <UiSwitch v-model="foilOptions.crystalSingularity" />
+              <span>Crystal singularity</span>
             </label>
             <label class="control-item">
               <UiSwitch v-model="foilOptions.sheen" />

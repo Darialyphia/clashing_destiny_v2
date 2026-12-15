@@ -190,6 +190,7 @@ const _animationSequence = computed(() => {
             :has-diamonds="card.art.foil.crystalDiamonds"
             :has-flames="card.art.foil.crystalFlames"
             :has-lightning="card.art.foil.crystalLightning"
+            :has-singularity="card.art.foil.crystalSingularity"
             :lightning-speed="card.art.foil.crystalLightningSpeed"
             :lightning-distance="card.art.foil.crystalLightningDistance"
           />

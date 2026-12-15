@@ -2,6 +2,7 @@
 import { RARITIES, CARD_KINDS } from '@game/engine/src/card/card.enums';
 import type { CardKind, Rarity } from '@game/engine/src/card/card.enums';
 import { match } from 'ts-pattern';
+import { useEventListener } from '@vueuse/core';
 import type { SpriteData } from '@/assets';
 import { CARD_LAYOUT, type Rect } from './small-card/foilLayouts';
 import { useFoilActor } from './small-card/useFoilActor';
@@ -19,6 +20,7 @@ const {
   hasDiamonds,
   hasFlames,
   hasLightning,
+  hasSingularity,
   lightningSpeed = 1,
   lightningDistance = 6
 } = defineProps<{
@@ -30,6 +32,7 @@ const {
   hasDiamonds?: boolean;
   hasFlames?: boolean;
   hasLightning?: boolean;
+  hasSingularity?: boolean;
   lightningSpeed?: number;
   lightningDistance?: number;
 }>();
@@ -54,9 +57,9 @@ const spriteRect = computed<Rect>(() => {
 // how far its parallax moves the sprite for each degree of tilt, it must be the same as in CardArt
 const PARALLAX = { x: 1.5, y: 1 };
 
-// the lightning turns around the card too when it is far from the sprite
+// the lightning and the disk of the singularity turn around the card too when they are far from the sprite
 const margin = computed(() =>
-  hasLightning ? { x: 24, y: 16 } : { x: 4, y: 4 }
+  hasLightning || hasSingularity ? { x: 24, y: 16 } : { x: 4, y: 4 }
 );
 // whole pixels away from the sprite, so both are on the same grid
 const frontPlate = computed<Rect>(() => {
@@ -94,9 +97,10 @@ const frames = computed(() =>
 const back = useTemplateRef<HTMLCanvasElement>('back');
 const front = useTemplateRef<HTMLCanvasElement>('front');
 
-const { isActive } = useFoilActor({
+const root = computed(() => back.value?.closest<HTMLElement>('.card') ?? null);
+const { isActive, surge } = useFoilActor({
   isEnabled: true,
-  root: computed(() => back.value?.closest<HTMLElement>('.card') ?? null),
+  root,
   back,
   front,
   sprite: () => sprite,
@@ -106,6 +110,7 @@ const { isActive } = useFoilActor({
     hasDiamonds,
     hasFlames,
     hasLightning,
+    hasSingularity,
     lightningSpeed,
     lightningDistance,
     spriteFrame: spriteFrame(),
@@ -120,6 +125,9 @@ const { isActive } = useFoilActor({
     isDormant: false
   })
 });
+
+// it flares up when the card is pressed
+useEventListener(root, 'pointerdown', () => surge(), { passive: true });
 
 const toPixels = (value: number) => `calc(${value}px * var(--pixel-scale))`;
 // placed from the middle of the card, like the sprite, so both are rounded the same way

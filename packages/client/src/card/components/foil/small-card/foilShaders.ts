@@ -10,6 +10,7 @@
  * - the front plate relights the sprite, and holds what flies in front of it
  *
  * The lightning turns around the sprite: each plate draws the half of it that is on its side.
+ * So does the disk of the singularity, a black hole behind the sprite that bends the card around it.
  */
 
 export const VERTEX_SHADER = /* glsl */ `#version 300 es
@@ -47,6 +48,9 @@ uniform float uSpin;        // how long the arcs have been spinning, in seconds 
 uniform float uDistance;    // how far from the sprite they are
 uniform float uReach;       // how far from its middle they can go, whatever their distance
 uniform vec4 uBody;        // center and half size of what is drawn in the frame of the sprite, on the card
+uniform float uSingularity; // 1 when a black hole opens behind the sprite, 0 otherwise
+uniform float uSwirl;       // how far its disk has turned, in seconds at its resting speed
+uniform float uMotion;      // 0 when the player asked for less motion: nothing happens on its own
 
 const float TAU = 6.2831853;
 
@@ -266,6 +270,234 @@ vec3 boltColor(float heat, vec2 p) {
   vec3 color = mix(deepen(electric(p)) * 1.6, electric(p), smoothstep(0.2, 0.45, heat));
   return mix(color, vec3(0.96, 0.99, 1.0), smoothstep(0.45, 0.7, heat));
 }
+
+// ---- the singularity: a black hole behind the sprite. Its disk is seen from slightly above: the far half of it
+// is behind the hole, the near half crosses in front of the sprite, and the light of the far half is bent over the
+// top of the hole. Every few seconds it feeds, and throws what it can't swallow out of its poles.
+
+// value noise that loops every \`period\` along x, to wrap around the disk without a seam
+float loopNoise(vec2 p, float period) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mod(i.x, period);
+  float b = mod(i.x + 1.0, period);
+  return mix(
+    mix(hash(vec2(a, i.y)), hash(vec2(b, i.y)), f.x),
+    mix(hash(vec2(a, i.y + 1.0)), hash(vec2(b, i.y + 1.0)), f.x),
+    f.y
+  );
+}
+
+float awake() {
+  return smoothstep(0.15, 0.8, uEnergy);
+}
+
+// seconds since it last fed
+float feedAge() {
+  return uMotion > 0.5 ? lastStrike().x : 99.0;
+}
+// 1 when it just fed, or when the card surged
+float feeding() {
+  return awake() * max(exp(-feedAge() * 2.2), exp(-uPulse * 1.6));
+}
+
+// where it is, and the radius of its shadow
+vec3 hole() {
+  // behind the sprite, but held towards the heart of the card: a big sprite would hide all of it,
+  // or carry it out of the card
+  vec2 c = mix(uBody.xy - vec2(0.0, uBody.w * 0.2), uHeart, 0.5);
+  float r = clamp(max(uBody.z * 1.3, uBody.w * 0.7), 9.0, min(uReach * 0.52, uCard.x * 0.24));
+  // and low enough for the light bent over it to stay on the card
+  c.y = max(c.y, r * 1.25);
+  // it opens wider when the card is stirred, and gulps on each surge
+  r *= (0.94 + 0.08 * uHover + 0.12 * exp(-uPulse * 3.5)) * mix(0.8, 1.0, awake());
+  return vec3(c, r);
+}
+float diskInner(vec3 h) { return h.z * 1.32; }
+// it stays on the card
+float diskOuter(vec3 h) { return min(min(h.z * 3.3, uReach * 0.9), min(h.x, uCard.x - h.x) - 3.0); }
+
+// how flat the disk looks, and how much it leans: it follows the light, as if the player looked at it from there
+vec2 diskTilt() {
+  return vec2(clamp(0.17 - 0.06 * uLight.y, 0.1, 0.26), -uLight.x * 0.09);
+}
+vec2 lean(vec2 q, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  return vec2(q.x * c + q.y * s, q.y * c - q.x * s);
+}
+// from the card to the plane of the disk: x along it, y towards the viewer
+vec2 toDisk(vec2 q) {
+  vec2 tilt = diskTilt();
+  q = lean(q, tilt.y);
+  return vec2(q.x, q.y / tilt.x);
+}
+vec2 fromDisk(vec2 d) {
+  vec2 tilt = diskTilt();
+  return lean(vec2(d.x, d.y * tilt.x), -tilt.y);
+}
+
+// the colors of the gas, from the coolest to the hottest
+vec3 diskRamp(float heat) {
+  vec3 c = mix(vec3(0.24, 0.04, 0.26), vec3(0.8, 0.13, 0.24), smoothstep(0.0, 0.22, heat));
+  c = mix(c, vec3(1.0, 0.46, 0.15), smoothstep(0.18, 0.42, heat));
+  c = mix(c, vec3(1.0, 0.8, 0.42), smoothstep(0.42, 0.68, heat));
+  return mix(c, vec3(1.0, 0.98, 0.92), smoothstep(0.7, 0.95, heat));
+}
+
+// the gas of the disk at a point of its plane, premultiplied
+vec4 gas(vec2 d, vec3 h, vec2 g) {
+  float inner = diskInner(h);
+  float outer = diskOuter(h);
+  float r = length(d);
+  if (r > outer || r < inner * 0.75) return vec4(0.0);
+  float x = clamp((r - inner) / (outer - inner), 0.0, 1.0);
+  // the inner orbits turn faster: the gas is sheared into thin streaks, carrying brighter clumps along
+  float omega = pow(inner / max(r, inner), 1.5);
+  float turn = atan(d.y, d.x) / TAU + uSwirl * omega * 0.32 + uSeed;
+  float streaks = loopNoise(vec2(turn * 40.0, r * 0.8 + uSeed * 40.0), 40.0);
+  float clumps = loopNoise(vec2(turn * 7.0, r * 0.16 + uSeed * 13.0), 7.0);
+  // the side that comes towards the viewer is brighter and bluer, the other one redder
+  float beam = -d.x / max(r, 1.0);
+  float heat = pow(1.0 - x, 1.7) * (0.32 + 0.36 * streaks + 0.42 * smoothstep(0.35, 0.85, clumps));
+  heat = heat * (1.0 + 0.35 * beam) + (feeding() * 0.4 + uHover * 0.1) * sq(1.0 - x);
+  // it falls into the hole from its inner edge
+  heat *= smoothstep(inner * 0.75, inner, r) * mix(0.3, 1.0, awake());
+  // a clean edge where the gas ends, only its color is dithered
+  float alpha = step(0.07, heat);
+  heat = posterize(heat, 7.0, g);
+
+  vec3 color = diskRamp(heat);
+  color = mix(color, vec3(0.6, 0.8, 1.0) * (0.45 + 0.6 * heat), max(beam, 0.0) * 0.45 * smoothstep(0.3, 0.8, heat));
+  color = mix(color, deepen(color) * 1.3, max(-beam, 0.0) * 0.4);
+  // each card has its own: the gas leans on the colors of the sprite
+  color = mix(color, uTintA * (0.35 + 0.8 * heat), 0.18);
+  return vec4(color * alpha, alpha);
+}
+
+// where the light seen at p comes from: bent around the hole, dragged along its spin, shaken by each surge
+vec2 bend(vec2 p) {
+  vec3 h = hole();
+  vec2 q = p - h.xy;
+  float r = max(length(q), 0.001);
+  // only around the hole: the borders and the text of the card stay where they are
+  float fade = smoothstep(h.z * 2.9, h.z * 1.15, r);
+  float einstein = h.z * (1.32 + 0.18 * uHover);
+  float pull = einstein * einstein / r * fade;
+  float since = min(uPulse, feedAge());
+  float front = r - since * 110.0;
+  float wave = sin(front * 0.5) * exp(-sq(front / 12.0)) * exp(-since * 1.4) * 3.5 * awake();
+  vec2 q2 = q - q / r * (pull - wave);
+  return h.xy + lean(q2, -1.05 * sq(h.z / r) * fade);
+}
+
+// matter falling into the hole along the disk, each piece followed by its tail. side: 1 in front, -1 behind
+vec4 infall(vec2 g, vec3 h, float side) {
+  vec4 result = vec4(0.0);
+  float inner = diskInner(h);
+  float outer = diskOuter(h);
+  for (float k = 0.0; k < 5.0; k++) {
+    vec2 rnd = hash2(vec2(k * 5.1 + uSeed * 23.0, 3.7));
+    float life = uSwirl * (0.09 + 0.05 * rnd.y) + rnd.x * 3.0 + k * 0.37;
+    float start = hash(vec2(floor(life), k + uSeed * 9.0)) * TAU;
+    life = fract(life);
+    for (float j = 0.0; j < 4.0; j++) {
+      float l = life - j * 0.022;
+      if (l < 0.0) break;
+      // faster and faster as it falls
+      float rd = mix(outer, inner * 0.85, l * l);
+      float phi = start - (l * 1.4 + l * l * l * 3.0) * TAU;
+      vec2 dp = vec2(cos(phi), sin(phi)) * rd;
+      if (dp.y * side < 0.0) continue;
+      vec2 at = h.xy + fromDisk(dp);
+      if (side < 0.0 && length(at - h.xy) < h.z) continue;
+      vec2 d = abs(g - (floor(at) + 0.5));
+      float lit = step(max(d.x, d.y), 0.5) * (1.0 - j * 0.24) * step(0.06, life);
+      vec3 color = mix(diskRamp(0.9 - j * 0.15 + l * 0.1), vec3(0.75, 0.9, 1.0), smoothstep(0.75, 0.95, l));
+      result = max(result, vec4(color * lit, lit));
+    }
+  }
+  return result * awake();
+}
+
+// what it draws behind the sprite, premultiplied: the far half of its disk, the light of it bent over the hole,
+// the hole itself, the ring of light around it, its jets
+vec4 singularityBack(vec2 g) {
+  vec3 h = hole();
+  vec2 q = g - h.xy;
+  float r = length(q);
+  float inner = diskInner(h);
+  float outer = diskOuter(h);
+  vec2 tilt = diskTilt();
+  vec2 ql = lean(q, tilt.y);
+  // 1 above the hole, -1 under it
+  float up = -ql.y / max(r, 1.0);
+  vec4 result = vec4(0.0);
+  if (r > outer + 110.0) return result;
+
+  // the far half of the disk, seen as it is
+  vec2 d = toDisk(q);
+  if (d.y < 0.0) result = gas(d, h, g);
+
+  // and seen again over the hole, its light bent around it. A thinner image of it hugs the hole from under
+  float band = h.z * (up > 0.0 ? mix(0.14, 0.74, up) : mix(0.14, 0.3, -up));
+  float across = (r - h.z * 1.06) / band;
+  if (across >= 0.0 && across <= 1.0) {
+    float phi = atan(-abs(ql.y), ql.x);
+    vec4 arc = gas(vec2(cos(phi), sin(phi)) * mix(inner, outer, across), h, g) * (up > 0.0 ? 1.0 : 0.65);
+    result = arc + result * (1.0 - arc.a);
+  }
+
+  // the hole: not even the light gets out of it
+  float shadow = step(r, h.z);
+  vec3 depth = mix(vec3(0.0), vec3(0.09, 0.02, 0.13), step(h.z - 1.0, r));
+  result = mix(result, vec4(depth, 1.0), shadow * mix(0.7, 1.0, awake()));
+
+  // the light that turns around it before escaping: a thin ring, hotter on the side that comes towards the viewer
+  float beam = -ql.x / max(r, 1.0);
+  float ring = step(h.z, r) * step(r, h.z + 1.0) + 0.45 * step(h.z + 1.0, r) * step(r, h.z + 2.0);
+  float shine = (0.7 + 0.25 * beam + 0.2 * up) * (0.8 + 0.5 * uHover + 1.6 * feeding()) * awake();
+  vec3 ringColor = mix(diskRamp(0.88), vec3(0.8, 0.92, 1.0), max(beam, 0.0) * 0.6);
+  result.rgb += ringColor * ring * shine;
+  result.a = max(result.a, min(ring * shine, 1.0));
+
+  // the jets: when it feeds, what it can't swallow is thrown out of its poles, much further upwards than downwards
+  float since = min(feedAge(), uPulse);
+  float power = awake() * uMotion * max(exp(-feedAge() * 1.5), 1.4 * exp(-uPulse * 1.1));
+  vec2 axis = lean(vec2(0.0, -1.0), -tilt.y);
+  float along = dot(q, axis);
+  float side = dot(q, vec2(-axis.y, axis.x));
+  float s = abs(along) - h.z * 0.8;
+  if (power > 0.15 && s > 0.0) {
+    // it shoots out, widens as it goes, and thins out until it is gone: it never fades to a ghost of itself
+    float range = (along > 0.0 ? 240.0 : 26.0) * min(since * 2.4, 1.0);
+    float width = floor(s * 0.015 + power * 1.6 + 0.2);
+    float off = abs(side);
+    float reached = step(s, range) * step(1.5, s);
+    // a white core, a blue sheath around it, and brighter knots running along it
+    float core = step(off, width - 0.5) * reached;
+    float sheath = step(off, width + 1.0) * reached * step(0.3, power);
+    float knot = step(0.6, fract(s / 11.0 - since * 4.0 + uSeed));
+    vec3 jet = mix(mix(vec3(0.36, 0.5, 1.0), uTintB, 0.25), vec3(0.85, 0.92, 1.0), core);
+    jet = mix(jet, vec3(1.0), core * knot);
+    float alpha = max(core, sheath * 0.7);
+    result.rgb = result.rgb * (1.0 - alpha) + jet * alpha;
+    result.a = result.a + alpha * (1.0 - result.a);
+  }
+
+  vec4 bits = infall(g, h, -1.0);
+  return bits + result * (1.0 - bits.a);
+}
+
+// what it draws in front of the sprite, premultiplied: the near half of its disk
+vec4 singularityFront(vec2 g) {
+  vec3 h = hole();
+  vec2 d = toDisk(g - h.xy);
+  vec4 result = d.y >= 0.0 ? gas(d, h, g) : vec4(0.0);
+  vec4 bits = infall(g, h, 1.0);
+  return bits + result * (1.0 - bits.a);
+}
 `;
 
 export const BACK_SHADER = /* glsl */ `${COMMON}
@@ -366,12 +598,27 @@ void main() {
   }
   float hot = smoothstep(0.0, 0.3, lightning.x);
 
-  vec2 toHeart = g - uHeart;
+  // where the card is seen from here: bent around the singularity, when there is one.
+  // What is drawn on the card is looked up there, the dithering stays on the grid of the screen
+  vec4 frame = frameAt(g);
+  vec2 w = g;
+  if (uSingularity > 0.5 && frame.a >= 0.5) {
+    vec2 bent = bend(g);
+    vec4 seen = frameAt(bent);
+    if (seen.a >= 0.5) {
+      w = bent;
+      frame = seen;
+    }
+  }
+
+  vec2 toHeart = w - uHeart;
   float reach = length(toHeart);
   float angle = atan(toHeart.y, toHeart.x);
+  // the rays curl into the singularity
+  float twist = uSingularity * (log(max(reach, 2.0)) * 2.6 - uSwirl * 0.45);
 
   // rays turning behind the sprite
-  float rays = 0.5 + 0.5 * sin(angle * 7.0 + uTime * 0.35 + 1.6 * sin(angle * 3.0 - uTime * 0.27 + uSeed * TAU));
+  float rays = 0.5 + 0.5 * sin((angle + twist) * 7.0 + uTime * 0.35 + 1.6 * sin(angle * 3.0 - uTime * 0.27 + uSeed * TAU));
   rays *= 0.5 + 0.5 * sin(angle * 11.0 - uTime * 0.5);
   rays = rays * rays;
 
@@ -391,8 +638,6 @@ void main() {
   // a flame is opaque, it is its color that fades
   fire = smoothstep(0.0, 0.4, fire);
 
-  vec4 frame = frameAt(g);
-
   // ---- outside of the card: what leaks out of it
   if (frame.a < 0.5) {
     vec2 d2 = abs(g - center) - center + 3.0;
@@ -404,6 +649,11 @@ void main() {
     float flame = fire * 0.92;
     color = color * (1.0 - flame) + fireColor * flame;
     alpha = alpha * (1.0 - flame) + flame;
+    if (uSingularity > 0.5) {
+      vec4 singularity = singularityBack(g);
+      color = color * (1.0 - singularity.a) + singularity.rgb;
+      alpha = alpha * (1.0 - singularity.a) + singularity.a;
+    }
     float glow = max(lightning.y, hot);
     color = mix(color + electric(g) * lightning.y * 0.8, boltColor(lightning.x, g), hot);
     alpha = alpha * (1.0 - glow) + glow;
@@ -412,14 +662,14 @@ void main() {
   }
 
   vec3 color = frame.rgb;
-  float gold = goldAt(g);
-  float banner = bannerAt(g) * (1.0 - step(0.2, gold));
+  float gold = goldAt(w);
+  float banner = bannerAt(w) * (1.0 - step(0.2, gold));
   float shade = silhouette(g + normalize(uLight.xy + 1e-4) * (3.0 + 4.0 * uHover) + vec2(0.0, -2.0), 1.6);
 
   // ---- the banner: the argyle of the frame, cut in crystal over a deep nebula
   if (banner > 0.5) {
     // the lattice of the painted argyle, whose diamonds are 16px wide
-    vec2 q = g - uLattice;
+    vec2 q = w - uLattice;
     vec2 lattice = vec2(q.x + q.y, q.x - q.y) / 16.0;
     vec2 cell = floor(lattice);
     vec2 local = fract(lattice) - 0.5;
@@ -438,9 +688,11 @@ void main() {
     color *= mix(1.0, max(1.1 + 1.1 * diffuse, 0.7), uEnergy);
 
     // the nebula is refracted by each facet, so it breaks along their edges, and sits far behind them
-    vec2 depth = g * 0.05 + n.xy * 0.85 + uLight.xy * (0.25 + 0.35 * uHover) + uSeed * 30.0;
+    vec2 depth = w * 0.05 + n.xy * 0.85 + uLight.xy * (0.25 + 0.35 * uHover) + uSeed * 30.0;
     float cloud = nebula(depth);
     vec3 cloudColor = mix(deepen(uTintB), mix(deepen(uTintA), uTintA, 0.4), smoothstep(0.45, 0.85, cloud)) * 1.25;
+    // the deep space the singularity opens onto
+    cloudColor = mix(cloudColor, mix(vec3(0.2, 0.08, 0.42), vec3(0.55, 0.3, 0.95), smoothstep(0.5, 0.9, cloud)), 0.6 * uSingularity);
     // dark behind the sprite, so it always stands out
     float modesty = 1.0 - uBrilliance;
     float vault = smoothstep(4.0, 44.0 + 24.0 * modesty, length(toHeart * vec2(1.0, 0.85)));
@@ -462,7 +714,7 @@ void main() {
       // fewer gems catch the light at once
       flare *= mix(smoothstep(0.35, 1.0, fract(gem.x * 7.0 + uTime * 0.05)), 1.0, uBrilliance);
       // neighbouring gems never share the same color
-      float hue = dot(n.xy, L.xy) * 0.8 + gem.y * 0.9 + (g.x + g.y) * 0.004 + uTime * 0.035;
+      float hue = dot(n.xy, L.xy) * 0.8 + gem.y * 0.9 + (w.x + w.y) * 0.004 + uTime * 0.035;
       vec3 fireOfGem = holo(hue);
       // even away from the light, crystal is never colorless
       float ambient = (0.15 + 0.1 * diffuse + 0.1 * table) * (0.5 + 0.5 * vault) * (0.55 + 0.9 * gem.x)
@@ -476,7 +728,7 @@ void main() {
       color += fireOfGem * ridge * (0.1 + 0.3 * flare) * uEnergy;
     } else {
       // only the sweeps and the surges shine on the pane
-      color += prism((g.x + g.y * 0.6) * 0.012 - uLight.x * 0.4 + uTime * 0.04)
+      color += prism((w.x + w.y * 0.6) * 0.012 - uLight.x * 0.4 + uTime * 0.04)
         * posterize((band * 0.45 + ring * 0.8) * (1.0 - hug), 8.0, g);
     }
 
@@ -484,9 +736,9 @@ void main() {
     color *= 1.0 - 0.6 * shade * uEnergy;
   } else if (gold < 0.2 && luma(frame.rgb) > 0.07) {
     // ---- around the banner: brushed metal, its streaks follow the light
-    float streak = noise(vec2(g.x * 0.07 + g.y * 0.9, 3.0)) * 0.5 + 0.5;
-    float brushed = pow(0.5 + 0.5 * cos((g.x - center.x) * 0.07 - uLight.x * 2.6 + (g.y - center.y) * 0.03), 5.0);
-    color += prism(g.x * 0.011 + g.y * 0.02 - uLight.x * 0.35 + uTime * 0.03)
+    float streak = noise(vec2(w.x * 0.07 + w.y * 0.9, 3.0)) * 0.5 + 0.5;
+    float brushed = pow(0.5 + 0.5 * cos((w.x - center.x) * 0.07 - uLight.x * 2.6 + (w.y - center.y) * 0.03), 5.0);
+    color += prism(w.x * 0.011 + w.y * 0.02 - uLight.x * 0.35 + uTime * 0.03)
       * posterize(brushed * streak * (0.2 + 0.3 * strength) * calm + (band + ring) * 0.35, 12.0, g) * 0.5 * uEnergy;
     color *= 1.0 - 0.45 * shade * uEnergy;
   }
@@ -494,14 +746,14 @@ void main() {
   color = mix(color, fireColor, fire * (gold > 0.2 ? 0.3 : 0.75));
 
   // ---- the gold lines are molten, two sparks of light chase each other along them
-  float turn = fract(atan((g.y - center.y) * uCard.x / uCard.y, g.x - center.x) / TAU + 0.5);
+  float turn = fract(atan((w.y - center.y) * uCard.x / uCard.y, w.x - center.x) / TAU + 0.5);
   float behind = min(fract(uTime * 0.13 + uSeed - turn), fract(uTime * 0.13 + uSeed + 0.5 - turn));
   // a long tail behind, a short glow ahead
   float comet = max(exp(-behind * 17.0), exp(-(0.5 - behind) * 70.0)) * uEnergy;
 
   if (gold > 0.2) {
-    float flow = noise(vec2(g.x * 0.06 + uTime * 0.25, g.y * 0.06 - uTime * 0.2));
-    float wave = 0.5 + 0.5 * sin(g.x * 0.085 + g.y * 0.11 - uTime * 0.8 - uLight.x * 3.2 - uLight.y * 2.2 + flow * 4.0);
+    float flow = noise(vec2(w.x * 0.06 + uTime * 0.25, w.y * 0.06 - uTime * 0.2));
+    float wave = 0.5 + 0.5 * sin(w.x * 0.085 + w.y * 0.11 - uTime * 0.8 - uLight.x * 3.2 - uLight.y * 2.2 + flow * 4.0);
     float heat = gold * 0.36 + (pow(wave, 3.0) * (0.3 + 0.35 * strength) + comet * 0.95) * calm * calm + band * 0.45 + ring * 0.8;
     heat = posterize(heat / 1.2, 9.0, g) * 1.2;
     vec3 metal = goldRamp(heat);
@@ -512,7 +764,7 @@ void main() {
     float spill = 0.0;
     for (int y = -2; y <= 2; y++) {
       for (int x = -2; x <= 2; x++) {
-        spill += goldAt(g + vec2(x, y)) / (1.5 + float(x * x + y * y));
+        spill += goldAt(w + vec2(x, y)) / (1.5 + float(x * x + y * y));
       }
     }
     color += mix(vec3(1.0, 0.72, 0.3), prism(turn * 2.0 + uTime * 0.1), 0.35) * spill
@@ -525,6 +777,11 @@ void main() {
   float rim = min(border.x, border.y) < 1.0 || frameAt(g + sign(g - center)).a < 0.5 ? 1.0 : 0.0;
   float facing = max(dot(outward, uLight.xy), 0.0);
   color += prism(turn + uTime * 0.06) * rim * (0.1 + facing * 0.85 * strength + ring + band * 0.5) * uEnergy;
+
+  if (uSingularity > 0.5) {
+    vec4 singularity = singularityBack(g);
+    color = color * (1.0 - singularity.a) + singularity.rgb;
+  }
 
   color += electric(g) * (lightning.y * 0.75 + flash() * banner * 0.45 * (0.5 + rays));
   color = mix(color, boltColor(lightning.x, g), hot);
@@ -632,6 +889,28 @@ void main() {
 
   float clear = clearance(g, 0.5) * uEnergy;
 
+  // the singularity: the sprite stands against its light, then the near half of its disk crosses in front of it
+  vec3 h = hole();
+  if (uSingularity > 0.5) {
+    if (s.a > 0.5) {
+      float outline = 1.0 - min(
+        min(texel(t + ivec2(1, 0)).a, texel(t - ivec2(1, 0)).a),
+        min(texel(t + ivec2(0, 1)).a, texel(t - ivec2(0, 1)).a)
+      );
+      float backlit = smoothstep(h.z * 3.2, h.z * 0.9, length(g - h.xy))
+        * (0.5 + 0.3 * uHover + 0.8 * feeding()) * awake();
+      // the side coming towards the viewer is bluer, as is the disk
+      vec3 glow = mix(diskRamp(0.82), vec3(0.72, 0.88, 1.0), step(g.x, h.x) * 0.55);
+      result.rgb = mix(result.rgb, glow, min(outline * backlit, 1.0));
+    }
+    // away from the stats. Over the sprite, which must stay readable, only its hottest streaks are seen
+    vec4 disk = singularityFront(g) * clearance(g, 6.0);
+    if (s.a > 0.5) disk *= step(0.62, luma(disk.rgb));
+    result = disk + result * (1.0 - disk.a);
+  }
+  // nothing shines out of the hole
+  float swallowed = uSingularity * step(length(g - h.xy), h.z + 0.5);
+
   if (uLightning > 0.5) {
     vec2 lightning = heat(arcs(g, 1.0) * clearance(g, 9.0), g);
     if (s.a > 0.5) {
@@ -657,8 +936,10 @@ void main() {
   // stars on the card
   vec2 inCard = step(3.0, g) * step(g, uCard - 3.0);
   float onCard = inCard.x * inCard.y;
-  // fewer of them on the sprite, which must stay readable
-  float star = max(stars(g, 16.0, 0.55), stars(g + 8.0, 23.0, 0.4)) * onCard * clear * (s.a > 0.5 ? 0.35 : 1.0);
+  // fewer of them on the sprite, which must stay readable. Around the singularity, their light is bent
+  vec2 sky = uSingularity > 0.5 ? bend(g) : g;
+  float star = max(stars(sky, 16.0, 0.55), stars(sky + 8.0, 23.0, 0.4)) * onCard * clear * (s.a > 0.5 ? 0.35 : 1.0)
+    * (1.0 - swallowed);
   vec3 starColor = mix(prism(g.x * 0.02 + uTime * 0.1), vec3(1.0), 0.7);
   star = min(star * (0.8 + 0.5 * strength), 1.0);
   result.rgb = mix(result.rgb, starColor, star);
@@ -676,7 +957,7 @@ void main() {
     vec2 d = abs(g - (floor(mote) + 0.5));
     float radius = rnd.y > 0.6 ? 1.1 : 0.5;
     float lit = step(d.x + d.y, radius) * mix(1.0, 0.45, step(0.5, d.x + d.y));
-    lit *= smoothstep(0.0, 0.15, life) * smoothstep(1.0, 0.6, life) * clear * (0.5 + 0.5 * uHover);
+    lit *= smoothstep(0.0, 0.15, life) * smoothstep(1.0, 0.6, life) * clear * (0.5 + 0.5 * uHover) * (1.0 - swallowed);
     vec3 moteColor = mix(prism(k * 0.17 + life), vec3(1.0), 0.45);
     result.rgb = mix(result.rgb, moteColor, lit);
     result.a = mix(result.a, 1.0, lit);

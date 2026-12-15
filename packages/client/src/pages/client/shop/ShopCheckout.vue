@@ -56,6 +56,10 @@ watch(isOpened, opened => {
         <div class="showcase-art" :key="String(celebrating)">
           <slot name="showcase" />
         </div>
+        <!-- over the art, without floating along with it -->
+        <div v-if="$slots['showcase-controls']" class="showcase-controls">
+          <slot name="showcase-controls" />
+        </div>
         <div v-if="celebrating" class="burst" aria-hidden="true">
           <span class="burst-ring" />
           <span class="burst-ring late" />
@@ -167,6 +171,22 @@ watch(isOpened, opened => {
       art-pop 0.7s var(--ease-spring-4),
       art-float 3.6s var(--ease-in-out-2) 0.7s infinite alternate;
   }
+}
+
+.showcase-art,
+.showcase-controls {
+  grid-area: 1 / 1;
+}
+
+.showcase-controls {
+  align-self: stretch;
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: -1.5rem;
+  /* the art under it stays tiltable, the controls put in it take the pointer back */
+  pointer-events: none;
 }
 
 .burst {

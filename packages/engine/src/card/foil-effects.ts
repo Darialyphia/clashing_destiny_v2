@@ -17,6 +17,15 @@ export const FOIL_EFFECTS = {
       starField: true
     }
   },
+  singularity: {
+    id: 'singularity',
+    name: 'Singularity',
+    options: {
+      crystal: true,
+      starField: true,
+      crystalSingularity: true
+    }
+  },
   storm: {
     id: 'storm',
     name: 'Storm',

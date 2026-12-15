@@ -11,6 +11,7 @@ export type FoilActorState = Pick<
   | 'hasLightning'
   | 'lightningDistance'
   | 'hasFlames'
+  | 'hasSingularity'
   | 'sprite'
   | 'spriteFrame'
   | 'spriteRect'
@@ -65,6 +66,8 @@ export class FoilActor {
   private pulseStart = -Infinity;
   // it has its own clock: the arcs would jump around if their speed changed on the one of the page
   private spin = 0;
+  // so has the disk of the singularity, which spins up when the card is hovered or surges
+  private swirl = 0;
   private light = { x: -0.4, y: -0.6, strength: 0.55 };
   private tilt = { x: 0, y: 0, lift: 0 };
   private pixelScale = 1;
@@ -128,6 +131,12 @@ export class FoilActor {
       delta
     );
     this.spin += delta * state.lightningSpeed;
+    const sinceSurge = (now - this.pulseStart) / 1000;
+    this.swirl += isReducedMotion
+      ? 0
+      : delta *
+        (0.25 + 0.75 * this.energy) *
+        (1 + 1.6 * this.hover + 5 * Math.exp(-sinceSurge * 2.2));
     this.hover = approach(
       this.hover,
       this.isHovered && !state.isDormant ? 1 : 0,
@@ -153,8 +162,10 @@ export class FoilActor {
       ),
       // the foil is frozen, only its light moves, with the cursor
       time: isReducedMotion ? 20 : now / 1000,
+      isStill: isReducedMotion,
       hasLightning: state.hasLightning && !isReducedMotion,
       lightningSpin: this.spin,
+      singularitySpin: this.swirl,
       seed: this.seed,
       energy: this.energy,
       hover: this.hover,

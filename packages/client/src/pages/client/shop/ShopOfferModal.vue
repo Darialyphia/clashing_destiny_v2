@@ -13,7 +13,7 @@ import { getErrorMessage } from '@/utils/formatters';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
-import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
+import { getFoilPreviewCards } from '@/card/foil-effect-display';
 import { FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
 import ShopCheckout from './ShopCheckout.vue';
 import ShopCurrencyIcon from './ShopCurrencyIcon.vue';
@@ -67,11 +67,15 @@ const currency = ref<CurrencyType>(defaultCurrency());
 // what was just bought, shown until the modal closes
 const purchased = ref<{ quantity: number } | null>(null);
 
+// a foil effect can be tried on other cards than its showcase
+const previewIndex = ref(0);
+
 watch(isOpened, opened => {
   if (!opened) return;
   purchased.value = null;
   quantity.value = offer.quantity.min;
   currency.value = defaultCurrency();
+  previewIndex.value = 0;
 });
 
 const accent = computed(() => getOfferAccent(offer));
@@ -133,9 +137,16 @@ const foilEffectId = computed(() => {
     ? cosmetic.itemId
     : undefined;
 });
-const foilShowcase = computed(
-  () => foilEffectId.value && FOIL_EFFECT_DISPLAY[foilEffectId.value].showcase
+const foilPreviews = computed(() =>
+  foilEffectId.value ? getFoilPreviewCards(foilEffectId.value) : []
 );
+const foilShowcase = computed(() => foilPreviews.value[previewIndex.value]);
+// a new card lights up with a surge of its foil
+const showPreview = (step: number) => {
+  const count = foilPreviews.value.length;
+  previewIndex.value = (previewIndex.value + step + count) % count;
+  stepSound.value?.play();
+};
 // offers of booster packs only show the pack itself, stacked as high as what is bought
 const boosterArt = computed(() => getBoosterArt(offer, assets)?.path);
 const packCount = computed(() => getBoosterPackCount(offer) * quantity.value);
@@ -251,12 +262,14 @@ const successMessage = computed(() => {
       </div>
       <div v-else-if="foilShowcase" class="foil-showcase">
         <BlueprintCard
+          :key="foilShowcase.id"
           :blueprint="foilShowcase"
           :foil-effect-id="foilEffectId"
           is-foil
           is-tilt-enabled
         />
         <BlueprintSmallCard
+          :key="`small-${foilShowcase.id}`"
           class="foil-small"
           :blueprint="foilShowcase"
           :foil-effect-id="foilEffectId"
@@ -264,6 +277,25 @@ const successMessage = computed(() => {
         />
       </div>
       <img v-else-if="icon" :src="icon" alt="" class="showcase-icon" />
+    </template>
+
+    <template v-if="foilPreviews.length > 1" #showcase-controls>
+      <button
+        type="button"
+        class="preview-arrow"
+        aria-label="Try it on the previous card"
+        @click="showPreview(-1)"
+      >
+        <span class="i-mdi-chevron-left" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="preview-arrow"
+        aria-label="Try it on the next card"
+        @click="showPreview(1)"
+      >
+        <span class="i-mdi-chevron-right" aria-hidden="true" />
+      </button>
     </template>
 
     <!-- purchase done -->
@@ -572,6 +604,38 @@ const successMessage = computed(() => {
   place-items: center;
   @screen lt-md {
     --pixel-scale: 1;
+  }
+}
+
+.preview-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: 50%;
+  background: #0009;
+  color: color-mix(in srgb, var(--accent) 50%, white);
+  font-size: var(--font-size-5);
+  pointer-events: auto;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition:
+    scale 0.2s var(--ease-spring-3),
+    box-shadow 0.2s var(--ease-2),
+    background 0.2s var(--ease-2);
+  &:hover,
+  &:focus-visible {
+    scale: 1.12;
+    background: #000c;
+    box-shadow: 0 0 20px var(--accent);
+  }
+  &:active {
+    scale: 0.94;
+  }
+  @screen lt-md {
+    width: 36px;
+    height: 36px;
+    font-size: var(--font-size-3);
   }
 }
 

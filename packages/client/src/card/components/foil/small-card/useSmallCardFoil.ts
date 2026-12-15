@@ -10,8 +10,8 @@ const CARD_SIZE = SMALL_CARD_LAYOUT.size;
 // how far around the card the front plate can go to follow its sprite
 const FRONT_LIMITS = { left: -36, top: -64, right: 137, bottom: 105 };
 const FRONT_MARGIN = 4;
-// the lightning turns further away from the sprite
-const LIGHTNING_MARGIN = 24;
+// the lightning and the disk of the singularity turn further away from the sprite
+const WIDE_MARGIN = 24;
 
 const toStyle = (rect: Rect, origin: { x: number; y: number }) => {
   const toPixels = (value: number) => `calc(${value}px * var(--pixel-scale))`;
@@ -59,9 +59,9 @@ export const useSmallCardFoil = ({
   // It is laid out from the corner of the sprite, by whole pixels, so both are always on the same grid.
   const frontPlate = computed<Rect>(() => {
     const s = toValue(spriteRect);
-    const margin = toValue(effects).crystalLightning
-      ? LIGHTNING_MARGIN
-      : FRONT_MARGIN;
+    const { crystalLightning, crystalSingularity } = toValue(effects);
+    const margin =
+      crystalLightning || crystalSingularity ? WIDE_MARGIN : FRONT_MARGIN;
     const left = Math.max(Math.min(s.x, 0) - margin, FRONT_LIMITS.left);
     const top = Math.max(Math.min(s.y, 0) - margin, FRONT_LIMITS.top);
     const right = Math.min(
@@ -107,6 +107,7 @@ export const useSmallCardFoil = ({
       goldFrame: FRAME,
       hasDiamonds: !!toValue(effects).crystalDiamonds,
       hasFlames: !!toValue(effects).crystalFlames,
+      hasSingularity: !!toValue(effects).crystalSingularity,
       hasLightning: !!toValue(effects).crystalLightning,
       lightningSpeed: toValue(effects).crystalLightningSpeed ?? 1,
       lightningDistance: toValue(effects).crystalLightningDistance ?? 6,

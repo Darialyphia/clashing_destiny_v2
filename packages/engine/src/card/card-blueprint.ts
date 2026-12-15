@@ -52,6 +52,11 @@ export type CardArt = {
     crystalLightningDistance?: number;
     /** makes the sprite burn, when `crystal` is on */
     crystalFlames?: boolean;
+    /**
+     * opens a black hole behind the sprite, when `crystal` is on: its disk turns around the sprite,
+     * and the card bends around it
+     */
+    crystalSingularity?: boolean;
   };
   sprite: string;
   bg?: string;

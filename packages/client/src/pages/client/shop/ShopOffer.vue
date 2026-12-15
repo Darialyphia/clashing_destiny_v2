@@ -42,6 +42,8 @@ const foilEffectId = computed(() => {
 const showcase = computed(
   () => foilEffectId.value && FOIL_EFFECT_DISPLAY[foilEffectId.value].showcase
 );
+// the foil flares up as the offer is looked at
+const foilPreview = useTemplateRef('foilPreview');
 
 // offers of booster packs show the pack itself, stacked when there are several
 const boosterArt = computed(() => getBoosterArt(offer, assets));
@@ -68,6 +70,8 @@ const isDetailsModalOpened = ref(false);
     :index="index"
     :aria-label="`${offer.name}, ${offer.canPurchase ? 'see the offer' : ownedLabel.toLowerCase()}`"
     @select="isDetailsModalOpened = true"
+    @mouseenter="foilPreview?.surge()"
+    @focus="foilPreview?.surge()"
   >
     <template #ribbons>
       <template v-if="offer.canPurchase">
@@ -99,6 +103,7 @@ const isDetailsModalOpened = ref(false);
       </div>
       <BlueprintSmallCard
         v-else-if="showcase"
+        ref="foilPreview"
         class="foil-preview"
         :blueprint="showcase"
         :foil-effect-id="foilEffectId"

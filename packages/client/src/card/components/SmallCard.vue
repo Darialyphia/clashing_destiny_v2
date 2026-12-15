@@ -134,6 +134,11 @@ watch(
   }
 );
 
+defineExpose({
+  /** makes the foil flare up, as when the card attacks */
+  surge: () => surgeFoil()
+});
+
 // counts each stat's changes, so it bumps again on each one: up and green for a gain, red for a loss
 type BumpedStat = 'commandment' | 'atk' | 'hp';
 const statBumps = reactive<

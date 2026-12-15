@@ -25,10 +25,17 @@ const foil = computed(() => ({
 const sprite = computed(() => {
   return sprites[`cards/${blueprint.art.default.sprite}`];
 });
+
+const card = useTemplateRef('card');
+defineExpose({
+  /** makes the foil flare up, as when the card attacks */
+  surge: () => card.value?.surge()
+});
 </script>
 
 <template>
   <SmallCard
+    ref="card"
     :card="{
       id: blueprint.id,
       art: {

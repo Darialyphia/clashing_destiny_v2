@@ -84,6 +84,13 @@ const updateOption = (
         </label>
         <label class="control-item">
           <UiSwitch
+            :model-value="foilOptions.crystalSingularity"
+            @update:model-value="updateOption('crystalSingularity', $event)"
+          />
+          <span>Crystal singularity</span>
+        </label>
+        <label class="control-item">
+          <UiSwitch
             :model-value="foilOptions.sheen"
             @update:model-value="updateOption('sheen', $event)"
           />

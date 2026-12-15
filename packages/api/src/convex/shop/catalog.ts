@@ -49,7 +49,8 @@ type ShopCatalogEntry<K extends string> = Omit<ShopOffer, 'sku'> & {
 
 const makeFoilEffectOffer = (
   effectId: FoilEffectId,
-  description: string
+  description: string,
+  { hot = false }: { hot?: boolean } = {}
 ): ShopCatalogEntry<string> => {
   const sku = `foil_effect_${effectId}`;
   return {
@@ -58,7 +59,7 @@ const makeFoilEffectOffer = (
     name: FOIL_EFFECTS[effectId].name,
     description,
     icon: null,
-    hot: false,
+    hot,
     // Placeholder values, to be tuned before release.
     price: [
       {
@@ -169,6 +170,11 @@ export const shopCatalog: ShopCatalogEntry<string>[] = [
       new PurchaseLimitRule({ type: 'lifetime', max: 1 }, 'alpha_welcome_bundle')
     ]
   },
+  makeFoilEffectOffer(
+    'singularity',
+    'A black hole opens behind the card and wraps it in a blazing ring.',
+    { hot: true }
+  ),
   makeFoilEffectOffer(
     'storm',
     'Rainbow lightning circles the card and strikes its frame.'

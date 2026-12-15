@@ -22,6 +22,10 @@ export type FoilDrawing = {
   lightningSpin: number;
   /** whether the sprite burns */
   hasFlames: boolean;
+  /** whether a black hole opens behind the sprite */
+  hasSingularity: boolean;
+  /** how far its disk has turned, in seconds at its resting speed */
+  singularitySpin: number;
   /** pixels drawn per art pixel */
   scale: number;
   sprite: SpriteData;
@@ -32,6 +36,8 @@ export type FoilDrawing = {
   /** what must stay readable, at most MAX_KEEP_CLEAR of them */
   keepClear: Rect[];
   time: number;
+  /** the player asked for less motion: the foil is frozen, nothing happens on its own */
+  isStill: boolean;
   seed: number;
   energy: number;
   hover: number;
@@ -351,6 +357,9 @@ export class FoilRenderer {
     gl.uniform1f(uniforms.uDistance, drawing.lightningDistance);
     gl.uniform1f(uniforms.uStrikePeriod, strikePeriod);
     gl.uniform1f(uniforms.uSpin, drawing.lightningSpin);
+    gl.uniform1f(uniforms.uSingularity, drawing.hasSingularity ? 1 : 0);
+    gl.uniform1f(uniforms.uSwirl, drawing.singularitySpin);
+    gl.uniform1f(uniforms.uMotion, drawing.isStill ? 0 : 1);
     const { x, y, w, h } = drawing.spriteRect;
     // the front plate is already moved along with the sprite
     const shift = tile.isFront ? { x: 0, y: 0 } : drawing.spriteShift;
