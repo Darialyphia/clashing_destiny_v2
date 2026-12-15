@@ -34,7 +34,7 @@ export const flamewreath: MinionBlueprint = {
   factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 3,
+  atk: 2,
   maxHp: 3,
   commandment: 2,
   canPlay: () => true,

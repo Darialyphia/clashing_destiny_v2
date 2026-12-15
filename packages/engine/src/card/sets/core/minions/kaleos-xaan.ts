@@ -1,24 +1,22 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isSpell } from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { StealthModifier } from '../../../../modifier/modifiers/stealth.modifier';
-import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
+import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
-import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 export const kaleosXaan: MinionBlueprint = {
   id: 'kaleos-xaan',
   name: 'Kaleos Xaan',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 2</rt-keyword>.
-  <rt-keyword>Stealth</rt-keyword>, <rt-keyword>Flanking</rt-keyword>.
-  <rt-timing>Once per turn</rt-timing>When you play a Spell, ready me.
+  <rt-keyword>Stealth</rt-keyword>, <rt-keyword>Backstab 3</rt-keyword>.
+  <rt-timing>Once per turn</rt-timing>When I backstab, ready me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -32,36 +30,62 @@ export const kaleosXaan: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 7,
+  manaCost: 5,
   manaSupply: 2,
   level: 4,
   exp: 1,
   factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 5,
+  atk: 3,
   maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new StealthModifier(game, card));
-    await card.modifiers.add(new FlankingModifier(game, card));
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 2 }));
+    await card.modifiers.add(new BackstabModifier(game, card, { amount: 3 }));
 
+    let readiedAtTurn: number | null = null;
+    const readyUp = async () => {
+      if (readiedAtTurn === game.turnSystem.elapsedTurns) return;
+      readiedAtTurn = game.turnSystem.elapsedTurns;
+      await game.emit(
+        GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+        new CardEffectTriggeredEvent({ card, message: 'Kaleos Xaan readies itself!' })
+      );
+      await card.wakeUp();
+    };
+
+    // the attacker is only exhausted once combat resolves, so readying has to wait until then
+    let hasBackstabbedThisCombat = false;
     await card.modifiers.add(
-      new WhileOnBoardModifier<MinionCard>('kaleos-spell-trigger', game, card, {
+      new WhileOnBoardModifier<MinionCard>('kaleos-backstab-trigger', game, card, {
         mixins: [
           new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.CARD_AFTER_PLAY,
-            filter: event => event.data.card.isAlly(card) && isSpell(event.data.card),
-            frequencyPerGameTurn: 1,
+            eventName: GAME_EVENTS.BEFORE_RESOLVE_COMBAT,
+            handler() {
+              hasBackstabbedThisCombat = false;
+            }
+          }),
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.MINION_BACKSTAB,
+            filter: event => event.data.card.equals(card),
             async handler() {
-              await game.emit(
-                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-                new CardEffectTriggeredEvent({ card, message: 'Kaleos Xaan wakes up!' })
-              );
-              await card.wakeUp();
+              // backstabbing after combat resolved (eg. Double Attack)
+              if (card.isExhausted) {
+                await readyUp();
+              } else {
+                hasBackstabbedThisCombat = true;
+              }
+            }
+          }),
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.AFTER_RESOLVE_COMBAT,
+            async handler() {
+              if (!hasBackstabbedThisCombat) return;
+              hasBackstabbedThisCombat = false;
+              await readyUp();
             }
           })
         ]

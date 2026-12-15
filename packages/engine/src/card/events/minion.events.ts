@@ -8,7 +8,8 @@ export const MINION_EVENTS = {
   MINION_BEFORE_HEAL: 'minion.before-heal',
   MINION_AFTER_HEAL: 'minion.after-heal',
   MINION_BEFORE_USE_ABILITY: 'minion.before-use-ability',
-  MINION_AFTER_USE_ABILITY: 'minion.after-use-ability'
+  MINION_AFTER_USE_ABILITY: 'minion.after-use-ability',
+  MINION_BACKSTAB: 'minion.backstab'
 } as const;
 export type MinionEvents = Values<typeof MINION_EVENTS>;
 
@@ -48,10 +49,23 @@ export class MinionSummonedEvent extends TypedSerializableEvent<
   }
 }
 
+export class MinionBackstabEvent extends TypedSerializableEvent<
+  { card: MinionCard; target: MinionCard },
+  { card: SerializedMinionCard; target: SerializedMinionCard }
+> {
+  serialize() {
+    return {
+      card: this.data.card.serialize(),
+      target: this.data.target.serialize()
+    };
+  }
+}
+
 export type MinionCardEventMap = {
   [MINION_EVENTS.MINION_BEFORE_USE_ABILITY]: MinionUsedAbilityEvent;
   [MINION_EVENTS.MINION_AFTER_USE_ABILITY]: MinionUsedAbilityEvent;
   [MINION_EVENTS.MINION_SUMMONED]: MinionSummonedEvent;
   [MINION_EVENTS.MINION_BEFORE_HEAL]: MinionCardHealEvent;
   [MINION_EVENTS.MINION_AFTER_HEAL]: MinionCardHealEvent;
+  [MINION_EVENTS.MINION_BACKSTAB]: MinionBackstabEvent;
 };

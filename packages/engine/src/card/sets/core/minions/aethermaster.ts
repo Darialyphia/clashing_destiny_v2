@@ -1,13 +1,7 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  CARD_LOCATIONS
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
@@ -16,7 +10,7 @@ import type { Player } from '../../../../player/player.entity';
 import type { PlayerSetManaEvent } from '../../../../player/player.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const MANA_GAINED = 1;
+const MANA_GAINED = 2;
 
 // mana is set from the hand at the start of each turn, so the bonus is added right after
 const gainManaAtStartOfNextTurn = (game: Game, player: Player) => {

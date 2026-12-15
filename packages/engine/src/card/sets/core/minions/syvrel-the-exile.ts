@@ -9,15 +9,13 @@ import {
   CARD_LOCATIONS
 } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
-import { RootedModifier } from '../../../../modifier/modifiers/rooted.modifier';
-import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 
 export const syvrelTheExile: MinionBlueprint = {
   id: 'syvrel-the-exile',
   name: 'Syvrel the Exile',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> You may move an enemy minion in base here and <rt-keyword>Root</rt-keyword> it this turn.
+  <rt-trigger>On Engage</rt-trigger> You may move an enemy minion in base in front of me and exhaust it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -38,7 +36,7 @@ export const syvrelTheExile: MinionBlueprint = {
   factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
+  atk: 1,
   maxHp: 4,
   commandment: 2,
   canPlay: () => true,
@@ -49,10 +47,9 @@ export const syvrelTheExile: MinionBlueprint = {
         location: 'battlefield',
         fromlocation: 'base',
         async handler() {
-          const destination = card.battlefield!.opponentBattlefield.spaces.find(
-            space => space.isEmpty
-          );
-          if (!destination) return;
+          const inFront = card.position?.inFront;
+          if (!inFront) return;
+          if (!inFront.isEmpty) return;
 
           const hasTarget = singleEnemyMinionTargetRules.canPlay(
             game,
@@ -76,12 +73,8 @@ export const syvrelTheExile: MinionBlueprint = {
 
           if (result.cancelled) return;
           const target = result.result.cards[0];
-          await target.moveToSpace(destination);
-          await target.modifiers.add(
-            new RootedModifier(game, target, {
-              mixins: [new UntilEndOfTurnModifierMixin(game)]
-            })
-          );
+          await target.moveToSpace(inFront);
+          await target.exhaust();
         }
       })
     );

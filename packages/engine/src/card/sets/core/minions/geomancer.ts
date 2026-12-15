@@ -4,11 +4,7 @@ import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
-import { RootedModifier } from '../../../../modifier/modifiers/rooted.modifier';
-import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
-import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
-import { Modifier } from '../../../../modifier/modifier.entity';
-import type { MinionCard } from '../../../entities/minion.entity';
+import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
 
 export const geomancer: MinionBlueprint = {
@@ -16,7 +12,7 @@ export const geomancer: MinionBlueprint = {
   name: 'Geomancer',
   description: dedent /*html*/ `
   <rt-keyword>Flanking</rt-keyword>.
-  <rt-trigger>On Engage</rt-trigger> The enemy in front of me is <rt-keyword>Rooted</rt-keyword> and cannot score this turn.
+  <rt-trigger>On Engage</rt-trigger> You may pay <rt-mana>1</rt-mana> to exhaust the enemy in front of me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -51,25 +47,19 @@ export const geomancer: MinionBlueprint = {
         async handler() {
           const inFront = card.position?.inFront?.card;
           if (!inFront || !isMinion(inFront) || !inFront.isEnemy(card)) return;
+          if (inFront.isExhausted || !card.player.canSpendMana(1)) return;
 
-          await inFront.modifiers.add(
-            new RootedModifier(game, card, {
-              mixins: [new UntilEndOfTurnModifierMixin(game)]
-            })
-          );
-          await inFront.modifiers.add(
-            new Modifier<MinionCard>('geomancer-cannot-score', game, card, {
-              name: 'Grounded',
-              description: 'Cannot score this turn.',
-              mixins: [
-                new MinionInterceptorModifierMixin(game, {
-                  key: 'canScore',
-                  interceptor: () => false
-                }),
-                new UntilEndOfTurnModifierMixin(game)
-              ]
-            })
-          );
+          const shouldPay = await askMandatoryYesNoQuestion({
+            game,
+            card,
+            questionId: 'geomancer-exhaust',
+            aiChoice: 'yes',
+            label: `Pay <rt-mana>1</rt-mana> to exhaust ${inFront.blueprint.name} ?`
+          });
+          if (!shouldPay) return;
+
+          await card.player.spendMana(1);
+          await inFront.exhaust();
         }
       })
     );
