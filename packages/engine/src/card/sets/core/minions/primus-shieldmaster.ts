@@ -32,7 +32,7 @@ export const primusShieldmaster: MinionBlueprint = {
   tags: [],
   atk: 3,
   maxHp: 6,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

@@ -16,7 +16,7 @@ export const geomancer: MinionBlueprint = {
   name: 'Geomancer',
   description: dedent /*html*/ `
   <rt-keyword>Flanking</rt-keyword>.
-  <rt-trigger>On Move</rt-trigger> The enemy in front of me is <rt-keyword>Rooted</rt-keyword> and cannot score this turn.
+  <rt-trigger>On Engage</rt-trigger> The enemy in front of me is <rt-keyword>Rooted</rt-keyword> and cannot score this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

@@ -15,7 +15,7 @@ export const grandmasterZir: MinionBlueprint = {
   name: 'Grandmaster Zir',
   description: dedent /*html*/ `
   <rt-keyword>Flanking</rt-keyword>, <rt-keyword>Protector</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> My allies here have +1/+1/+0.
+  <rt-location locations="battlefield"></rt-location> My allies here have +2/+2/+0.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -59,8 +59,8 @@ export const grandmasterZir: MinionBlueprint = {
             getModifiers() {
               return [
                 new SimpleStatsBuffModifier('grandmaster-zir-buff', game, card, {
-                  cmd: 1,
-                  atk: 1,
+                  cmd: 2,
+                  atk: 2,
                   hp: 0
                 })
               ];

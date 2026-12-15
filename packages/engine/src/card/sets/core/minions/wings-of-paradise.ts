@@ -32,7 +32,7 @@ export const wingsOfParadise: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 2,
+  maxHp: 1,
   commandment: 3,
   canPlay: () => true,
   abilities: [],

@@ -32,7 +32,7 @@ export const aethermaster: MinionBlueprint = {
   id: 'aethermaster',
   name: 'Aethermaster',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> <rt-keyword>Channel</rt-keyword>: Gain ${MANA_GAINED} mana at the start of next turn.
+  <rt-location locations="battlefield"></rt-location> <rt-keyword>Channel</rt-keyword>: Gain ${MANA_GAINED} mana at the start of next turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -53,9 +53,9 @@ export const aethermaster: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
+  atk: 1,
   maxHp: 3,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
@@ -64,9 +64,7 @@ export const aethermaster: MinionBlueprint = {
         handler() {
           gainManaAtStartOfNextTurn(game, card.player);
         },
-        mixins: [
-          new TogglableModifierMixin(game, () => card.location === CARD_LOCATIONS.BASE)
-        ]
+        mixins: [new TogglableModifierMixin(game, () => card.isOnBattlefield)]
       })
     );
   },

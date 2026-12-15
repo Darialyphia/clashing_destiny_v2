@@ -4,7 +4,6 @@ import type { FoilLayout, Rect } from './foilLayouts';
 import { BACK_SHADER, FRONT_SHADER, VERTEX_SHADER } from './foilShaders';
 import { FoilSprites } from './foilSprites';
 
-/** What is needed to draw both plates of a card. Distances are in art pixels. */
 export type FoilDrawing = {
   back: { canvas: HTMLCanvasElement; rect: Rect };
   front: { canvas: HTMLCanvasElement; rect: Rect };
