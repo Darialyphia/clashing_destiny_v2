@@ -526,6 +526,26 @@ describe('Neutral minions', () => {
       expect(dreamgazer.isExhausted).toBe(false);
     });
 
+    it('does not cost mana when it summons itself', async () => {
+      const session = await TestSession.builder()
+        .withBlueprints(filler)
+        .withConfig({ SHOULD_PAY_MANA: true })
+        .withPlayer1Deck(deckOf(filler.id, 10))
+        .withPlayer2Deck(deckOf(filler.id, 10))
+        .build();
+      sessions.push(session);
+      await session.waitForSnapshot(isMainPhase);
+
+      const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
+      const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
+      session.player1.manaManager.set(5);
+
+      await score(session, argeon);
+
+      expect(dreamgazer.location).toBe(LEFT);
+      expect(session.player1.mana).toBe(5);
+    });
+
     it('stays in hand when the lead is less than 3', async () => {
       const session = await start();
       const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
