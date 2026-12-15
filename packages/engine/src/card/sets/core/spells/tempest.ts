@@ -5,11 +5,15 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 2
+};
+
 export const tempest: SpellBlueprint = {
   id: 'tempest',
   name: 'Tempest',
   description: dedent /*html*/ `
-  Deal 2 damage to all minions.
+  Deal ${CONFIG.DAMAGE} damage to all minions.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -35,7 +39,7 @@ export const tempest: SpellBlueprint = {
     const targets = [...card.player.minions, ...card.player.opponent.minions];
 
     for (const target of targets) {
-      await target.takeDamage(card, new SpellDamage(2, card));
+      await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
   },
   aiHints: {

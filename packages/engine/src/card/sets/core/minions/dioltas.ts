@@ -10,15 +10,17 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const CLEAVE_AMOUNT = 2;
-const INFLUENCE_GAINED = 1;
+const CONFIG = {
+  CLEAVE: 2,
+  INFLUENCE_GAINED: 1
+};
 
 export const dioltas: MinionBlueprint = {
   id: 'dioltas',
   name: 'Dioltas',
   description: dedent /*html*/ `
-  <rt-keyword>Cleave ${CLEAVE_AMOUNT}</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> When another minion dies here, gain ${INFLUENCE_GAINED} influence here.
+  <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location> When another minion dies here, gain ${CONFIG.INFLUENCE_GAINED} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,7 +47,7 @@ export const dioltas: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new CleaveModifier(game, card, { amount: CLEAVE_AMOUNT }));
+    await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
 
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('dioltas-soul-harvest', game, card, {
@@ -69,10 +71,10 @@ export const dioltas: MinionBlueprint = {
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
                 new CardEffectTriggeredEvent({
                   card,
-                  message: `Dioltas gains ${INFLUENCE_GAINED} influence.`
+                  message: `Dioltas gains ${CONFIG.INFLUENCE_GAINED} influence.`
                 })
               );
-              await battlefield.gainScore(INFLUENCE_GAINED);
+              await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
             }
           })
         ]

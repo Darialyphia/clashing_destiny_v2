@@ -29,6 +29,7 @@ const onEnterMinion = makeTestMinion({
     await card.modifiers.add(new OnEnterModifier(game, card, { async handler() {} }));
   }
 });
+const fragile = makeTestMinion({ id: 'test-fragile', manaSupply: 2 });
 const testSecret = makeTestSecret('test-secret');
 
 const isMainPhase = (snapshot: any) =>
@@ -43,7 +44,7 @@ describe('Neutral minions', () => {
 
   const start = async ({ player1Deck }: { player1Deck?: DeckCard[] } = {}) => {
     const session = await TestSession.builder()
-      .withBlueprints(filler, onEnterMinion, testSecret)
+      .withBlueprints(filler, onEnterMinion, fragile, testSecret)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(player1Deck ?? deckOf(filler.id, 10))
       .withPlayer2Deck(deckOf(filler.id, 10))
@@ -118,6 +119,15 @@ describe('Neutral minions', () => {
     const playerId = minion.player.id as TestPlayerId;
     await giveInitiativeTo(session, playerId);
     await session.dispatch({ type: 'score', payload: { playerId, minionId: minion.id } });
+  };
+
+  const attack = async (session: TestSession, attacker: MinionCard, target: MinionCard) => {
+    const playerId = attacker.player.id as TestPlayerId;
+    await giveInitiativeTo(session, playerId);
+    await session.dispatch({
+      type: 'declareAttack',
+      payload: { playerId, attackerId: attacker.id, targetId: target.id }
+    });
   };
 
   const selectCard = (session: TestSession, playerId: TestPlayerId, card: AnyCard) =>
@@ -232,24 +242,28 @@ describe('Neutral minions', () => {
   });
 
   describe('Araki Headhunter', () => {
-    it('gains +0/+1/+0 when you play another minion with On Enter', async () => {
+    it('gains 2 mana when it kills a minion in combat', async () => {
       const session = await start();
-      const araki = await addMinion(session, p1, 'araki-headhunter', 'base', 0);
+      const araki = await addMinion(session, p1, 'araki-headhunter', LEFT, 0);
+      const enemy = await addMinion(session, p2, fragile.id, LEFT, 0);
+      const mana = session.player1.mana;
 
-      await playMinion(session, p1, onEnterMinion.id, 1);
-      expect(araki.atk).toBe(2);
+      await attack(session, araki, enemy);
 
-      await playMinion(session, p1, filler.id, 2);
-      expect(araki.atk).toBe(2);
+      expect(enemy.isAlive).toBe(false);
+      expect(session.player1.mana).toBe(mana + 2);
     });
 
-    it('ignores minions with On Enter played by the opponent', async () => {
+    it('gains no mana when the minion survives', async () => {
       const session = await start();
-      const araki = await addMinion(session, p1, 'araki-headhunter', 'base', 0);
+      const araki = await addMinion(session, p1, 'araki-headhunter', LEFT, 0);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      const mana = session.player1.mana;
 
-      await playMinion(session, p2, onEnterMinion.id, 0);
+      await attack(session, araki, enemy);
 
-      expect(araki.atk).toBe(1);
+      expect(enemy.isAlive).toBe(true);
+      expect(session.player1.mana).toBe(mana);
     });
   });
 
@@ -416,37 +430,35 @@ describe('Neutral minions', () => {
   });
 
   describe('Alcuin Loremaster', () => {
-    it("adds a copy of the opponent's last spell to your hand, costing 1 less", async () => {
+    // moved in for real: fixtures placed straight on a battlefield emit no event to enable its effect
+    const deployAlcuin = async (session: TestSession) => {
+      const alcuin = await addMinion(session, p1, 'alcuin-loremaster', 'base', 0);
+      await moveMinion(session, alcuin, LEFT, 0);
+      return alcuin;
+    };
+
+    it('reserves a card when an enemy scores at its battlefield', async () => {
       const session = await start();
-      const tempest = await session.addCardToHand<SpellCard>(p2, 'tempest');
-      await giveInitiativeTo(session, p2);
-      // Tempest asks for a space before it resolves
-      const casting = session.declarePlay(p2, tempest.id);
-      await waitForInteraction(session);
-      await session.dispatch({
-        type: 'selectSpaceOnBoard',
-        payload: { playerId: p2, id: session.getBoardSpace(p2, 'base', 0).id }
-      });
-      await casting;
-      expect(tempest.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      await deployAlcuin(session);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      const reserveSize = session.getCardsInReserve(p1).length;
 
-      await playMinion(session, p1, 'alcuin-loremaster', 0);
+      await score(session, enemy);
 
-      const copy = session
-        .getCardsInHand(p1)
-        .find(card => card.blueprintId === 'tempest') as SpellCard;
-      expect(copy).toBeDefined();
-      expect(copy.equals(tempest)).toBe(false);
-      expect(copy.manaCost).toBe(tempest.blueprint.manaCost - 1);
+      expect(session.getCardsInReserve(p1)).toHaveLength(reserveSize + 1);
     });
 
-    it('adds nothing when no spell was played', async () => {
+    it('ignores enemies scoring at the other battlefield, and allies scoring', async () => {
       const session = await start();
-      const handSize = session.getCardsInHand(p1).length;
+      await deployAlcuin(session);
+      const enemyElsewhere = await addMinion(session, p2, filler.id, RIGHT, 0);
+      const ally = await addMinion(session, p1, filler.id, LEFT, 1);
+      const reserveSize = session.getCardsInReserve(p1).length;
 
-      await playMinion(session, p1, 'alcuin-loremaster', 0);
+      await score(session, enemyElsewhere);
+      await score(session, ally);
 
-      expect(session.getCardsInHand(p1)).toHaveLength(handSize);
+      expect(session.getCardsInReserve(p1)).toHaveLength(reserveSize);
     });
   });
 
@@ -537,21 +549,28 @@ describe('Neutral minions', () => {
   });
 
   describe('Aethermaster', () => {
-    it('gives 1 extra mana at the start of next turn when it channels in the base', async () => {
+    // moved in for real: fixtures placed straight on a battlefield emit no event to enable its effect
+    const deployAethermaster = async (session: TestSession) => {
+      const aethermaster = await addMinion(session, p1, 'aethermaster', 'base', 0);
+      await moveMinion(session, aethermaster, LEFT, 0);
+      return aethermaster;
+    };
+
+    it('gives 2 extra mana at the start of next turn when it channels at a battlefield', async () => {
       const session = await start();
-      await addMinion(session, p1, 'aethermaster', 'base', 0);
+      await deployAethermaster(session);
 
       await passToNextTurn(session);
-      expect(session.player1.mana).toBe(session.player1.maxMana + 1);
+      expect(session.player1.mana).toBe(session.player1.maxMana + 2);
       expect(session.player2.mana).toBe(session.player2.maxMana);
 
       await passToNextTurn(session);
-      expect(session.player1.mana).toBe(session.player1.maxMana + 1);
+      expect(session.player1.mana).toBe(session.player1.maxMana + 2);
     });
 
-    it('gives no mana at a battlefield', async () => {
+    it('gives no mana in the base', async () => {
       const session = await start();
-      await addMinion(session, p1, 'aethermaster', LEFT, 0);
+      await addMinion(session, p1, 'aethermaster', 'base', 0);
 
       await passToNextTurn(session);
 
@@ -560,7 +579,7 @@ describe('Neutral minions', () => {
 
     it('gives no mana when it is exhausted', async () => {
       const session = await start();
-      const aethermaster = await addMinion(session, p1, 'aethermaster', 'base', 0);
+      const aethermaster = await deployAethermaster(session);
       await aethermaster.exhaust();
 
       await passToNextTurn(session);
@@ -644,7 +663,7 @@ describe('Neutral minions', () => {
       const naga = await playMinionAt(session, p1, 'frostbone-naga', LEFT, 0);
 
       expect(naga.location).toBe(LEFT);
-      expect(naga.remainingHp).toBe(6);
+      expect(naga.remainingHp).toBe(naga.maxHp);
       expect(allyHere.remainingHp).toBe(2);
       expect(enemyHere.remainingHp).toBe(2);
       expect(enemyElsewhere.remainingHp).toBe(4);

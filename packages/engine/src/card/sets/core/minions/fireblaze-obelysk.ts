@@ -15,12 +15,16 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { StructureModifier } from '../../../../modifier/modifiers/structure.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BURN: 1
+};
+
 export const fireblazeObelysk: MinionBlueprint = {
   id: 'fireblaze-obelysk',
   name: 'Fireblaze Obelysk',
   description: dedent /*html*/ `
   <rt-keyword>Structure</rt-keyword>.
-  Your <rt-card>Wind Dervish</rt-card> have <rt-trigger>On Attack</rt-trigger>: Infict <rt-keyword>Burn 1</rt-keyword>.
+  Your <rt-card>Wind Dervish</rt-card> have <rt-trigger>On Attack</rt-trigger>: Infict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -104,7 +108,7 @@ export const fireblazeObelysk: MinionBlueprint = {
                 new OnAttackModifier(game, card, {
                   async handler(event) {
                     await event.data.target.modifiers.add(
-                      new BurnModifier(game, card, { stacks: 1 })
+                      new BurnModifier(game, card, { stacks: CONFIG.BURN })
                     );
                   }
                 })

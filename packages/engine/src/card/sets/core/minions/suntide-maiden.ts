@@ -10,11 +10,16 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 
+const CONFIG = {
+  ZEAL: 5,
+  HEAL: 3
+};
+
 export const suntideMaiden: MinionBlueprint = {
   id: 'suntide-maiden',
   name: 'Suntide Maiden',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 5</rt-keyword>: gain <rt-timing>End of Turn</rt-timing>: heal me and my allies here for 3.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: gain <rt-timing>End of Turn</rt-timing>: heal me and my allies here for ${CONFIG.HEAL}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -43,7 +48,7 @@ export const suntideMaiden: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('suntide-maiden-zeal', game, card, {
-        amount: 5,
+        amount: CONFIG.ZEAL,
         zealedModifiers: [
           new Modifier<MinionCard>('suntide-maiden-end-of-turn-heal', game, card, {
             mixins: [
@@ -58,7 +63,7 @@ export const suntideMaiden: MinionBlueprint = {
                       .filter(isMinion)
                       .filter(minion => minion.isAlly(card)) ?? [];
                   for (const minion of minionsToHeal) {
-                    await minion.heal(3);
+                    await minion.heal(CONFIG.HEAL);
                   }
                 }
               })

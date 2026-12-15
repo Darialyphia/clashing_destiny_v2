@@ -17,6 +17,11 @@ import { isDefined } from '@game/shared';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 2,
+  DAMAGE: 1
+};
+
 export const bloodrageMask: ArtifactBlueprint = {
   id: 'bloodrageMask',
   name: 'Bloodrage Mask',
@@ -43,7 +48,7 @@ export const bloodrageMask: ArtifactBlueprint = {
       id: 'bloodrage-mask-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+2/+0 and "<rt-location locations="battlefield"></rt-location> When you play a Spell, deal 1 damage to all minions here."
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+${CONFIG.ATTACK_BUFF}/+0 and "<rt-location locations="battlefield"></rt-location> When you play a Spell, deal ${CONFIG.DAMAGE} damage to all minions here."
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -70,7 +75,7 @@ export const bloodrageMask: ArtifactBlueprint = {
             attachedTo: target,
             modifiersToAdd: [
               new SimpleAttackBuffModifier('cyclone-mask-atk-buff', game, card, {
-                amount: 2
+                amount: CONFIG.ATTACK_BUFF
               }),
               new WhileOnBattlefieldModifier<MinionCard>(
                 'bloodrage-mask-spellwatch',
@@ -89,7 +94,7 @@ export const bloodrageMask: ArtifactBlueprint = {
                           .filter(isDefined)
                           .filter(isMinion);
                         for (const minion of minionsToDamage) {
-                          await minion.takeDamage(card, new AbilityDamage(1));
+                          await minion.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
                         }
                       }
                     })

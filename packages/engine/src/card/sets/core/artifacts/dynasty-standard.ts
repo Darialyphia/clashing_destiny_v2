@@ -4,7 +4,8 @@ import {
   battlefieldTargetingRules,
   defaultCardArt,
   isMinion,
-  singleAllyMinionTargetRules
+  singleAllyMinionTargetRules,
+  formatStatsBuff
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { LocationCard } from '../../../entities/location.entity';
@@ -15,6 +16,11 @@ import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-e
 import { Modifier } from '../../../../modifier/modifier.entity';
 import type { Player } from '../../../../player/player.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+
+const CONFIG = {
+  BUFF: { cmd: 0, atk: 2, hp: 0 },
+  DURABILITY_LOSS: 1
+};
 
 export const dynastyStandard: ArtifactBlueprint = {
   id: 'dynasty-standard',
@@ -42,7 +48,7 @@ export const dynastyStandard: ArtifactBlueprint = {
       id: 'dynasty-standard-ability',
       label: 'Equip',
       description: dedent /*html*/ `
-      This turn, allies at a battlefield have +0/+2/+0. This loses 1 durability."
+      This turn, allies at a battlefield have ${formatStatsBuff(CONFIG.BUFF)}. This loses ${CONFIG.DURABILITY_LOSS} durability."
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -75,9 +81,7 @@ export const dynastyStandard: ArtifactBlueprint = {
                 getModifiers() {
                   return [
                     new SimpleStatsBuffModifier('dynasty-standard-buff', game, card, {
-                      atk: 2,
-                      cmd: 0,
-                      hp: 0
+                      ...CONFIG.BUFF
                     })
                   ];
                 }
@@ -86,7 +90,7 @@ export const dynastyStandard: ArtifactBlueprint = {
           })
         );
 
-        await card.loseDurability(1);
+        await card.loseDurability(CONFIG.DURABILITY_LOSS);
       },
       aiHints: {
         shouldUse: () => 1

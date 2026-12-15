@@ -9,11 +9,15 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  INFLUENCE_STOLEN: 1
+};
+
 export const fourWindsMagi: MinionBlueprint = {
   id: 'four-winds-magi',
   name: 'Four Winds Magi',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> When you play a spell, steal 1 Influence here.
+  <rt-location locations="battlefield"></rt-location> When you play a spell, steal ${CONFIG.INFLUENCE_STOLEN} Influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -56,8 +60,10 @@ export const fourWindsMagi: MinionBlueprint = {
                   message: 'Four Winds Magi effect triggered.'
                 })
               );
-              await card.battlefield?.gainScore(1);
-              await card.battlefield?.opponentBattlefield?.loseScore(1);
+              await card.battlefield?.gainScore(CONFIG.INFLUENCE_STOLEN);
+              await card.battlefield?.opponentBattlefield?.loseScore(
+                CONFIG.INFLUENCE_STOLEN
+              );
             }
           })
         ]

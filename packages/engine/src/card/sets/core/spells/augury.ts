@@ -5,11 +5,17 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { LocationCard } from '../../../entities/location.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  INFLUENCE_GAINED: 1,
+  INFLUENCE_THRESHOLD: 3,
+  MANA_GAINED: 1
+};
+
 export const augury: SpellBlueprint<LocationCard> = {
   id: 'augury',
   name: 'Augury',
   description: dedent /*html*/ `
-  Gain 1 influence at a battlefield, then if you have 3 or more influence here, <rt-keyword>Reserve</rt-keyword> a card and gain 1 mana.
+  Gain ${CONFIG.INFLUENCE_GAINED} influence at a battlefield, then if you have ${CONFIG.INFLUENCE_THRESHOLD} or more influence here, <rt-keyword>Reserve</rt-keyword> a card and gain ${CONFIG.MANA_GAINED} mana.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,10 +48,10 @@ export const augury: SpellBlueprint<LocationCard> = {
     const [target] = targets.cards;
     if (!target) return;
 
-    await target.battlefield!.gainScore(1);
-    if (target.battlefield!.commandmentScore >= 3) {
+    await target.battlefield!.gainScore(CONFIG.INFLUENCE_GAINED);
+    if (target.battlefield!.commandmentScore >= CONFIG.INFLUENCE_THRESHOLD) {
       await card.player.cardManager.drawIntoReserve(1);
-      await card.player.manaManager.gain(1);
+      await card.player.manaManager.gain(CONFIG.MANA_GAINED);
     }
   },
   aiHints: {

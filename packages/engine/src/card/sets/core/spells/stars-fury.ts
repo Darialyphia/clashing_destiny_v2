@@ -8,11 +8,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  LOYALTY: 1
+};
+
 export const starsFury: SpellBlueprint = {
   id: 'stars-fury',
   name: "Star's Fury",
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 1</rt-keyword>.
+  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
   Summon a <rt-card>Wind Dervish</rt-card> in front of each enemy minion at a battlefield.
   `,
   collectable: true,
@@ -35,7 +39,7 @@ export const starsFury: SpellBlueprint = {
   getTargets: (game, card) =>
     anywhereTargetRules.getTargets({ game, card, canCancel: true }),
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
   },
   async onPlay(game, card) {
     const enemies = card.player.enemyMinions.filter(m => m.isOnBattlefield);

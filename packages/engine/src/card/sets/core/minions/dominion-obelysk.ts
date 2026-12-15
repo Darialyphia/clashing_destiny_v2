@@ -3,7 +3,8 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import {
   defaultCardArt,
   emptyBoardSpaceTargetRules,
-  isMinion
+  isMinion,
+  formatStatsBuff
 } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { windDervish } from './wind-dervish';
@@ -14,12 +15,16 @@ import { StructureModifier } from '../../../../modifier/modifiers/structure.modi
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DERVISH_BUFF: { cmd: 1, atk: 0, hp: 0 }
+};
+
 export const dominionObelysk: MinionBlueprint = {
   id: 'dominion-obelysk',
   name: 'Dominion Obelysk',
   description: dedent /*html*/ `
   <rt-keyword>Structure</rt-keyword>.
-  Your <rt-card>Wind Dervish</rt-card> have +1/+0/+0.
+  Your <rt-card>Wind Dervish</rt-card> have ${formatStatsBuff(CONFIG.DERVISH_BUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -101,9 +106,7 @@ export const dominionObelysk: MinionBlueprint = {
             getModifiers() {
               return [
                 new SimpleStatsBuffModifier('dominion-obelysk-buff', game, card, {
-                  cmd: 1,
-                  atk: 0,
-                  hp: 0
+                  ...CONFIG.DERVISH_BUFF
                 })
               ];
             }

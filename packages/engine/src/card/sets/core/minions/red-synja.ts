@@ -10,11 +10,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 3
+};
+
 export const redSynja: MinionBlueprint = {
   id: 'red-synja',
   name: 'Red Synja',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> When an enemy scores here, deal 3 damage to it.
+  <rt-location locations="battlefield"></rt-location> When an enemy scores here, deal ${CONFIG.DAMAGE} damage to it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -60,7 +64,7 @@ export const redSynja: MinionBlueprint = {
               );
               await (event.data.card as MinionCard).takeDamage(
                 card,
-                new AbilityDamage(3)
+                new AbilityDamage(CONFIG.DAMAGE)
               );
             }
           })

@@ -6,11 +6,16 @@ import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ZEAL: 2,
+  ATTACK_BUFF: 1
+};
+
 export const windbladeAdept: MinionBlueprint = {
   id: 'windblade-adept',
   name: 'Windblade Adept',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 2</rt-keyword>: I have +0/+1/+0.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: I have +0/+${CONFIG.ATTACK_BUFF}/+0.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -39,10 +44,10 @@ export const windbladeAdept: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('windblade-adept-zeal', game, card, {
-        amount: 2,
+        amount: CONFIG.ZEAL,
         zealedModifiers: [
           new SimpleAttackBuffModifier('windblade-adept-atk', game, card, {
-            amount: 1
+            amount: CONFIG.ATTACK_BUFF
           })
         ]
       })

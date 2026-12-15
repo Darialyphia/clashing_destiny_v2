@@ -6,11 +6,15 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 1
+};
+
 export const primusFist: MinionBlueprint = {
   id: 'primus-fist',
   name: 'Primus Fist',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> Give adjacent allies +0/+1/+0.
+  <rt-trigger>On Enter</rt-trigger> Give adjacent allies +0/+${CONFIG.ATTACK_BUFF}/+0.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,7 +49,7 @@ export const primusFist: MinionBlueprint = {
           for (const target of targets) {
             await target.modifiers.add(
               new SimpleAttackBuffModifier('primus-fist-atk-buff', game, card, {
-                amount: 1
+                amount: CONFIG.ATTACK_BUFF
               })
             );
           }

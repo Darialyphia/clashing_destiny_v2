@@ -10,12 +10,18 @@ import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  LOYALTY: 2,
+  INFLUENCE_LEAD: 3,
+  VICTORY_POINTS: 1
+};
+
 export const sunlionPriest: MinionBlueprint = {
   id: 'sun-lion-priest',
   name: 'Sunlion Priest',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 2</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> When you win a round here by 3 or more influence, gain an additional Victory Point.
+  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location> When you win a round here by ${CONFIG.INFLUENCE_LEAD} or more influence, gain an additional Victory Point.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,7 +48,7 @@ export const sunlionPriest: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 2 }));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('sun-lion-priest', game, card, {
         mixins: [
@@ -52,7 +58,7 @@ export const sunlionPriest: MinionBlueprint = {
               return (
                 event.data.winner.player.equals(card.player) &&
                 event.data.battledield.zone === card.location &&
-                event.data.winner.score - event.data.loser.score >= 3
+                event.data.winner.score - event.data.loser.score >= CONFIG.INFLUENCE_LEAD
               );
             },
             async handler() {
@@ -64,7 +70,7 @@ export const sunlionPriest: MinionBlueprint = {
                 })
               );
 
-              await card.player.gainVictoryPoints(1);
+              await card.player.gainVictoryPoints(CONFIG.VICTORY_POINTS);
             }
           })
         ]

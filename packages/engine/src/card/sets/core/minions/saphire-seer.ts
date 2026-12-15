@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion } from '../../../card-utils';
+import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
@@ -9,12 +9,16 @@ import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ENEMY_DEBUFF: { cmd: -1, atk: 0, hp: 0 }
+};
+
 export const saphireSeer: MinionBlueprint = {
   id: 'sapphire-seer',
   name: 'Sapphire Seer',
   description: dedent /*html*/ `
   <rt-keyword>Shield</rt-keyword><br/>
-  <rt-location locations="battlefield"></rt-location> Enemies here have -1/+0/+0.
+  <rt-location locations="battlefield"></rt-location> Enemies here have ${formatStatsBuff(CONFIG.ENEMY_DEBUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -56,9 +60,7 @@ export const saphireSeer: MinionBlueprint = {
             getModifiers() {
               return [
                 new SimpleStatsBuffModifier('sapphire-seer-cmd-debuff', game, card, {
-                  cmd: -1,
-                  atk: 0,
-                  hp: 0
+                  ...CONFIG.ENEMY_DEBUFF
                 })
               ];
             }

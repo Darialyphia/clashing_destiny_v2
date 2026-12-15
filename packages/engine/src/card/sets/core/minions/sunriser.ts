@@ -10,11 +10,15 @@ import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const sunriser: MinionBlueprint = {
   id: 'sunriser',
   name: 'Sunriser',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> Whenever a damaged ally here is healed, deal 1 damage to enemies here.
+  <rt-location locations="battlefield"></rt-location> Whenever a damaged ally here is healed, deal ${CONFIG.DAMAGE} damage to enemies here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -69,7 +73,7 @@ export const sunriser: MinionBlueprint = {
                 minion => minion.location === card.location
               );
               for (const enemy of enemies) {
-                await enemy.takeDamage(card, new AbilityDamage(1));
+                await enemy.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
               }
             }
           })

@@ -6,11 +6,16 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 2,
+  HP_BUFF: 2
+};
+
 export const maw: MinionBlueprint = {
   id: 'maw',
   name: 'Maw',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may discard a card. If you do, I gain +0/+2/+2.
+  <rt-trigger>On Enter</rt-trigger> You may discard a card. If you do, I gain +0/+${CONFIG.ATTACK_BUFF}/+${CONFIG.HP_BUFF}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -48,8 +53,8 @@ export const maw: MinionBlueprint = {
 
           await statsBuff(game, card, card, {
             modifierType: 'maw-feast',
-            atk: 2,
-            maxHp: 2
+            atk: CONFIG.ATTACK_BUFF,
+            maxHp: CONFIG.HP_BUFF
           });
         }
       })

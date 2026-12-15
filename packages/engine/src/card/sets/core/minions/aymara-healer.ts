@@ -10,12 +10,16 @@ import { CombatDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  INFLUENCE_STOLEN: 1
+};
+
 export const aymaraHealer: MinionBlueprint = {
   id: 'aymara-healer',
   name: 'Aymara Healer',
   description: dedent /*html*/ `
   <rt-keyword>Protector</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> When I take combat damage, steal 1 influence here.
+  <rt-location locations="battlefield"></rt-location> When I take combat damage, steal ${CONFIG.INFLUENCE_STOLEN} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -59,8 +63,10 @@ export const aymaraHealer: MinionBlueprint = {
                 );
               },
               async handler() {
-                await card.battlefield?.opponentBattlefield?.loseScore(1);
-                await card.battlefield?.gainScore(1);
+                await card.battlefield?.opponentBattlefield?.loseScore(
+                  CONFIG.INFLUENCE_STOLEN
+                );
+                await card.battlefield?.gainScore(CONFIG.INFLUENCE_STOLEN);
               }
             })
           ]

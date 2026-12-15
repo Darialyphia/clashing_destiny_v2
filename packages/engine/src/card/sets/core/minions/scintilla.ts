@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleMinionTargetRules,
+  formatStatsBuff
+} from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
@@ -8,11 +12,15 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { FACTION_IDS } from '../../../factions/factions';
 import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 
+const CONFIG = {
+  EMPOWERED_BUFF: { cmd: 1, atk: 1, hp: 1 }
+};
+
 export const scintilla: MinionBlueprint = {
   id: 'scintilla',
   name: 'Scintilla',
   description: dedent /*html*/ `
-  While <rt-keyword>Empowered</rt-keyword>, I have +1/+1/+1 and <rt-keyword>Vigilant</rt-keyword>.
+  While <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)} and <rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -65,9 +73,7 @@ export const scintilla: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new SimpleStatsBuffModifier('solarius-stats-buff', game, card, {
-        atk: 1,
-        cmd: 1,
-        hp: 1,
+        ...CONFIG.EMPOWERED_BUFF,
         mixins: [
           new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]

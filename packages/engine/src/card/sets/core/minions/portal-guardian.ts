@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBaseModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
@@ -11,11 +11,15 @@ import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 
+const CONFIG = {
+  BUFF: { cmd: 1, atk: 1, hp: 0 }
+};
+
 export const portalGuardian: MinionBlueprint = {
   id: 'portal-guardian',
   name: 'Portal Guardian',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> When you summon a minion, I gain +1/+1/+0 this turn.
+  <rt-location locations="base"></rt-location> When you summon a minion, I gain ${formatStatsBuff(CONFIG.BUFF)} this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -60,9 +64,7 @@ export const portalGuardian: MinionBlueprint = {
               );
               await card.modifiers.add(
                 new SimpleStatsBuffModifier('portal-guardian-buff', game, card, {
-                  cmd: 1,
-                  atk: 1,
-                  hp: 0,
+                  ...CONFIG.BUFF,
                   mixins: [new UntilEndOfTurnModifierMixin(game)]
                 })
               );

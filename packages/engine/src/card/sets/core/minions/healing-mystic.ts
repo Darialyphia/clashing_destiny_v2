@@ -5,11 +5,15 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  HEAL: 2
+};
+
 export const healingMystic: MinionBlueprint = {
   id: 'healing-mystic',
   name: 'Healing Mystic',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may heal a minion for 2.
+  <rt-trigger>On Enter</rt-trigger> You may heal a minion for ${CONFIG.HEAL}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -59,7 +63,7 @@ export const healingMystic: MinionBlueprint = {
           if (targetResult.cancelled) return;
           const target = targetResult.result.cards[0];
           if (target) {
-            await target.heal(2);
+            await target.heal(CONFIG.HEAL);
           }
         }
       })

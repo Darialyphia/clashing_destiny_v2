@@ -6,11 +6,16 @@ import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
 
+const CONFIG = {
+  ZEAL: 2,
+  CLEAVE: 1
+};
+
 export const eonboundRecruit: MinionBlueprint = {
   id: 'eonbound-recruit',
   name: 'Eonbound Recruit',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 2</rt-keyword>: I have <rt-keyword>Cleave 1</rt-keyword>.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: I have <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -39,8 +44,8 @@ export const eonboundRecruit: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('eonbound-recruit-zeal', game, card, {
-        amount: 2,
-        zealedModifiers: [new CleaveModifier(game, card, { amount: 1 })]
+        amount: CONFIG.ZEAL,
+        zealedModifiers: [new CleaveModifier(game, card, { amount: CONFIG.CLEAVE })]
       })
     );
   },

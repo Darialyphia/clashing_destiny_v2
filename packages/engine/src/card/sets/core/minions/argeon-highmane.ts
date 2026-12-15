@@ -10,11 +10,15 @@ import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.mo
 import { FACTION_IDS } from '../../../factions/factions';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  LOYALTY: 1
+};
+
 export const argeonHighmane: MinionBlueprint = {
   id: 'argeon-highmane',
   name: 'Argeon Highmane',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 1</rt-keyword>, <rt-keyword>Shield</rt-keyword>.
+  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>, <rt-keyword>Shield</rt-keyword>.
   <rt-location locations="battlefield"></rt-location> My allies here have <rt-keyword>Intimidate</rt-keyword>.
   `,
   collectable: true,
@@ -42,7 +46,7 @@ export const argeonHighmane: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
     await card.modifiers.add(new ShieldModifier(game, card));
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('argeon-highmane-aura', game, card, {

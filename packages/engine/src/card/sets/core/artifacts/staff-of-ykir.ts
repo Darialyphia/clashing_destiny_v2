@@ -9,6 +9,10 @@ import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier'
 import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 2
+};
+
 export const staffOfYkir: ArtifactBlueprint = {
   id: 'staff-of-ykir',
   name: 'Staff of Ykir',
@@ -37,7 +41,7 @@ export const staffOfYkir: ArtifactBlueprint = {
       id: 'staff-of-ykir-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+2/+0.
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+${CONFIG.ATTACK_BUFF}/+0.
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -64,7 +68,7 @@ export const staffOfYkir: ArtifactBlueprint = {
             attachedTo: target,
             modifiersToAdd: [
               new SimpleAttackBuffModifier('staff-of-ykir-atk-buff', game, card, {
-                amount: 2
+                amount: CONFIG.ATTACK_BUFF
               })
             ]
           })

@@ -10,11 +10,15 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const grapnelParadigm: MinionBlueprint = {
   id: 'grapnel-paradigm',
   name: 'Grapnel Paradigm',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> I deal 1 damage to an enemy minion and move it in front of me.
+  <rt-trigger>On Engage</rt-trigger> I deal ${CONFIG.DAMAGE} damage to an enemy minion and move it in front of me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -66,7 +70,7 @@ export const grapnelParadigm: MinionBlueprint = {
           const target = result.result.cards[0];
           if (!target) return;
 
-          await target.takeDamage(card, new AbilityDamage(1));
+          await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
           if (!target.isOnBoard) return;
 
           const inFront = card.position?.inFront;

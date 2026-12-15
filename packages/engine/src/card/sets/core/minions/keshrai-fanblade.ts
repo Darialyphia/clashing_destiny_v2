@@ -10,11 +10,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  SPELL_TAX: 2
+};
+
 export const keshraiFanblade: MinionBlueprint = {
   id: 'keshrai-fanblade',
   name: 'Keshrai Fanblade',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> Enemy spells cost <rt-mana>2</rt-mana> more this turn.
+  <rt-trigger>On Enter</rt-trigger> Enemy spells cost <rt-mana>${CONFIG.SPELL_TAX}</rt-mana> more this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -51,7 +55,7 @@ export const keshraiFanblade: MinionBlueprint = {
           getModifiers() {
             return [
               new SimpleManacostModifier('keshrai-fanblade-mana-tax', game, card, {
-                amount: 2
+                amount: CONFIG.SPELL_TAX
               })
             ];
           }

@@ -8,12 +8,16 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BURN: 1
+};
+
 export const incinera: MinionBlueprint = {
   id: 'incinera',
   name: 'Incinera',
   description: dedent /*html*/ `
     <rt-keyword>Flanking</rt-keyword><br/>
-    <rt-trigger>On Score</rt-trigger>: Inflict <rt-keyword>Burn 2</rt-keyword> to all enemies here.
+    <rt-trigger>On Score</rt-trigger>: Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to all enemies here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -54,7 +58,7 @@ export const incinera: MinionBlueprint = {
           for (const enemy of enemies) {
             await enemy.modifiers.add(
               new BurnModifier(game, card, {
-                stacks: 1
+                stacks: CONFIG.BURN
               })
             );
           }

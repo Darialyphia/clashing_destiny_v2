@@ -13,11 +13,15 @@ import { Modifier } from '../../../../modifier/modifier.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  SPELL_TAX: 1
+};
+
 export const archonSpellbinder: MinionBlueprint = {
   id: 'archon-spellbinder',
   name: 'Archon Spellbinder',
   description: dedent /*html*/ `
-  Enemy spells cost 1 more.
+  Enemy spells cost ${CONFIG.SPELL_TAX} more.
   <rt-location locations="battlefield"></rt-location> Enemy spells can't target me or my allies here.
   `,
   collectable: true,
@@ -52,7 +56,7 @@ export const archonSpellbinder: MinionBlueprint = {
             isElligible: candidate => isSpell(candidate) && candidate.isEnemy(card),
             getModifiers: () => [
               new SimpleManacostModifier('archon-spellbinder-tax', game, card, {
-                amount: 1
+                amount: CONFIG.SPELL_TAX
               })
             ]
           })

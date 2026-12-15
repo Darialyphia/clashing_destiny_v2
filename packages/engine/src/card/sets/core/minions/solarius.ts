@@ -1,7 +1,7 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { GAME_EVENTS } from '../../../../game/game.events';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
@@ -12,12 +12,17 @@ import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mi
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  INFLUENCE_LEAD: 3,
+  EMPOWERED_BUFF: { cmd: 2, atk: 2, hp: 3 }
+};
+
 export const solarius: MinionBlueprint = {
   id: 'solarius',
   name: 'Solarius',
   description: dedent /*html*/ `
-  When you win at a battlefield with at least 3 more points than your opponent, <rt-keyword>Empower</rt-keyword> me.
-  While I am <rt-keyword>Empowered</rt-keyword>, I have +2/+2/+3.`,
+  When you win at a battlefield with at least ${CONFIG.INFLUENCE_LEAD} more points than your opponent, <rt-keyword>Empower</rt-keyword> me.
+  While I am <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)}.`,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/solarius'),
@@ -52,7 +57,7 @@ export const solarius: MinionBlueprint = {
               if (card.modifiers.has(EmpoweredModifier)) return false;
               return (
                 event.data.winner.player.equals(card.player) &&
-                event.data.winner.score - event.data.loser.score >= 3
+                event.data.winner.score - event.data.loser.score >= CONFIG.INFLUENCE_LEAD
               );
             },
             async handler() {
@@ -72,9 +77,7 @@ export const solarius: MinionBlueprint = {
 
     await card.modifiers.add(
       new SimpleStatsBuffModifier('solarius-stats-buff', game, card, {
-        atk: 2,
-        cmd: 2,
-        hp: 3,
+        ...CONFIG.EMPOWERED_BUFF,
         mixins: [
           new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]

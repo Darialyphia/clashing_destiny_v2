@@ -10,11 +10,16 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 3,
+  INFLUENCE_GAINED: 3
+};
+
 export const circleOfLife: SpellBlueprint<MinionCard> = {
   id: 'circleOfLife',
   name: 'Circle of Life',
   description: dedent /*html*/ `
-  Deal 3 damage to an enemy minion at a battlefield. Gain 3 influence here.
+  Deal ${CONFIG.DAMAGE} damage to an enemy minion at a battlefield. Gain ${CONFIG.INFLUENCE_GAINED} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -55,8 +60,8 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
 
     const battlefield = target.battlefield!.opponentBattlefield;
 
-    await target.takeDamage(card, new SpellDamage(3, card));
-    await battlefield.gainScore(3);
+    await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
+    await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
   },
   aiHints: {
     shouldPlay: () => 1

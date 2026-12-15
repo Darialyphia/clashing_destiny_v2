@@ -7,13 +7,17 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { LocationCard } from '../../../entities/location.entity';
 
+const CONFIG = {
+  INFLUENCE_GAINED: 1
+};
+
 export const theAmberPass: LocationBlueprint = {
   id: 'the-amber-pass',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'The Amber Pass',
   description: dedent /*html*/ `
-  When a secret is revealed at this battlefield, its owner gains 1 influence here.
+  When a secret is revealed at this battlefield, its owner gains ${CONFIG.INFLUENCE_GAINED} influence here.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -28,7 +32,7 @@ export const theAmberPass: LocationBlueprint = {
             eventName: GAME_EVENTS.SECRET_TRIGGERED,
             filter: event => event.data.card.location === card.location,
             async handler(event) {
-              await event.data.card.battlefield?.gainScore(1);
+              await event.data.card.battlefield?.gainScore(CONFIG.INFLUENCE_GAINED);
             }
           })
         ]

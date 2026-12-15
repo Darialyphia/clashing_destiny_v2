@@ -12,11 +12,16 @@ import { SpellDamage } from '../../../../utils/damage';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1,
+  ZEAL_DAMAGE: 2
+};
+
 export const trueStrike: SpellBlueprint<MinionCard> = {
   id: 'trueStrike',
   name: 'True Strike',
   description: dedent /*html*/ `
-  Deal 1 damage to an enemy minion. If you have a minion with <rt-keyword>Zeal</rt-keyword> enabled, this deals 2 damage instead.
+  Deal ${CONFIG.DAMAGE} damage to an enemy minion. If you have a minion with <rt-keyword>Zeal</rt-keyword> enabled, this deals ${CONFIG.ZEAL_DAMAGE} damage instead.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -58,8 +63,8 @@ export const trueStrike: SpellBlueprint<MinionCard> = {
         if (!zealMods.length) return false;
         return zealMods.some(mod => mod.isEnabled);
       })
-      ? 2
-      : 1;
+      ? CONFIG.ZEAL_DAMAGE
+      : CONFIG.DAMAGE;
     await target.takeDamage(card, new SpellDamage(damageToDeal, card));
   },
   aiHints: {

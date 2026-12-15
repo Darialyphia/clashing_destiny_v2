@@ -7,11 +7,15 @@ import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 
+const CONFIG = {
+  COST_REDUCTION: 1
+};
+
 export const manaForger: MinionBlueprint = {
   id: 'mana-forger',
   name: 'Mana Forger',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Reduce the mana costs of spells in your hand by 1.
+  <rt-keyword>Channel</rt-keyword>: Reduce the mana costs of spells in your hand by ${CONFIG.COST_REDUCTION}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,7 +51,7 @@ export const manaForger: MinionBlueprint = {
           for (const c of affectedCards) {
             await c.modifiers.add(
               new SimpleManacostModifier(`mana-forger-supply-${card.id}`, game, card, {
-                amount: -1
+                amount: -CONFIG.COST_REDUCTION
               })
             );
           }

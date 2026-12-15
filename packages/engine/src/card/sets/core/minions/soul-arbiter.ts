@@ -6,11 +6,15 @@ import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  TAX: 1
+};
+
 export const soulArbiter: MinionBlueprint = {
   id: 'soul-arbiter',
   name: 'Soul Arbiter',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Cards in your opponent's hand cost <rt-mana>1</rt-mana> more.
+  <rt-keyword>Channel</rt-keyword>: Cards in your opponent's hand cost <rt-mana>${CONFIG.TAX}</rt-mana> more.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,7 +49,7 @@ export const soulArbiter: MinionBlueprint = {
 
           for (const cardInHand of [...card.player.opponent.cardManager.hand]) {
             await cardInHand.modifiers.add(
-              new SimpleManacostModifier(modifierType, game, card, { amount: 1 })
+              new SimpleManacostModifier(modifierType, game, card, { amount: CONFIG.TAX })
             );
           }
         }

@@ -12,12 +12,17 @@ import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 2,
+  INFLUENCE_GAINED: 1
+};
+
 export const starfireScarab: MinionBlueprint = {
   id: 'starfire-scarab',
   name: 'Starfire Scarab',
   description: dedent /*html*/ `
   I cannot score or attack.
-  <rt-location locations="battlefield"></rt-location> When an enemy moves here, deal 2 damage to it. If it dies, gain 1 influence here.
+  <rt-location locations="battlefield"></rt-location> When an enemy moves here, deal ${CONFIG.DAMAGE} damage to it. If it dies, gain ${CONFIG.INFLUENCE_GAINED} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -86,10 +91,10 @@ export const starfireScarab: MinionBlueprint = {
                   message: 'Starfire Scarab effect triggered'
                 })
               );
-              await enemy.takeDamage(card, new AbilityDamage(2));
+              await enemy.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
 
               if (battlefield && !enemy.isOnBoard) {
-                await battlefield.gainScore(1);
+                await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
               }
             }
           })

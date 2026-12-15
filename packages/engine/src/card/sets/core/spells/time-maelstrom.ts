@@ -5,11 +5,15 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import { FACTION_IDS } from '../../../factions/factions';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  LOYALTY: 2
+};
+
 export const timeMaelstrom: SpellBlueprint = {
   id: 'time-maelstrom',
   name: 'Time Maelstrom',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 2</rt-keyword>
+  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>
   End the turn.
   `,
   collectable: true,
@@ -34,7 +38,7 @@ export const timeMaelstrom: SpellBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new LoyaltyModifier(game, card, {
-        amount: 2
+        amount: CONFIG.LOYALTY
       })
     );
   },

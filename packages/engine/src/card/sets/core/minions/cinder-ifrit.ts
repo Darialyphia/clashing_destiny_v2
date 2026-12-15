@@ -7,11 +7,15 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BURN: 1
+};
+
 export const cinderIfrit: MinionBlueprint = {
   id: 'cinder-ifrit',
   name: 'Cinder Ifrit',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger>: Enemy minions gain <rt-keyword>Burn 1</rt-keyword> then take damage equal to their <rt-keyword>Burn</rt-keyword>.
+  <rt-trigger>On Enter</rt-trigger>: Enemy minions gain <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> then take damage equal to their <rt-keyword>Burn</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,7 +46,9 @@ export const cinderIfrit: MinionBlueprint = {
       new OnEnterModifier(game, card, {
         async handler() {
           for (const enemy of card.player.enemyMinions) {
-            await enemy.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+            await enemy.modifiers.add(
+              new BurnModifier(game, card, { stacks: CONFIG.BURN })
+            );
           }
           const burningEnemies = card.player.enemyMinions
             .map(enemy => ({ enemy, burn: enemy.modifiers.get(BurnModifier) }))

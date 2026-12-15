@@ -6,11 +6,16 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 2,
+  HEAL: 2
+};
+
 export const drainingWave: SpellBlueprint<MinionCard> = {
   id: 'drainingWave',
   name: 'Draining Wave',
   description: dedent /*html*/ `
-  Deal 2 damage to an enemy minion at a battlefield, then heal all ally minions at that battlefield for 2.
+  Deal ${CONFIG.DAMAGE} damage to an enemy minion at a battlefield, then heal all ally minions at that battlefield for ${CONFIG.HEAL}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -52,7 +57,7 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
     // capture before dealing damage, the target might die
     const allyBattlefield = target.battlefield?.opponentBattlefield;
 
-    await target.takeDamage(card, new SpellDamage(2, card));
+    await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
 
     if (!allyBattlefield) return;
     const allies = allyBattlefield.spaces
@@ -60,7 +65,7 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
       .filter((minion): minion is MinionCard => !!minion);
 
     for (const ally of allies) {
-      await ally.heal(2);
+      await ally.heal(CONFIG.HEAL);
     }
   },
   aiHints: {

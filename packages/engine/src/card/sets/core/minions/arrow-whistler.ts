@@ -7,11 +7,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const arrowWhistler: MinionBlueprint = {
   id: 'arrow-whistler',
   name: 'Arrow Whistler',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Deal 1 damage to an enemy minion at a battlefield.
+  <rt-keyword>Channel</rt-keyword>: Deal ${CONFIG.DAMAGE} damage to an enemy minion at a battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,7 +51,7 @@ export const arrowWhistler: MinionBlueprint = {
           const result = await singleEnemyMinionTargetRules.getTargets({
             game,
             card,
-            label: 'Select an enemy minion at a battlefield to deal 1 damage to',
+            label: `Select an enemy minion at a battlefield to deal ${CONFIG.DAMAGE} damage to`,
             predicate,
             aiHints: { shouldPick: () => 1 },
             timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
@@ -60,7 +64,7 @@ export const arrowWhistler: MinionBlueprint = {
 
           const target = result.result.cards[0];
           if (!target) return;
-          await target.takeDamage(card, new AbilityDamage(1));
+          await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
         }
       })
     );

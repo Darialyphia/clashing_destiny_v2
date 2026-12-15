@@ -1,6 +1,11 @@
 import dedent from 'dedent';
 import { defineSecretBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion, noTargets } from '../../../card-utils';
+import {
+  defaultCardArt,
+  isMinion,
+  noTargets,
+  formatStatsBuff
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { RootedModifier } from '../../../../modifier/modifiers/rooted.modifier';
@@ -9,11 +14,15 @@ import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/rem
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DEBUFF: { cmd: -1, atk: -1, hp: 0 }
+};
+
 export const quicksand = defineSecretBlueprint({
   id: 'quicksand',
   name: 'Quicksand',
   description: dedent /*html*/ `
-  When an enemy minion moves to this battlefield, <rt-keyword>Root</rt-keyword> it and give it -1/-1/-0.
+  When an enemy minion moves to this battlefield, <rt-keyword>Root</rt-keyword> it and give it ${formatStatsBuff(CONFIG.DEBUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -50,9 +59,7 @@ export const quicksand = defineSecretBlueprint({
     await target.modifiers.add(new RootedModifier(game, card));
     await target.modifiers.add(
       new SimpleStatsBuffModifier('quicksand-debuff', game, card, {
-        cmd: -1,
-        atk: -1,
-        hp: 0,
+        ...CONFIG.DEBUFF,
         mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
       })
     );

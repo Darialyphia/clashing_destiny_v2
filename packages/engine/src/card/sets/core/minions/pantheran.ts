@@ -8,11 +8,15 @@ import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.mo
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  CLEAVE: 3
+};
+
 export const pantheran: MinionBlueprint = {
   id: 'pantheran',
   name: 'Pantheran',
   description: dedent /*html*/ `
-  <rt-keyword>Cleave 3</rt-keyword>, <rt-keyword>Vigilant</rt-keyword>, <rt-keyword>Intimidate</rt-keyword>.
+  <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>, <rt-keyword>Vigilant</rt-keyword>, <rt-keyword>Intimidate</rt-keyword>.
   <rt-trigger>On Enter</rt-trigger>: Exhaust me.
   `,
   collectable: true,
@@ -40,7 +44,7 @@ export const pantheran: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new CleaveModifier(game, card, { amount: 3 }));
+    await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
     await card.modifiers.add(new VigilantModifier(game, card));
     await card.modifiers.add(new IntimidateModifier(game, card));
 

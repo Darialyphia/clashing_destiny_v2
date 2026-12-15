@@ -7,11 +7,16 @@ import { isDefined } from '@game/shared';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  HEAL: 3,
+  DAMAGE: 3
+};
+
 export const holyImmolation = defineSecretBlueprint({
   id: 'holy-immolation',
   name: 'Holy Immolation',
   description: dedent /*html*/ `
-  When an exhausted ally minion is attacked, heal all allies here for 3 and deal 3 damage to enemies here.
+  When an exhausted ally minion is attacked, heal all allies here for ${CONFIG.HEAL} and deal ${CONFIG.DAMAGE} damage to enemies here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -50,7 +55,7 @@ export const holyImmolation = defineSecretBlueprint({
       .filter(isMinion);
 
     for (const minion of targetsToHeal) {
-      await minion.heal(3);
+      await minion.heal(CONFIG.HEAL);
     }
 
     const enemiesToDamage = target
@@ -59,7 +64,7 @@ export const holyImmolation = defineSecretBlueprint({
       .filter(isMinion);
 
     for (const enemy of enemiesToDamage) {
-      await enemy.takeDamage(card, new SpellDamage(3, card));
+      await enemy.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
   },
   aiHints: {

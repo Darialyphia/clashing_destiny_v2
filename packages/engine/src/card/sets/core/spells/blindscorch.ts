@@ -11,11 +11,15 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 
+const CONFIG = {
+  BURN: 1
+};
+
 export const blindscorch: SpellBlueprint<MinionCard> = {
   id: 'blindscorch',
   name: 'Blindscorch',
   description: dedent /*html*/ `
-  Give an enemy minion \n"<rt-trigger>On Score</rt-trigger> : I gain <rt-keyword>Burn 1</rt-keyword> and my opponent draws a card".
+  Give an enemy minion \n"<rt-trigger>On Score</rt-trigger> : I gain <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> and my opponent draws a card".
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -53,7 +57,9 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
     await target.modifiers.add(
       new OnScoreModifier(game, card, {
         async handler() {
-          await target.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+          await target.modifiers.add(
+            new BurnModifier(game, card, { stacks: CONFIG.BURN })
+          );
           await target.player.opponent.cardManager.draw(1);
         }
       })

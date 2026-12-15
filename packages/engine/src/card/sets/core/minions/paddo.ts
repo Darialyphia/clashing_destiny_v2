@@ -13,12 +13,16 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 
+const CONFIG = {
+  DAMAGE: 4
+};
+
 export const paddo: MinionBlueprint = {
   id: 'paddo',
   name: 'Paddo',
   description: dedent /*html*/ `
   <rt-keyword>Overwhelm</rt-keyword>.
-  <rt-trigger>On Enter</rt-trigger> Deal 4 damage to an enemy minion in base.
+  <rt-trigger>On Enter</rt-trigger> Deal ${CONFIG.DAMAGE} damage to an enemy minion in base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -59,7 +63,7 @@ export const paddo: MinionBlueprint = {
           const targetResult = await singleEnemyMinionTargetRules.getTargets({
             game,
             card,
-            label: 'Select an enemy minion to deal 4 damage to',
+            label: `Select an enemy minion to deal ${CONFIG.DAMAGE} damage to`,
             predicate: minion => minion.location === CARD_LOCATIONS.BASE,
             canCancel: false,
             timeoutFallback: [],
@@ -72,7 +76,7 @@ export const paddo: MinionBlueprint = {
 
           const target = targetResult.result.cards[0];
           if (!target) return;
-          await target.takeDamage(card, new AbilityDamage(4));
+          await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
         }
       })
     );

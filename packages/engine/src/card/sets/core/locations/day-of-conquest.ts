@@ -8,13 +8,17 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { isDefined } from '@game/shared';
 import { AttackerModifier } from '../../../../modifier/modifiers/attacker.modifier';
 
+const CONFIG = {
+  ATTACKER: 1
+};
+
 export const dayOfConquest: LocationBlueprint = {
   id: 'day-of-conquest',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Day of Conquest',
   description: dedent /*html*/ `
-    Minions at this battlefield have <rt-keyword>Attacker 1</rt-keyword>.
+    Minions at this battlefield have <rt-keyword>Attacker ${CONFIG.ATTACKER}</rt-keyword>.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -35,7 +39,7 @@ export const dayOfConquest: LocationBlueprint = {
                 .some(c => c.equals(candidate));
             },
             getModifiers() {
-              return [new AttackerModifier(game, card, { amount: 1 })];
+              return [new AttackerModifier(game, card, { amount: CONFIG.ATTACKER })];
             }
           })
         ]

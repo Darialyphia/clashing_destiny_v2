@@ -3,7 +3,8 @@ import type { SpellBlueprint } from '../../../card-blueprint';
 import {
   defaultCardArt,
   emptyBoardSpaceTargetRules,
-  singleAllyMinionTargetRules
+  singleAllyMinionTargetRules,
+  formatStatsBuff
 } from '../../../card-utils';
 import {
   CARD_KINDS,
@@ -17,11 +18,15 @@ import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/rem
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BUFF: { cmd: 1, atk: 1, hp: 1 }
+};
+
 export const mistDragonSeal: SpellBlueprint<MinionCard> = {
   id: 'mistDragonSeal',
   name: 'Mist Dragon Seal',
   description: dedent /*html*/ `
-  Move an ally minion to a battlefield. It gains +1/+1/+1.
+  Move an ally minion to a battlefield. It gains ${formatStatsBuff(CONFIG.BUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -90,9 +95,7 @@ export const mistDragonSeal: SpellBlueprint<MinionCard> = {
 
     await target.modifiers.add(
       new SimpleStatsBuffModifier('mist-dragon-seal-stats-buff', game, card, {
-        atk: 1,
-        hp: 1,
-        cmd: 1,
+        ...CONFIG.BUFF,
         mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
       })
     );

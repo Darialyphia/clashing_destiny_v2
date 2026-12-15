@@ -8,13 +8,17 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { isDefined } from '@game/shared';
 import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
 
+const CONFIG = {
+  COMMANDMENT_REDUCTION: 2
+};
+
 export const forgottenMarsh: LocationBlueprint = {
   id: 'austerity',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Forgotten Marsh',
   description: dedent /*html*/ `
-    Minions at this battlefield have -2/+0/+0.
+    Minions at this battlefield have -${CONFIG.COMMANDMENT_REDUCTION}/+0/+0.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -37,7 +41,7 @@ export const forgottenMarsh: LocationBlueprint = {
             getModifiers() {
               return [
                 new SimpleCommandmentBuffModifier('forgotten-marsh-aura', game, card, {
-                  amount: -2
+                  amount: -CONFIG.COMMANDMENT_REDUCTION
                 })
               ];
             }

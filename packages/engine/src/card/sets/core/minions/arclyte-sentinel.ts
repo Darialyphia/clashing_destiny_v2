@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -11,11 +11,15 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 
+const CONFIG = {
+  BUFF: { cmd: 1, atk: 0, hp: 0 }
+};
+
 export const arclyteSentinel: MinionBlueprint = {
   id: 'arclyte-sentinel',
   name: 'Arclyte Sentinel',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> When an enemy scores here, I gain +1/+1/+0 this turn.
+  <rt-location locations="battlefield"></rt-location> When an enemy scores here, I gain ${formatStatsBuff(CONFIG.BUFF)} this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -63,9 +67,7 @@ export const arclyteSentinel: MinionBlueprint = {
               );
               await card.modifiers.add(
                 new SimpleStatsBuffModifier('arclyte-sentinel-buff', game, card, {
-                  cmd: 1,
-                  atk: 0,
-                  hp: 0,
+                  ...CONFIG.BUFF,
                   mixins: [new UntilEndOfTurnModifierMixin(game)]
                 })
               );

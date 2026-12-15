@@ -11,11 +11,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BURN: 1
+};
+
 export const corpseCombustion: SpellBlueprint<MinionCard> = {
   id: 'corpseCombustion',
   name: 'Corpse Combustion',
   description: dedent /*html*/ `
-  Destroy a minion with <rt-keyword>Burn</rt-keyword>. Inflict <rt-keyword>Burn 1</rt-keyword> to adjacent enemies.
+  Destroy a minion with <rt-keyword>Burn</rt-keyword>. Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to adjacent enemies.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -58,7 +62,7 @@ export const corpseCombustion: SpellBlueprint<MinionCard> = {
     for (const adj of adjacent) {
       await adj.modifiers.add(
         new BurnModifier(game, card, {
-          stacks: 1
+          stacks: CONFIG.BURN
         })
       );
     }

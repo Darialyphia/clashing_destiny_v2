@@ -19,11 +19,15 @@ import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifi
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BACKSTAB: 2
+};
+
 export const obscuringBlow = defineSecretBlueprint({
   id: 'obscuring-blow',
   name: 'Obscuring Blow',
   description: dedent /*html*/ `
-  When an enemy minion scores at this battlefield, move an ally in base to this battlefield,  ready it, and give it <rt-keyword>Backstab 2</rt-keyword> this turn.
+  When an enemy minion scores at this battlefield, move an ally in base to this battlefield,  ready it, and give it <rt-keyword>Backstab ${CONFIG.BACKSTAB}</rt-keyword> this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -90,7 +94,7 @@ export const obscuringBlow = defineSecretBlueprint({
     await target.wakeUp();
     await target.modifiers.add(
       new BackstabModifier(game, card, {
-        amount: 2,
+        amount: CONFIG.BACKSTAB,
         mixins: [new UntilEndOfTurnModifierMixin(game)]
       })
     );

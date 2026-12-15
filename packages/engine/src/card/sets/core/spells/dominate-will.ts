@@ -9,6 +9,11 @@ import { FACTION_IDS } from '../../../factions/factions';
 import type { AnyCard } from '../../../entities/card.entity';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  LOYALTY: 1,
+  INFLUENCE_LOST: 1
+};
+
 const getFreeAllySpace = (card: AnyCard, minion: MinionCard) => {
   const battlefield = minion.battlefield;
   if (!battlefield) return null;
@@ -27,8 +32,8 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   id: 'dominateWill',
   name: 'Dominate Will',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 1</rt-keyword>.
-  Take control of an enemy minion at a battlefield and place it on your side of the same battlefield. You lose 1 influence here.
+  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
+  Take control of an enemy minion at a battlefield and place it on your side of the same battlefield. You lose ${CONFIG.INFLUENCE_LOST} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -63,7 +68,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
       }
     }),
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
   },
   async onPlay(game, card, targets) {
     const [target] = targets.cards;
@@ -89,7 +94,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
     destination.placeCard(target);
 
     if (allyBattlefield) {
-      await allyBattlefield.loseScore(1);
+      await allyBattlefield.loseScore(CONFIG.INFLUENCE_LOST);
     }
   },
   aiHints: {

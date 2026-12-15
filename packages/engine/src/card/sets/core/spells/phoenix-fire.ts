@@ -10,11 +10,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 3
+};
+
 export const phoenixFire: SpellBlueprint<MinionCard> = {
   id: 'phoenixFire',
   name: 'Phoenix Fire',
   description: dedent /*html*/ `
-  Deal 3 damage to an enemy minion at a battlefield.
+  Deal ${CONFIG.DAMAGE} damage to an enemy minion at a battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -49,7 +53,7 @@ export const phoenixFire: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target) return;
 
-    await target.takeDamage(card, new SpellDamage(3, card));
+    await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
   },
   aiHints: {
     shouldPlay: () => 1

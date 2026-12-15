@@ -15,13 +15,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const INFLUENCE_LEAD = 3;
+const CONFIG = {
+  INFLUENCE_LEAD: 3
+};
 
 export const dreamgazer: MinionBlueprint = {
   id: 'dreamgazer',
   name: 'Dreamgazer',
   description: dedent /*html*/ `
-  When your opponent scores at a battlefield and has at least ${INFLUENCE_LEAD} more influence than you there, summon me there from your hand.
+  When your opponent scores at a battlefield and has at least ${CONFIG.INFLUENCE_LEAD} more influence than you there, summon me there from your hand.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -60,7 +62,7 @@ export const dreamgazer: MinionBlueprint = {
               const myBattlefield = enemyBattlefield.opponentBattlefield;
               const lead =
                 enemyBattlefield.commandmentScore - myBattlefield.commandmentScore;
-              if (lead < INFLUENCE_LEAD) return;
+              if (lead < CONFIG.INFLUENCE_LEAD) return;
 
               const space = myBattlefield.spaces.find(candidate => candidate.isEmpty);
               if (!space) return;

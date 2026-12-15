@@ -10,11 +10,16 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 
+const CONFIG = {
+  BURN: 1,
+  DURABILITY_LOSS: 1
+};
+
 export const emberCenser: ArtifactBlueprint = {
   id: 'ember-censer',
   name: 'Wildfire Ankh',
   description: dedent /*html*/ `
-  <rt-timing>End of turn</rt-timing>: inflict <rt-keyword>Burn 1</rt-keyword> to all enemy minions. This loses 1 durability.
+  <rt-timing>End of turn</rt-timing>: inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to all enemy minions. This loses ${CONFIG.DURABILITY_LOSS} durability.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -52,10 +57,12 @@ export const emberCenser: ArtifactBlueprint = {
                 })
               );
               for (const enemy of [...card.player.enemyMinions]) {
-                await enemy.modifiers.add(new BurnModifier(game, card, { stacks: 1 }));
+                await enemy.modifiers.add(
+                  new BurnModifier(game, card, { stacks: CONFIG.BURN })
+                );
               }
 
-              await card.loseDurability(1);
+              await card.loseDurability(CONFIG.DURABILITY_LOSS);
             }
           })
         ]

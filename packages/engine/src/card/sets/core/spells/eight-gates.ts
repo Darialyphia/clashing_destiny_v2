@@ -8,11 +8,15 @@ import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/rem
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 4
+};
+
 export const eightGates: SpellBlueprint<MinionCard> = {
   id: 'eightGates',
   name: 'Eight Gates',
   description: dedent /*html*/ `
-  Give an ally minion +4 Attack and <rt-keyword>Overwhelm</rt-keyword>.
+  Give an ally minion +${CONFIG.ATTACK_BUFF} Attack and <rt-keyword>Overwhelm</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -48,7 +52,7 @@ export const eightGates: SpellBlueprint<MinionCard> = {
 
     await target.modifiers.add(
       new SimpleAttackBuffModifier('eight-gates-atk-buff', game, card, {
-        amount: 4,
+        amount: CONFIG.ATTACK_BUFF,
         mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
       })
     );

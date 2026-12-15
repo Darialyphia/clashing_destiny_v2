@@ -5,11 +5,15 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BACKSTAB: 1
+};
+
 export const kaidoAssassin: MinionBlueprint = {
   id: 'kaido-assassin',
   name: 'Kaido Assasin',
   description: dedent /*html*/ `
-  <rt-keyword>Backstab 1</rt-keyword>
+  <rt-keyword>Backstab ${CONFIG.BACKSTAB}</rt-keyword>
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -36,7 +40,9 @@ export const kaidoAssassin: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new BackstabModifier(game, card, { amount: 1 }));
+    await card.modifiers.add(
+      new BackstabModifier(game, card, { amount: CONFIG.BACKSTAB })
+    );
   },
   async onPlay() {},
   aiHints: {

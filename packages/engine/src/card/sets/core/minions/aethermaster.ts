@@ -10,14 +10,16 @@ import type { Player } from '../../../../player/player.entity';
 import type { PlayerSetManaEvent } from '../../../../player/player.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const MANA_GAINED = 2;
+const CONFIG = {
+  MANA_GAINED: 2
+};
 
 // mana is set from the hand at the start of each turn, so the bonus is added right after
 const gainManaAtStartOfNextTurn = (game: Game, player: Player) => {
   const onSetMana = async (event: PlayerSetManaEvent) => {
     if (!event.data.player.equals(player)) return;
     game.off(GAME_EVENTS.PLAYER_AFTER_SET_MANA, onSetMana);
-    await player.manaManager.gain(MANA_GAINED);
+    await player.manaManager.gain(CONFIG.MANA_GAINED);
   };
   game.on(GAME_EVENTS.PLAYER_AFTER_SET_MANA, onSetMana);
 };
@@ -26,7 +28,7 @@ export const aethermaster: MinionBlueprint = {
   id: 'aethermaster',
   name: 'Aethermaster',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> <rt-keyword>Channel</rt-keyword>: Gain ${MANA_GAINED} mana at the start of next turn.
+  <rt-location locations="battlefield"></rt-location> <rt-keyword>Channel</rt-keyword>: Gain ${CONFIG.MANA_GAINED} mana at the start of next turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

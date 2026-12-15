@@ -11,13 +11,17 @@ import { AbilityDamage } from '../../../../utils/damage';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { GAME_EVENTS } from '../../../../game/game.events';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const ashesOfPain: LocationBlueprint = {
   id: 'ashes-of-pain',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Ashes of Pain',
   description: dedent /*html*/ `
-    Minions at this battlefield have <rt-trigger>On Score</rt-trigger> this takes 1 damage.
+    Minions at this battlefield have <rt-trigger>On Score</rt-trigger> this takes ${CONFIG.DAMAGE} damage.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -45,7 +49,7 @@ export const ashesOfPain: LocationBlueprint = {
                     );
                     await (candidate as MinionCard).takeDamage(
                       card,
-                      new AbilityDamage(1)
+                      new AbilityDamage(CONFIG.DAMAGE)
                     );
                   }
                 })

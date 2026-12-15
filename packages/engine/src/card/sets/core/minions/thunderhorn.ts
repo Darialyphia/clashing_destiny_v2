@@ -7,12 +7,17 @@ import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
 import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 
+const CONFIG = {
+  CLEAVE: 1,
+  DAMAGE: 1
+};
+
 export const thunderhorn: MinionBlueprint = {
   id: 'thunderhorn',
   name: 'Thunderhorn',
   description: dedent /*html*/ `
-  <rt-keyword>Cleave 1</rt-keyword>. 
-  <rt-trigger>On Attack</rt-trigger> I deal 1 damage to enemy minions in base.
+  <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>. 
+  <rt-trigger>On Attack</rt-trigger> I deal ${CONFIG.DAMAGE} damage to enemy minions in base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -39,14 +44,14 @@ export const thunderhorn: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new CleaveModifier(game, card, { amount: 1 }));
+    await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
     await card.modifiers.add(
       new OnAttackModifier(game, card, {
         async handler() {
           // copy the list: minions dying mid-loop leave the base
           const targets = [...card.player.opponent.minionsInBase];
           for (const target of targets) {
-            await target.takeDamage(card, new AbilityDamage(1));
+            await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
           }
         }
       })

@@ -6,11 +6,15 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 3
+};
+
 export const dancingBlades: MinionBlueprint = {
   id: 'dancing-blades',
   name: 'Dancing Blades',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> I deal 3 damage to the minion in front of me.
+  <rt-trigger>On Engage</rt-trigger> I deal ${CONFIG.DAMAGE} damage to the minion in front of me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,7 +49,7 @@ export const dancingBlades: MinionBlueprint = {
           const inFront = card.position?.inFront?.card;
           if (!inFront) return;
           if (!isMinion(inFront)) return;
-          await inFront.takeDamage(card, new AbilityDamage(3));
+          await inFront.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
         }
       })
     );

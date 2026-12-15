@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { LocationBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion } from '../../../card-utils';
+import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import type { LocationCard } from '../../../entities/location.entity';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
@@ -9,13 +9,17 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 
+const CONFIG = {
+  BUFF: { cmd: 0, atk: 1, hp: 1 }
+};
+
 export const agenorsPass: LocationBlueprint = {
   id: 'agenors-pass',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: "Agenor's Pass",
   description: dedent /*html*/ `
-    When a minion scores here, give it +0/+1/+1.
+    When a minion scores here, give it ${formatStatsBuff(CONFIG.BUFF)}.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -40,9 +44,7 @@ export const agenorsPass: LocationBlueprint = {
               );
               await event.data.card.modifiers.add(
                 new SimpleStatsBuffModifier('agenors-pass-buff', game, card, {
-                  cmd: 0,
-                  atk: 1,
-                  hp: 1
+                  ...CONFIG.BUFF
                 })
               );
             }

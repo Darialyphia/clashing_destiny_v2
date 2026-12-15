@@ -17,11 +17,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const backstep: SpellBlueprint<MinionCard> = {
   id: 'backstep',
   name: 'Backstep',
   description: dedent /*html*/ `
-  An ally minion at a battlefield deals 1 damage in front of it, then moves to your base.
+  An ally minion at a battlefield deals ${CONFIG.DAMAGE} damage in front of it, then moves to your base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -88,7 +92,7 @@ export const backstep: SpellBlueprint<MinionCard> = {
 
     const inFront = target.position?.inFront?.card;
     if (inFront && isMinion(inFront)) {
-      await inFront.takeDamage(card, new SpellDamage(1, card));
+      await inFront.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
 
     await target.moveToSpace(destination);

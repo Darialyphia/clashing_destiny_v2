@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion } from '../../../card-utils';
+import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
@@ -8,11 +8,15 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 
+const CONFIG = {
+  ALLY_BUFF: { cmd: 0, atk: 1, hp: 0 }
+};
+
 export const swordOfAkrane: MinionBlueprint = {
   id: 'sword-of-akrane',
   name: 'Sword of Akrane',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> My allies here have +0/+1/+0.
+  <rt-location locations="battlefield"></rt-location> My allies here have ${formatStatsBuff(CONFIG.ALLY_BUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -54,9 +58,7 @@ export const swordOfAkrane: MinionBlueprint = {
             getModifiers() {
               return [
                 new SimpleStatsBuffModifier('sword-of-akrane-atk-buff', game, card, {
-                  cmd: 0,
-                  atk: 1,
-                  hp: 0
+                  ...CONFIG.ALLY_BUFF
                 })
               ];
             }

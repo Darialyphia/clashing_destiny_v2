@@ -7,12 +7,16 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  MANA_COST: 1
+};
+
 export const geomancer: MinionBlueprint = {
   id: 'geomancer',
   name: 'Geomancer',
   description: dedent /*html*/ `
   <rt-keyword>Flanking</rt-keyword>.
-  <rt-trigger>On Engage</rt-trigger> You may pay <rt-mana>1</rt-mana> to exhaust the enemy in front of me.
+  <rt-trigger>On Engage</rt-trigger> You may pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to exhaust the enemy in front of me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,18 +51,18 @@ export const geomancer: MinionBlueprint = {
         async handler() {
           const inFront = card.position?.inFront?.card;
           if (!inFront || !isMinion(inFront) || !inFront.isEnemy(card)) return;
-          if (inFront.isExhausted || !card.player.canSpendMana(1)) return;
+          if (inFront.isExhausted || !card.player.canSpendMana(CONFIG.MANA_COST)) return;
 
           const shouldPay = await askMandatoryYesNoQuestion({
             game,
             card,
             questionId: 'geomancer-exhaust',
             aiChoice: 'yes',
-            label: `Pay <rt-mana>1</rt-mana> to exhaust ${inFront.blueprint.name} ?`
+            label: `Pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to exhaust ${inFront.blueprint.name} ?`
           });
           if (!shouldPay) return;
 
-          await card.player.spendMana(1);
+          await card.player.spendMana(CONFIG.MANA_COST);
           await inFront.exhaust();
         }
       })

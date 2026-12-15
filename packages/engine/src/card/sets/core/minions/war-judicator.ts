@@ -6,11 +6,15 @@ import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ZEAL: 3
+};
+
 export const warJudicator: MinionBlueprint = {
   id: 'war-judicator',
   name: 'War Judicator',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal 3</rt-keyword>: <rt-keyword>Reserve</rt-keyword> a card.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: <rt-keyword>Reserve</rt-keyword> a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -39,7 +43,7 @@ export const warJudicator: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new ZealModifier('war-judicator-zeal', game, card, {
-        amount: 3,
+        amount: CONFIG.ZEAL,
         zealedModifiers: [],
         onGainZeal: async () => {
           await card.player.cardManager.drawIntoReserve(1);

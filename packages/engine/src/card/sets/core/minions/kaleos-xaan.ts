@@ -11,11 +11,15 @@ import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-bo
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BACKSTAB: 3
+};
+
 export const kaleosXaan: MinionBlueprint = {
   id: 'kaleos-xaan',
   name: 'Kaleos Xaan',
   description: dedent /*html*/ `
-  <rt-keyword>Stealth</rt-keyword>, <rt-keyword>Backstab 3</rt-keyword>.
+  <rt-keyword>Stealth</rt-keyword>, <rt-keyword>Backstab ${CONFIG.BACKSTAB}</rt-keyword>.
   <rt-timing>Once per turn</rt-timing>When I backstab, ready me.
   `,
   collectable: true,
@@ -44,7 +48,9 @@ export const kaleosXaan: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new StealthModifier(game, card));
-    await card.modifiers.add(new BackstabModifier(game, card, { amount: 3 }));
+    await card.modifiers.add(
+      new BackstabModifier(game, card, { amount: CONFIG.BACKSTAB })
+    );
 
     let readiedAtTurn: number | null = null;
     const readyUp = async () => {

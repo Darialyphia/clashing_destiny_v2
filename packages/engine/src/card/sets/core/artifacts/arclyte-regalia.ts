@@ -9,6 +9,11 @@ import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/si
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  COMMANDMENT_BUFF: 1,
+  DAMAGE_PREVENTED: 2
+};
+
 export const arclyteRegalia: ArtifactBlueprint = {
   id: 'arclyte-regalia',
   name: 'Arclyte Regalia',
@@ -35,7 +40,7 @@ export const arclyteRegalia: ArtifactBlueprint = {
       id: 'arclyte-regalia-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +1/+0/+0 and "<rt-timing>Start of turn</rt-timing> the next time this takes damage, prevent 2 of that damage.".
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +${CONFIG.COMMANDMENT_BUFF}/+0/+0 and "<rt-timing>Start of turn</rt-timing> the next time this takes damage, prevent ${CONFIG.DAMAGE_PREVENTED} of that damage.".
       `,
       manaCost: 1,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -62,7 +67,7 @@ export const arclyteRegalia: ArtifactBlueprint = {
             attachedTo: target,
             modifiersToAdd: [
               new SimpleCommandmentBuffModifier('cyclone-mask-atk-buff', game, card, {
-                amount: 1
+                amount: CONFIG.COMMANDMENT_BUFF
               }),
               new WhileOnBattlefieldModifier<MinionCard>(
                 'arclyte-regalia-damage-absorb',
@@ -74,7 +79,7 @@ export const arclyteRegalia: ArtifactBlueprint = {
                       key: 'receivedDamage',
                       interceptor(value) {
                         if (target.damageTracker.damageInstancesThisTurn.length === 0) {
-                          value -= 2;
+                          value -= CONFIG.DAMAGE_PREVENTED;
                         }
                         return value;
                       }

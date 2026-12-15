@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleAllyMinionTargetRules,
+  formatStatsBuff
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
@@ -8,11 +12,15 @@ import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modi
 import { FACTION_IDS } from '../../../factions/factions';
 import { windDervish } from '../minions/wind-dervish';
 
+const CONFIG = {
+  BUFF: { cmd: 0, atk: 2, hp: 2 }
+};
+
 export const scionsSecondWish: SpellBlueprint<MinionCard> = {
   id: 'scionsSecondWish',
   name: "Scion's Second Wish",
   description: dedent /*html*/ `
-  Give an ally minion +0/+2/+2. If it is a <rt-card>Wind Dervish</rt-card>, remove <rt-keyword>Ephemeral</rt-keyword> from it.
+  Give an ally minion ${formatStatsBuff(CONFIG.BUFF)}. If it is a <rt-card>Wind Dervish</rt-card>, remove <rt-keyword>Ephemeral</rt-keyword> from it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,9 +55,7 @@ export const scionsSecondWish: SpellBlueprint<MinionCard> = {
 
     await target.modifiers.add(
       new SimpleStatsBuffModifier('scions-second-wish', game, card, {
-        cmd: 0,
-        atk: 2,
-        hp: 2
+        ...CONFIG.BUFF
       })
     );
 

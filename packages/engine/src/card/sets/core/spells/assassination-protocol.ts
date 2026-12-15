@@ -11,6 +11,10 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BACKSTAB: 1
+};
+
 const getReplacementCandidates = (card: AnyCard, maxCost: number, exclude: MinionCard) =>
   card.player.cardManager.hand.filter(
     (candidate): candidate is MinionCard =>
@@ -25,7 +29,7 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
   id: 'assassinationProtocol',
   name: 'Assassination Protocol',
   description: dedent /*html*/ `
-  Swap an ally minion at a battlefield with a minion in your hand with the same mana cost or less. Give it <rt-keyword>Backstab 1</rt-keyword>.
+  Swap an ally minion at a battlefield with a minion in your hand with the same mana cost or less. Give it <rt-keyword>Backstab ${CONFIG.BACKSTAB}</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -104,7 +108,7 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
 
     await minion.modifiers.add(
       new BackstabModifier(game, card, {
-        amount: 1
+        amount: CONFIG.BACKSTAB
       })
     );
   },

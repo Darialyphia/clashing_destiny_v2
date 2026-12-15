@@ -8,14 +8,16 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const DAMAGE = 2;
+const CONFIG = {
+  DAMAGE: 2
+};
 
 export const frostboneNaga: MinionBlueprint = {
   id: 'frostbone-naga',
   name: 'Frostbone Naga',
   description: dedent /*html*/ `
   <rt-keyword>Airdrop</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> <rt-trigger>On Enter</rt-trigger> Deal ${DAMAGE} damage to all other minions here.
+  <rt-location locations="battlefield"></rt-location> <rt-trigger>On Enter</rt-trigger> Deal ${CONFIG.DAMAGE} damage to all other minions here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -58,7 +60,7 @@ export const frostboneNaga: MinionBlueprint = {
 
           for (const minion of targets) {
             if (!minion.isAlive) continue;
-            await minion.takeDamage(card, new AbilityDamage(DAMAGE));
+            await minion.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
           }
         }
       })

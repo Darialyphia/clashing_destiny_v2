@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion } from '../../../card-utils';
+import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
@@ -10,12 +10,16 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 
+const CONFIG = {
+  ALLY_BUFF: { cmd: 2, atk: 2, hp: 0 }
+};
+
 export const grandmasterZir: MinionBlueprint = {
   id: 'grandmaster-zir',
   name: 'Grandmaster Zir',
   description: dedent /*html*/ `
   <rt-keyword>Flanking</rt-keyword>, <rt-keyword>Protector</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> My allies here have +2/+2/+0.
+  <rt-location locations="battlefield"></rt-location> My allies here have ${formatStatsBuff(CONFIG.ALLY_BUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -59,9 +63,7 @@ export const grandmasterZir: MinionBlueprint = {
             getModifiers() {
               return [
                 new SimpleStatsBuffModifier('grandmaster-zir-buff', game, card, {
-                  cmd: 2,
-                  atk: 2,
-                  hp: 0
+                  ...CONFIG.ALLY_BUFF
                 })
               ];
             }

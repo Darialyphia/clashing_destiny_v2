@@ -7,11 +7,15 @@ import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 
+const CONFIG = {
+  MANA_GAINED: 2
+};
+
 export const arakiHeadhunter: MinionBlueprint = {
   id: 'araki-headhunter',
   name: 'Araki Headhunter',
   description: dedent /*html*/ `
-  <rt-trigger>On Kill</rt-trigger> Gain 2 mana.
+  <rt-trigger>On Kill</rt-trigger> Gain ${CONFIG.MANA_GAINED} mana.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,11 +49,11 @@ export const arakiHeadhunter: MinionBlueprint = {
             GAME_EVENTS.CARD_EFFECT_TRIGGERED,
             new CardEffectTriggeredEvent({
               card,
-              message: 'Araki Headhunter gains 2 mana.'
+              message: `Araki Headhunter gains ${CONFIG.MANA_GAINED} mana.`
             })
           );
 
-          await card.player.gainMana(2);
+          await card.player.gainMana(CONFIG.MANA_GAINED);
         }
       })
     );

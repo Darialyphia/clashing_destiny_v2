@@ -13,12 +13,16 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { FACTION_IDS } from '../../../factions/factions';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  DERVISHES_MOVED: 2
+};
+
 export const zirixStarstrider: MinionBlueprint = {
   id: 'zirix-starstrider',
   name: 'Zirix Starstrider',
   description: dedent /*html*/ `
   <rt-trigger>On Enter</rt-trigger> Summon a Wind Dervish in your base.
-  <rt-trigger>On Move</rt-trigger> Move up to 2 <rt-card>Wind Dervish</rt-card> here and ready them. 
+  <rt-trigger>On Move</rt-trigger> Move up to ${CONFIG.DERVISHES_MOVED} <rt-card>Wind Dervish</rt-card> here and ready them. 
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -121,7 +125,7 @@ export const zirixStarstrider: MinionBlueprint = {
             return false;
           };
 
-          for (let i = 0; i < 2; i++) {
+          for (let i = 0; i < CONFIG.DERVISHES_MOVED; i++) {
             const shouldStop = await moveDervish();
             if (shouldStop) break;
           }

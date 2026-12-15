@@ -617,6 +617,17 @@ export const cardsInEnemyDiscardPile = {
   }
 };
 
+/** Formats a stats change for card text, in CMD/ATK/HP order, eg. `-1/+0/+2`. */
+export const formatStatsBuff = ({
+  cmd,
+  atk,
+  hp
+}: {
+  cmd: number;
+  atk: number;
+  hp: number;
+}) => [cmd, atk, hp].map(value => `${value < 0 ? '-' : '+'}${Math.abs(value)}`).join('/');
+
 export const defaultCardArt = (
   name: string,
   isFullArt = false

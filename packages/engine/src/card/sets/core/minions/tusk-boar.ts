@@ -14,6 +14,10 @@ import type { AnyCard } from '../../../entities/card.entity';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE_THRESHOLD: 4
+};
+
 const getTotalDamageDealtThisTurn = (card: AnyCard) => {
   const totalDamageDealt = card.player.eventTracker
     .getEventsThisGameTurnByName(GAME_EVENTS.CARD_AFTER_TAKE_DAMAGE)
@@ -33,14 +37,14 @@ export const tuskBoar: MinionBlueprint = {
   name: 'Tusk Boar',
   description: dedent /*html*/ `
   <rt-keyword>Overwhelm</rt-keyword>, <rt-keyword>Instant Move</rt-keyword>
-  This costs 0 if you have dealt 4 or more damage this turn.
+  This costs 0 if you have dealt ${CONFIG.DAMAGE_THRESHOLD} or more damage this turn.
   <rt-timing>End of Turn</rt-timing>Return this to your hand.
   `,
   dynamicDescription(game, card) {
     const totalDamageDealt = getTotalDamageDealtThisTurn(card);
     return dedent /*html*/ `
   <rt-keyword>Overwhelm</rt-keyword>, <rt-keyword>Instant Move</rt-keyword>.
-  I cost 0 if you have dealt (${Math.max(0, 4 - totalDamageDealt)} left!) or more damage this turn.
+  I cost 0 if you have dealt (${Math.max(0, CONFIG.DAMAGE_THRESHOLD - totalDamageDealt)} left!) or more damage this turn.
   <rt-timing>End of Turn</rt-timing>Return me to your hand.
     `;
   },
@@ -74,7 +78,10 @@ export const tuskBoar: MinionBlueprint = {
     await card.modifiers.add(
       new Modifier('tusk-boar-discount', game, card, {
         mixins: [
-          new TogglableModifierMixin(game, () => getTotalDamageDealtThisTurn(card) >= 4),
+          new TogglableModifierMixin(
+            game,
+            () => getTotalDamageDealtThisTurn(card) >= CONFIG.DAMAGE_THRESHOLD
+          ),
           new MinionInterceptorModifierMixin(game, {
             key: 'manaCost',
             interceptor: () => 0

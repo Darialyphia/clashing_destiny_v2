@@ -7,11 +7,15 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { panddo } from '../minions/panddo';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
+const CONFIG = {
+  LOYALTY: 1
+};
+
 export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   id: 'onyxBearSeal',
   name: 'Onyx Bear Seal',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty 1</rt-keyword>.
+  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
   Transform an enemy minion into a <rt-card>Panddo</rt-card>.
   `,
   collectable: true,
@@ -41,7 +45,7 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
       }
     }),
   async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: 1 }));
+    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
   },
   async onPlay(game, card, targets) {
     const [target] = targets.cards;

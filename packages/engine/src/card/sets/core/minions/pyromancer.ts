@@ -15,12 +15,16 @@ import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modi
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BURN: 2
+};
+
 export const pyromancer: MinionBlueprint = {
   id: 'pyromancer',
   name: 'Pyromancer',
   description: dedent /*html*/ `
   <rt-location locations="base"></rt-location> <rt-keyword>Channel</rt-keyword>: <rt-keyword>Empower</rt-keyword> me.
-  While empowered, I have <rt-trigger>On Engage</rt-trigger> Inflict <rt-keyword>Burn 2</rt-keyword> to an enemy minion.
+  While empowered, I have <rt-trigger>On Engage</rt-trigger> Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to an enemy minion.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -83,7 +87,9 @@ export const pyromancer: MinionBlueprint = {
           if (targetResult.cancelled) return;
           const target = targetResult.result.cards[0];
           if (!target) return;
-          await target.modifiers.add(new BurnModifier(game, card, { stacks: 2 }));
+          await target.modifiers.add(
+            new BurnModifier(game, card, { stacks: CONFIG.BURN })
+          );
         }
       })
     );

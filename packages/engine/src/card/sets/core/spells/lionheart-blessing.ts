@@ -7,11 +7,15 @@ import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ZEAL: 2
+};
+
 export const lionheartBlessing: SpellBlueprint<MinionCard> = {
   id: 'lionheartBlessing',
   name: 'Lionheart Blessing',
   description: dedent /*html*/ `
-  Give an ally minion <rt-keyword>Zeal 2</rt-keyword>: <rt-trigger>On Attack</rt-trigger>: <rt-keyword>Reserve</rt-keyword> a card.
+  Give an ally minion <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: <rt-trigger>On Attack</rt-trigger>: <rt-keyword>Reserve</rt-keyword> a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -46,7 +50,7 @@ export const lionheartBlessing: SpellBlueprint<MinionCard> = {
 
     await target.modifiers.add(
       new ZealModifier('lionheart-blessing-zeal', game, card, {
-        amount: 2,
+        amount: CONFIG.ZEAL,
         zealedModifiers: [
           new OnAttackModifier(game, card, {
             async handler() {

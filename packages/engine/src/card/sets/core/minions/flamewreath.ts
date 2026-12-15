@@ -8,12 +8,16 @@ import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifi
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 2
+};
+
 export const flamewreath: MinionBlueprint = {
   id: 'flamewreath',
   name: 'Flamewreath',
   description: dedent /*html*/ `
   <rt-keyword>Flanking</rt-keyword><br/>
-  <rt-trigger>On Move</rt-trigger> Deal 2 damage to all enemies here.
+  <rt-trigger>On Move</rt-trigger> Deal ${CONFIG.DAMAGE} damage to all enemies here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -52,7 +56,7 @@ export const flamewreath: MinionBlueprint = {
             .filter(isMinion);
 
           for (const enemy of enemies) {
-            await enemy?.takeDamage(card, new AbilityDamage(2));
+            await enemy?.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
           }
         }
       })

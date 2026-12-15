@@ -1,17 +1,25 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleAllyMinionTargetRules,
+  formatStatsBuff
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BUFF: { cmd: 0, atk: 0, hp: 2 }
+};
+
 export const steadfastVigil: SpellBlueprint<MinionCard> = {
   id: 'steadfastVigil',
   name: 'Steadfast Vigil',
   description: dedent /*html*/ `
-  Give an ally minion +0/+0/+2 and <rt-keyword>Vigilant</rt-keyword>.
+  Give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and <rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -46,9 +54,7 @@ export const steadfastVigil: SpellBlueprint<MinionCard> = {
 
     await target.modifiers.add(
       new SimpleStatsBuffModifier('steadfast-vigil', game, card, {
-        atk: 0,
-        cmd: 0,
-        hp: 2
+        ...CONFIG.BUFF
       })
     );
 

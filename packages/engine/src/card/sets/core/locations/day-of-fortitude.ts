@@ -8,13 +8,17 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { isDefined } from '@game/shared';
 import { DefenderModifier } from '../../../../modifier/modifiers/defender.modifier';
 
+const CONFIG = {
+  DEFENDER: 1
+};
+
 export const dayOfFortitude: LocationBlueprint = {
   id: 'day-of-fortitude',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Day of Fortitude',
   description: dedent /*html*/ `
-    Minions at this battlefield have <rt-keyword>Defender 1</rt-keyword>.
+    Minions at this battlefield have <rt-keyword>Defender ${CONFIG.DEFENDER}</rt-keyword>.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -35,7 +39,7 @@ export const dayOfFortitude: LocationBlueprint = {
                 .some(c => c.equals(candidate));
             },
             getModifiers() {
-              return [new DefenderModifier(game, card, { amount: 1 })];
+              return [new DefenderModifier(game, card, { amount: CONFIG.DEFENDER })];
             }
           })
         ]

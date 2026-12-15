@@ -8,13 +8,17 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { isDefined } from '@game/shared';
 import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
 
+const CONFIG = {
+  COMMANDMENT_BUFF: 1
+};
+
 export const xenkaiArena: LocationBlueprint = {
   id: 'crowds-favor',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Xenkai Arena',
   description: dedent /*html*/ `
-    Minion(s) at this battlefield with the highest Attack have +1/+0/+0.
+    Minion(s) at this battlefield with the highest Attack have +${CONFIG.COMMANDMENT_BUFF}/+0/+0.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -50,7 +54,7 @@ export const xenkaiArena: LocationBlueprint = {
                   card,
                   {
                     isUnique: false,
-                    amount: 1
+                    amount: CONFIG.COMMANDMENT_BUFF
                   }
                 )
               ];

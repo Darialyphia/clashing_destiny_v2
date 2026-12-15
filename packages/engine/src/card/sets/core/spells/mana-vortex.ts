@@ -5,11 +5,16 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  COST_REDUCTION: 1,
+  MINIMUM_COST: 1
+};
+
 export const manaVortex: SpellBlueprint = {
   id: 'manaVortex',
   name: 'Mana Vortex',
   description: dedent /*html*/ `
-  Draw a card. Reduce the cost of spells in your hand by 1, to a minimum of 1.
+  Draw a card. Reduce the cost of spells in your hand by ${CONFIG.COST_REDUCTION}, to a minimum of ${CONFIG.MINIMUM_COST}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -37,8 +42,8 @@ export const manaVortex: SpellBlueprint = {
     for (const spell of spellsInHand) {
       await spell.modifiers.add(
         new SimpleManacostModifier('mana-vortex-discount', game, card, {
-          amount: -1,
-          minimumCost: 1
+          amount: -CONFIG.COST_REDUCTION,
+          minimumCost: CONFIG.MINIMUM_COST
         })
       );
     }

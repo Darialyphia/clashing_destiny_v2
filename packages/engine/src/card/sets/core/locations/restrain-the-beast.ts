@@ -7,13 +7,17 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 
+const CONFIG = {
+  MIN_ATTACK: 4
+};
+
 export const restrainTheBeast: LocationBlueprint = {
   id: 'restrain-the-beast',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Restrain the Beast',
   description: dedent /*html*/ `
-    When a minion with 4 Attack or more moves to this battlefield, exhaust it.
+    When a minion with ${CONFIG.MIN_ATTACK} Attack or more moves to this battlefield, exhaust it.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -29,7 +33,7 @@ export const restrainTheBeast: LocationBlueprint = {
             filter(event) {
               return !!(
                 isMinion(event.data.card) &&
-                event.data.card.atk >= 4 &&
+                event.data.card.atk >= CONFIG.MIN_ATTACK &&
                 event.data.to.position.zone === card.battlefield?.zone
               );
             },

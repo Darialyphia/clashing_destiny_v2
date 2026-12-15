@@ -6,12 +6,17 @@ import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  CLEAVE: 3,
+  INFLUENCE_GAINED: 1
+};
+
 export const sunbreaker: MinionBlueprint = {
   id: 'sunbreaker',
   name: 'Sunbreaker',
   description: dedent /*html*/ `
-  <rt-keyword>Cleave 3</rt-keyword>.
-  <rt-trigger>On Kill</rt-trigger> Gain 1 influence on this battlefield.
+  <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>.
+  <rt-trigger>On Kill</rt-trigger> Gain ${CONFIG.INFLUENCE_GAINED} influence on this battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -38,12 +43,12 @@ export const sunbreaker: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(new CleaveModifier(game, card, { amount: 3 }));
+    await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
 
     await card.modifiers.add(
       new OnKillModifier(game, card, {
         async handler() {
-          await card.battlefield?.gainScore(1);
+          await card.battlefield?.gainScore(CONFIG.INFLUENCE_GAINED);
         }
       })
     );

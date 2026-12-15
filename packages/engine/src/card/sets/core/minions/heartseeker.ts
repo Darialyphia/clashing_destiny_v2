@@ -7,11 +7,15 @@ import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const heartseeker: MinionBlueprint = {
   id: 'heartseeker',
   name: 'Heartseeker',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> Deal 1 damage to an enemy minion here.
+  <rt-trigger>On Engage</rt-trigger> Deal ${CONFIG.DAMAGE} damage to an enemy minion here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -48,7 +52,7 @@ export const heartseeker: MinionBlueprint = {
           const result = await singleEnemyMinionTargetRules.getTargets({
             game,
             card,
-            label: 'Select an enemy minion to deal 1 damage to',
+            label: `Select an enemy minion to deal ${CONFIG.DAMAGE} damage to`,
             predicate,
             aiHints: {
               shouldPick: () => 1
@@ -63,7 +67,7 @@ export const heartseeker: MinionBlueprint = {
 
           const target = result.result.cards[0];
           if (!target) return;
-          await target.takeDamage(card, new AbilityDamage(1));
+          await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
         }
       })
     );

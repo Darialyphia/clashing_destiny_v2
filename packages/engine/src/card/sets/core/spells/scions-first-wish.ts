@@ -1,16 +1,24 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleAllyMinionTargetRules,
+  formatStatsBuff
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BUFF: { cmd: 1, atk: 1, hp: 1 }
+};
+
 export const scionsFirstWish: SpellBlueprint<MinionCard> = {
   id: 'scionsFirstWish',
   name: "Scion's First Wish",
   description: dedent /*html*/ `
-  Give an ally minion +1/+1/+1.
+  Give an ally minion ${formatStatsBuff(CONFIG.BUFF)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,9 +53,7 @@ export const scionsFirstWish: SpellBlueprint<MinionCard> = {
 
     await target.modifiers.add(
       new SimpleStatsBuffModifier('scions-first-wish', game, card, {
-        atk: 1,
-        cmd: 1,
-        hp: 1
+        ...CONFIG.BUFF
       })
     );
   },

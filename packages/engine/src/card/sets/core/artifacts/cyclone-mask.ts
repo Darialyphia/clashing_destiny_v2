@@ -14,6 +14,11 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 1,
+  DURABILITY_LOSS: 1
+};
+
 export const cycloneMask: ArtifactBlueprint = {
   id: 'cycloneMask',
   name: 'Cyclone Mask',
@@ -40,7 +45,7 @@ export const cycloneMask: ArtifactBlueprint = {
       id: 'cyclone-mask-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+1/+0 and "<rt-trigger>On Move</rt-trigger> You may move a minion and this loses 1 durability."
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +0/+${CONFIG.ATTACK_BUFF}/+0 and "<rt-trigger>On Move</rt-trigger> You may move a minion and this loses ${CONFIG.DURABILITY_LOSS} durability."
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
@@ -67,7 +72,7 @@ export const cycloneMask: ArtifactBlueprint = {
             attachedTo: target,
             modifiersToAdd: [
               new SimpleAttackBuffModifier('cyclone-mask-atk-buff', game, card, {
-                amount: 1
+                amount: CONFIG.ATTACK_BUFF
               }),
               new OnMoveModifier(game, card, {
                 async handler() {
@@ -123,7 +128,7 @@ export const cycloneMask: ArtifactBlueprint = {
                   if (destination.cancelled) return;
                   await minionToMove.moveToSpace(destination.result.spaces[0]);
 
-                  await card.loseDurability(1);
+                  await card.loseDurability(CONFIG.DURABILITY_LOSS);
                 }
               })
             ]

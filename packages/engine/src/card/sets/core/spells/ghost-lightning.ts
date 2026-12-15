@@ -6,11 +6,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  DAMAGE: 1
+};
+
 export const ghostLightning: SpellBlueprint = {
   id: 'ghostLightning',
   name: 'Ghost Lightning',
   description: dedent /*html*/ `
-  Deal 1 damage to all enemy minions on each battlefield.
+  Deal ${CONFIG.DAMAGE} damage to all enemy minions on each battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -38,7 +42,7 @@ export const ghostLightning: SpellBlueprint = {
       .filter(c => isMinion(c) && c.isEnemy(card) && c.isOnBattlefield) as MinionCard[];
 
     for (const target of targets) {
-      await target.takeDamage(card, new SpellDamage(1, card));
+      await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
   },
   aiHints: {

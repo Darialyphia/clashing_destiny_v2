@@ -7,11 +7,15 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ATTACK_BUFF: 2
+};
+
 export const counterstrike = defineSecretBlueprint({
   id: 'counterstrike',
   name: 'Counterstrike',
   description: dedent /*html*/ `
-  When an enemy minion declares an attack at this battlefield, ready the defender and give it +0/+2/+0 this turn.
+  When an enemy minion declares an attack at this battlefield, ready the defender and give it +0/+${CONFIG.ATTACK_BUFF}/+0 this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,7 +51,7 @@ export const counterstrike = defineSecretBlueprint({
     await target.wakeUp();
     await target.modifiers.add(
       new SimpleAttackBuffModifier('counterstrike', game, card, {
-        amount: 2,
+        amount: CONFIG.ATTACK_BUFF,
         mixins: [new UntilEndOfTurnModifierMixin(game)]
       })
     );

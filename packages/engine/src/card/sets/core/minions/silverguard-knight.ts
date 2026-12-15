@@ -7,12 +7,17 @@ import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { DefenderModifier } from '../../../../modifier/modifiers/defender.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  ZEAL: 2,
+  DEFENDER: 2
+};
+
 export const silverGuardKnight: MinionBlueprint = {
   id: 'silverguard-knight',
   name: 'Silverguard Knight',
   description: dedent /*html*/ `
   <rt-keyword>Protector</rt-keyword>.
-  <rt-keyword>Zeal 2</rt-keyword>: I gain <rt-keyword>Protector</rt-keyword> and <rt-keyword>Defender 2</rt-keyword>.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: I gain <rt-keyword>Protector</rt-keyword> and <rt-keyword>Defender ${CONFIG.DEFENDER}</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,8 +47,8 @@ export const silverGuardKnight: MinionBlueprint = {
     await card.modifiers.add(new ProtectorModifier(game, card));
     await card.modifiers.add(
       new ZealModifier('silverguard-knight-zeal', game, card, {
-        amount: 2,
-        zealedModifiers: [new DefenderModifier(game, card, { amount: 2 })]
+        amount: CONFIG.ZEAL,
+        zealedModifiers: [new DefenderModifier(game, card, { amount: CONFIG.DEFENDER })]
       })
     );
   },

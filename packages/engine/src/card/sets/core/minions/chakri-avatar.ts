@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isSpell } from '../../../card-utils';
+import { defaultCardArt, isSpell, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
@@ -13,12 +13,17 @@ import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mi
 import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  SPELLS_TO_EMPOWER: 2,
+  EMPOWERED_BUFF: { cmd: 2, atk: 2, hp: 1 }
+};
+
 export const chakriAvatar: MinionBlueprint = {
   id: 'chakri-avatar',
   name: 'Chakri Avatar',
   description: dedent /*html*/ `
-  When I see you play 2 spells in a turn, <rt-keyword>Empower</rt-keyword> me.
-  While <rt-keyword>Empowered</rt-keyword>, I have +2/+2/+1, and <rt-keyword>Intimidate</rt-keyword>.
+  When I see you play ${CONFIG.SPELLS_TO_EMPOWER} spells in a turn, <rt-keyword>Empower</rt-keyword> me.
+  While <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)}, and <rt-keyword>Intimidate</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -56,7 +61,7 @@ export const chakriAvatar: MinionBlueprint = {
                 isSpell(event.data.card) &&
                 event.data.card.isAlly(card) &&
                 card.player.cardTracker.getCardsPlayedThisTurnOfKind(CARD_KINDS.SPELL)
-                  .length === 2
+                  .length === CONFIG.SPELLS_TO_EMPOWER
               );
             },
             async handler() {
@@ -77,9 +82,7 @@ export const chakriAvatar: MinionBlueprint = {
 
     await card.modifiers.add(
       new SimpleStatsBuffModifier('chakri-avatar-empowered-buff', game, card, {
-        atk: 2,
-        hp: 1,
-        cmd: 2,
+        ...CONFIG.EMPOWERED_BUFF,
         mixins: [
           new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
         ]

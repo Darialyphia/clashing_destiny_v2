@@ -10,13 +10,17 @@ import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 
+const CONFIG = {
+  MANA_COST: 1
+};
+
 export const windcliffeStronghold: LocationBlueprint = {
   id: 'windcliffe-stronghold',
   kind: CARD_KINDS.LOCATION,
   collectable: true,
   name: 'Windcliffe Stronghold',
   description: dedent /*html*/ `
-    When a minion moves here, its controller may pay <rt-mana>1</rt-mana> to give it <rt-keyword>Shield</rt-keyword> this turn.
+    When a minion moves here, its controller may pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to give it <rt-keyword>Shield</rt-keyword> this turn.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -32,7 +36,7 @@ export const windcliffeStronghold: LocationBlueprint = {
             filter: event =>
               isMinion(event.data.card) &&
               event.data.to.position.zone === card.location &&
-              event.data.card.player.canSpendMana(1),
+              event.data.card.player.canSpendMana(CONFIG.MANA_COST),
             async handler(event) {
               const minion = event.data.card;
               if (!isMinion(minion)) return;
@@ -43,11 +47,11 @@ export const windcliffeStronghold: LocationBlueprint = {
                 player: minion.player,
                 questionId: 'windcliffe-stronghold-shield',
                 aiChoice: 'yes',
-                label: `Pay <rt-mana>1</rt-mana> to give ${minion.blueprint.name} <rt-keyword>Shield</rt-keyword> this turn ?`
+                label: `Pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to give ${minion.blueprint.name} <rt-keyword>Shield</rt-keyword> this turn ?`
               });
               if (!shouldPay) return;
 
-              await minion.player.spendMana(1);
+              await minion.player.spendMana(CONFIG.MANA_COST);
               await minion.modifiers.add(
                 new ShieldModifier(game, card, {
                   mixins: [new UntilEndOfTurnModifierMixin(game)]

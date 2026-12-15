@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleAllyMinionTargetRules,
+  formatStatsBuff
+} from '../../../card-utils';
 import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { windDervish } from './wind-dervish';
@@ -8,11 +12,15 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  BUFF: { cmd: 0, atk: 1, hp: 2 }
+};
+
 export const duneCaster: MinionBlueprint = {
   id: 'dune-caster',
   name: 'Dune Caster',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger>: Give an ally <rt-card>Wind Dervish</rt-card> +0/+1/+2 and remove <rt-keyword>Ephemeral</rt-keyword> from it.
+  <rt-trigger>On Enter</rt-trigger>: Give an ally <rt-card>Wind Dervish</rt-card> ${formatStatsBuff(CONFIG.BUFF)} and remove <rt-keyword>Ephemeral</rt-keyword> from it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -68,9 +76,7 @@ export const duneCaster: MinionBlueprint = {
           if (!target) return;
           await target.modifiers.add(
             new SimpleStatsBuffModifier('dune-caster-buff', game, card, {
-              atk: 1,
-              cmd: 0,
-              hp: 2
+              ...CONFIG.BUFF
             })
           );
           await target.modifiers.remove(EphemeralModifier);
