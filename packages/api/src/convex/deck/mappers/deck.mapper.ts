@@ -12,6 +12,7 @@ export class DeckMapper {
       factionId: deck.factionId,
       foilEffectId: deck.foilEffectId,
       coverBlueprintId: deck.coverBlueprintId,
+      cardSkinId: deck.cardSkinId,
       cards: deck.cards
     };
   }

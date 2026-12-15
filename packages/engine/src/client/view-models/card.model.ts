@@ -2,6 +2,7 @@ import type { SerializedCard } from '../../card/entities/card.entity';
 import type { SerializedMinionCard } from '../../card/entities/minion.entity';
 import type { SerializedSpellCard } from '../../card/entities/spell.entity';
 import { getFoilEffect } from '../../card/foil-effects';
+import { getCardSkin } from '../../card/card-skins';
 import type { GameClient, GameStateEntities } from '../client';
 import type { MinionSounds, SerializedTargets } from '../../card/card-blueprint';
 import type { PlayerViewModel } from './player.model';
@@ -119,6 +120,10 @@ export class CardViewModel {
 
   get isFoil() {
     return this.data.isFoil;
+  }
+
+  get cardSkinId() {
+    return getCardSkin(this.data.cardSkinId).id;
   }
 
   get kind() {

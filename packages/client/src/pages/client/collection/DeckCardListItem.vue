@@ -39,7 +39,8 @@ const {
   lastDeckChange,
   deckEditorOptions,
   getFoilEffectId,
-  foilEffectCardId
+  foilEffectCardId,
+  cardSkinId
 } = useCollectionPage();
 
 const { hasBoughtFoilEffects } = useMyFoilEffects();
@@ -197,6 +198,7 @@ const { activeFrameRect, bgPosition, imageBg } = useSprite({
           style="--pixel-scale: 2"
           :is-foil="card.meta.isFoil"
           :foil-effect-id="foilEffectId"
+          :card-skin-id="cardSkinId"
         />
       </HoverCardContent>
     </HoverCardPortal>

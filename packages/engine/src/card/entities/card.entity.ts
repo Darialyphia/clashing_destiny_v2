@@ -102,6 +102,8 @@ export type SerializedCard = {
   speed: CardSpeed;
   isFoil: boolean;
   foilEffectId: string | null;
+  // null for the default one
+  cardSkinId: string | null;
   faction: FactionId | null;
 };
 
@@ -127,6 +129,9 @@ export abstract class Card<
 
   readonly foilEffectId: string | null;
 
+  /** the skin of the deck of the player who created it, even when another one takes it */
+  readonly cardSkinId: string | null;
+
   constructor(
     game: Game,
     player: Player,
@@ -139,6 +144,7 @@ export abstract class Card<
     this._baseblueprintId = options.blueprint.id;
     this.isFoil = options.isFoil;
     this.foilEffectId = options.foilEffectId ?? null;
+    this.cardSkinId = player.cardSkinId;
     this.game.on(
       GAME_EVENTS.CARD_AFTER_CHANGE_LOCATION,
       this.onLocationChange.bind(this)
@@ -578,6 +584,7 @@ export abstract class Card<
       id: this.id,
       isFoil: this.isFoil,
       foilEffectId: this.foilEffectId,
+      cardSkinId: this.cardSkinId,
       art: this.blueprint.art.default,
       sounds: 'sounds' in this.blueprint ? (this.blueprint.sounds ?? null) : null,
       entityType: 'card',

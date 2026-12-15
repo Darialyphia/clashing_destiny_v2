@@ -5,7 +5,8 @@ import CardGlare from './CardGlare.vue';
 import { useCardTilt } from '../composables/useCardtilt';
 import FoilSheen from './foil/FoilSheen.vue';
 import { useSmallCardFoil } from './foil/small-card/useSmallCardFoil';
-import { type SpriteData } from '@/assets';
+import { assets, type SpriteData } from '@/assets';
+import { getCardSkinAssetKey } from '@/card/card-skin-assets';
 import type { CardArt } from '@game/engine/src/card/card-blueprint';
 import { match } from 'ts-pattern';
 import { ANIMATIONS_NAMES } from '@game/engine/src/game/game.enums.js';
@@ -19,7 +20,8 @@ const {
   sprite,
   animationSequence,
   spriteScale = 1,
-  repeatAnimation = true
+  repeatAnimation = true,
+  cardSkinId = 'default'
 } = defineProps<{
   card: {
     id: string;
@@ -44,7 +46,11 @@ const {
   animationSequence?: string[];
   spriteScale?: number;
   repeatAnimation?: boolean;
+  cardSkinId?: string;
 }>();
+
+const frontBgKey = computed(() => getCardSkinAssetKey(cardSkinId, 'small'));
+const frontBg = computed(() => assets[frontBgKey.value].css);
 
 const emit = defineEmits<{
   artSequenceEnd: [{ animationSequence: string[] }];
@@ -112,6 +118,7 @@ const {
 } = useSmallCardFoil({
   isEnabled: () => !!isFoil,
   effects: () => card.art.foil,
+  frame: frontBgKey,
   isDormant: () => isFoilDormant,
   root,
   back: useTemplateRef<HTMLCanvasElement>('foilBack'),
@@ -331,7 +338,7 @@ const bumpClass = (stat: BumpedStat) =>
 
 .card-front {
   backface-visibility: hidden;
-  background: url('@/assets/ui/card/v3/card-front-small.png');
+  background: v-bind(frontBg);
   background-size: cover;
   color: #fcffcb;
   font-size: 16px;

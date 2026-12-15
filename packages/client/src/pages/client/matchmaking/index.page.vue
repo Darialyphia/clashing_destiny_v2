@@ -105,7 +105,10 @@ const getDisplayedDeck = (deck: UserDeck) => ({
                   }
                 "
               >
-                <PlayerDeckCard :deck="getDisplayedDeck(deck)" />
+                <PlayerDeckCard
+                  :deck="getDisplayedDeck(deck)"
+                  :card-skin-id="deck.cardSkinId ?? undefined"
+                />
               </li>
             </ul>
           </section>

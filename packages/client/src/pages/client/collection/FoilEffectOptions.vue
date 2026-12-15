@@ -9,12 +9,13 @@ import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
 import { useMyFoilEffects } from '@/card/composables/useMyFoilEffects';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import { useCollectionPage } from './useCollectionPage';
+import { SHOP_CATEGORIES } from '@game/api';
 
 // null: the foil effect of the whole deck
 const { cardId } = defineProps<{ cardId: string | null }>();
 const emit = defineEmits<{ selected: [] }>();
 
-const { deckBuilder, goToFoilEffectShop } = useCollectionPage();
+const { deckBuilder, goToCosmeticShop, cardSkinId } = useCollectionPage();
 const { ownsFoilEffect } = useMyFoilEffects();
 
 const card = computed(() =>
@@ -82,7 +83,11 @@ const select = (id: string | null) => {
         :style="{
           '--effect-color': FOIL_EFFECT_DISPLAY[option.effect.id].color
         }"
-        @click="option.isOwned ? select(option.id) : goToFoilEffectShop()"
+        @click="
+          option.isOwned
+            ? select(option.id)
+            : goToCosmeticShop(SHOP_CATEGORIES.FOIL_EFFECTS.id)
+        "
       >
         <BlueprintSmallCard
           class="preview"
@@ -91,6 +96,7 @@ const select = (id: string | null) => {
             FOIL_EFFECT_DISPLAY[option.effect.id].showcase
           "
           :foil-effect-id="option.effect.id"
+          :card-skin-id="cardSkinId"
           is-foil
         />
         <span class="name">

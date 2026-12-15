@@ -11,8 +11,14 @@ import UiIconButton from '@/ui/components/UiIconButton.vue';
 import { useDoubleTap } from '@/shared/composables/useDoubleTap';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 
-const { selectedCard, selectCard, unselectCard, cards, getFoilEffectId } =
-  useCollectionPage();
+const {
+  selectedCard,
+  selectCard,
+  unselectCard,
+  cards,
+  getFoilEffectId,
+  cardSkinId
+} = useCollectionPage();
 
 const openSound = useSoundEffect('whoosh');
 const closeSound = useSoundEffect('whoosh', { volume: 0.6 });
@@ -233,6 +239,7 @@ useDoubleTap(detailsRoot, () => {
               show-stats
               :is-foil="selectedCard.isFoil"
               :foil-effect-id="getFoilEffectId(selectedCard.id)"
+              :card-skin-id="cardSkinId"
             />
           </div>
         </aside>

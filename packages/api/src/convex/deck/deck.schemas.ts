@@ -22,6 +22,8 @@ export const deckSchemas = {
     foilEffectId: v.optional(v.string()),
     // the blueprint whose sprite is shown on the deck, its most expensive minion if there is none
     coverBlueprintId: v.optional(v.string()),
+    // the skin of every card of the deck, and of the deck itself, the default one if there is none
+    cardSkinId: v.optional(v.string()),
     cards: v.array(
       v.object({
         cardId: v.id('cards'),

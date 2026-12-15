@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  COSMETIC_KINDS,
-  CURRENCY_TYPES,
-  type CurrencyType
-} from '@game/api';
+import { COSMETIC_KINDS, CURRENCY_TYPES, type CurrencyType } from '@game/api';
 import { match } from 'ts-pattern';
 import { assets } from '@/assets';
 import { useMe } from '@/auth/composables/useMe';
@@ -14,7 +10,9 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
 import { getFoilPreviewCards } from '@/card/foil-effect-display';
+import { getCardSkinPreviews } from '@/card/card-skin-display';
 import { FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
+import { CARD_SKINS } from '@game/engine/src/card/card-skins';
 import ShopCheckout from './ShopCheckout.vue';
 import ShopCurrencyIcon from './ShopCurrencyIcon.vue';
 import ShopPrice from './ShopPrice.vue';
@@ -67,7 +65,7 @@ const currency = ref<CurrencyType>(defaultCurrency());
 // what was just bought, shown until the modal closes
 const purchased = ref<{ quantity: number } | null>(null);
 
-// a foil effect can be tried on other cards than its showcase
+// a foil effect or a card skin can be tried on other cards than its showcase
 const previewIndex = ref(0);
 
 watch(isOpened, opened => {
@@ -85,7 +83,8 @@ const isCosmetic = computed(() =>
 );
 
 const unitPrice = computed(
-  () => offer.price.find(price => price.currency === currency.value)?.amount ?? 0
+  () =>
+    offer.price.find(price => price.currency === currency.value)?.amount ?? 0
 );
 const total = computed(() => unitPrice.value * quantity.value);
 const balance = computed(() => balanceOf(currency.value));
@@ -104,9 +103,15 @@ const maxQuantity = computed(() => {
     Math.max(offer.quantity.min, Math.floor(balance.value / unitPrice.value))
   );
 });
-const stepSound = useSoundEffect('sfx_ui_select', { throttle: 40, volume: 0.6 });
+const stepSound = useSoundEffect('sfx_ui_select', {
+  throttle: 40,
+  volume: 0.6
+});
 const setQuantity = (value: number) => {
-  const next = Math.min(offer.quantity.max, Math.max(offer.quantity.min, value));
+  const next = Math.min(
+    offer.quantity.max,
+    Math.max(offer.quantity.min, value)
+  );
   if (next === quantity.value) return;
   quantity.value = next;
   stepSound.value?.play();
@@ -141,9 +146,22 @@ const foilPreviews = computed(() =>
   foilEffectId.value ? getFoilPreviewCards(foilEffectId.value) : []
 );
 const foilShowcase = computed(() => foilPreviews.value[previewIndex.value]);
+const cardSkinId = computed(() => {
+  const cosmetic = offer.contents.find(reward => reward.type === 'cosmetic');
+  return cosmetic?.kind === COSMETIC_KINDS.CARD_SKIN
+    ? cosmetic.itemId
+    : undefined;
+});
+const skinPreviews = computed(() =>
+  cardSkinId.value ? getCardSkinPreviews(cardSkinId.value) : []
+);
+const skinShowcase = computed(() => skinPreviews.value[previewIndex.value]);
+const previewCount = computed(
+  () => foilPreviews.value.length || skinPreviews.value.length
+);
 // a new card lights up with a surge of its foil
 const showPreview = (step: number) => {
-  const count = foilPreviews.value.length;
+  const count = previewCount.value;
   previewIndex.value = (previewIndex.value + step + count) % count;
   stepSound.value?.play();
 };
@@ -219,6 +237,9 @@ const successMessage = computed(() => {
   if (foilEffectId.value) {
     return `${FOIL_EFFECTS[foilEffectId.value].name} is yours. Pick it for your foil cards in a deck's cosmetics.`;
   }
+  if (cardSkinId.value) {
+    return `${CARD_SKINS[cardSkinId.value].name} is yours. Pick it for the cards of a deck in its cosmetics.`;
+  }
   return 'It has been added to your account.';
 });
 </script>
@@ -233,7 +254,9 @@ const successMessage = computed(() => {
     <template #ribbons>
       <template v-if="!purchased && offer.canPurchase">
         <ShopRibbon v-if="offer.hot" color="red">Hot!</ShopRibbon>
-        <ShopRibbon v-if="savings" color="green">Save {{ savings }}%</ShopRibbon>
+        <ShopRibbon v-if="savings" color="green">
+          Save {{ savings }}%
+        </ShopRibbon>
       </template>
     </template>
 
@@ -276,10 +299,26 @@ const successMessage = computed(() => {
           is-foil
         />
       </div>
+      <div v-else-if="skinShowcase" class="foil-showcase">
+        <BlueprintCard
+          :key="`${skinShowcase.blueprint.id}-${skinShowcase.isFoil}`"
+          :blueprint="skinShowcase.blueprint"
+          :card-skin-id="cardSkinId"
+          :is-foil="skinShowcase.isFoil"
+          is-tilt-enabled
+        />
+        <BlueprintSmallCard
+          :key="`small-${skinShowcase.blueprint.id}-${skinShowcase.isFoil}`"
+          class="foil-small"
+          :blueprint="skinShowcase.blueprint"
+          :card-skin-id="cardSkinId"
+          :is-foil="skinShowcase.isFoil"
+        />
+      </div>
       <img v-else-if="icon" :src="icon" alt="" class="showcase-icon" />
     </template>
 
-    <template v-if="foilPreviews.length > 1" #showcase-controls>
+    <template v-if="previewCount > 1" #showcase-controls>
       <button
         type="button"
         class="preview-arrow"
@@ -324,7 +363,9 @@ const successMessage = computed(() => {
     <template v-else>
       <header>
         <span class="eyebrow">{{ offer.category.name }}</span>
-        <h2 class="title dual-text" :data-text="offer.name">{{ offer.name }}</h2>
+        <h2 class="title dual-text" :data-text="offer.name">
+          {{ offer.name }}
+        </h2>
         <p class="description">{{ offer.description }}</p>
       </header>
 
@@ -334,6 +375,9 @@ const successMessage = computed(() => {
           {{ isCosmetic ? 'You own this.' : 'You already bought this.' }}
           <template v-if="foilEffectId">
             Pick it for your foil cards in a deck's cosmetics.
+          </template>
+          <template v-else-if="cardSkinId">
+            Pick it for the cards of a deck in its cosmetics.
           </template>
         </span>
       </p>
@@ -480,7 +524,11 @@ const successMessage = computed(() => {
         />
       </div>
       <template v-else>
-        <div v-if="offer.canPurchase && shortfall > 0" class="shortfall" role="status">
+        <div
+          v-if="offer.canPurchase && shortfall > 0"
+          class="shortfall"
+          role="status"
+        >
           <p class="shortfall-text">
             <span class="i-mdi-alert-circle-outline" aria-hidden="true" />
             You need
@@ -510,11 +558,17 @@ const successMessage = computed(() => {
               </span>
             </span>
             <span class="suggestion-price">
-              {{ isRedirecting ? 'Redirecting...' : `Buy for ${formatPrice(suggestedPack)}` }}
+              {{
+                isRedirecting
+                  ? 'Redirecting...'
+                  : `Buy for ${formatPrice(suggestedPack)}`
+              }}
             </span>
           </button>
           <button
-            v-if="isPremiumCurrencyEnabled && currency === CURRENCY_TYPES.PREMIUM"
+            v-if="
+              isPremiumCurrencyEnabled && currency === CURRENCY_TYPES.PREMIUM
+            "
             type="button"
             class="all-packs-link"
             @click="goToGems"

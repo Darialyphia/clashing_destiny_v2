@@ -234,6 +234,7 @@ const onMouseLeave = () => {
           :max-tilt-angle="0"
           :sprite="sprite"
           :animation-sequence="animationSequence"
+          :card-skin-id="card.cardSkinId"
           @mouseenter="onMouseEnter"
           @mouseleave="onMouseLeave"
         />
@@ -264,6 +265,7 @@ const onMouseLeave = () => {
           :animation-sequence="animationSequence"
           :sprite-scale="spriteScale"
           :repeat-animation="repeatAnimation"
+          :card-skin-id="card.cardSkinId"
           @art-sequence-end="emit('artSequenceEnd', $event)"
         />
         <div

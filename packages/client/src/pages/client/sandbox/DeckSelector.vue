@@ -43,6 +43,7 @@ const selectDeck = (deck: UserDeck) => {
         <SelectableSounds>
           <PlayerDeckCard
             :deck="deck"
+            :card-skin-id="deck.cardSkinId ?? undefined"
             @click="
               () => {
                 if (deck.isValid.result === 'success') {

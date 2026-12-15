@@ -2,11 +2,14 @@ import { defineTable } from 'convex/server';
 import { v } from 'convex/values';
 import { COSMETIC_KINDS } from './cosmetic.constants';
 
-export const COSMETIC_KIND_VALIDATOR = v.union(v.literal(COSMETIC_KINDS.FOIL_EFFECT));
+export const COSMETIC_KIND_VALIDATOR = v.union(
+  v.literal(COSMETIC_KINDS.FOIL_EFFECT),
+  v.literal(COSMETIC_KINDS.CARD_SKIN)
+);
 
 export const cosmeticSchemas = {
   // One row per cosmetic a player owns. Those that everybody has, like the default foil effect, are not stored.
-  // Which ones a player uses is stored where they are used, like in their decks for the foil effects.
+  // Which ones a player uses is stored where they are used, like in their decks for the foil effects and card skins.
   ownedCosmetics: defineTable({
     ownerId: v.id('users'),
     kind: COSMETIC_KIND_VALIDATOR,

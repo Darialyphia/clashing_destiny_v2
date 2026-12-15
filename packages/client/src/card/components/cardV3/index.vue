@@ -3,8 +3,7 @@ import {
   type CardKind,
   type Rarity,
   type CardSpeed,
-  CARD_KINDS,
-  RARITIES
+  CARD_KINDS
 } from '@game/engine/src/card/card.enums';
 import type { FactionId } from '@game/engine/src/card/factions/factions';
 import { isDefined, type Nullable } from '@game/shared';
@@ -37,6 +36,10 @@ import { ANIMATIONS_NAMES } from '@game/engine/src/game/game.enums.js';
 import FoilBluespark from '../foil/FoilBluespark.vue';
 import FoilCrystal from '../foil/FoilCrystal.vue';
 import FactionCrest from './FactionCrest.vue';
+import {
+  getCardFrontTemplate,
+  getCardSkinAssetKey
+} from '@/card/card-skin-assets';
 
 const {
   card,
@@ -45,7 +48,8 @@ const {
   isAnimated = true,
   maxTiltAngle = 30,
   isTiltEnabled = true,
-  animationSequence
+  animationSequence,
+  cardSkinId = 'default'
 } = defineProps<{
   card: {
     id: string;
@@ -76,6 +80,7 @@ const {
   maxTiltAngle?: number;
   isTiltEnabled?: boolean;
   animationSequence?: string[];
+  cardSkinId?: string;
 }>();
 
 const root = useTemplateRef('card');
@@ -88,16 +93,15 @@ const { pointerStyle, angle, onMousemove, onMouseleave, onMouseEnter } =
     isEnabled: computed(() => isTiltEnabled && isFoil)
   });
 
-const frontBg = computed(() => {
-  if (card.rarity === RARITIES.LEGENDARY) {
-    return isFoil
-      ? assets[`ui/card/v3/card-front-legendary-foil`].css
-      : assets[`ui/card/v3/card-front-legendary`].css;
-  }
-  return isFoil
-    ? assets[`ui/card/v3/card-front-foil`].css
-    : assets[`ui/card/v3/card-front`].css;
-});
+const frontBg = computed(
+  () =>
+    assets[
+      getCardSkinAssetKey(
+        cardSkinId,
+        getCardFrontTemplate({ rarity: card.rarity, isFoil: !!isFoil })
+      )
+    ].css
+);
 const kindBg = computed(() => {
   return assets[`ui/card/kind-${card.kind.toLowerCase()}`].css;
 });
@@ -193,6 +197,7 @@ const _animationSequence = computed(() => {
             :has-singularity="card.art.foil.crystalSingularity"
             :lightning-speed="card.art.foil.crystalLightningSpeed"
             :lightning-distance="card.art.foil.crystalLightningDistance"
+            :card-skin-id="cardSkinId"
           />
           <FoilRain v-if="card.art.foil.rain" />
           <FoilStarfield v-if="card.art.foil.starField" />

@@ -1,3 +1,4 @@
+import { CARD_SKINS, type CardSkinId } from '@game/engine/src/card/card-skins';
 import { FOIL_EFFECTS, type FoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { PackType } from '../card/card.constants';
 import { COSMETIC_KINDS, type Cosmetic } from '../cosmetic/cosmetic.constants';
@@ -25,7 +26,7 @@ export type ShopOffer = {
   category: ShopCategory;
   name: string;
   description: string;
-  // null when the shop shows what is sold instead, like the foil effects on a card
+  // null when the shop shows what is sold instead, like the foil effects and card skins on a card
   icon: string | null;
 
   quantity: {
@@ -72,6 +73,35 @@ const makeFoilEffectOffer = (
       max: 1
     },
     contents: [{ type: 'cosmetic', kind: COSMETIC_KINDS.FOIL_EFFECT, itemId: effectId }],
+    availability: [],
+    purchaseLimits: [new PurchaseLimitRule({ type: 'lifetime', max: 1 }, sku)]
+  };
+};
+
+const makeCardSkinOffer = (
+  skinId: CardSkinId,
+  description: string,
+  { hot = false, price }: { hot?: boolean; price: number }
+): ShopCatalogEntry<string> => {
+  const sku = `card_skin_${skinId}`;
+  return {
+    sku,
+    category: SHOP_CATEGORIES.CARD_SKINS,
+    name: CARD_SKINS[skinId].name,
+    description,
+    icon: null,
+    hot,
+    price: [
+      {
+        currency: CURRENCY_TYPES.PREMIUM,
+        amount: price
+      }
+    ],
+    quantity: {
+      min: 1,
+      max: 1
+    },
+    contents: [{ type: 'cosmetic', kind: COSMETIC_KINDS.CARD_SKIN, itemId: skinId }],
     availability: [],
     purchaseLimits: [new PurchaseLimitRule({ type: 'lifetime', max: 1 }, sku)]
   };
@@ -180,5 +210,10 @@ export const shopCatalog: ShopCatalogEntry<string>[] = [
     'Rainbow lightning circles the card and strikes its frame.'
   ),
   makeFoilEffectOffer('blaze', 'The card burns with flames of its own colors.'),
-  makeFoilEffectOffer('diamond', 'A wall of cut diamonds sparkles behind the card.')
+  makeFoilEffectOffer('diamond', 'A wall of cut diamonds sparkles behind the card.'),
+  makeCardSkinOffer(
+    'hollow-tree',
+    'Frames every card of a deck in the bark and roots of an ancient tree.',
+    { price: 500 }
+  )
 ];

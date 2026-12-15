@@ -51,6 +51,8 @@ export type GetGameInfosOutput = {
         }>;
         // legacy decks may have none: no card is then Off-faction
         factionId: DeckFactionId | null;
+        // null for the default one
+        cardSkinId: string | null;
       };
     };
   }>;
@@ -128,7 +130,8 @@ export class GetGameInfosUseCase
         slug: user.slug,
         deck: {
           cards,
-          factionId: deck.factionId ?? null
+          factionId: deck.factionId ?? null,
+          cardSkinId: deck.cardSkinId ?? null
         }
       }
     };

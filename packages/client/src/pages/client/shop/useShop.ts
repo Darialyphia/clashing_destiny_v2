@@ -17,6 +17,7 @@ import {
 } from '@game/api';
 import { shopCatalog } from '@game/api/src/convex/shop/catalog';
 import { FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
+import { CARD_SKINS } from '@game/engine/src/card/card-skins';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import { useConvexAction } from '@/convex/composables';
 import type { InjectionKey, Ref } from 'vue';
@@ -269,6 +270,14 @@ export const getOfferContents = (
         quantity: null,
         label: `${FOIL_EFFECTS[reward.itemId].name} foil effect`,
         icon: 'i-game-icons-sparkles'
+      };
+    }
+    if (reward.kind === COSMETIC_KINDS.CARD_SKIN) {
+      return {
+        key,
+        quantity: null,
+        label: `${CARD_SKINS[reward.itemId].name} card skin`,
+        icon: 'i-game-icons-card-play'
       };
     }
     return {

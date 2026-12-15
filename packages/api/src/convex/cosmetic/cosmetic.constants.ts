@@ -1,18 +1,25 @@
+import type { CardSkinId } from '@game/engine/src/card/card-skins';
 import type { FoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { Values } from '@game/shared';
 
 /** What a player either owns or doesn't. Cards, booster packs and currencies have quantities, and their own tables. */
 export const COSMETIC_KINDS = {
-  FOIL_EFFECT: 'foil_effect'
+  FOIL_EFFECT: 'foil_effect',
+  CARD_SKIN: 'card_skin'
 } as const;
 
 export type CosmeticKind = Values<typeof COSMETIC_KINDS>;
 
 /** One member per kind, so that each has its own type of item id. */
-export type Cosmetic = {
-  kind: typeof COSMETIC_KINDS.FOIL_EFFECT;
-  itemId: FoilEffectId;
-};
+export type Cosmetic =
+  | {
+      kind: typeof COSMETIC_KINDS.FOIL_EFFECT;
+      itemId: FoilEffectId;
+    }
+  | {
+      kind: typeof COSMETIC_KINDS.CARD_SKIN;
+      itemId: CardSkinId;
+    };
 
 /** As stored: the item may have been withdrawn since the player got it. */
 export type OwnedCosmetic = { kind: CosmeticKind; itemId: string };

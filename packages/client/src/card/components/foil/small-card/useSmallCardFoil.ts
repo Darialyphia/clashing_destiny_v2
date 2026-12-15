@@ -5,7 +5,6 @@ import type { Nullable } from '@game/shared';
 import { SMALL_CARD_LAYOUT, type Rect } from './foilLayouts';
 import { useFoilActor } from './useFoilActor';
 
-const FRAME = 'ui/card/v3/card-front-small';
 const CARD_SIZE = SMALL_CARD_LAYOUT.size;
 // how far around the card the front plate can go to follow its sprite
 const FRONT_LIMITS = { left: -36, top: -64, right: 137, bottom: 105 };
@@ -30,6 +29,7 @@ const toStyle = (rect: Rect, origin: { x: number; y: number }) => {
 export const useSmallCardFoil = ({
   isEnabled,
   effects,
+  frame,
   root,
   back,
   front,
@@ -42,6 +42,8 @@ export const useSmallCardFoil = ({
   isEnabled: MaybeRefOrGetter<boolean>;
   /** the foil options of the card, it has the same crystal as the normal sized one */
   effects: MaybeRefOrGetter<CardArt['foil']>;
+  /** the asset of the front of the card, that the foil is laid on */
+  frame: MaybeRefOrGetter<string>;
   root: Readonly<Ref<HTMLElement | null>>;
   back: Readonly<Ref<HTMLCanvasElement | null>>;
   front: Readonly<Ref<HTMLCanvasElement | null>>;
@@ -103,8 +105,8 @@ export const useSmallCardFoil = ({
     sprite,
     getState: () => ({
       layout: SMALL_CARD_LAYOUT,
-      frame: FRAME,
-      goldFrame: FRAME,
+      frame: toValue(frame),
+      goldFrame: toValue(frame),
       hasDiamonds: !!toValue(effects).crystalDiamonds,
       hasFlames: !!toValue(effects).crystalFlames,
       hasSingularity: !!toValue(effects).crystalSingularity,

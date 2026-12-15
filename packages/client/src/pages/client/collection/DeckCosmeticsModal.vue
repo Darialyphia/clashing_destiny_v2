@@ -6,6 +6,7 @@ import CardSpriteThumb from '@/matchmaking/components/CardSpriteThumb.vue';
 import { getDeckCover } from '@/card/deck-cover';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import FoilEffectOptions from './FoilEffectOptions.vue';
+import CardSkinOptions from './CardSkinOptions.vue';
 import { useCollectionPage } from './useCollectionPage';
 
 const { deckBuilder, isDeckCosmeticsOpened } = useCollectionPage();
@@ -30,7 +31,8 @@ const selectedCoverId = computed(() => {
 
 const CATEGORIES = [
   { id: 'cover', label: 'Cover', icon: 'mdi:image-frame' },
-  { id: 'foil', label: 'Foil effect', icon: 'mdi:star-four-points' }
+  { id: 'foil', label: 'Foil effect', icon: 'mdi:star-four-points' },
+  { id: 'skin', label: 'Card skin', icon: 'mdi:cards-outline' }
 ] as const;
 const category = ref<(typeof CATEGORIES)[number]['id']>('cover');
 </script>
@@ -89,7 +91,8 @@ const category = ref<(typeof CATEGORIES)[number]['id']>('cover');
           </ul>
         </template>
 
-        <FoilEffectOptions v-else :card-id="null" />
+        <FoilEffectOptions v-else-if="category === 'foil'" :card-id="null" />
+        <CardSkinOptions v-else />
       </section>
     </div>
   </UiModal>

@@ -29,7 +29,11 @@ const isFactionPickerOpened = ref(false);
       <ul v-else class="deck-grid fancy-scrollbar">
         <li v-for="deck in decks" :key="deck.id">
           <SelectableSounds>
-            <PlayerDeckCard :deck="deck" @click="editDeck(deck.id)" />
+            <PlayerDeckCard
+              :deck="deck"
+              :card-skin-id="deck.cardSkinId ?? undefined"
+              @click="editDeck(deck.id)"
+            />
           </SelectableSounds>
         </li>
         <li>

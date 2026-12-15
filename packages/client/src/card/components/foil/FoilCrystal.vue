@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { RARITIES, CARD_KINDS } from '@game/engine/src/card/card.enums';
+import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import type { CardKind, Rarity } from '@game/engine/src/card/card.enums';
 import { match } from 'ts-pattern';
 import { useEventListener } from '@vueuse/core';
 import type { SpriteData } from '@/assets';
 import { CARD_LAYOUT, type Rect } from './small-card/foilLayouts';
 import { useFoilActor } from './small-card/useFoilActor';
+import {
+  getCardFrontTemplate,
+  getCardSkinAssetKey
+} from '@/card/card-skin-assets';
 
 /**
  * The foil of the small card, on the normal sized one. It adds a plate under everything on the card,
@@ -22,10 +26,12 @@ const {
   hasLightning,
   hasSingularity,
   lightningSpeed = 1,
-  lightningDistance = 6
+  lightningDistance = 6,
+  cardSkinId = 'default'
 } = defineProps<{
   kind: CardKind;
   rarity: Rarity;
+  cardSkinId?: string;
   sprite: SpriteData;
   spriteFrame: () => number;
   angle: { x: number; y: number };
@@ -82,17 +88,16 @@ const KEEP_CLEAR: Rect[] = [
   { x: 4, y: 92, w: 119, h: 84 }
 ];
 
-const frames = computed(() =>
-  rarity === RARITIES.LEGENDARY
-    ? {
-        frame: 'ui/card/v3/card-front-legendary-foil',
-        goldFrame: 'ui/card/v3/card-front-legendary'
-      }
-    : {
-        frame: 'ui/card/v3/card-front-foil',
-        goldFrame: 'ui/card/v3/card-front'
-      }
-);
+const frames = computed(() => ({
+  frame: getCardSkinAssetKey(
+    cardSkinId,
+    getCardFrontTemplate({ rarity, isFoil: true })
+  ),
+  goldFrame: getCardSkinAssetKey(
+    cardSkinId,
+    getCardFrontTemplate({ rarity, isFoil: false })
+  )
+}));
 
 const back = useTemplateRef<HTMLCanvasElement>('back');
 const front = useTemplateRef<HTMLCanvasElement>('front');

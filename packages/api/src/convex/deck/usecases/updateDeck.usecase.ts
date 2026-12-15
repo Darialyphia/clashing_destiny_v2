@@ -1,3 +1,4 @@
+import { DEFAULT_CARD_SKIN } from '@game/engine/src/card/card-skins';
 import { DEFAULT_FOIL_EFFECT } from '@game/engine/src/card/foil-effects';
 import { isDefined } from '@game/shared';
 import { ensureAuthenticated } from '../../auth/auth.utils';
@@ -16,6 +17,7 @@ export interface UpdateDeckInput {
   name: string;
   foilEffectId?: string;
   coverBlueprintId?: string;
+  cardSkinId?: string;
   cards: Array<{ cardId: CardId; copies: number; foilEffectId?: string }>;
 }
 
@@ -34,19 +36,27 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
     }
   ) {}
 
-  private async ensureOwnsFoilEffects(userId: UserId, input: UpdateDeckInput) {
+  private async ensureOwnsCosmetics(userId: UserId, input: UpdateDeckInput) {
     const effectIds = [input, ...input.cards]
       .map(({ foilEffectId }) => foilEffectId)
       .filter(isDefined)
       .filter(id => id !== DEFAULT_FOIL_EFFECT.id);
-    if (effectIds.length === 0) return;
+    const skinId =
+      input.cardSkinId && input.cardSkinId !== DEFAULT_CARD_SKIN.id
+        ? input.cardSkinId
+        : null;
+    if (effectIds.length === 0 && !skinId) return;
 
     const cosmetics = await this.ctx.ownedCosmeticRepo.getByOwnerId(userId);
-    const ownedIds = cosmetics
-      .filter(({ kind }) => kind === COSMETIC_KINDS.FOIL_EFFECT)
-      .map(({ itemId }) => itemId);
-    if (effectIds.some(id => !ownedIds.includes(id))) {
+    const ownedIds = (kind: string) =>
+      cosmetics.filter(cosmetic => cosmetic.kind === kind).map(({ itemId }) => itemId);
+
+    const ownedEffectIds = ownedIds(COSMETIC_KINDS.FOIL_EFFECT);
+    if (effectIds.some(id => !ownedEffectIds.includes(id))) {
       throw new DomainError('You do not own this foil effect');
+    }
+    if (skinId && !ownedIds(COSMETIC_KINDS.CARD_SKIN).includes(skinId)) {
+      throw new DomainError('You do not own this card skin');
     }
   }
 
@@ -60,12 +70,13 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
       throw new DomainError('You do not have permission to update this deck');
     }
 
-    await this.ensureOwnsFoilEffects(session.userId, input);
+    await this.ensureOwnsCosmetics(session.userId, input);
 
     deck.update({
       name: input.name,
       foilEffectId: input.foilEffectId,
       coverBlueprintId: input.coverBlueprintId,
+      cardSkinId: input.cardSkinId,
       cards: input.cards
     });
     await this.ctx.deckRepo.save(deck);

@@ -25,6 +25,10 @@ import { useRouteQuery } from '@vueuse/router';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import { useToast } from '@/ui/composables/useToast';
 import type { DeckFactionId } from '@game/engine/src/card/factions/factions';
+import {
+  DEFAULT_CARD_SKIN,
+  getCardSkin
+} from '@game/engine/src/card/card-skins';
 
 export type DeckChange = {
   type: 'added' | 'removed';
@@ -70,12 +74,18 @@ export type CollectionContext = CardListContext & {
   deckEditorOptions: Ref<{ collapseFoil: boolean }>;
   /** the foil effect a card has in the deck being edited, null when none is */
   getFoilEffectId: (cardId: string) => string | null;
+  /** the skin of the cards: the one of the deck being edited, the default one otherwise */
+  cardSkinId: Ref<string>;
   /** the card of the deck the player is choosing a foil effect for */
   foilEffectCardId: Ref<Nullable<string>>;
-  /** whether the player is choosing the sprite and foil effect of the deck being edited */
+  /** whether the player is choosing the sprite, foil effect and card skin of the deck being edited */
   isDeckCosmeticsOpened: Ref<boolean>;
-  /** saves the deck being edited, then opens the foil effects of the shop */
-  goToFoilEffectShop: () => Promise<void>;
+  /** saves the deck being edited, then opens a category of cosmetics of the shop */
+  goToCosmeticShop: (
+    categoryId:
+      | typeof SHOP_CATEGORIES.FOIL_EFFECTS.id
+      | typeof SHOP_CATEGORIES.CARD_SKINS.id
+  ) => Promise<void>;
 };
 
 export const CollectionInjectionKey = Symbol(
@@ -137,6 +147,7 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
         factionId: newDeck.factionId,
         foilEffectId: newDeck.foilEffectId,
         coverBlueprintId: newDeck.coverBlueprintId,
+        cardSkinId: newDeck.cardSkinId,
         isEqual(first, second) {
           return first.meta.cardId === second.meta.cardId;
         },
@@ -191,6 +202,7 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
     name: deckBuilder.value.deck.name,
     foilEffectId: deckBuilder.value.deck.foilEffectId ?? undefined,
     coverBlueprintId: deckBuilder.value.deck.coverBlueprintId ?? undefined,
+    cardSkinId: deckBuilder.value.deck.cardSkinId ?? undefined,
     cards: deckBuilder.value.deck.cards.map(card => ({
       cardId: card.meta.cardId,
       copies: card.copies,
@@ -201,20 +213,21 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
   const router = useRouter();
   const { add: addToast } = useToast();
   const { mutate: saveDeckBeforeLeaving } = useUpdateDeck();
-  const goToFoilEffectShop = async () => {
-    // leaving the page would drop the changes made to the deck
-    if (
-      selectedDeck.value &&
-      !(await saveDeckBeforeLeaving(getDeckUpdate(selectedDeck.value.id)))
-    ) {
-      addToast({ title: 'Your deck could not be saved', variant: 'error' });
-      return;
-    }
-    router.push({
-      name: 'Shop',
-      query: { category: SHOP_CATEGORIES.FOIL_EFFECTS.id, from: 'Decks' }
-    });
-  };
+  const goToCosmeticShop: CollectionContext['goToCosmeticShop'] =
+    async categoryId => {
+      // leaving the page would drop the changes made to the deck
+      if (
+        selectedDeck.value &&
+        !(await saveDeckBeforeLeaving(getDeckUpdate(selectedDeck.value.id)))
+      ) {
+        addToast({ title: 'Your deck could not be saved', variant: 'error' });
+        return;
+      }
+      router.push({
+        name: 'Shop',
+        query: { category: categoryId, from: 'Decks' }
+      });
+    };
 
   const { mutate: deleteDeck, isLoading: isDeletingDeck } = useDeleteDeck(
     () => {
@@ -342,9 +355,14 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
       isEditingDeck.value
         ? deckBuilder.value.getCardFoilEffectId(cardId)
         : null,
+    cardSkinId: computed(() =>
+      isEditingDeck.value
+        ? getCardSkin(deckBuilder.value.deck.cardSkinId).id
+        : DEFAULT_CARD_SKIN.id
+    ),
     foilEffectCardId: ref(null),
     isDeckCosmeticsOpened: ref(false),
-    goToFoilEffectShop
+    goToCosmeticShop
   };
 
   provide(CollectionInjectionKey, api);

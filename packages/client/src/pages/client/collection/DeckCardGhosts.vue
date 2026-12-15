@@ -5,7 +5,7 @@ import { useDeckCardDrag, type CardFlight } from './useDeckCardDrag';
 
 const FLIGHT_DURATION_MS = 320;
 
-const { deckFactionId, getFoilEffectId } = useCollectionPage();
+const { deckFactionId, getFoilEffectId, cardSkinId } = useCollectionPage();
 const { dragged, pointer, willDrop, flights, endFlight } = useDeckCardDrag();
 
 const vFlight = {
@@ -45,6 +45,7 @@ const vFlight = {
       <BlueprintCard
         :blueprint="dragged.card.blueprint"
         :deck-faction-id="deckFactionId"
+        :card-skin-id="cardSkinId"
         :is-foil="dragged.card.isFoil"
         :foil-effect-id="getFoilEffectId(dragged.card.cardId)"
         :is-tilt-enabled="false"
@@ -59,6 +60,7 @@ const vFlight = {
       <BlueprintCard
         :blueprint="flight.card.blueprint"
         :deck-faction-id="deckFactionId"
+        :card-skin-id="cardSkinId"
         :is-foil="flight.card.isFoil"
         :foil-effect-id="getFoilEffectId(flight.card.cardId)"
         :is-tilt-enabled="false"

@@ -26,7 +26,8 @@ const {
   isTiltEnabled = true,
   masked = {},
   isArtHidden = false,
-  deckFactionId = null
+  deckFactionId = null,
+  cardSkinId = 'default'
 } = defineProps<{
   blueprint: CardBlueprint;
   // the foil effect it uses instead of its default one
@@ -38,6 +39,7 @@ const {
   isArtHidden?: boolean;
   // the faction of the deck the card is shown for: Off-faction cards show their reduced Supply
   deckFactionId?: FactionId | null;
+  cardSkinId?: string;
 }>();
 
 const baseManaSupply = computed<number | undefined>(
@@ -108,6 +110,7 @@ const sprite = computed(() => {
     }"
     :is-tilt-enabled="isTiltEnabled"
     :sprite="sprite"
+    :card-skin-id="cardSkinId"
   />
 </template>
 

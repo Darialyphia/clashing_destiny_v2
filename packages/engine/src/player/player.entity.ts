@@ -25,6 +25,8 @@ export type PlayerOptions = {
     cards: { blueprintId: string; isFoil: boolean; foilEffectId?: string | null }[];
     // the faction the deck is built for; without one, no card is Off-faction
     factionId?: DeckFactionId | null;
+    // what the front of every card of the player looks like, the default skin if there is none
+    cardSkinId?: string | null;
   };
 };
 
@@ -260,6 +262,10 @@ export class Player
 
   get deckFactionId(): DeckFactionId | null {
     return this.options.deck.factionId ?? null;
+  }
+
+  get cardSkinId(): string | null {
+    return this.options.deck.cardSkinId ?? null;
   }
 
   get level() {

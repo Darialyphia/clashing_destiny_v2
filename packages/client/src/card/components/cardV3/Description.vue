@@ -86,6 +86,7 @@ useResizeObserver(descriptionBox, resizeDescription);
   -webkit-text-stroke: calc(2px * var(--pixel-scale)) black;
   paint-order: stroke fill;
   padding-inline: calc(2px * var(--pixel-scale));
+  text-shadow: 0 0 2px white;
   &.is-multi-line {
     text-align: left;
   }

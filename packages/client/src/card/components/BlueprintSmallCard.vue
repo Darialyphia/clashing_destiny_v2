@@ -7,12 +7,14 @@ import { sprites } from '@/assets';
 const {
   blueprint,
   foilEffectId = null,
-  foilOverrides = {}
+  foilOverrides = {},
+  cardSkinId = 'default'
 } = defineProps<{
   blueprint: CardBlueprint;
   // the foil effect it uses instead of its default one
   foilEffectId?: string | null;
   foilOverrides?: Partial<CardBlueprint['art'][string]['foil']>;
+  cardSkinId?: string;
 }>();
 
 const foil = computed(() => ({
@@ -53,6 +55,7 @@ defineExpose({
       manaCost: (blueprint as any).manaCost
     }"
     :sprite
+    :card-skin-id="cardSkinId"
   />
 </template>
 

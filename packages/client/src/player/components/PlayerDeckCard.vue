@@ -22,6 +22,11 @@ import type { FactionId } from '@game/engine/src/card/factions/factions';
 import FactionIcon from '@/card/components/FactionIcon.vue';
 import { getDeckCover } from '@/card/deck-cover';
 import { useResizeObserver } from '@vueuse/core';
+import { assets } from '@/assets';
+import {
+  DECK_INVALID_ASSET_KEY,
+  getCardSkinAssetKey
+} from '@/card/card-skin-assets';
 
 export type DisplayedDeck = {
   id: string;
@@ -37,9 +42,15 @@ export type DisplayedDeck = {
   }[];
   isValid: DeckValidationResult;
 };
-const { deck } = defineProps<{
+const { deck, cardSkinId = 'default' } = defineProps<{
   deck: DisplayedDeck;
+  cardSkinId?: string;
 }>();
+
+const deckBg = computed(
+  () => assets[getCardSkinAssetKey(cardSkinId, 'deck')].css
+);
+const invalidDeckBg = assets[DECK_INVALID_ASSET_KEY].css;
 
 const mainDeck = computed(() =>
   deck.cards.map(card => ({
@@ -245,7 +256,10 @@ const route = useRoute();
               :key="card.blueprint.id"
               class="detail-card"
             >
-              <BlueprintSmallCard :blueprint="card.blueprint" />
+              <BlueprintSmallCard
+                :blueprint="card.blueprint"
+                :card-skin-id="cardSkinId"
+              />
               <div class="copies">
                 {{ card.copies }}
               </div>
@@ -278,12 +292,12 @@ const route = useRoute();
   padding: var(--size-2) var(--size-4);
   width: calc(113px * 2);
   height: calc(141px * 2);
-  background: url(@/assets/ui/card/v3/deck.png);
+  background: v-bind(deckBg);
   background-size: cover;
 
   /* border: solid 1px hsl(var(--color-primary-hsl) / 0.5); */
   &.invalid {
-    background: url(@/assets/ui/card/v3/deck-invalid.png);
+    background: v-bind(invalidDeckBg), v-bind(deckBg);
     background-size: cover;
   }
 }

@@ -2,6 +2,8 @@
 import { COSMETIC_KINDS } from '@game/api';
 import { assets } from '@/assets';
 import BlueprintSmallCard from '@/card/components/BlueprintSmallCard.vue';
+import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import { CARD_SKIN_DISPLAY } from '@/card/card-skin-display';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import ShopCard from './ShopCard.vue';
 import ShopOfferModal from './ShopOfferModal.vue';
@@ -42,6 +44,13 @@ const foilEffectId = computed(() => {
 const showcase = computed(
   () => foilEffectId.value && FOIL_EFFECT_DISPLAY[foilEffectId.value].showcase
 );
+// card skins are shown on a card too, the normal sized one where they are seen best
+const cardSkinId = computed(() => {
+  const cosmetic = offer.contents.find(reward => reward.type === 'cosmetic');
+  return cosmetic?.kind === COSMETIC_KINDS.CARD_SKIN
+    ? cosmetic.itemId
+    : undefined;
+});
 // the foil flares up as the offer is looked at
 const foilPreview = useTemplateRef('foilPreview');
 
@@ -108,6 +117,13 @@ const isDetailsModalOpened = ref(false);
         :blueprint="showcase"
         :foil-effect-id="foilEffectId"
         is-foil
+      />
+      <BlueprintCard
+        v-else-if="cardSkinId"
+        class="card-skin-preview"
+        :blueprint="CARD_SKIN_DISPLAY[cardSkinId].showcase"
+        :card-skin-id="cardSkinId"
+        :is-tilt-enabled="false"
       />
       <img v-else-if="icon" :src="icon" alt="" class="offer-icon" />
     </template>
@@ -197,6 +213,11 @@ const isDetailsModalOpened = ref(false);
 
 .foil-preview {
   --pixel-scale: 2;
+  filter: drop-shadow(0 10px 14px #000c);
+}
+
+.card-skin-preview {
+  --pixel-scale: 1;
   filter: drop-shadow(0 10px 14px #000c);
 }
 
