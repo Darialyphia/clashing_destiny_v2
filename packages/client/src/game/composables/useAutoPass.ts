@@ -2,24 +2,15 @@ import type { GameClient } from '@game/engine/src/client/client';
 import { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import type { PlayerViewModel } from '@game/engine/src/client/view-models/player.model';
 import {
-  CARD_LOCATIONS,
-  type CardLocation
-} from '@game/engine/src/card/card.enums';
-import {
   COMBAT_STEPS,
   GAME_PHASES,
   INTERACTION_STATES
 } from '@game/engine/src/game/game.enums';
 import type { Ref } from 'vue';
 import { useUserSettings } from '@/shared/composables/useUserSettings';
+import { isDefined } from '@game/shared';
 
 const AUTO_PASS_DELAY_MS = 1000;
-
-const BOARD_LOCATIONS: Array<CardLocation | null> = [
-  CARD_LOCATIONS.BASE,
-  CARD_LOCATIONS.LEFT_BATTLEFIELD,
-  CARD_LOCATIONS.RIGHT_BATTLEFIELD
-];
 
 const hasBoardAction = (card: CardViewModel) =>
   card.canMove ||
@@ -27,30 +18,34 @@ const hasBoardAction = (card: CardViewModel) =>
   card.canScore ||
   card.abilities.some(ability => ability.canUse);
 
-// whether the player has nothing left to do but pass
 const canAutoPass = (client: GameClient, playerId: string) => {
   if (client.isSpectator) return false;
   const state = client.state;
 
-  // the same rules as the pass button
   if (state.phase.state !== GAME_PHASES.MAIN) return false;
   if (state.interaction.state !== INTERACTION_STATES.IDLE) return false;
   if (!client.getActivePlayerIds().includes(playerId)) return false;
-
   if (state.turn.initiativePlayer !== playerId) return false;
-  // a combat in progress may still ask for a decision, such as blocking or retaliating
   if (state.combat.step !== COMBAT_STEPS.DECLARE_ATTACKER) return false;
 
   const player = state.entities[playerId] as PlayerViewModel;
-  if (player.hand.some(card => card.canPlay)) return false;
+  const canPlayCardInHand = player.hand.some(card => {
+    return card.canPlay;
+  });
+  if (canPlayCardInHand) return false;
 
-  return !Object.values(state.entities).some(
-    entity =>
-      entity instanceof CardViewModel &&
-      entity.player?.id === playerId &&
-      BOARD_LOCATIONS.includes(entity.location) &&
-      hasBoardAction(entity)
-  );
+  const cardsOnBoard = [
+    ...player.base,
+    ...player.leftBattlefield.spaces,
+    ...player.rightBattlefield.spaces
+  ]
+    .map(space => space.card)
+    .filter(isDefined);
+
+  return cardsOnBoard.every(card => {
+    const hasAction = hasBoardAction(card);
+    return !hasAction;
+  });
 };
 
 /**
@@ -82,9 +77,8 @@ export const useAutoPass = ({
     if (key === null) return;
     const timeout = setTimeout(() => {
       // the state may have moved on during the delay
-
       if (autoPassKey.value !== key || !isAutoPassPossible()) return;
-      // client.value.pass();
+      client.value.pass();
     }, AUTO_PASS_DELAY_MS);
     onCleanup(() => clearTimeout(timeout));
   });
