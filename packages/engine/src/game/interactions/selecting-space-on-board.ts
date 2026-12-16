@@ -79,6 +79,14 @@ export class SelectingSpaceOnBoardContext {
     return this.options.aiHints;
   }
 
+  get canCancel() {
+    return this.options.canCancel;
+  }
+
+  get canCommitSelection() {
+    return this.canCommit(this._selectedSpaces);
+  }
+
   get AOEForNextSpace() {
     return Object.fromEntries(
       this.elligibleSpaces.map(space => {

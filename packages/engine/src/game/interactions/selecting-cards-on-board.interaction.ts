@@ -77,6 +77,14 @@ export class SelectingCardOnBoardContext {
     return this.options.aiHints;
   }
 
+  get canCancel() {
+    return this.options.canCancel;
+  }
+
+  get canCommitSelection() {
+    return this.canCommit(this._selectedCards);
+  }
+
   serialize() {
     return {
       players: this.players.map(player => player.id),

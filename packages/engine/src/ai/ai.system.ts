@@ -5,7 +5,7 @@ import type { SerializedInput } from '../input/input-system';
 import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../game/game.enums';
 import { isArtifact, isMinion } from '../card/card-utils';
 import { evaluatePass } from './evaluation';
-import { clampAiScore } from './ai-score';
+import { AI_SCORE, clampAiScore } from './ai-score';
 
 export type AIMove = {
   input: SerializedInput;
@@ -27,21 +27,47 @@ export class AISystem {
     return this.game.activePlayers.map(p => p.id).includes(this.playerId);
   }
 
+  // cards whose play the AI cancelled this turn
+  private cancelledPlays = new Set<string>();
+
+  private unsubscribers: Array<() => void> = [];
+
   initialize() {
-    this.game.on(GAME_EVENTS.NEW_SNAPSHOT, async () => {
-      if (!this.isActive) return;
-      const possibleMoves = this.collectPossibleMoves().map(move => ({
-        ...move,
-        score: clampAiScore(move.score, reason =>
-          this.game.logger.warn(
-            `[AI] invalid score for ${move.input.type}: ${reason}`,
-            move.input
-          )
+    this.unsubscribers.push(
+      this.game.on(GAME_EVENTS.TURN_START, () => {
+        this.cancelledPlays.clear();
+      }),
+      this.game.on(GAME_EVENTS.CANCEL_PLAY, event => {
+        if (event.data.card.player.equals(this.player)) {
+          this.cancelledPlays.add(event.data.card.id);
+        }
+      }),
+      this.game.on(GAME_EVENTS.NEW_SNAPSHOT, () => this.playBestMove())
+    );
+  }
+
+  shutdown() {
+    this.unsubscribers.forEach(unsubscribe => unsubscribe());
+    this.unsubscribers = [];
+  }
+
+  /**
+   * picks the best scoring move and plays it, if the AI player is the one expected to act
+   */
+  async playBestMove() {
+    if (!this.isActive) return;
+    const possibleMoves = this.collectPossibleMoves().map(move => ({
+      ...move,
+      score: clampAiScore(move.score, reason =>
+        this.game.logger.warn(
+          `[AI] invalid score for ${move.input.type}: ${reason}`,
+          move.input
         )
-      }));
-      const bestMove = possibleMoves.sort((a, b) => b.score - a.score)[0];
-      await this.game.dispatch(bestMove.input);
-    });
+      )
+    }));
+    const bestMove = possibleMoves.sort((a, b) => b.score - a.score)[0];
+    if (!bestMove) return;
+    await this.game.dispatch(bestMove.input);
   }
 
   onUpdate(input: SerializedInput) {
@@ -125,44 +151,46 @@ export class AISystem {
         });
       })
       .with({ state: INTERACTION_STATES.SELECTING_CARDS_ON_BOARD }, ctx => {
+        moves.push(
+          ...this.getSelectionExitMoves(
+            ctx.ctx.canCommitSelection,
+            ctx.ctx.canCancel,
+            'commitCardSelection'
+          )
+        );
         const choices = this.game.cardSystem
           .getAllCardsInPlay()
           .filter(card => ctx.ctx.isElligible(card, ctx.ctx.selectedCards));
-        const [bestChoice] = choices.sort((a, b) => {
-          const aScore = ctx.ctx.aiHints.shouldPick(a, this.game, this.player, ctx.ctx);
-          const bScore = ctx.ctx.aiHints.shouldPick(b, this.game, this.player, ctx.ctx);
-          return bScore - aScore;
-        });
-        moves.push({
-          input: {
-            type: 'selectCardOnBoard',
-            payload: {
-              playerId: this.playerId,
-              cardId: bestChoice.id
-            }
-          },
-          score: 100
-        });
+        for (const card of choices) {
+          moves.push({
+            input: {
+              type: 'selectCardOnBoard',
+              payload: { playerId: this.playerId, cardId: card.id }
+            },
+            score: ctx.ctx.aiHints.shouldPick(card, this.game, this.player, ctx.ctx)
+          });
+        }
       })
       .with({ state: INTERACTION_STATES.SELECTING_SPACE_ON_BOARD }, ctx => {
+        moves.push(
+          ...this.getSelectionExitMoves(
+            ctx.ctx.canCommitSelection,
+            ctx.ctx.canCancel,
+            'commitSpaceSelection'
+          )
+        );
         const spaces = this.game.boardSystem.boardSpaces.filter(space =>
           ctx.ctx.isElligible(space, ctx.ctx.selectedSpaces)
         );
-        const [bestSpace] = spaces.sort((a, b) => {
-          const aScore = ctx.ctx.aiHints.shouldPick(a, this.game, this.player, ctx.ctx);
-          const bScore = ctx.ctx.aiHints.shouldPick(b, this.game, this.player, ctx.ctx);
-          return bScore - aScore;
-        });
-        moves.push({
-          input: {
-            type: 'selectSpaceOnBoard',
-            payload: {
-              playerId: this.playerId,
-              id: bestSpace.id
-            }
-          },
-          score: 100
-        });
+        for (const space of spaces) {
+          moves.push({
+            input: {
+              type: 'selectSpaceOnBoard',
+              payload: { playerId: this.playerId, id: space.id }
+            },
+            score: ctx.ctx.aiHints.shouldPick(space, this.game, this.player, ctx.ctx)
+          });
+        }
       })
       .with({ state: INTERACTION_STATES.CHOOSING_CHAIN_EFFECT }, () => {
         return []; // not relevant, games does not have effec tchains anymore
@@ -172,6 +200,31 @@ export class AISystem {
       })
       .exhaustive();
 
+    return moves;
+  }
+
+  /**
+   * committing or cancelling a selection is worth as much as passing: a pick must beat it to be made
+   * they are listed before the picks so that a pick only scoring as much as doing nothing is not made
+   */
+  private getSelectionExitMoves(
+    canCommit: boolean,
+    canCancel: boolean,
+    commitType: 'commitCardSelection' | 'commitSpaceSelection'
+  ): AIMove[] {
+    const moves: AIMove[] = [];
+    if (canCommit) {
+      moves.push({
+        input: { type: commitType, payload: { playerId: this.playerId } },
+        score: AI_SCORE.PASS
+      });
+    }
+    if (canCancel) {
+      moves.push({
+        input: { type: 'cancelInteraction', payload: { playerId: this.playerId } },
+        score: AI_SCORE.PASS
+      });
+    }
     return moves;
   }
 
@@ -246,6 +299,8 @@ export class AISystem {
 
     for (const card of this.player.cardManager.hand) {
       if (!card.canPlay()) continue;
+      // the AI already backed out of playing this card this turn: playing it again would loop
+      if (this.cancelledPlays.has(card.id)) continue;
       moves.push({
         input: { type: 'declarePlayCard', payload: { playerId, id: card.id } },
         score: card.blueprint.aiHints.shouldPlay(this.game, card)

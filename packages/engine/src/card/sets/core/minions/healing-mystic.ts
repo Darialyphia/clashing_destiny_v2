@@ -1,4 +1,6 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { healOnEnterTrait } from '../../../../ai/minion-traits';
+import { pickHealTarget } from '../../../../ai/pick-hints';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
@@ -58,7 +60,7 @@ export const healingMystic: MinionBlueprint = {
               m => m.isAlly(card)
             ),
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickHealTarget(CONFIG.HEAL)
             }
           });
           if (targetResult.cancelled) return;
@@ -71,5 +73,5 @@ export const healingMystic: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, healOnEnterTrait(CONFIG.HEAL))
 };

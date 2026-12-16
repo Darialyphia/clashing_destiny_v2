@@ -196,14 +196,21 @@ export type CombatPrediction = {
   attackerDies: boolean;
 };
 
+export type CombatPredictionOptions = {
+  // pretends the target has this much more hp, to evaluate effects like heals before they happen
+  targetHpBonus?: number;
+};
+
 /**
  * predicts the outcome of a combat without mutating the game state
  * assumes the defender always retaliates when allowed to
  */
 export const predictCombat = (
   attacker: MinionCard,
-  target: MinionCard
+  target: MinionCard,
+  { targetHpBonus = 0 }: CombatPredictionOptions = {}
 ): CombatPrediction => {
+  const targetHp = target.remainingHp + targetHpBonus;
   const attackerDamage = new CombatDamage(attacker, target).getFinalAmount(target);
   const canRetaliate =
     attacker.canBeRetaliatedBy(target) &&
@@ -217,7 +224,7 @@ export const predictCombat = (
 
   let damageToTarget = attackerDamage;
   let damageToAttacker = retaliationDamage;
-  if (attackerFirst && attackerDamage >= target.remainingHp) {
+  if (attackerFirst && attackerDamage >= targetHp) {
     damageToAttacker = 0;
   }
   if (defenderFirst && retaliationDamage >= attacker.remainingHp) {
@@ -227,7 +234,7 @@ export const predictCombat = (
   return {
     damageToTarget,
     damageToAttacker,
-    targetDies: damageToTarget >= target.remainingHp,
+    targetDies: damageToTarget >= targetHp,
     attackerDies: damageToAttacker >= attacker.remainingHp
   };
 };
@@ -413,13 +420,17 @@ export const evaluateMinionScoringReward = (game: Game, minion: MinionCard) => {
  * Movement
  */
 
-const isThreatenedOnBattlefield = (minion: MinionCard, zone: BattlefieldZone) =>
+const isThreatenedOnBattlefield = (
+  minion: MinionCard,
+  zone: BattlefieldZone,
+  hpBonus = 0
+) =>
   minion.player.enemyMinions.some(
     enemy =>
       enemy.location === zone &&
       !enemy.isExhausted &&
       minion.canBeAttacked(enemy) &&
-      predictCombat(enemy, minion).targetDies
+      predictCombat(enemy, minion, { targetHpBonus: hpBonus }).targetDies
   );
 
 const getBestKillOnBattlefield = (
@@ -496,4 +507,48 @@ export const evaluateMinionMovementReward = (
   if (reward <= 0) return NO_MOVE_INCENTIVE_VALUE - danger;
 
   return reward * MOVE_REWARD_MODIFIER - danger;
+};
+
+/**
+ * Healing
+ */
+
+/**
+ * the worth for a player of healing a minion:
+ * - the hp actually restored (healing an undamaged minion is worthless)
+ * - plus the minion's threat if the heal takes it out of lethal range of an enemy attack
+ * healing an enemy minion is worth the opposite
+ */
+export const evaluateHeal = (
+  game: Game,
+  healer: Player,
+  target: MinionCard,
+  amount: number
+) => {
+  const restoredHp = Math.min(amount, target.maxHp - target.remainingHp);
+  if (restoredHp <= 0) return 0;
+
+  let value = stats(restoredHp);
+  const zone = target.battlefield?.zone;
+  if (
+    zone &&
+    isThreatenedOnBattlefield(target, zone) &&
+    !isThreatenedOnBattlefield(target, zone, restoredHp)
+  ) {
+    value += evaluateMinionThreatOnBoard(game, target);
+  }
+
+  return target.player.equals(healer) ? value : -value;
+};
+
+/**
+ * the worth of the best heal a player could make right now, 0 if no heal is worth making
+ */
+export const evaluateBestHeal = (game: Game, healer: Player, amount: number) => {
+  const values = game.cardSystem
+    .getAllCardsInPlay()
+    .filter(isMinion)
+    .map(minion => evaluateHeal(game, healer, minion, amount));
+
+  return Math.max(0, ...values);
 };
