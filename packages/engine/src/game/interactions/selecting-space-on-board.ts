@@ -46,7 +46,7 @@ export class SelectingSpaceOnBoardContext {
   }
   private _selectedSpaces: BoardSpace[] = [];
 
-  private isElligible: (space: BoardSpace, selectedSpaces: BoardSpace[]) => boolean;
+  readonly isElligible: (space: BoardSpace, selectedSpaces: BoardSpace[]) => boolean;
 
   private _canCommit: (selectedSpaces: BoardSpace[]) => boolean;
 

@@ -42,7 +42,7 @@ export class AISystem {
     const moves: AIMove[] = [];
     const interactionCtx = this.game.interaction.getContext();
     match(interactionCtx)
-      .with({ state: INTERACTION_STATES.IDLE }, ctx => {
+      .with({ state: INTERACTION_STATES.IDLE }, () => {
         const idleMoves = this.getIdleMoves();
         if (!idleMoves.length) {
           moves.push({
@@ -115,7 +115,9 @@ export class AISystem {
         });
       })
       .with({ state: INTERACTION_STATES.SELECTING_CARDS_ON_BOARD }, ctx => {
-        const choices = this.game.cardSystem.getAllCardsInPlay();
+        const choices = this.game.cardSystem
+          .getAllCardsInPlay()
+          .filter(card => ctx.ctx.isElligible(card, ctx.ctx.selectedCards));
         const [bestChoice] = choices.sort((a, b) => {
           const aScore = ctx.ctx.aiHints.shouldPick(a, this.game, this.player, ctx.ctx);
           const bScore = ctx.ctx.aiHints.shouldPick(b, this.game, this.player, ctx.ctx);
@@ -133,7 +135,9 @@ export class AISystem {
         });
       })
       .with({ state: INTERACTION_STATES.SELECTING_SPACE_ON_BOARD }, ctx => {
-        const spaces = this.game.boardSystem.boardSpaces;
+        const spaces = this.game.boardSystem.boardSpaces.filter(space =>
+          ctx.ctx.isElligible(space, ctx.ctx.selectedSpaces)
+        );
         const [bestSpace] = spaces.sort((a, b) => {
           const aScore = ctx.ctx.aiHints.shouldPick(a, this.game, this.player, ctx.ctx);
           const bScore = ctx.ctx.aiHints.shouldPick(b, this.game, this.player, ctx.ctx);

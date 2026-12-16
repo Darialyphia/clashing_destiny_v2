@@ -43,7 +43,7 @@ export class SelectingCardOnBoardContext {
 
   private timeoutFallback: AnyCard[];
 
-  private isElligible: (card: AnyCard, selectedCards: AnyCard[]) => boolean;
+  readonly isElligible: (card: AnyCard, selectedCards: AnyCard[]) => boolean;
 
   private canCommit: (selectedCards: AnyCard[]) => boolean;
 
