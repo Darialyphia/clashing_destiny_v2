@@ -564,7 +564,10 @@ export class MinionCard extends Card<
         new PointAOEShape(this.game, {
           targetingType: AOE_TARGETING_TYPE.EMPTY,
           player: this.player
-        })
+        }),
+      aiHints: {
+        shouldPick: () => 1
+      }
     });
 
     return result;

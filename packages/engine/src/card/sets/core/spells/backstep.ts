@@ -66,6 +66,7 @@ export const backstep: SpellBlueprint<MinionCard> = {
     const destination = await emptyBoardSpaceTargetRules.getTargets({
       game,
       card,
+      aiHints: { shouldPick: () => 1 },
       predicate: space =>
         space.player.equals(card.player) && space.position.zone === CARD_LOCATIONS.BASE,
       label: 'Select a space to move the minion to.'

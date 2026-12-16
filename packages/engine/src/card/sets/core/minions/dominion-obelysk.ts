@@ -70,7 +70,10 @@ export const dominionObelysk: MinionBlueprint = {
           timeoutFallback: emptyBoardSpaceTargetRules.defaultTimeoutFallback(
             game,
             space => space.isInBase && space.player.equals(card.player)
-          )
+          ),
+          aiHints: {
+            shouldPick: () => 1
+          }
         }),
       manaCost: 1,
       aiHints: {

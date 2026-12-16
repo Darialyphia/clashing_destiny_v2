@@ -34,6 +34,7 @@ export const entropicDecay: SpellBlueprint = {
     battlefieldTargetRules.getTargets({
       game,
       card,
+      aiHints: { shouldPick: () => 1 },
       label: 'Select a battlefield',
       canCancel: true
     }),

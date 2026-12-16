@@ -33,7 +33,12 @@ export const decimate: SpellBlueprint = {
   shouldHideTargetArrows: true,
   canPlay: () => true,
   getTargets: (game, card) =>
-    anywhereTargetRules.getTargets({ game, card, canCancel: true }),
+    anywhereTargetRules.getTargets({
+      game,
+      card,
+      canCancel: true,
+      aiHints: { shouldPick: () => 1 }
+    }),
   async onInit() {},
   async onPlay(game, card) {
     const targets = game.cardSystem.cards

@@ -53,6 +53,7 @@ export const mistWalking: SpellBlueprint<MinionCard> = {
     const destination = await emptyBoardSpaceTargetRules.getTargets({
       game,
       card,
+      aiHints: { shouldPick: () => 1 },
       predicate: space =>
         space.player.equals(card.player) && minionToMove.result.cards[0].canMoveTo(space),
       label: 'Select a space to move the minion to.'

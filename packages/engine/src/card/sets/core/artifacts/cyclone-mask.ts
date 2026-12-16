@@ -122,7 +122,10 @@ export const cycloneMask: ArtifactBlueprint = {
                     card,
                     canCancel: false,
                     predicate: space => space.player.equals(minionToMove.player),
-                    label: 'Select a space to move the minion to.'
+                    label: 'Select a space to move the minion to.',
+                    aiHints: {
+                      shouldPick: () => 1
+                    }
                   });
 
                   if (destination.cancelled) return;

@@ -61,6 +61,7 @@ export const skyBurial: SpellBlueprint = {
     emptyBoardSpaceTargetRules.getTargets({
       game,
       card,
+      aiHints: { shouldPick: () => 1 },
       canCancel: true,
       predicate: space => space.position.zone === CARD_LOCATIONS.BASE
     }),

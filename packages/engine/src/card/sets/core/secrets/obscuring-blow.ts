@@ -84,7 +84,10 @@ export const obscuringBlow = defineSecretBlueprint({
       canCancel: false,
       predicate: space =>
         space.player.equals(card.player) && space.position.zone === card.location,
-      label: 'Select a space to move the minion to.'
+      label: 'Select a space to move the minion to.',
+      aiHints: {
+        shouldPick: () => 1
+      }
     });
 
     if (destinationResult.cancelled) return;

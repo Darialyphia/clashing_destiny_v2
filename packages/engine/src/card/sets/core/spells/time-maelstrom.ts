@@ -34,7 +34,12 @@ export const timeMaelstrom: SpellBlueprint = {
   shouldHideTargetArrows: true,
   canPlay: () => true,
   getTargets: (game, card) =>
-    anywhereTargetRules.getTargets({ game, card, canCancel: true }),
+    anywhereTargetRules.getTargets({
+      game,
+      card,
+      canCancel: true,
+      aiHints: { shouldPick: () => 1 }
+    }),
   async onInit(game, card) {
     await card.modifiers.add(
       new LoyaltyModifier(game, card, {
