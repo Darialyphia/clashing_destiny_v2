@@ -5,6 +5,7 @@ import type { SerializedInput } from '../input/input-system';
 import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../game/game.enums';
 import { isArtifact, isMinion } from '../card/card-utils';
 import { evaluatePass } from './evaluation';
+import { clampAiScore } from './ai-score';
 
 export type AIMove = {
   input: SerializedInput;
@@ -29,7 +30,15 @@ export class AISystem {
   initialize() {
     this.game.on(GAME_EVENTS.NEW_SNAPSHOT, async () => {
       if (!this.isActive) return;
-      const possibleMoves = this.collectPossibleMoves();
+      const possibleMoves = this.collectPossibleMoves().map(move => ({
+        ...move,
+        score: clampAiScore(move.score, reason =>
+          this.game.logger.warn(
+            `[AI] invalid score for ${move.input.type}: ${reason}`,
+            move.input
+          )
+        )
+      }));
       const bestMove = possibleMoves.sort((a, b) => b.score - a.score)[0];
       await this.game.dispatch(bestMove.input);
     });

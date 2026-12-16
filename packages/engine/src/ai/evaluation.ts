@@ -6,6 +6,7 @@ import type { Player } from '../player/player.entity';
 import { CARD_LOCATIONS } from '../card/card.enums';
 import { isMinion } from '../card/card-utils';
 import { CombatDamage } from '../utils/damage';
+import { AI_SCORE, stats, vp } from './ai-score';
 
 type BattlefieldZone =
   | typeof CARD_LOCATIONS.LEFT_BATTLEFIELD
@@ -36,10 +37,10 @@ const getRemainingTurnsRatio = (game: Game) => {
 
 /**
  * Battlefield value
- * every evaluator is expressed in the same unit: BATTLEFIELD_WIN_VALUE is the worth of one victory point swing
+ * every evaluator is expressed in AI_SCORE units, see ai-score.ts
  */
 
-const BATTLEFIELD_WIN_VALUE = 10;
+const BATTLEFIELD_WIN_VALUE = vp(1);
 const DECISIVE_BATTLEFIELD_MULTIPLIER = 2;
 // the most victory points a player can gain in a single turn
 const MAX_VICTORY_POINTS_PER_TURN = 2;
@@ -77,7 +78,8 @@ const applySecretRisk = (player: Player, zone: BattlefieldZone, value: number) =
 const EXHAUSTED_THREAT_MODIFIER = 0.5;
 const IN_BASE_THREAT_MODIFIER = 0.75;
 export const evaluateMinionThreatOnBoard = (game: Game, minion: MinionCard) => {
-  let value = minion.atk + minion.commandment + minion.remainingHp;
+  if (!minion.isOnBoard) return 0;
+  let value = stats(minion.atk + minion.commandment + minion.remainingHp);
   if (minion.isExhausted) {
     value *= EXHAUSTED_THREAT_MODIFIER;
   }
@@ -179,7 +181,7 @@ export const evaluateEndOfTurn = (game: Game, player: Player) => {
  * otherwise it hands a free action to the opponent, which is the baseline every other move must beat
  */
 export const evaluatePass = (game: Game, player: Player) => {
-  if (!game.turnSystem.willPassEndTurn) return 0;
+  if (!game.turnSystem.willPassEndTurn) return AI_SCORE.PASS;
   return evaluateEndOfTurn(game, player);
 };
 
@@ -235,7 +237,8 @@ const TRADE_THREAT_RATIO = 1.2;
 // damage persists until a minion leaves the board: chip damage is worth more early in the game
 const CHIP_DAMAGE_BASE_VALUE_MODIFIER = 0.3;
 const CHIP_DAMAGE_REMAINING_TURNS_VALUE_MODIFIER = 0.4;
-const DAMAGE_TAKEN_PENALTY = 0.5;
+// per point of damage taken
+const DAMAGE_TAKEN_PENALTY = stats(0.5);
 
 const evaluateCombatTrade = (game: Game, attacker: MinionCard, target: MinionCard) => {
   const prediction = predictCombat(attacker, target);
@@ -388,9 +391,9 @@ const evaluateScoringOnBattlefield = (
     outcome === 'decisive'
       ? getBattlefieldWinValue(game, minion.player)
       : outcome === 'secured'
-        ? minion.commandment * SECURED_SCORING_VALUE_MODIFIER
+        ? stats(minion.commandment) * SECURED_SCORING_VALUE_MODIFIER
         : // the battlefield cannot be secured this turn but scoring still pressures the opponent
-          minion.commandment * CONTESTED_SCORING_VALUE_MODIFIER;
+          stats(minion.commandment) * CONTESTED_SCORING_VALUE_MODIFIER;
 
   return applySecretRisk(minion.player, zone, value);
 };
@@ -441,7 +444,7 @@ const canWinByScoringOnBattlefield = (minion: MinionCard, zone: BattlefieldZone)
 
 // moving then acting takes two actions, so the reward is worth less than acting right away
 const MOVE_REWARD_MODIFIER = 0.75;
-const NO_MOVE_INCENTIVE_VALUE = -1;
+const NO_MOVE_INCENTIVE_VALUE = vp(-0.1);
 
 /**
  * evaluates the reward for moving a minion to a specific space on the board
