@@ -7,6 +7,19 @@ import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modi
 import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import {
+  onDestroyedEvaluation,
+  getOwnerBestValue,
+  type MinionTargeting
+} from '../../../../ai/minion-traits';
+import { evaluateDestroy } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
+
+// Ephemeral banishes the minion at the end of the turn: about as good as destroying it
+const curse: MinionTargeting = {
+  getCandidates: (game, card) => singleEnemyMinionTargetRules.getCandidates(game, card),
+  evaluate: (game, card, target) => evaluateDestroy(game, card.player, target)
+};
 
 export const cursedDervish: MinionBlueprint = {
   id: 'cursed-dervish',
@@ -41,6 +54,17 @@ export const cursedDervish: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new OnDeathModifier<MinionCard>(game, card, {
+        mixins: [
+          onDestroyedEvaluation(game, card, player =>
+            getOwnerBestValue(
+              card,
+              player,
+              curse
+                .getCandidates(game, card)
+                .map(enemy => evaluateDestroy(game, player, enemy))
+            )
+          )
+        ],
         async handler() {
           if (!singleEnemyMinionTargetRules.canPlay(game, card)) return;
 
@@ -49,7 +73,7 @@ export const cursedDervish: MinionBlueprint = {
             card,
             label: 'Select an enemy minion to inflict Ephemeral',
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(curse)
             },
             timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
               game,

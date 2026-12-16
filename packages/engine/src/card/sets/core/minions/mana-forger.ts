@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isSpell } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
+import { channelTrait } from '../../../../ai/minion-traits';
+import { evaluateManaGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
   COST_REDUCTION: 1
@@ -61,5 +63,14 @@ export const manaForger: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    channelTrait((game, card) =>
+      evaluateManaGained(
+        card.player,
+        card.player,
+        CONFIG.COST_REDUCTION * card.player.cardManager.hand.filter(isSpell).length
+      )
+    )
+  )
 };

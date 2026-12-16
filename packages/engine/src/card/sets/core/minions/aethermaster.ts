@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -10,6 +10,8 @@ import type { Game } from '../../../../game/game';
 import type { Player } from '../../../../player/player.entity';
 import type { PlayerSetManaEvent } from '../../../../player/player.events';
 import { FACTION_IDS } from '../../../factions/factions';
+import { channelTrait } from '../../../../ai/minion-traits';
+import { evaluateManaGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
   MANA_GAINED: 2
@@ -66,5 +68,11 @@ export const aethermaster: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    channelTrait(
+      (game, card) => evaluateManaGained(card.player, card.player, CONFIG.MANA_GAINED),
+      { where: 'battlefield' }
+    )
+  )
 };

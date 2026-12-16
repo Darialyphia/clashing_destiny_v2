@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -6,6 +6,15 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
+
+const strike: MinionTargeting = {
+  getCandidates: (game, card) => singleEnemyMinionTargetRules.getCandidates(game, card),
+  evaluate: (game, card, target) =>
+    evaluateDamage(game, card.player, target, new AbilityDamage(1))
+};
 
 export const tutorialSunstoneTemplar: MinionBlueprint = {
   id: 'tutorial-sunstone-templar',
@@ -53,7 +62,7 @@ export const tutorialSunstoneTemplar: MinionBlueprint = {
               () => true
             ),
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(strike)
             }
           });
           if (targetResult.cancelled) return;
@@ -67,5 +76,5 @@ export const tutorialSunstoneTemplar: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, onEnterTargetTrait(strike))
 };

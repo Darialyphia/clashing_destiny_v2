@@ -1,10 +1,12 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEngageTrait, getEnemyInFront } from '../../../../ai/minion-traits';
+import { evaluateExhaust } from '../../../../ai/evaluation';
 
 export const ghostLynx: MinionBlueprint = {
   id: 'ghost-lynx',
@@ -55,5 +57,14 @@ export const ghostLynx: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // pushed back to its base, the enemy needs its move to come back: about as good as exhausting it
+    onEngageTrait((game, card, space) => {
+      const enemy = getEnemyInFront(card, space);
+      if (!enemy) return 0;
+      const hasRoomInBase = enemy.player.boardSide.base.some(space => space.isEmpty);
+      return hasRoomInBase ? evaluateExhaust(game, card.player, enemy) : 0;
+    })
+  )
 };

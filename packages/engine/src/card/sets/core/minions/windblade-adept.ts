@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { zealTrait } from '../../../../ai/minion-traits';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ZEAL: 2,
@@ -55,5 +57,10 @@ export const windbladeAdept: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    zealTrait(CONFIG.ZEAL, (game, card) =>
+      evaluateStatBuff(game, card.player, card, { atk: CONFIG.ATTACK_BUFF })
+    )
+  )
 };

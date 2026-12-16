@@ -9,6 +9,8 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 
 export const zuraelTheLifegiver: MinionBlueprint = {
   id: 'zurael-the-lifegiver',
@@ -73,6 +75,17 @@ export const zuraelTheLifegiver: MinionBlueprint = {
                 event.data.card.foilEffectId
               );
               await copy.playImmediatelyAt(space, { shouldExhaust: true });
+            }
+          }),
+          // losing an ally is softened by its copy coming back
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'destroy',
+            interceptor(value, { player, target }) {
+              if (target.equals(card) || !target.isAlly(card)) return value;
+              if (!card.player.boardSide.base.some(space => space.isEmpty)) return value;
+              return (
+                value + evaluateMinionSummoned(card.player, player, target.blueprint)
+              );
             }
           })
         ]

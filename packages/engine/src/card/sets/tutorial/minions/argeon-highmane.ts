@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTrait } from '../../../../ai/minion-traits';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 export const tutorialArgeonHighmane: MinionBlueprint = {
   id: 'tutorial-argeon-highmane',
@@ -59,5 +61,15 @@ export const tutorialArgeonHighmane: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEnterTrait((game, card) =>
+      card.player.minions.reduce(
+        (total, ally) =>
+          total +
+          evaluateStatBuff(game, card.player, ally, { cmd: 1 }, { thisTurnOnly: true }),
+        0
+      )
+    )
+  )
 };

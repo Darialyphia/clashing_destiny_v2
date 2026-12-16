@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
@@ -10,6 +10,7 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
+import { statAuraTrait } from '../../../../ai/minion-traits';
 
 const CONFIG = {
   ALLY_BUFF: { cmd: 2, atk: 2, hp: 0 }
@@ -74,5 +75,5 @@ export const grandmasterZir: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, statAuraTrait(CONFIG.ALLY_BUFF, 'allies'))
 };

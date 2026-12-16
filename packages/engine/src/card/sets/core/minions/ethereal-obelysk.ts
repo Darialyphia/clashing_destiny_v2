@@ -7,6 +7,7 @@ import { windDervish } from './wind-dervish';
 import { StructureModifier } from '../../../../modifier/modifiers/structure.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 
 export const etherealObelysk: MinionBlueprint = {
   id: 'ethereal-obelysk',
@@ -64,8 +65,12 @@ export const etherealObelysk: MinionBlueprint = {
           }
         }),
       manaCost: 1,
+      // the Dervish is Ephemeral: it is only around this turn
       aiHints: {
-        shouldUse: () => 1
+        shouldUse: (game, card) =>
+          evaluateMinionSummoned(card.player, card.player, windDervish, {
+            thisTurnOnly: true
+          })
       },
       async onResolve(game, card, targets) {
         const space = targets.spaces[0];

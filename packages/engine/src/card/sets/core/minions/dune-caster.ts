@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import {
@@ -12,9 +12,29 @@ import { windDervish } from './wind-dervish';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateStatBuff, evaluateDestroy } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 1, hp: 2 }
+};
+
+const empowerDervish: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleAllyMinionTargetRules.getCandidates(
+      game,
+      card,
+      minion => minion.blueprintId === windDervish.id
+    ),
+  evaluate: (game, card, target) => {
+    const buffValue = evaluateStatBuff(game, card.player, target, CONFIG.BUFF);
+    // removing Ephemeral saves the Dervish from being banished at the end of the turn
+    const savedValue = target.modifiers.has(EphemeralModifier)
+      ? -evaluateDestroy(game, card.player, target)
+      : 0;
+    return buffValue + savedValue;
+  }
 };
 
 export const duneCaster: MinionBlueprint = {
@@ -68,7 +88,7 @@ export const duneCaster: MinionBlueprint = {
               return c.blueprintId === windDervish.id;
             },
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(empowerDervish)
             }
           });
 
@@ -86,5 +106,8 @@ export const duneCaster: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEnterTargetTrait(empowerDervish, { optional: true })
+  )
 };

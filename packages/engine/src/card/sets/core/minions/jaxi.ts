@@ -7,6 +7,8 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { miniJax } from './mini-jax';
+import { onDestroyedEvaluation } from '../../../../ai/minion-traits';
+import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 
 export const jaxi: MinionBlueprint = {
   id: 'jaxi',
@@ -41,6 +43,11 @@ export const jaxi: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(
       new OnDeathModifier<MinionCard>(game, card, {
+        mixins: [
+          onDestroyedEvaluation(game, card, player =>
+            evaluateMinionSummoned(card.player, player, miniJax)
+          )
+        ],
         async handler() {
           const space = card.player.boardSide.base.find(space => space.isEmpty);
           if (!space) return;

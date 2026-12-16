@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -9,6 +9,12 @@ import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/inte
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
+import { onEngageTrait } from '../../../../ai/minion-traits';
+import {
+  isThreatenedOnBattlefield,
+  evaluateDestroy,
+  type BattlefieldZone
+} from '../../../../ai/evaluation';
 
 export const fiz: MinionBlueprint = {
   id: 'fiz',
@@ -75,5 +81,14 @@ export const fiz: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // it cannot be attacked this turn: moving where it would be destroyed is safe
+    onEngageTrait((game, card, space) => {
+      const isInDanger =
+        card.shouldSwitchInitiativeAfterMovingManually &&
+        isThreatenedOnBattlefield(card, space.position.zone as BattlefieldZone);
+      return isInDanger ? -evaluateDestroy(game, card.player, card) : 0;
+    })
+  )
 };

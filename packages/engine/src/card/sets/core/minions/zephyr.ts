@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
@@ -8,6 +8,31 @@ import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { channelTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+
+const CONFIG = {
+  ENEMY_DEBUFF: { cmd: -1, atk: -1, hp: -1 }
+};
+
+const isSwapTarget = (card: MinionCard) => (minion: MinionCard) =>
+  !minion.equals(card) && minion.canMove && minion.isOnBattlefield;
+
+const swap: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleAllyMinionTargetRules.getCandidates(game, card, isSwapTarget(card)),
+  // I end up where the ally was: the enemies there are debuffed
+  evaluate: (game, card, target) =>
+    card.player.enemyMinions
+      .filter(enemy => enemy.location === target.location)
+      .reduce(
+        (total, enemy) =>
+          total + evaluateStatBuff(game, card.player, enemy, CONFIG.ENEMY_DEBUFF),
+        0
+      )
+};
 
 export const zephyr: MinionBlueprint = {
   id: 'zephyr',
@@ -47,19 +72,14 @@ export const zephyr: MinionBlueprint = {
       manaCost: 1,
       canUse: (game, card) =>
         card.modifiers.has(EmpoweredModifier) &&
-        singleAllyMinionTargetRules.canPlay(
-          game,
-          card,
-          minion => !minion.equals(card) && minion.canMove && minion.isOnBattlefield
-        ),
+        singleAllyMinionTargetRules.canPlay(game, card, isSwapTarget(card)),
       getTargets: (game, card) =>
         singleAllyMinionTargetRules.getTargets({
           game,
           card,
-          predicate: minion =>
-            !minion.equals(card) && minion.canMove && minion.isOnBattlefield,
+          predicate: isSwapTarget(card),
           aiHints: {
-            shouldPick: () => 1
+            shouldPick: pickTarget(swap)
           },
           timeoutFallback: []
         }),
@@ -78,16 +98,12 @@ export const zephyr: MinionBlueprint = {
         for (const enemy of enemies) {
           await enemy.modifiers.add(
             new SimpleStatsBuffModifier('zephyr-debuff', game, card, {
-              atk: -1,
-              cmd: -1,
-              hp: -1
+              ...CONFIG.ENEMY_DEBUFF
             })
           );
         }
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(swap)
     }
   ],
   async onInit(game, card) {
@@ -101,5 +117,11 @@ export const zephyr: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // the Channel is only worth something until I am Empowered
+    channelTrait((game, card) =>
+      card.modifiers.has(EmpoweredModifier) ? 0 : evaluateBestTarget(game, card, swap)
+    )
+  )
 };

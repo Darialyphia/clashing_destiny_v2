@@ -9,6 +9,8 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import type { Battlefield } from '../../../../board/battlefield';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onDestroyedEvaluation, getMinionsAt } from '../../../../ai/minion-traits';
+import { evaluateExhaust } from '../../../../ai/evaluation';
 
 export const dustwailer: MinionBlueprint = {
   id: 'dustwailer',
@@ -47,6 +49,14 @@ export const dustwailer: MinionBlueprint = {
     await card.modifiers.add(
       new OnDeathModifier<MinionCard>(game, card, {
         mixins: [
+          onDestroyedEvaluation(game, card, player => {
+            const zone = card.battlefield?.zone;
+            if (!zone) return 0;
+            return getMinionsAt(card.player.opponent, zone).reduce(
+              (total, enemy) => total + evaluateExhaust(game, player, enemy),
+              0
+            );
+          }),
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.CARD_BEFORE_DESTROY,
             filter: event => event.data.card.equals(card),

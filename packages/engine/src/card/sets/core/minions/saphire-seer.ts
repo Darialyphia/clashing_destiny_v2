@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
@@ -9,6 +9,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { statAuraTrait } from '../../../../ai/minion-traits';
 
 const CONFIG = {
   ENEMY_DEBUFF: { cmd: -1, atk: 0, hp: 0 }
@@ -71,5 +72,8 @@ export const saphireSeer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    statAuraTrait(CONFIG.ENEMY_DEBUFF, 'enemies')
+  )
 };

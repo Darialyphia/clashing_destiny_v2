@@ -1,10 +1,12 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTrait } from '../../../../ai/minion-traits';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 export const tutorialQuartermaster: MinionBlueprint = {
   id: 'tutorial-quartermaster',
@@ -46,5 +48,8 @@ export const tutorialQuartermaster: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEnterTrait((game, card) => evaluateCardsGained(card.player, card.player))
+  )
 };

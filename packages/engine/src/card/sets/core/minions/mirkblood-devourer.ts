@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { onKillTrait } from '../../../../ai/minion-traits';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 export const mirkbloodDevourer: MinionBlueprint = {
   id: 'mirkblood-devourer',
@@ -58,5 +60,13 @@ export const mirkbloodDevourer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onKillTrait((game, card, target) =>
+      evaluateStatBuff(game, card.player, card, {
+        atk: target.atk,
+        cmd: target.commandment
+      })
+    )
+  )
 };

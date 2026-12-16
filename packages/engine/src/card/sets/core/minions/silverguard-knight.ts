@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modi
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { DefenderModifier } from '../../../../modifier/modifiers/defender.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { zealTrait } from '../../../../ai/minion-traits';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ZEAL: 2,
@@ -54,5 +56,17 @@ export const silverGuardKnight: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // Defender only works on the opponent's turn: about half of permanent attack
+    zealTrait(CONFIG.ZEAL, (game, card) =>
+      evaluateStatBuff(
+        game,
+        card.player,
+        card,
+        { atk: CONFIG.DEFENDER },
+        { thisTurnOnly: true }
+      )
+    )
+  )
 };

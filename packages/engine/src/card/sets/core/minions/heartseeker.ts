@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -7,9 +7,30 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import {
+  onMoveTrait,
+  getMinionsAt,
+  type MinionTargeting
+} from '../../../../ai/minion-traits';
+import { evaluateDamage, type BattlefieldZone } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
+import type { Game } from '../../../../game/game';
 
 const CONFIG = {
   DAMAGE: 1
+};
+
+const evaluateHit = (game: Game, card: MinionCard, target: MinionCard) =>
+  evaluateDamage(game, card.player, target, new AbilityDamage(CONFIG.DAMAGE));
+
+const hit: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(
+      game,
+      card,
+      minion => minion.location === card.location
+    ),
+  evaluate: evaluateHit
 };
 
 export const heartseeker: MinionBlueprint = {
@@ -56,7 +77,7 @@ export const heartseeker: MinionBlueprint = {
             label: `Select an enemy minion to deal ${CONFIG.DAMAGE} damage to`,
             predicate,
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(hit)
             },
             timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
               game,
@@ -74,5 +95,18 @@ export const heartseeker: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // the targets are the enemies at the destination, where the minion is not yet
+    onMoveTrait(
+      (game, card, space) =>
+        Math.max(
+          0,
+          ...getMinionsAt(card.player.opponent, space.position.zone as BattlefieldZone)
+            .filter(enemy => enemy.canBeTargeted(card))
+            .map(enemy => evaluateHit(game, card, enemy))
+        ),
+      { to: 'battlefield' }
+    )
+  )
 };

@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
@@ -8,6 +8,7 @@ import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { statAuraTrait } from '../../../../ai/minion-traits';
 
 const CONFIG = {
   ALLY_BUFF: { cmd: 0, atk: 1, hp: 0 }
@@ -69,5 +70,5 @@ export const swordOfAkrane: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, statAuraTrait(CONFIG.ALLY_BUFF, 'allies'))
 };

@@ -1,5 +1,4 @@
 import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
-import { healOnEnterTrait } from '../../../../ai/minion-traits';
 import { pickHealTarget } from '../../../../ai/pick-hints';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';

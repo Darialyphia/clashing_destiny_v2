@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import { isDefined } from '@game/shared';
 import type { MinionBlueprint } from '../../../card-blueprint';
@@ -6,6 +6,8 @@ import { battlefieldTargetingRules, defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTrait } from '../../../../ai/minion-traits';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 export const cryptographer: MinionBlueprint = {
   id: 'cryptographer',
@@ -74,5 +76,8 @@ export const cryptographer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEnterTrait((game, card) => evaluateCardsGained(card.player, card.player))
+  )
 };

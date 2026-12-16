@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -10,6 +10,8 @@ import { Modifier } from '../../../../modifier/modifier.entity';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { zealTrait, getMinionsAt } from '../../../../ai/minion-traits';
+import { evaluateHeal } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ZEAL: 5,
@@ -75,5 +77,16 @@ export const suntideMaiden: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    zealTrait(CONFIG.ZEAL, (game, card, zone) =>
+      [
+        card,
+        ...getMinionsAt(card.player, zone).filter(ally => !ally.equals(card))
+      ].reduce(
+        (total, ally) => total + evaluateHeal(game, card.player, ally, CONFIG.HEAL),
+        0
+      )
+    )
+  )
 };

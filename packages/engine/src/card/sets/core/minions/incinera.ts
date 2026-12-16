@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -8,6 +8,9 @@ import { isDefined } from '@game/shared';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { getMinionsAt } from '../../../../ai/minion-traits';
+import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
   BURN: 1
@@ -68,5 +71,17 @@ export const incinera: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    // Burn deals its damage at the start of every turn: worth at least one hit
+    shouldScore: (game, card, base) => {
+      const zone = card.battlefield?.zone;
+      if (!zone) return base;
+      return getMinionsAt(card.player.opponent, zone).reduce(
+        (total, enemy) =>
+          total +
+          evaluateDamage(game, card.player, enemy, new AbilityDamage(CONFIG.BURN)),
+        base
+      );
+    }
+  })
 };

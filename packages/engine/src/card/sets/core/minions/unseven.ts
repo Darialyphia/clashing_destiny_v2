@@ -7,6 +7,7 @@ import { AttackerModifier } from '../../../../modifier/modifiers/attacker.modifi
 import { FACTION_IDS } from '../../../factions/factions';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 export const unseven: MinionBlueprint = {
   id: 'unseven',
@@ -58,7 +59,11 @@ export const unseven: MinionBlueprint = {
         await card.modifiers.add(new EmpoweredModifier(game, card));
       },
       aiHints: {
-        shouldUse: () => 1
+        // Attacker X: worth X attack where I am now, nothing in base
+        shouldUse: (game, card) =>
+          evaluateStatBuff(game, card.player, card, {
+            atk: card.battlefield?.commandmentScore ?? 0
+          })
       }
     }
   ],

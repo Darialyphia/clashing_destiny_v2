@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
+import { onKillTrait } from '../../../../ai/minion-traits';
+import { evaluateManaGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
   MANA_GAINED: 2
@@ -60,5 +62,10 @@ export const arakiHeadhunter: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onKillTrait((game, card) =>
+      evaluateManaGained(card.player, card.player, CONFIG.MANA_GAINED)
+    )
+  )
 };

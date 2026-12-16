@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -7,6 +7,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
 import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
+import { evaluateAoeDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   CLEAVE: 1,
@@ -59,5 +60,14 @@ export const thunderhorn: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    shouldAttack: (game, card, _target, base) =>
+      base +
+      evaluateAoeDamage(
+        game,
+        card.player,
+        () => new AbilityDamage(CONFIG.DAMAGE),
+        card.player.opponent.minionsInBase
+      )
+  })
 };

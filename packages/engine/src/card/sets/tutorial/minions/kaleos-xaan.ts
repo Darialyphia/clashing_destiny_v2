@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -7,8 +7,18 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
 
 const isExhaustedMinion = (minion: MinionCard) => minion.isExhausted;
+
+const strike: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(game, card, isExhaustedMinion),
+  evaluate: (game, card, target) =>
+    evaluateDamage(game, card.player, target, new AbilityDamage(2))
+};
 
 export const tutorialKaleosXaan: MinionBlueprint = {
   id: 'tutorial-kaleos-xaan',
@@ -58,7 +68,7 @@ export const tutorialKaleosXaan: MinionBlueprint = {
               isExhaustedMinion
             ),
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(strike)
             }
           });
           if (targetResult.cancelled) return;
@@ -72,5 +82,5 @@ export const tutorialKaleosXaan: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, onEnterTargetTrait(strike))
 };

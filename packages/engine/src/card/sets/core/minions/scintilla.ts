@@ -12,6 +12,7 @@ import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mi
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   EMPOWERED_BUFF: { cmd: 1, atk: 1, hp: 1 }
@@ -67,7 +68,9 @@ export const scintilla: MinionBlueprint = {
         await card.modifiers.add(new EmpoweredModifier(game, card));
       },
       aiHints: {
-        shouldUse: () => 1
+        // Vigilant is not valued
+        shouldUse: (game, card) =>
+          evaluateStatBuff(game, card.player, card, CONFIG.EMPOWERED_BUFF)
       }
     }
   ],

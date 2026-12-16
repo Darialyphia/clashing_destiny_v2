@@ -15,6 +15,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { StructureModifier } from '../../../../modifier/modifiers/structure.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DERVISH_BUFF: { cmd: 1, atk: 0, hp: 0 }
@@ -77,8 +78,12 @@ export const dominionObelysk: MinionBlueprint = {
           }
         }),
       manaCost: 1,
+      // the Dervish is Ephemeral: it is only around this turn
       aiHints: {
-        shouldUse: () => 1
+        shouldUse: (game, card) =>
+          evaluateMinionSummoned(card.player, card.player, windDervish, {
+            thisTurnOnly: true
+          })
       },
       async onResolve(game, card, targets) {
         const space = targets.spaces[0];

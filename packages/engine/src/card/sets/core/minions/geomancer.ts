@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifi
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onMoveTrait, getEnemyInFront } from '../../../../ai/minion-traits';
+import { evaluateExhaust, evaluateManaGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
   MANA_COST: 1
@@ -70,5 +72,19 @@ export const geomancer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onMoveTrait(
+      (game, card, space) => {
+        const enemy = getEnemyInFront(card, space);
+        if (!enemy || enemy.isExhausted) return 0;
+        if (!card.player.canSpendMana(CONFIG.MANA_COST)) return 0;
+        return (
+          evaluateExhaust(game, card.player, enemy) +
+          evaluateManaGained(card.player, card.player, -CONFIG.MANA_COST)
+        );
+      },
+      { to: 'battlefield' }
+    )
+  )
 };

@@ -15,6 +15,7 @@ import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modif
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { StructureModifier } from '../../../../modifier/modifiers/structure.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BURN: 1
@@ -77,8 +78,12 @@ export const fireblazeObelysk: MinionBlueprint = {
           }
         }),
       manaCost: 1,
+      // the Dervish is Ephemeral: it is only around this turn
       aiHints: {
-        shouldUse: () => 1
+        shouldUse: (game, card) =>
+          evaluateMinionSummoned(card.player, card.player, windDervish, {
+            thisTurnOnly: true
+          })
       },
       async onResolve(game, card, targets) {
         const space = targets.spaces[0];

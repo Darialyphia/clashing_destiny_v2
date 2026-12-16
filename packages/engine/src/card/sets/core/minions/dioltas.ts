@@ -10,6 +10,9 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { fromPerspectiveOf } from '../../../../ai/evaluation';
+import { stats } from '../../../../ai/ai-score';
 
 const CONFIG = {
   CLEAVE: 2,
@@ -76,6 +79,19 @@ export const dioltas: MinionBlueprint = {
                 })
               );
               await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
+            }
+          }),
+          // destroying another minion here also gives me influence
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'destroy',
+            interceptor(value, { player, target }) {
+              if (target.equals(card) || !card.isOnSameBattlefieldAs(target))
+                return value;
+              // a flat estimate: projecting the battlefield would read the owner's hidden hand
+              return (
+                value +
+                fromPerspectiveOf(card.player, player, stats(CONFIG.INFLUENCE_GAINED))
+              );
             }
           })
         ]

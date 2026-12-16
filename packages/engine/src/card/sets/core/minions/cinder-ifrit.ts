@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifie
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTrait } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BURN: 1
@@ -63,5 +65,14 @@ export const cinderIfrit: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // every enemy takes damage equal to its Burn once it gained more
+    onEnterTrait((game, card) =>
+      card.player.enemyMinions.reduce((total, enemy) => {
+        const burn = (enemy.modifiers.get(BurnModifier)?.stacks ?? 0) + CONFIG.BURN;
+        return total + evaluateDamage(game, card.player, enemy, new AbilityDamage(burn));
+      }, 0)
+    )
+  )
 };

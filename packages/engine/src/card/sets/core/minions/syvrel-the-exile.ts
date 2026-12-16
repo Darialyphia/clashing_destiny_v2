@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -11,6 +11,19 @@ import {
 } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEngageTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateExhaust } from '../../../../ai/evaluation';
+import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+
+const capture: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(
+      game,
+      card,
+      minion => minion.location === CARD_LOCATIONS.BASE
+    ),
+  evaluate: (game, card, target) => evaluateExhaust(game, card.player, target)
+};
 
 export const syvrelTheExile: MinionBlueprint = {
   id: 'syvrel-the-exile',
@@ -67,7 +80,7 @@ export const syvrelTheExile: MinionBlueprint = {
             predicate: minion => minion.location === CARD_LOCATIONS.BASE,
             canCancel: true,
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(capture)
             },
             timeoutFallback: []
           });
@@ -81,5 +94,12 @@ export const syvrelTheExile: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEngageTrait((game, card, space) => {
+      // the captured enemy is moved in front of me: the space must be free
+      if (!space.inFront?.isEmpty) return 0;
+      return Math.max(0, evaluateBestTarget(game, card, capture));
+    })
+  )
 };

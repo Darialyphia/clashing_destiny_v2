@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -32,6 +32,9 @@ const getTotalDamageDealtThisTurn = (card: AnyCard) => {
     }, 0);
   return totalDamageDealt;
 };
+
+// it returns to the hand at the end of the turn: it only threatens this turn
+const RETURNED_TO_HAND_VALUE_MODIFIER = 0.5;
 
 export const tuskBoar: MinionBlueprint = {
   id: 'tusk-boar',
@@ -105,5 +108,7 @@ export const tuskBoar: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    shouldPlay: (game, card, base) => base * RETURNED_TO_HAND_VALUE_MODIFIER
+  })
 };

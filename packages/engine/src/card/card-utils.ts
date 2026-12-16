@@ -463,6 +463,13 @@ export const singleAllyMinionTargetRules = {
 };
 
 export const singleMinionTargetRules = {
+  getCandidates(
+    game: Game,
+    card: AnyCard,
+    predicate: (c: MinionCard) => boolean = () => true
+  ) {
+    return minionTargetRules.getCandidates(game, card, c => isMinion(c) && predicate(c));
+  },
   canPlay(game: Game, card: AnyCard, predicate: (c: MinionCard) => boolean = () => true) {
     return minionTargetRules.canPlay(game, card, {
       predicate: c => isMinion(c) && predicate(c),

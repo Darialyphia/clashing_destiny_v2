@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onKillTrait } from '../../../../ai/minion-traits';
+import { evaluateCommandmentGain } from '../../../../ai/evaluation';
 
 const CONFIG = {
   CLEAVE: 3,
@@ -55,5 +57,15 @@ export const sunbreaker: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onKillTrait((game, card, target) => {
+      const zone = card.battlefield?.zone;
+      if (!zone) return 0;
+      // the attacker is exhausted and the target destroyed: neither can score there anymore
+      return evaluateCommandmentGain(game, card.player, zone, CONFIG.INFLUENCE_GAINED, {
+        excluded: [card, target]
+      });
+    })
+  )
 };

@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -15,9 +15,20 @@ import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mi
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onMoveTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
   BURN: 2
+};
+
+const burn: MinionTargeting = {
+  getCandidates: (game, card) => singleEnemyMinionTargetRules.getCandidates(game, card),
+  // Burn deals its damage at the start of every turn: worth at least one hit
+  evaluate: (game, card, target) =>
+    evaluateDamage(game, card.player, target, new AbilityDamage(CONFIG.BURN))
 };
 
 export const pyromancer: MinionBlueprint = {
@@ -81,7 +92,7 @@ export const pyromancer: MinionBlueprint = {
               card
             ),
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(burn)
             }
           });
 
@@ -96,5 +107,10 @@ export const pyromancer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onMoveTrait((game, card) => evaluateBestTarget(game, card, burn), {
+      to: 'battlefield'
+    })
+  )
 };

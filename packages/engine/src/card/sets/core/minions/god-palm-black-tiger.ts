@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -7,6 +7,8 @@ import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifi
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { InstantAttackModifier } from '../../../../modifier/modifiers/instant-attack.modifier';
+import { onKillTrait } from '../../../../ai/minion-traits';
+import { evaluateExhaust } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BACKSTAB: 2
@@ -58,5 +60,9 @@ export const godPalmBlackTiger: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // ready again after the attack: it does not lose the threat attacking exhausts away
+    onKillTrait((game, card) => -evaluateExhaust(game, card.player, card))
+  )
 };

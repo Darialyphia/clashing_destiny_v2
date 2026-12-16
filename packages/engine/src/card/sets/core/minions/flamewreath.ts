@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -8,6 +8,8 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onMoveTrait, getMinionsAt } from '../../../../ai/minion-traits';
+import { evaluateAoeDamage, type BattlefieldZone } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DAMAGE: 2
@@ -64,5 +66,17 @@ export const flamewreath: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onMoveTrait(
+      (game, card, space) =>
+        evaluateAoeDamage(
+          game,
+          card.player,
+          () => new AbilityDamage(CONFIG.DAMAGE),
+          getMinionsAt(card.player.opponent, space.position.zone as BattlefieldZone)
+        ),
+      { to: 'battlefield' }
+    )
+  )
 };

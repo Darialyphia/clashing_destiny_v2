@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -8,6 +8,8 @@ import { SpawnModifier } from '../../../../modifier/modifiers/spawn.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { miniJax } from './mini-jax';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
+import { onEnterTrait } from '../../../../ai/minion-traits';
+import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 
 export const jaxTruesight: MinionBlueprint = {
   id: 'jax-truesight',
@@ -61,5 +63,10 @@ export const jaxTruesight: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEnterTrait((game, card) =>
+      evaluateMinionSummoned(card.player, card.player, miniJax)
+    )
+  )
 };

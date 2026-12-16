@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { predict, scry } from '../../../card-actions-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { channelTrait } from '../../../../ai/minion-traits';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 export const fateWatcher: MinionBlueprint = {
   id: 'fate-watcher',
@@ -48,5 +50,8 @@ export const fateWatcher: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    channelTrait((game, card) => evaluateCardsGained(card.player, card.player))
+  )
 };

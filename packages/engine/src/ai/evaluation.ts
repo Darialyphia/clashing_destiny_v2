@@ -192,6 +192,40 @@ export const evaluateCardsGained = (owner: Player, player: Player, count = 1) =>
   fromPerspectiveOf(owner, player, count * CARD_VALUE);
 
 /**
+ * Mana
+ */
+
+// a mana buys about two stat points: a 2 mana minion has around 5 stats, a 7 mana one around 13
+const MANA_VALUE = stats(2);
+
+/**
+ * the worth for a player of mana being gained (or of a cost being reduced) by a player
+ */
+export const evaluateManaGained = (owner: Player, player: Player, amount: number) =>
+  fromPerspectiveOf(owner, player, amount * MANA_VALUE);
+
+/**
+ * Summons
+ */
+
+/**
+ * the worth for a player of a minion being summoned in its owner's base: its threat there
+ */
+export const evaluateMinionSummoned = (
+  owner: Player,
+  player: Player,
+  minion: { atk: number; commandment: number; maxHp: number },
+  { thisTurnOnly = false }: { thisTurnOnly?: boolean } = {}
+) =>
+  fromPerspectiveOf(
+    owner,
+    player,
+    stats(minion.atk + minion.commandment + minion.maxHp) *
+      IN_BASE_THREAT_MODIFIER *
+      (thisTurnOnly ? TEMPORARY_BUFF_VALUE_MODIFIER : 1)
+  );
+
+/**
  * Commandment projection
  */
 
@@ -501,10 +535,15 @@ export const evaluateCardValueInHand = (game: Game, card: AnyCard, cardValue: nu
   cardValue * evaluateManaEfficiency(game, card);
 
 /**
- * a minion is worth the threat it will have on board
+ * a minion is worth the threat it will have on board once ready
+ * it is not on the board yet: its threat is that of its stats, not of its current state
  */
 export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
-  evaluateCardValueInHand(game, minion, evaluateMinionThreatOnBoard(game, minion));
+  evaluateCardValueInHand(
+    game,
+    minion,
+    stats(minion.atk + minion.commandment + minion.maxHp)
+  );
 
 /**
  * Scoring
@@ -565,7 +604,10 @@ export const evaluateMinionScoringReward = (game: Game, minion: MinionCard) => {
  * Movement
  */
 
-const isThreatenedOnBattlefield = (
+/**
+ * whether an enemy could attack and destroy the minion on a battlefield this turn
+ */
+export const isThreatenedOnBattlefield = (
   minion: MinionCard,
   zone: BattlefieldZone,
   hpBonus = 0

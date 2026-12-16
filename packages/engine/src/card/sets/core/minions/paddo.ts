@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -13,9 +13,23 @@ import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
   DAMAGE: 4
+};
+
+const strike: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(
+      game,
+      card,
+      minion => minion.location === CARD_LOCATIONS.BASE
+    ),
+  evaluate: (game, card, target) =>
+    evaluateDamage(game, card.player, target, new AbilityDamage(CONFIG.DAMAGE))
 };
 
 export const paddo: MinionBlueprint = {
@@ -69,7 +83,7 @@ export const paddo: MinionBlueprint = {
             canCancel: false,
             timeoutFallback: [],
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(strike)
             }
           });
 
@@ -83,5 +97,5 @@ export const paddo: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, onEnterTargetTrait(strike))
 };

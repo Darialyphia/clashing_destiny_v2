@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
@@ -7,9 +7,21 @@ import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier
 import type { MinionCard } from '../../../entities/minion.entity';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { channelTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
   DAMAGE: 1
+};
+
+const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
+
+const shoot: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(game, card, isTarget),
+  evaluate: (game, card, target) =>
+    evaluateDamage(game, card.player, target, new AbilityDamage(CONFIG.DAMAGE))
 };
 
 export const arrowWhistler: MinionBlueprint = {
@@ -46,7 +58,7 @@ export const arrowWhistler: MinionBlueprint = {
     await card.modifiers.add(
       new ChannelModifier('arrow-whistler-channel', game, card, {
         async handler() {
-          const predicate = (minion: MinionCard) => minion.isOnBattlefield;
+          const predicate = isTarget;
           if (!singleEnemyMinionTargetRules.canPlay(game, card, predicate)) return;
 
           const result = await singleEnemyMinionTargetRules.getTargets({
@@ -54,7 +66,7 @@ export const arrowWhistler: MinionBlueprint = {
             card,
             label: `Select an enemy minion at a battlefield to deal ${CONFIG.DAMAGE} damage to`,
             predicate,
-            aiHints: { shouldPick: () => 1 },
+            aiHints: { shouldPick: pickTarget(shoot) },
             timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
               game,
               card,
@@ -71,5 +83,8 @@ export const arrowWhistler: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    channelTrait((game, card) => evaluateBestTarget(game, card, shoot))
+  )
 };

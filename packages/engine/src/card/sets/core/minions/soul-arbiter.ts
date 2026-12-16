@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,10 +6,15 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { channelTrait } from '../../../../ai/minion-traits';
+import { evaluateManaGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
   TAX: 1
 };
+
+// the opponent will not play every card in their hand soon: only count a few of them
+const TAXED_CARDS_ESTIMATE = 2;
 
 export const soulArbiter: MinionBlueprint = {
   id: 'soul-arbiter',
@@ -58,5 +63,15 @@ export const soulArbiter: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    channelTrait((game, card) =>
+      evaluateManaGained(
+        card.player.opponent,
+        card.player,
+        -CONFIG.TAX *
+          Math.min(card.player.opponent.cardManager.hand.length, TAXED_CARDS_ESTIMATE)
+      )
+    )
+  )
 };

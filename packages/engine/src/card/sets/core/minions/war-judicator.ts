@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { zealTrait } from '../../../../ai/minion-traits';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ZEAL: 3
@@ -53,5 +55,14 @@ export const warJudicator: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    zealTrait(
+      CONFIG.ZEAL,
+      (game, card) => evaluateCardsGained(card.player, card.player),
+      {
+        lostOnLeave: false
+      }
+    )
+  )
 };

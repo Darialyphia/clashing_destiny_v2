@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
+import { zealTrait } from '../../../../ai/minion-traits';
+import { stats } from '../../../../ai/ai-score';
 
 const CONFIG = {
   ZEAL: 2,
@@ -51,5 +53,9 @@ export const eonboundRecruit: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // Cleave hits more minions, about as good as an extra attack point per point of Cleave
+    zealTrait(CONFIG.ZEAL, () => stats(CONFIG.CLEAVE))
+  )
 };

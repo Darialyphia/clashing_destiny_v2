@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEngageTrait, getEnemyInFront } from '../../../../ai/minion-traits';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DAMAGE: 3
@@ -56,5 +58,12 @@ export const dancingBlades: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEngageTrait((game, card, space) => {
+      const enemy = getEnemyInFront(card, space);
+      if (!enemy) return 0;
+      return evaluateDamage(game, card.player, enemy, new AbilityDamage(CONFIG.DAMAGE));
+    })
+  )
 };

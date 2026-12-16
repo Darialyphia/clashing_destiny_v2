@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
@@ -6,6 +6,18 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { evaluateDestroy } from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
+
+const isDamaged = (minion: MinionCard) => minion.remainingHp < minion.maxHp;
+
+// the destruction is mandatory: with only allies to destroy, the minion is not worth playing
+const execute: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleMinionTargetRules.getCandidates(game, card, isDamaged),
+  evaluate: (game, card, target) => evaluateDestroy(game, card.player, target)
+};
 
 export const purgatos: MinionBlueprint = {
   id: 'purgatos',
@@ -41,7 +53,6 @@ export const purgatos: MinionBlueprint = {
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {
-          const isDamaged = (minion: MinionCard) => minion.remainingHp < minion.maxHp;
           if (!singleMinionTargetRules.canPlay(game, card, isDamaged)) return;
 
           const targetResult = await singleMinionTargetRules.getTargets({
@@ -52,7 +63,7 @@ export const purgatos: MinionBlueprint = {
             canCancel: false,
             timeoutFallback: [],
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(execute)
             }
           });
 
@@ -66,5 +77,5 @@ export const purgatos: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, onEnterTargetTrait(execute))
 };

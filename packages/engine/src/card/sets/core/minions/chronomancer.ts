@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -6,6 +6,8 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import type { AnyCard } from '../../../entities/card.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTrait } from '../../../../ai/minion-traits';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 export const chronomancer: MinionBlueprint = {
   id: 'chronomancer',
@@ -59,5 +61,13 @@ export const chronomancer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // it copies the last card played this turn: worthless as the first card of the turn
+    onEnterTrait((game, card) =>
+      card.player.cardTracker.lastPlayedCardThisTurn
+        ? evaluateCardsGained(card.player, card.player)
+        : 0
+    )
+  )
 };
