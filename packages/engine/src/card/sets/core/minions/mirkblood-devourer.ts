@@ -1,3 +1,4 @@
+import { defaultAIMinion } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -57,11 +58,5 @@ export const mirkbloodDevourer: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1,
-    shouldAttack: () => 1,
-    shouldMove: () => 1,
-    shouldScore: () => 1,
-    getThreatScore: () => 1
-  }
+  aiHints: defaultAIMinion
 };

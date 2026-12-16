@@ -1,3 +1,4 @@
+import { defaultAIMinion } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import { isDefined } from '@game/shared';
 import type { MinionBlueprint } from '../../../card-blueprint';
@@ -67,11 +68,5 @@ export const frostboneNaga: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1,
-    shouldAttack: () => 1,
-    shouldMove: () => 1,
-    shouldScore: () => 1,
-    getThreatScore: () => 1
-  }
+  aiHints: defaultAIMinion
 };

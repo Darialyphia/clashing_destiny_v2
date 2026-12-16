@@ -1,3 +1,4 @@
+import { defaultAIMinion } from '../../../../ai/hint-personas';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
@@ -33,11 +34,5 @@ export const tutorialShrineKeeper: MinionBlueprint = {
   abilities: [],
   async onInit() {},
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1,
-    shouldAttack: () => 1,
-    shouldMove: () => 1,
-    shouldScore: () => 1,
-    getThreatScore: () => 1
-  }
+  aiHints: defaultAIMinion
 };
