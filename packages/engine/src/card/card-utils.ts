@@ -38,16 +38,17 @@ export const isSecret = (card: AnyCard): boolean => {
 };
 
 export const minionTargetRules = {
+  // the minions the card could target
+  getCandidates: (game: Game, card: AnyCard, predicate: (c: MinionCard) => boolean) =>
+    [...card.player.minions, ...card.player.enemyMinions].filter(
+      c => c.canBeTargeted(card) && predicate(c)
+    ),
   canPlay: (
     game: Game,
     card: AnyCard,
     { predicate, min }: { predicate: (c: MinionCard) => boolean; min: number }
   ) => {
-    return (
-      [...card.player.minions, ...card.player.enemyMinions].filter(
-        c => c.canBeTargeted(card) && predicate(c)
-      ).length >= min
-    );
+    return minionTargetRules.getCandidates(game, card, predicate).length >= min;
   },
   getTargets: async ({
     game,
@@ -114,6 +115,16 @@ export const minionTargetRules = {
 };
 
 export const singleEnemyTargetRules = {
+  getCandidates: (
+    game: Game,
+    card: AnyCard,
+    predicate: (c: MinionCard) => boolean = () => true
+  ) =>
+    minionTargetRules.getCandidates(
+      game,
+      card,
+      c => !c.player.equals(card.player) && predicate(c)
+    ),
   canPlay: (
     game: Game,
     card: AnyCard,
@@ -179,6 +190,16 @@ export const singleEnemyTargetRules = {
 };
 
 export const singleAllyTargetRules = {
+  getCandidates: (
+    game: Game,
+    card: AnyCard,
+    predicate: (c: MinionCard) => boolean = () => true
+  ) =>
+    minionTargetRules.getCandidates(
+      game,
+      card,
+      c => c.player.equals(card.player) && predicate(c)
+    ),
   canPlay: (
     game: Game,
     card: AnyCard,
@@ -239,6 +260,17 @@ export const singleAllyTargetRules = {
 };
 
 export const singleEnemyMinionTargetRules = {
+  getCandidates(
+    game: Game,
+    card: AnyCard,
+    predicate: (c: MinionCard) => boolean = () => true
+  ) {
+    return singleEnemyTargetRules.getCandidates(
+      game,
+      card,
+      c => isMinion(c) && predicate(c)
+    );
+  },
   canPlay(game: Game, card: AnyCard, predicate: (c: MinionCard) => boolean = () => true) {
     return singleEnemyTargetRules.canPlay(game, card, c => {
       return isMinion(c) && predicate(c);
@@ -355,6 +387,17 @@ export const battlefieldTargetingRules = {
 };
 
 export const singleAllyMinionTargetRules = {
+  getCandidates(
+    game: Game,
+    card: AnyCard,
+    predicate: (c: MinionCard) => boolean = () => true
+  ) {
+    return singleAllyTargetRules.getCandidates(
+      game,
+      card,
+      c => isMinion(c) && predicate(c)
+    );
+  },
   canPlay(game: Game, card: AnyCard, predicate: (c: MinionCard) => boolean = () => true) {
     return singleAllyTargetRules.canPlay(game, card, c => isMinion(c) && predicate(c));
   },

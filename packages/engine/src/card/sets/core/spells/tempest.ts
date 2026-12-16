@@ -4,9 +4,17 @@ import { anywhereTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateAoeDamage, evaluateDamage } from '../../../../ai/evaluation';
+import { spellPersona } from '../../../../ai/spell-personas';
+import type { SpellCard } from '../../../entities/spell.entity';
+import type { Game } from '../../../..';
 
 const CONFIG = {
-  DAMAGE: 2
+  DAMAGE: 2,
+  targets: (game: Game, card: SpellCard) => [
+    ...card.player.minions,
+    ...card.player.opponent.minions
+  ]
 };
 
 export const tempest: SpellBlueprint = {
@@ -41,13 +49,19 @@ export const tempest: SpellBlueprint = {
     }),
   async onInit() {},
   async onPlay(game, card) {
-    const targets = [...card.player.minions, ...card.player.opponent.minions];
+    const targets = CONFIG.targets(game, card);
 
     for (const target of targets) {
       await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // damages allies too: those count against it
+  aiHints: spellPersona((game, card) =>
+    evaluateAoeDamage(
+      game,
+      card.player,
+      () => new SpellDamage(CONFIG.DAMAGE, card),
+      CONFIG.targets(game, card)
+    )
+  )
 };

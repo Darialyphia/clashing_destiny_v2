@@ -5,6 +5,8 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateAoeDamage, evaluateDamage } from '../../../../ai/evaluation';
+import { spellPersona } from '../../../../ai/spell-personas';
 
 const CONFIG = {
   DAMAGE: 1
@@ -50,7 +52,12 @@ export const ghostLightning: SpellBlueprint = {
       await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: spellPersona((game, card) =>
+    evaluateAoeDamage(
+      game,
+      card.player,
+      () => new SpellDamage(CONFIG.DAMAGE, card),
+      card.player.enemyMinions.filter(enemy => enemy.isOnBattlefield)
+    )
+  )
 };

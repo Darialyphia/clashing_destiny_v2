@@ -9,9 +9,24 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import {
+  pickSpellTarget,
+  targetedSpellPersona,
+  type SpellTargeting
+} from '../../../../ai/spell-personas';
 
 const CONFIG = {
   DAMAGE: 3
+};
+
+const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
+
+const targeting: SpellTargeting<MinionCard> = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(game, card, isTarget),
+  evaluate: (game, card, target) =>
+    evaluateDamage(game, card.player, target, new SpellDamage(CONFIG.DAMAGE, card))
 };
 
 export const phoenixFire: SpellBlueprint<MinionCard> = {
@@ -35,17 +50,16 @@ export const phoenixFire: SpellBlueprint<MinionCard> = {
   factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) =>
-    singleEnemyMinionTargetRules.canPlay(game, card, minion => minion.isOnBattlefield),
+  canPlay: (game, card) => singleEnemyMinionTargetRules.canPlay(game, card, isTarget),
   getTargets: (game, card) =>
     singleEnemyMinionTargetRules.getTargets({
       game,
       card,
       timeoutFallback: singleEnemyTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
-      predicate: minion => minion.isOnBattlefield,
+      predicate: isTarget,
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: pickSpellTarget(targeting)
       }
     }),
   async onInit() {},
@@ -55,7 +69,5 @@ export const phoenixFire: SpellBlueprint<MinionCard> = {
 
     await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: targetedSpellPersona(targeting)
 };

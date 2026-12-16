@@ -1,4 +1,4 @@
-import type { MinionBlueprint } from '../card/card-blueprint';
+import type { MinionBlueprint, SpellBlueprint } from '../card/card-blueprint';
 import {
   evaluateMinionMovementReward,
   evaluateMinionScoringReward,
@@ -7,21 +7,62 @@ import {
   evaluateMinionValueInHand
 } from './evaluation';
 
-export type MinionPersona = MinionBlueprint['aiHints'];
-type MinionHintKey = keyof MinionPersona;
+/**
+ * a persona is a complete set of AI hints for a kind of card
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Persona = Record<string, (...args: any[]) => number>;
 
 /**
  * a trait adjusts the persona's evaluation: each of its hints receives the same arguments as the persona's,
  * plus the score computed so far, and returns the new score
  * this lets a trait add a bonus, scale the score, or override it entirely
  */
-export type MinionTrait = {
-  [K in MinionHintKey]?: (
-    ...args: [...hintArgs: Parameters<MinionPersona[K]>, base: number]
-  ) => number;
+export type Trait<P extends Persona> = {
+  [K in keyof P]?: (...args: [...hintArgs: Parameters<P[K]>, base: number]) => number;
 };
 
-export const defaultAIMinion: MinionBlueprint['aiHints'] = {
+type Hint<P extends Persona, K extends keyof P> = (...args: Parameters<P[K]>) => number;
+type TraitHint<P extends Persona, K extends keyof P> = (
+  ...args: [...hintArgs: Parameters<P[K]>, base: number]
+) => number;
+
+const combineHint = <P extends Persona, K extends keyof P>(
+  key: K,
+  persona: P,
+  traits: Trait<P>[]
+): P[K] => {
+  const traitHints = traits
+    .map(trait => trait[key])
+    .filter(hint => hint !== undefined) as TraitHint<P, K>[];
+  if (!traitHints.length) return persona[key];
+
+  const personaHint = persona[key] as Hint<P, K>;
+  const combined: Hint<P, K> = (...args) =>
+    traitHints.reduce((score, hint) => hint(...args, score), personaHint(...args));
+  return combined as P[K];
+};
+
+/**
+ * returns a new persona where every hint starts from the persona's evaluation,
+ * then goes through the matching hint of each trait, in order
+ * the original persona and traits are left untouched
+ */
+export const mergeTraits = <P extends Persona>(persona: P, ...traits: Trait<P>[]): P => {
+  const keys = Object.keys(persona) as (keyof P)[];
+  return Object.fromEntries(
+    keys.map(key => [key, combineHint(key, persona, traits)])
+  ) as unknown as P;
+};
+
+/**
+ * Minions
+ */
+
+export type MinionPersona = MinionBlueprint['aiHints'];
+export type MinionTrait = Trait<MinionPersona>;
+
+export const defaultAIMinion: MinionPersona = {
   getThreatScore(game, card) {
     return evaluateMinionThreatOnBoard(game, card);
   },
@@ -39,40 +80,17 @@ export const defaultAIMinion: MinionBlueprint['aiHints'] = {
   }
 };
 
-type MinionHint<K extends MinionHintKey> = (
-  ...args: Parameters<MinionPersona[K]>
-) => number;
-type MinionTraitHint<K extends MinionHintKey> = (
-  ...args: [...hintArgs: Parameters<MinionPersona[K]>, base: number]
-) => number;
-
-const combineMinionHint = <K extends MinionHintKey>(
-  key: K,
-  persona: MinionPersona,
-  traits: MinionTrait[]
-): MinionPersona[K] => {
-  const traitHints = traits
-    .map(trait => trait[key])
-    .filter(hint => hint !== undefined) as MinionTraitHint<K>[];
-  if (!traitHints.length) return persona[key];
-
-  const personaHint = persona[key] as MinionHint<K>;
-  const combined: MinionHint<K> = (...args) =>
-    traitHints.reduce((score, hint) => hint(...args, score), personaHint(...args));
-  return combined as MinionPersona[K];
-};
+export const mergeMinionTraits = (persona: MinionPersona, ...traits: MinionTrait[]) =>
+  mergeTraits(persona, ...traits);
 
 /**
- * returns a new persona where every hint starts from the persona's evaluation,
- * then goes through the matching hint of each trait, in order
- * the original persona and traits are left untouched
+ * Spells
+ * there is no default spell persona: a spell is worth what its effect is worth, see spell-personas.ts
  */
-export const mergeMinionTraits = (
-  persona: MinionPersona,
-  ...traits: MinionTrait[]
-): MinionPersona => {
-  const keys = Object.keys(persona) as MinionHintKey[];
-  return Object.fromEntries(
-    keys.map(key => [key, combineMinionHint(key, persona, traits)])
-  ) as MinionPersona;
-};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type SpellPersona = SpellBlueprint<any>['aiHints'];
+export type SpellTrait = Trait<SpellPersona>;
+
+export const mergeSpellTraits = (persona: SpellPersona, ...traits: SpellTrait[]) =>
+  mergeTraits(persona, ...traits);

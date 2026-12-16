@@ -4,6 +4,17 @@ import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateReady } from '../../../../ai/evaluation';
+import {
+  pickSpellTarget,
+  targetedSpellPersona,
+  type SpellTargeting
+} from '../../../../ai/spell-personas';
+
+const targeting: SpellTargeting<MinionCard> = {
+  getCandidates: (game, card) => singleAllyMinionTargetRules.getCandidates(game, card),
+  evaluate: (game, card, target) => evaluateReady(game, card.player, target)
+};
 
 export const innerFocus: SpellBlueprint<MinionCard> = {
   id: 'innerFocus',
@@ -34,7 +45,7 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
       timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: pickSpellTarget(targeting)
       }
     }),
   async onInit() {},
@@ -44,7 +55,5 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
 
     await target.wakeUp();
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: targetedSpellPersona(targeting)
 };

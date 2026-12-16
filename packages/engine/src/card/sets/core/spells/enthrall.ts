@@ -4,6 +4,26 @@ import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-util
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateCommandmentGain } from '../../../../ai/evaluation';
+import {
+  pickSpellTarget,
+  targetedSpellPersona,
+  type SpellTargeting
+} from '../../../../ai/spell-personas';
+
+const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
+
+const targeting: SpellTargeting<MinionCard> = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(game, card, isTarget),
+  evaluate: (game, card, target) =>
+    evaluateCommandmentGain(
+      game,
+      card.player,
+      target.battlefield!.zone,
+      target.commandment
+    )
+};
 
 export const enthrall: SpellBlueprint<MinionCard> = {
   id: 'enthrall',
@@ -26,8 +46,7 @@ export const enthrall: SpellBlueprint<MinionCard> = {
   factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) =>
-    singleEnemyMinionTargetRules.canPlay(game, card, minion => minion.isOnBattlefield),
+  canPlay: (game, card) => singleEnemyMinionTargetRules.canPlay(game, card, isTarget),
   getTargets: (game, card) =>
     singleEnemyMinionTargetRules.getTargets({
       game,
@@ -35,12 +54,12 @@ export const enthrall: SpellBlueprint<MinionCard> = {
       timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
         game,
         card,
-        minion => minion.isOnBattlefield
+        isTarget
       ),
       canCancel: true,
-      predicate: minion => minion.isOnBattlefield,
+      predicate: isTarget,
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: pickSpellTarget(targeting)
       }
     }),
   async onInit() {},
@@ -53,7 +72,5 @@ export const enthrall: SpellBlueprint<MinionCard> = {
 
     await allyBattlefield.gainScore(target.commandment);
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: targetedSpellPersona(targeting)
 };

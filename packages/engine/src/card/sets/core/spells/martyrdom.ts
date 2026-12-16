@@ -4,6 +4,25 @@ import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateCommandmentGain, evaluateDestroy } from '../../../../ai/evaluation';
+import {
+  pickSpellTarget,
+  targetedSpellPersona,
+  type SpellTargeting
+} from '../../../../ai/spell-personas';
+
+const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
+
+// trades an ally for influence: only worth it if the influence matters more than the minion
+const targeting: SpellTargeting<MinionCard> = {
+  getCandidates: (game, card) =>
+    singleAllyMinionTargetRules.getCandidates(game, card, isTarget),
+  evaluate: (game, card, target) =>
+    evaluateDestroy(game, card.player, target) +
+    evaluateCommandmentGain(game, card.player, target.battlefield!.zone, target.atk, {
+      excluded: [target]
+    })
+};
 
 export const martyrdom: SpellBlueprint<MinionCard> = {
   id: 'martyrdom',
@@ -26,21 +45,20 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) =>
-    singleAllyMinionTargetRules.canPlay(game, card, m => m.isOnBattlefield),
+  canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card, isTarget),
   getTargets: (game, card) =>
     singleAllyMinionTargetRules.getTargets({
       game,
       card,
-      predicate: m => m.isOnBattlefield,
+      predicate: isTarget,
       timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(
         game,
         card,
-        m => m.isOnBattlefield
+        isTarget
       ),
       canCancel: true,
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: pickSpellTarget(targeting)
       }
     }),
   async onInit() {},
@@ -55,7 +73,5 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
       await battlefield.gainScore(attack);
     }
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: targetedSpellPersona(targeting)
 };

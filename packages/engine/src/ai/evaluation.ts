@@ -8,7 +8,7 @@ import { isMinion } from '../card/card-utils';
 import { CombatDamage, type Damage } from '../utils/damage';
 import { AI_SCORE, stats, vp } from './ai-score';
 
-type BattlefieldZone =
+export type BattlefieldZone =
   | typeof CARD_LOCATIONS.LEFT_BATTLEFIELD
   | typeof CARD_LOCATIONS.RIGHT_BATTLEFIELD;
 
@@ -135,6 +135,16 @@ export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) 
 };
 
 /**
+ * the worth for a player of readying an exhausted minion: the threat it gets back by being able to act this turn
+ */
+export const evaluateReady = (game: Game, player: Player, minion: MinionCard) => {
+  if (!minion.isExhausted) return 0;
+  const exhaustedThreat = evaluateMinionThreatOnBoard(game, minion);
+  const regainedThreat = exhaustedThreat / EXHAUSTED_THREAT_MODIFIER - exhaustedThreat;
+  return fromPerspectiveOf(minion.player, player, regainedThreat);
+};
+
+/**
  * Cards
  */
 
@@ -207,11 +217,43 @@ const getPotentialCommandment = (
 const getProjectedBattlefieldOutcome = (
   player: Player,
   zone: BattlefieldZone,
-  excluded: MinionCard[] = []
+  excluded: MinionCard[] = [],
+  commandmentBonus = 0
 ) => {
-  const ally = getPotentialCommandment(player, zone, player, excluded);
+  const ally = getPotentialCommandment(player, zone, player, excluded) + commandmentBonus;
   const enemy = getPotentialCommandment(player.opponent, zone, player, excluded);
   return Math.sign(ally - enemy);
+};
+
+/**
+ * Commandment gains
+ */
+
+// commandment that does not change who wins a battlefield is still worth something
+const CONTESTED_SCORING_VALUE_MODIFIER = 0.5;
+const SECURED_SCORING_VALUE_MODIFIER = 0.25;
+
+/**
+ * the worth for a player of gaining commandment at a battlefield outside of scoring (effects gaining influence)
+ * - if it changes the projected outcome of the battlefield: the outcome swing, which can be negative if the effect also removes minions
+ * - otherwise it still pressures the opponent, but less on a battlefield already projected as won
+ */
+export const evaluateCommandmentGain = (
+  game: Game,
+  player: Player,
+  zone: BattlefieldZone,
+  amount: number,
+  // minions the same effect removes from the battlefield: they cannot score there anymore
+  { excluded = [] }: { excluded?: MinionCard[] } = {}
+) => {
+  if (amount <= 0) return 0;
+  const before = getProjectedBattlefieldOutcome(player, zone);
+  const after = getProjectedBattlefieldOutcome(player, zone, excluded, amount);
+  if (after !== before) return (after - before) * getBattlefieldWinValue(game, player);
+
+  const modifier =
+    before > 0 ? SECURED_SCORING_VALUE_MODIFIER : CONTESTED_SCORING_VALUE_MODIFIER;
+  return stats(amount) * modifier;
 };
 
 /**
@@ -433,9 +475,6 @@ export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
 /**
  * Scoring
  */
-
-const CONTESTED_SCORING_VALUE_MODIFIER = 0.5;
-const SECURED_SCORING_VALUE_MODIFIER = 0.25;
 
 type ScoringOutcome = 'secured' | 'decisive' | 'contested';
 
@@ -705,4 +744,16 @@ export const evaluateDamage = (
     damage,
     dealtDamage
   });
+};
+
+export const evaluateAoeDamage = (
+  game: Game,
+  player: Player,
+  damage: () => Damage,
+  targets: MinionCard[]
+) => {
+  return targets.reduce(
+    (acc, target) => acc + evaluateDamage(game, player, target, damage()),
+    0
+  );
 };

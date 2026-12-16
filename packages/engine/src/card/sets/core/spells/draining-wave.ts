@@ -5,10 +5,36 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateDamage, evaluateHeal } from '../../../../ai/evaluation';
+import {
+  pickSpellTarget,
+  targetedSpellPersona,
+  type SpellTargeting
+} from '../../../../ai/spell-personas';
 
 const CONFIG = {
   DAMAGE: 2,
   HEAL: 2
+};
+
+const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
+
+// damages the target, then heals the allies facing it
+const targeting: SpellTargeting<MinionCard> = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(game, card, isTarget),
+  evaluate: (game, card, target) => {
+    const healValue = card.player.minions
+      .filter(ally => ally.location === target.location)
+      .reduce(
+        (total, ally) => total + evaluateHeal(game, card.player, ally, CONFIG.HEAL),
+        0
+      );
+    return (
+      evaluateDamage(game, card.player, target, new SpellDamage(CONFIG.DAMAGE, card)) +
+      healValue
+    );
+  }
 };
 
 export const drainingWave: SpellBlueprint<MinionCard> = {
@@ -41,12 +67,12 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
       timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
         game,
         card,
-        minion => minion.isOnBattlefield
+        isTarget
       ),
       canCancel: true,
-      predicate: minion => minion.isOnBattlefield,
+      predicate: isTarget,
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: pickSpellTarget(targeting)
       }
     }),
   async onInit() {},
@@ -68,7 +94,5 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
       await ally.heal(CONFIG.HEAL);
     }
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: targetedSpellPersona(targeting)
 };

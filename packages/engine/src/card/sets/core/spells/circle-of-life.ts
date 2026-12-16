@@ -9,10 +9,39 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateCommandmentGain, evaluateDamage } from '../../../../ai/evaluation';
+import {
+  pickSpellTarget,
+  targetedSpellPersona,
+  type SpellTargeting
+} from '../../../../ai/spell-personas';
+import type { AnyCard } from '../../../entities/card.entity';
 
 const CONFIG = {
   DAMAGE: 3,
   INFLUENCE_GAINED: 3
+};
+
+const isTarget = (card: AnyCard) => (minion: MinionCard) =>
+  minion.isEnemy(card) && minion.isOnBattlefield;
+
+const targeting: SpellTargeting<MinionCard> = {
+  getCandidates: (game, card) =>
+    singleEnemyMinionTargetRules.getCandidates(game, card, isTarget(card)),
+  evaluate: (game, card, target) => {
+    const damage = new SpellDamage(CONFIG.DAMAGE, card);
+    const isDestroyed = damage.getFinalAmount(target) >= target.remainingHp;
+    return (
+      evaluateDamage(game, card.player, target, damage) +
+      evaluateCommandmentGain(
+        game,
+        card.player,
+        target.battlefield!.zone,
+        CONFIG.INFLUENCE_GAINED,
+        { excluded: isDestroyed ? [target] : [] }
+      )
+    );
+  }
 };
 
 export const circleOfLife: SpellBlueprint<MinionCard> = {
@@ -37,20 +66,16 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) =>
-    singleEnemyMinionTargetRules.canPlay(
-      game,
-      card,
-      minion => minion.isEnemy(card) && minion.isOnBattlefield
-    ),
+    singleEnemyMinionTargetRules.canPlay(game, card, isTarget(card)),
   getTargets: (game, card) =>
     singleEnemyMinionTargetRules.getTargets({
       game,
       card,
       timeoutFallback: singleEnemyTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
-      predicate: minion => minion.isEnemy(card) && minion.isOnBattlefield,
+      predicate: isTarget(card),
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: pickSpellTarget(targeting)
       }
     }),
   async onInit() {},
@@ -63,7 +88,5 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
     await target.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: targetedSpellPersona(targeting)
 };

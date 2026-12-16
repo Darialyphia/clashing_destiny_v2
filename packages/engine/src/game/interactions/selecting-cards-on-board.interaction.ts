@@ -77,6 +77,11 @@ export class SelectingCardOnBoardContext {
     return this.options.aiHints;
   }
 
+  // the card whose effect asks for the selection
+  get source() {
+    return this.options.source;
+  }
+
   get canCancel() {
     return this.options.canCancel;
   }
