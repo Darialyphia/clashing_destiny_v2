@@ -14,6 +14,10 @@ export const CARD_SKINS = {
   'hollow-tree': {
     id: 'hollow-tree',
     name: 'Hollow Tree'
+  },
+  'crimson-battleground': {
+    id: 'crimson-battleground',
+    name: 'Crimson Battleground'
   }
 } as const satisfies Record<string, { id: string; name: string }>;
 

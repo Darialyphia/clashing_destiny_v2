@@ -14,7 +14,7 @@ export type AIMove = {
 };
 
 // a move is never played sooner than this after the snapshot asking for it, so a human can follow the AI's moves
-export const AI_MIN_MOVE_DURATION_MS = 2000;
+export const AI_MIN_MOVE_DURATION_MS = 1000;
 // the AI surrenders if it has not played a move this long after a snapshot asking for one
 export const AI_MOVE_TIMEOUT_MS = 15_000;
 

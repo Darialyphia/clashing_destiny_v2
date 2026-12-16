@@ -519,7 +519,10 @@ vec4 frameAt(vec2 p) {
 float goldAt(vec2 p) {
   if (any(lessThan(p, vec2(0.0))) || any(greaterThanEqual(p, uCard))) return 0.0;
   vec4 c = texelFetch(uGoldFrame, ivec2(p), 0);
-  return c.a * smoothstep(0.1, 0.38, c.r - c.b);
+  // gold and bronze are orange to yellow, their green is well above their blue:
+  // a red, crimson or pink frame has as little green as blue, and it is not gold
+  float hue = (c.g - c.b) / max(c.r - c.b, 1e-3);
+  return c.a * smoothstep(0.1, 0.38, c.r - c.b) * smoothstep(0.02, 0.15, hue);
 }
 
 vec3 goldRamp(float v) {

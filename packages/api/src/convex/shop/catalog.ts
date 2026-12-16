@@ -211,9 +211,6 @@ export const shopCatalog: ShopCatalogEntry<string>[] = [
   ),
   makeFoilEffectOffer('blaze', 'The card burns with flames of its own colors.'),
   makeFoilEffectOffer('diamond', 'A wall of cut diamonds sparkles behind the card.'),
-  makeCardSkinOffer(
-    'hollow-tree',
-    'Frames every card of a deck in the bark and roots of an ancient tree.',
-    { price: 500 }
-  )
+  makeCardSkinOffer('hollow-tree', '', { price: 500 }),
+  makeCardSkinOffer('crimson-battleground', '', { price: 500 })
 ];
