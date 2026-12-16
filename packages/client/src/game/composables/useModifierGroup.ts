@@ -24,6 +24,7 @@ export const useModifierGroups = (card: Ref<CardViewModel>) => {
       sources: ModifierViewModel['source'][];
     }> = [];
     raw.forEach(modifier => {
+      if (!modifier.source) return;
       let group = result.find(
         g =>
           g.key === modifier.groupKey &&

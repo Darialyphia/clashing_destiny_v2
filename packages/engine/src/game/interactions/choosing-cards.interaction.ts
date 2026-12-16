@@ -142,9 +142,10 @@ export class ChoosingCardsContext {
     return this.options.players[player.id];
   }
 
+  // the players still choosing: one who committed can no longer act, like in the serialized state
   get players() {
-    return Object.keys(this.options.players).map(
-      id => this.game.playerSystem.getPlayerById(id)!
-    );
+    return Object.keys(this.options.players)
+      .filter(id => !this.committedPlayers.has(id))
+      .map(id => this.game.playerSystem.getPlayerById(id)!);
   }
 }

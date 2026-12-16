@@ -135,7 +135,7 @@ describe('AI healing', () => {
         )
       );
 
-      const ai = new AISystem(session.game, p1, () => {});
+      const ai = new AISystem(session.game, p1);
       await ai.playBestMove();
       await playing;
 

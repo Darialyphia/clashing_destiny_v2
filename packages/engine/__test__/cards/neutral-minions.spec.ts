@@ -102,7 +102,8 @@ describe('Neutral minions', () => {
     blueprintId: string,
     zone: 'base' | typeof LEFT | typeof RIGHT,
     index: number
-  ) => session.addMinionToBoard(playerId, blueprintId, zone, index) as Promise<MinionCard>;
+  ) =>
+    session.addMinionToBoard(playerId, blueprintId, zone, index) as Promise<MinionCard>;
 
   const moveMinion = async (
     session: TestSession,
@@ -121,7 +122,11 @@ describe('Neutral minions', () => {
     await session.dispatch({ type: 'score', payload: { playerId, minionId: minion.id } });
   };
 
-  const attack = async (session: TestSession, attacker: MinionCard, target: MinionCard) => {
+  const attack = async (
+    session: TestSession,
+    attacker: MinionCard,
+    target: MinionCard
+  ) => {
     const playerId = attacker.player.id as TestPlayerId;
     await giveInitiativeTo(session, playerId);
     await session.dispatch({
@@ -131,7 +136,10 @@ describe('Neutral minions', () => {
   };
 
   const selectCard = (session: TestSession, playerId: TestPlayerId, card: AnyCard) =>
-    session.dispatch({ type: 'selectCardOnBoard', payload: { playerId, cardId: card.id } });
+    session.dispatch({
+      type: 'selectCardOnBoard',
+      payload: { playerId, cardId: card.id }
+    });
 
   const passToNextTurn = async (
     session: TestSession,
@@ -154,10 +162,8 @@ describe('Neutral minions', () => {
 
   const locationAt = (session: TestSession, zone: typeof LEFT | typeof RIGHT) => {
     const key = zone === LEFT ? 'leftBattlefield' : 'rightBattlefield';
-    return (
-      session.player1.boardSide[key].locationCard ??
-      session.player2.boardSide[key].locationCard
-    )!;
+    return (session.player1.boardSide[key].locationCard ??
+      session.player2.boardSide[key].locationCard)!;
   };
 
   const placeSecret = async (
@@ -172,7 +178,9 @@ describe('Neutral minions', () => {
       false
     );
     const battlefield =
-      zone === LEFT ? player.boardSide.leftBattlefield : player.boardSide.rightBattlefield;
+      zone === LEFT
+        ? player.boardSide.leftBattlefield
+        : player.boardSide.rightBattlefield;
     await secret.playImmediatelyAt(battlefield, { cards: [], spaces: [], effect: null });
     return secret;
   };
@@ -235,7 +243,9 @@ describe('Neutral minions', () => {
       const locationDeck = session.player1.cardManager.locationDeck;
       const order = [...locationDeck.cards];
 
-      await playMinion(session, p1, 'sun-seer', 0, () => commit(session, [order[0].id], []));
+      await playMinion(session, p1, 'sun-seer', 0, () =>
+        commit(session, [order[0].id], [])
+      );
 
       expect(locationDeck.cards).toEqual(order);
     });

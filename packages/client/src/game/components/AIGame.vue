@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { provideAIGame, type AIGameOptions } from '../composables/useAIGame';
+import GameScene from './GameScene.vue';
+import GameSettingsButton from './GameSettingsButton.vue';
+import { useAutoPass } from '../composables/useAutoPass';
+import { useInitiativeNotification } from '../composables/useInitiativeNotification';
+import FancyButton from '@/ui/components/FancyButton.vue';
+import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
+
+const { options } = defineProps<{
+  options: AIGameOptions;
+}>();
+const emit = defineEmits<{ playAgain: [] }>();
+
+const { client, playerId } = provideAIGame(options);
+useAutoPass({ client, playerId });
+useInitiativeNotification({ client, playerId });
+</script>
+
+<template>
+  <GameScene v-if="client.isReady" :options="{ teachingMode: false }">
+    <template #menu>
+      <GameSettingsButton />
+      <FancyButton
+        text="Surrender"
+        variant="error"
+        class="w-full"
+        @click="client.surrender()"
+      />
+      <FancyButton
+        :to="{ name: 'ClientHome' }"
+        text="Quit"
+        class="w-full"
+        variant="error"
+      />
+    </template>
+
+    <template #game-over="{ hasWon }">
+      <p v-if="hasWon">You have won the game!</p>
+      <p v-else>You have lost the game.</p>
+      <div class="game-over-actions">
+        <FancyButton text="Play Again" @click="emit('playAgain')" />
+        <FancyButton text="Back to Home" :to="{ name: 'ClientHome' }" />
+      </div>
+    </template>
+
+    <template #battlefield>
+      <DoubleBattlefield />
+    </template>
+  </GameScene>
+</template>
+
+<style scoped lang="postcss">
+.game-over-actions {
+  display: flex;
+  gap: var(--size-4);
+  margin-top: var(--size-5);
+}
+</style>

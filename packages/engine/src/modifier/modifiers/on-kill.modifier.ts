@@ -1,6 +1,5 @@
 import { KEYWORDS } from '../../card/card-keywords';
-import { isMinion } from '../../card/card-utils';
-import type { CardAfterDealCombatDamageEvent } from '../../card/card.events';
+import type { CardAfterDestroyEvent } from '../../card/card.events';
 import type { AnyCard } from '../../card/entities/card.entity';
 import type { Game } from '../../game/game';
 import { GAME_EVENTS } from '../../game/game.events';
@@ -15,7 +14,7 @@ export class OnKillModifier<T extends AnyCard> extends Modifier<T> {
     source: AnyCard,
     private options: {
       mixins?: ModifierMixin<T>[];
-      handler: (event: CardAfterDealCombatDamageEvent, modifier: Modifier<T>) => void;
+      handler: (event: CardAfterDestroyEvent, modifier: Modifier<T>) => void;
     }
   ) {
     super(KEYWORDS.ON_KILL.id, game, source, {
@@ -23,7 +22,8 @@ export class OnKillModifier<T extends AnyCard> extends Modifier<T> {
         new KeywordModifierMixin(game, KEYWORDS.ON_KILL),
         new GameEventModifierMixin(game, {
           eventName: GAME_EVENTS.CARD_AFTER_DESTROY,
-          handler: event => event.data.source.equals(this.target)
+          filter: event => event.data.source.equals(this.target),
+          handler: event => this.options.handler(event, this)
         }),
         ...(options.mixins || [])
       ]

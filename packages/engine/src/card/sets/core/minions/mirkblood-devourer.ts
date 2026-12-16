@@ -8,6 +8,7 @@ import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier'
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { onKillTrait } from '../../../../ai/minion-traits';
 import { evaluateStatBuff } from '../../../../ai/evaluation';
+import type { MinionCard } from '../../../entities/minion.entity';
 
 export const mirkbloodDevourer: MinionBlueprint = {
   id: 'mirkblood-devourer',
@@ -43,7 +44,7 @@ export const mirkbloodDevourer: MinionBlueprint = {
     await card.modifiers.add(
       new OnKillModifier(game, card, {
         async handler(event) {
-          const destroyed = event.data.target;
+          const destroyed = event.data.card as MinionCard;
           const atk = destroyed.atk;
           const cmd = destroyed.commandment;
 

@@ -102,7 +102,10 @@ export const pyromancer: MinionBlueprint = {
           await target.modifiers.add(
             new BurnModifier(game, card, { stacks: CONFIG.BURN })
           );
-        }
+        },
+        mixins: [
+          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
+        ]
       })
     );
   },

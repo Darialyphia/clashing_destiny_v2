@@ -52,6 +52,19 @@ definePage({
 
         <SelectableSounds>
           <RouterLink
+            :to="{ name: 'Singleplayer' }"
+            class="mode-card surface-transparent"
+            :style="{ '--bg': assets['backgrounds/home_hero'].css }"
+          >
+            <h2 class="mode-title">Singleplayer</h2>
+            <p class="mode-description">
+              Play a game against an AI opponent, with the decks of your choice.
+            </p>
+          </RouterLink>
+        </SelectableSounds>
+
+        <SelectableSounds>
+          <RouterLink
             :to="{ name: 'Sandbox' }"
             class="mode-card surface-transparent"
             :style="{ '--bg': assets['backgrounds/sandbox'].css }"

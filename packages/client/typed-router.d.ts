@@ -35,6 +35,7 @@ declare module 'vue-router/auto-routes' {
     'Sandbox': RouteRecordInfo<'Sandbox', '/client/sandbox', Record<never, never>, Record<never, never>>,
     'SelectMode': RouteRecordInfo<'SelectMode', '/client/select-mode', Record<never, never>, Record<never, never>>,
     'Shop': RouteRecordInfo<'Shop', '/client/shop', Record<never, never>, Record<never, never>>,
+    'Singleplayer': RouteRecordInfo<'Singleplayer', '/client/singleplayer', Record<never, never>, Record<never, never>>,
     'TutorialHome': RouteRecordInfo<'TutorialHome', '/client/tutorial', Record<never, never>, Record<never, never>>,
     'HowToPlay': RouteRecordInfo<'HowToPlay', '/client/tutorial/rules', Record<never, never>, Record<never, never>>,
     'WatchGame': RouteRecordInfo<'WatchGame', '/client/watch/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,

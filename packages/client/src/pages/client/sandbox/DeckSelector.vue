@@ -4,6 +4,10 @@ import PlayerDeckCard from '@/player/components/PlayerDeckCard.vue';
 import { useDecks, type UserDeck } from '@/card/composables/useDecks';
 import SelectableSounds from '@/shared/components/SelectableSounds.vue';
 
+const { labels = ['P1', 'P2'] } = defineProps<{
+  // the names shown under the deck of each player
+  labels?: [string, string];
+}>();
 const emit = defineEmits<{
   start: [];
 }>();
@@ -53,10 +57,12 @@ const selectDeck = (deck: UserDeck) => {
             "
           />
         </SelectableSounds>
-        <div class="p1-indicator">P1</div>
-        <div class="p2-indicator">P2</div>
+        <div class="p1-indicator">{{ labels[0] }}</div>
+        <div class="p2-indicator">{{ labels[1] }}</div>
       </li>
     </ul>
+    <!-- more game options, above the start button -->
+    <slot />
     <FancyButton
       class="mt-8 mx-auto"
       text="Start Game"

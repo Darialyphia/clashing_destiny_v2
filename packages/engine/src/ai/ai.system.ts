@@ -6,18 +6,38 @@ import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../game/game.enum
 import { isArtifact, isMinion } from '../card/card-utils';
 import { evaluatePass } from './evaluation';
 import { AI_SCORE, clampAiScore } from './ai-score';
+import { waitFor } from '@game/shared';
 
 export type AIMove = {
   input: SerializedInput;
   score: number;
 };
 
+// a move is never played sooner than this after the snapshot asking for it, so a human can follow the AI's moves
+export const AI_MIN_MOVE_DURATION_MS = 2000;
+// the AI surrenders if it has not played a move this long after a snapshot asking for one
+export const AI_MOVE_TIMEOUT_MS = 15_000;
+
+export type AISystemOptions = {
+  minMoveDuration?: number;
+  moveTimeout?: number;
+};
+
 export class AISystem {
+  private readonly minMoveDuration: number;
+  private readonly moveTimeout: number;
+
   constructor(
     private game: Game,
     private playerId: string,
-    private nextActionCallback: (action: SerializedInput) => void
-  ) {}
+    {
+      minMoveDuration = AI_MIN_MOVE_DURATION_MS,
+      moveTimeout = AI_MOVE_TIMEOUT_MS
+    }: AISystemOptions = {}
+  ) {
+    this.minMoveDuration = minMoveDuration;
+    this.moveTimeout = moveTimeout;
+  }
 
   get player() {
     return this.game.playerSystem.getPlayerById(this.playerId)!;
@@ -32,6 +52,13 @@ export class AISystem {
 
   private unsubscribers: Array<() => void> = [];
 
+  // identifies the latest snapshot the AI reacted to: a move decided for an older one is dropped
+  private decisionId = 0;
+
+  private timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private hasSurrendered = false;
+
   initialize() {
     this.unsubscribers.push(
       this.game.on(GAME_EVENTS.TURN_START, () => {
@@ -42,19 +69,90 @@ export class AISystem {
           this.cancelledPlays.add(event.data.card.id);
         }
       }),
-      this.game.on(GAME_EVENTS.NEW_SNAPSHOT, () => this.playBestMove())
+      // the game awaits its event listeners: waiting here would freeze it, and the AI's move would
+      // produce its snapshot before the listeners after this one received the current one
+      this.game.on(GAME_EVENTS.NEW_SNAPSHOT, () => {
+        void this.onSnapshot();
+      })
     );
   }
 
   shutdown() {
     this.unsubscribers.forEach(unsubscribe => unsubscribe());
     this.unsubscribers = [];
+    this.clearTimeout();
+    // invalidates a move being decided
+    this.decisionId++;
+  }
+
+  private get isGameOver() {
+    return this.game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END;
   }
 
   /**
-   * picks the best scoring move and plays it, if the AI player is the one expected to act
+   * plays the best move for a snapshot, no sooner than minMoveDuration after it
+   * the timeout runs from the snapshot: if no snapshot follows the AI's move (an error, a move changing nothing),
+   * the AI is stuck and surrenders
+   */
+  private async onSnapshot() {
+    const decisionId = ++this.decisionId;
+    this.clearTimeout();
+    if (this.hasSurrendered || this.isGameOver || !this.isActive) return;
+
+    const startedAt = Date.now();
+    this.timeoutTimer = setTimeout(() => this.surrender(), this.moveTimeout);
+
+    let bestMove: AIMove | undefined;
+    try {
+      bestMove = this.getBestMove();
+    } catch (err) {
+      // the timeout surrenders: nothing else will make the AI act again
+      this.game.logger.error('[AI] failed to pick a move', err);
+      return;
+    }
+    if (!bestMove) return;
+
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < this.minMoveDuration) {
+      await waitFor(this.minMoveDuration - elapsed);
+    }
+
+    // the game moved on while waiting, or the AI surrendered or was shut down
+    if (decisionId !== this.decisionId || this.hasSurrendered) return;
+    // not awaited: an input waiting for the AI's selection only resolves after the AI's next moves
+    void this.game.dispatch(bestMove.input);
+  }
+
+  private clearTimeout() {
+    if (!this.timeoutTimer) return;
+    clearTimeout(this.timeoutTimer);
+    this.timeoutTimer = null;
+  }
+
+  private surrender() {
+    this.timeoutTimer = null;
+    if (this.hasSurrendered || this.isGameOver) return;
+    this.hasSurrendered = true;
+    this.game.logger.warn(
+      `[AI] no move played after ${this.moveTimeout}ms: surrendering`,
+      this.playerId
+    );
+    void this.game.dispatch({ type: 'surrender', payload: { playerId: this.playerId } });
+  }
+
+  /**
+   * picks the best scoring move and plays it right away, if the AI player is the one expected to act
    */
   async playBestMove() {
+    const bestMove = this.getBestMove();
+    if (!bestMove) return;
+    await this.game.dispatch(bestMove.input);
+  }
+
+  /**
+   * the best scoring move, if the AI player is the one expected to act
+   */
+  getBestMove(): AIMove | undefined {
     if (!this.isActive) return;
     const possibleMoves = this.collectPossibleMoves().map(move => ({
       ...move,
@@ -65,9 +163,7 @@ export class AISystem {
         )
       )
     }));
-    const bestMove = possibleMoves.sort((a, b) => b.score - a.score)[0];
-    if (!bestMove) return;
-    await this.game.dispatch(bestMove.input);
+    return possibleMoves.sort((a, b) => b.score - a.score)[0];
   }
 
   onUpdate(input: SerializedInput) {

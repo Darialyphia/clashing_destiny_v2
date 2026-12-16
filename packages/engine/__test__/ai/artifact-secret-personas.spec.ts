@@ -175,7 +175,7 @@ describe('Artifact and secret personas', () => {
           INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
         )
       );
-      await new AISystem(session.game, p1, () => {}).playBestMove();
+      await new AISystem(session.game, p1).playBestMove();
       await playing;
 
       expect(session.player1.boardSide.rightBattlefield.secretCard?.equals(secret)).toBe(
