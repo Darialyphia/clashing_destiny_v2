@@ -185,7 +185,7 @@ export type MinionBlueprint = CardBlueprintBase &
     onPlay: (game: Game, card: MinionCard) => Promise<void>;
     aiHints: {
       shouldPlay: (game: Game, card: MinionCard) => number;
-      shouldMove: (game: Game, card: MinionCard) => number;
+      shouldMove: (game: Game, card: MinionCard, space: BoardSpace) => number;
       shouldAttack: (game: Game, card: MinionCard, target: MinionCard) => number;
       shouldScore: (game: Game, card: MinionCard) => number;
       getThreatScore: (game: Game, card: MinionCard) => number;

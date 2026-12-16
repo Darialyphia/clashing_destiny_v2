@@ -325,7 +325,7 @@ export class CombatSystem
         }
       } else if (!attackerDealsFirst && defenderDealsFirst) {
         await performDefenderStrike();
-        if (defender.isAlive) {
+        if (attacker.isAlive) {
           await performAtttackerStrike();
         }
       } else {

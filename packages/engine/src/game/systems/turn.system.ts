@@ -69,6 +69,14 @@ export class TurnSystem
     return this._elapsedTurns === 0;
   }
 
+  // whether the initiative player passing right now would end the turn
+  get willPassEndTurn() {
+    if (this.game.config.DEFINITIVE_PASSES) {
+      return this._initiativePlayer.opponent.hasPassedThisTurn;
+    }
+    return this.consecutivePassCount >= 1;
+  }
+
   async startTurn() {
     for (const player of this.game.playerSystem.players) {
       await player.startTurn();

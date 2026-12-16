@@ -4,6 +4,7 @@ import { GAME_EVENTS } from '../game/game.events';
 import type { SerializedInput } from '../input/input-system';
 import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../game/game.enums';
 import { isArtifact, isMinion } from '../card/card-utils';
+import { evaluatePass } from './evaluation';
 
 export type AIMove = {
   input: SerializedInput;
@@ -194,7 +195,7 @@ export class AISystem {
                 index: space.position.index
               }
             },
-            score: minion.blueprint.aiHints.shouldMove(this.game, minion)
+            score: minion.blueprint.aiHints.shouldMove(this.game, minion, space)
           });
         }
       }
@@ -245,7 +246,7 @@ export class AISystem {
     if (this.player.hasInitiative) {
       moves.push({
         input: { type: 'pass', payload: { playerId } },
-        score: 0
+        score: evaluatePass(this.game, this.player)
       });
     }
 
