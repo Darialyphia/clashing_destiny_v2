@@ -22,17 +22,11 @@ export class OnKillModifier<T extends AnyCard> extends Modifier<T> {
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.ON_KILL),
         new GameEventModifierMixin(game, {
-          eventName: GAME_EVENTS.CARD_AFTER_DEAL_COMBAT_DAMAGE,
-          handler: event => this.onDamage(event)
+          eventName: GAME_EVENTS.CARD_AFTER_DESTROY,
+          handler: event => event.data.source.equals(this.target)
         }),
         ...(options.mixins || [])
       ]
     });
-  }
-
-  private async onDamage(event: CardAfterDealCombatDamageEvent) {
-    if (!event.data.card.equals(this.target)) return;
-    if (event.data.target.isAlive) return;
-    await this.options.handler(event, this);
   }
 }
