@@ -5,6 +5,8 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { DAMAGE_TYPES } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateCommandmentGain } from '../../../../ai/evaluation';
 
 export const lastStand = defineSecretBlueprint({
   id: 'last-stand',
@@ -48,7 +50,17 @@ export const lastStand = defineSecretBlueprint({
 
     await target.battlefield!.gainScore(target.commandment);
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // the influence of the ally that falls there
+  aiHints: secretPersona((game, card, zone) =>
+    Math.max(
+      0,
+      ...card.player.minions
+        .filter(ally => ally.location === zone)
+        .map(ally =>
+          evaluateCommandmentGain(game, card.player, zone, ally.commandment, {
+            excluded: [ally]
+          })
+        )
+    )
+  )
 });

@@ -10,11 +10,8 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateCommandmentGain, evaluateDamage } from '../../../../ai/evaluation';
-import {
-  pickSpellTarget,
-  targetedSpellPersona,
-  type SpellTargeting
-} from '../../../../ai/spell-personas';
+import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
+import { pickTarget } from '../../../../ai/targeting';
 import type { AnyCard } from '../../../entities/card.entity';
 
 const CONFIG = {
@@ -75,7 +72,7 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
       canCancel: true,
       predicate: isTarget(card),
       aiHints: {
-        shouldPick: pickSpellTarget(targeting)
+        shouldPick: pickTarget(targeting)
       }
     }),
   async onInit() {},

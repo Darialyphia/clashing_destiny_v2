@@ -5,11 +5,8 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateReady } from '../../../../ai/evaluation';
-import {
-  pickSpellTarget,
-  targetedSpellPersona,
-  type SpellTargeting
-} from '../../../../ai/spell-personas';
+import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
+import { pickTarget } from '../../../../ai/targeting';
 
 const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) => singleAllyMinionTargetRules.getCandidates(game, card),
@@ -45,7 +42,7 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
       timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
       aiHints: {
-        shouldPick: pickSpellTarget(targeting)
+        shouldPick: pickTarget(targeting)
       }
     }),
   async onInit() {},

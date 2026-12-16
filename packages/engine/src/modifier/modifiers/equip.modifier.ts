@@ -9,6 +9,9 @@ import { GameEventModifierMixin } from '../mixins/game-event.mixin';
 import { GAME_EVENTS } from '../../game/game.events';
 
 export class EquippedModifier extends Modifier<ArtifactCard> {
+  // the minion the artifact is equipped to
+  readonly attachedTo: MinionCard;
+
   constructor(
     game: Game,
     source: ArtifactCard,
@@ -42,5 +45,6 @@ export class EquippedModifier extends Modifier<ArtifactCard> {
         })
       ]
     });
+    this.attachedTo = options.attachedTo;
   }
 }

@@ -11,6 +11,7 @@ import { type AnyCard } from './entities/card.entity';
 import type { MinionCard } from './entities/minion.entity';
 import type { SpellCard } from './entities/spell.entity';
 import type { Ability, AbilityOwner } from './entities/ability.entity';
+import type { Battlefield } from '../board/battlefield';
 import type { InteractionResult } from '../game/systems/game-interaction.system';
 import type { ArtifactCard } from './entities/artifact.entity';
 import type { BoardSpace } from '../board/board-space.entity';
@@ -258,6 +259,8 @@ export type SecretBlueprint<
     };
     aiHints: {
       shouldPlay: (game: Game, card: SecretCard) => number;
+      // the worth of setting the secret at a battlefield, used to choose where to play it
+      shouldPlaceAt: (game: Game, card: SecretCard, zone: Battlefield['zone']) => number;
     };
   };
 

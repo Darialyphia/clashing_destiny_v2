@@ -16,11 +16,20 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { isDefined } from '@game/shared';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+import { pickTarget } from '../../../../ai/targeting';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ATTACK_BUFF: 2,
   DAMAGE: 1
 };
+
+// the damage when a spell is played is not evaluated
+const equip = equipTargeting((game, card, target) =>
+  evaluateStatBuff(game, card.player, target, { atk: CONFIG.ATTACK_BUFF })
+);
 
 export const bloodrageMask: ArtifactBlueprint = {
   id: 'bloodrageMask',
@@ -59,7 +68,7 @@ export const bloodrageMask: ArtifactBlueprint = {
           canCancel: true,
           timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
           aiHints: {
-            shouldPick: () => 1
+            shouldPick: pickTarget(equip)
           }
         }),
       async onResolve(game, card, targets) {
@@ -105,15 +114,11 @@ export const bloodrageMask: ArtifactBlueprint = {
           })
         );
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(equip)
     }
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: abilityArtifactPersona(equip)
 };

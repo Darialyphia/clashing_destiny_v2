@@ -1,10 +1,18 @@
 import dedent from 'dedent';
 import { defineSecretBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, noTargets } from '../../../card-utils';
-import { CARD_KINDS, CARD_LOCATIONS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
+import {
+  CARD_KINDS,
+  CARD_LOCATIONS,
+  CARD_SETS,
+  CARD_SPEED,
+  RARITIES
+} from '../../../card.enums';
 import type { SecretCard } from '../../../entities/secret.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateDestroy } from '../../../../ai/evaluation';
 
 const getEnemyMinionsHere = (card: SecretCard) => {
   if (card.location === CARD_LOCATIONS.LEFT_BATTLEFIELD) {
@@ -53,7 +61,11 @@ export const lostInTheDesert = defineSecretBlueprint({
 
     await target.destroy(card);
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // only an enemy already alone there is a likely victim
+  aiHints: secretPersona((game, card, zone) => {
+    const enemiesHere = card.player.enemyMinions.filter(enemy => enemy.location === zone);
+    return enemiesHere.length === 1
+      ? evaluateDestroy(game, card.player, enemiesHere[0])
+      : 0;
+  })
 });

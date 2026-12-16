@@ -106,7 +106,12 @@ export class SecretCard extends Card<
         return selectedSpaces.length === 1;
       },
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: card =>
+          this.blueprint.aiHints.shouldPlaceAt(
+            this.game,
+            this,
+            (card as LocationCard).battlefield!.zone
+          )
       },
       timeoutFallback: []
     });

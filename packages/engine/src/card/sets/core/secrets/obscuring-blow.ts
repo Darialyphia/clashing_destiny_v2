@@ -18,6 +18,8 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateReady, evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BACKSTAB: 2
@@ -102,7 +104,23 @@ export const obscuringBlow = defineSecretBlueprint({
       })
     );
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // an ally from base joins the fight there, ready and hitting harder
+  aiHints: secretPersona((game, card) =>
+    Math.max(
+      0,
+      ...card.player.minions
+        .filter(ally => ally.location === CARD_LOCATIONS.BASE)
+        .map(
+          ally =>
+            evaluateReady(game, card.player, ally) +
+            evaluateStatBuff(
+              game,
+              card.player,
+              ally,
+              { atk: CONFIG.BACKSTAB },
+              { thisTurnOnly: true }
+            )
+        )
+    )
+  )
 });

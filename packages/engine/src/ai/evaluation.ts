@@ -12,12 +12,12 @@ export type BattlefieldZone =
   | typeof CARD_LOCATIONS.LEFT_BATTLEFIELD
   | typeof CARD_LOCATIONS.RIGHT_BATTLEFIELD;
 
-const BATTLEFIELD_ZONES: BattlefieldZone[] = [
+export const BATTLEFIELD_ZONES: BattlefieldZone[] = [
   CARD_LOCATIONS.LEFT_BATTLEFIELD,
   CARD_LOCATIONS.RIGHT_BATTLEFIELD
 ];
 
-const getBattlefield = (player: Player, zone: BattlefieldZone) =>
+export const getBattlefield = (player: Player, zone: BattlefieldZone) =>
   zone === CARD_LOCATIONS.LEFT_BATTLEFIELD
     ? player.boardSide.leftBattlefield
     : player.boardSide.rightBattlefield;
@@ -88,17 +88,51 @@ const applySecretRisk = (player: Player, zone: BattlefieldZone, value: number) =
 
 const EXHAUSTED_THREAT_MODIFIER = 0.5;
 const IN_BASE_THREAT_MODIFIER = 0.75;
-export const evaluateMinionThreatOnBoard = (game: Game, minion: MinionCard) => {
-  if (!minion.isOnBoard) return 0;
-  let value = stats(minion.atk + minion.commandment + minion.remainingHp);
+// how much of its stats a minion can bring to bear right now
+const getThreatModifier = (minion: MinionCard) => {
+  let modifier = 1;
   if (minion.isExhausted) {
-    value *= EXHAUSTED_THREAT_MODIFIER;
+    modifier *= EXHAUSTED_THREAT_MODIFIER;
   }
   if (minion.location === CARD_LOCATIONS.BASE) {
-    value *= IN_BASE_THREAT_MODIFIER;
+    modifier *= IN_BASE_THREAT_MODIFIER;
   }
+  return modifier;
+};
 
-  return value;
+export const evaluateMinionThreatOnBoard = (game: Game, minion: MinionCard) => {
+  if (!minion.isOnBoard) return 0;
+  return (
+    stats(minion.atk + minion.commandment + minion.remainingHp) *
+    getThreatModifier(minion)
+  );
+};
+
+/**
+ * Stat buffs
+ */
+
+export type StatsBuff = { cmd?: number; atk?: number; hp?: number };
+
+// a buff that only lasts this turn is worth less than a permanent one
+const TEMPORARY_BUFF_VALUE_MODIFIER = 0.5;
+
+/**
+ * the worth for a player of a minion's stats changing: the threat it gains, or loses for a debuff
+ */
+export const evaluateStatBuff = (
+  game: Game,
+  player: Player,
+  minion: MinionCard,
+  { cmd = 0, atk = 0, hp = 0 }: StatsBuff,
+  { thisTurnOnly = false }: { thisTurnOnly?: boolean } = {}
+) => {
+  if (!minion.isOnBoard) return 0;
+  const value =
+    stats(cmd + atk + hp) *
+    getThreatModifier(minion) *
+    (thisTurnOnly ? TEMPORARY_BUFF_VALUE_MODIFIER : 1);
+  return fromPerspectiveOf(minion.player, player, value);
 };
 
 /**

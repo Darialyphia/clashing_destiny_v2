@@ -16,10 +16,29 @@ import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-e
 import { Modifier } from '../../../../modifier/modifier.entity';
 import type { Player } from '../../../../player/player.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { abilityArtifactPersona } from '../../../../ai/artifact-personas';
+import type { ArtifactCard } from '../../../entities/artifact.entity';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+import { pickTarget, type CardTargeting } from '../../../../ai/targeting';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 2, hp: 0 },
   DURABILITY_LOSS: 1
+};
+
+// buffs the allies at the chosen battlefield for this turn
+const rally: CardTargeting<ArtifactCard, LocationCard> = {
+  getCandidates: game => battlefieldTargetingRules.getCandidates(game),
+  evaluate: (game, card, location) =>
+    card.player.minions
+      .filter(ally => ally.location === location.location)
+      .reduce(
+        (total, ally) =>
+          total +
+          evaluateStatBuff(game, card.player, ally, CONFIG.BUFF, { thisTurnOnly: true }),
+        0
+      )
 };
 
 export const dynastyStandard: ArtifactBlueprint = {
@@ -59,7 +78,7 @@ export const dynastyStandard: ArtifactBlueprint = {
           card,
           timeoutFallback: [],
           canCancel: false,
-          aiHints: { shouldPick: () => 1 }
+          aiHints: { shouldPick: pickTarget(rally) }
         }),
       async onResolve(game, card, targets) {
         const target = targets.cards[0] as LocationCard;
@@ -92,15 +111,11 @@ export const dynastyStandard: ArtifactBlueprint = {
 
         await card.loseDurability(CONFIG.DURABILITY_LOSS);
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(rally)
     }
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: abilityArtifactPersona(rally)
 };

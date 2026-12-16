@@ -58,7 +58,7 @@ export const trueStrike: SpellBlueprint<MinionCard> = {
     const damageToDeal = card.player.boardSide
       .getAllCardsInPlay()
       .filter(isMinion)
-      .filter(minion => {
+      .some(minion => {
         const zealMods = minion.modifiers.list.filter(mod => mod instanceof ZealModifier);
         if (!zealMods.length) return false;
         return zealMods.some(mod => mod.isEnabled);

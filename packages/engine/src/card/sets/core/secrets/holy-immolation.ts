@@ -6,6 +6,8 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { isDefined } from '@game/shared';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateDamage, evaluateHeal } from '../../../../ai/evaluation';
 
 const CONFIG = {
   HEAL: 3,
@@ -59,7 +61,7 @@ export const holyImmolation = defineSecretBlueprint({
     }
 
     const enemiesToDamage = target
-      .battlefield!.allSpaces.map(space => space.card)
+      .battlefield!.spaces.map(space => space.card)
       .filter(isDefined)
       .filter(isMinion);
 
@@ -67,7 +69,26 @@ export const holyImmolation = defineSecretBlueprint({
       await enemy.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
     }
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // heals the allies there, then damages every minion there: allies included, as the effect does
+  aiHints: secretPersona((game, card, zone) => {
+    const minionsHere = [...card.player.minions, ...card.player.enemyMinions].filter(
+      minion => minion.location === zone
+    );
+    const allies = minionsHere.filter(minion => minion.isAlly(card));
+    if (!allies.length) return 0;
+
+    const healValue = allies.reduce(
+      (total, ally) => total + evaluateHeal(game, card.player, ally, CONFIG.HEAL),
+      0
+    );
+    const damageValue = minionsHere
+      .filter(minion => minion.isEnemy(card))
+      .reduce(
+        (total, minion) =>
+          total +
+          evaluateDamage(game, card.player, minion, new SpellDamage(CONFIG.DAMAGE, card)),
+        0
+      );
+    return healValue + damageValue;
+  })
 });

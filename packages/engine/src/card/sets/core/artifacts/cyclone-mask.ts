@@ -13,11 +13,20 @@ import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier'
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
+import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+import { pickTarget } from '../../../../ai/targeting';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ATTACK_BUFF: 1,
   DURABILITY_LOSS: 1
 };
+
+// the optional move On Move is not evaluated
+const equip = equipTargeting((game, card, target) =>
+  evaluateStatBuff(game, card.player, target, { atk: CONFIG.ATTACK_BUFF })
+);
 
 export const cycloneMask: ArtifactBlueprint = {
   id: 'cycloneMask',
@@ -56,7 +65,7 @@ export const cycloneMask: ArtifactBlueprint = {
           canCancel: true,
           timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
           aiHints: {
-            shouldPick: () => 1
+            shouldPick: pickTarget(equip)
           }
         }),
       async onResolve(game, card, targets) {
@@ -138,15 +147,11 @@ export const cycloneMask: ArtifactBlueprint = {
           })
         );
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(equip)
     }
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: abilityArtifactPersona(equip)
 };

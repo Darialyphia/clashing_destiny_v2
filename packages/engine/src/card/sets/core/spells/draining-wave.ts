@@ -6,11 +6,8 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateDamage, evaluateHeal } from '../../../../ai/evaluation';
-import {
-  pickSpellTarget,
-  targetedSpellPersona,
-  type SpellTargeting
-} from '../../../../ai/spell-personas';
+import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
+import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -72,7 +69,7 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
       canCancel: true,
       predicate: isTarget,
       aiHints: {
-        shouldPick: pickSpellTarget(targeting)
+        shouldPick: pickTarget(targeting)
       }
     }),
   async onInit() {},

@@ -1,4 +1,9 @@
-import type { MinionBlueprint, SpellBlueprint } from '../card/card-blueprint';
+import type {
+  ArtifactBlueprint,
+  MinionBlueprint,
+  SecretBlueprint,
+  SpellBlueprint
+} from '../card/card-blueprint';
 import {
   evaluateMinionMovementReward,
   evaluateMinionScoringReward,
@@ -93,4 +98,29 @@ export type SpellPersona = SpellBlueprint<any>['aiHints'];
 export type SpellTrait = Trait<SpellPersona>;
 
 export const mergeSpellTraits = (persona: SpellPersona, ...traits: SpellTrait[]) =>
+  mergeTraits(persona, ...traits);
+
+/**
+ * Artifacts
+ * no default persona either: see artifact-personas.ts
+ */
+
+export type ArtifactPersona = ArtifactBlueprint['aiHints'];
+export type ArtifactTrait = Trait<ArtifactPersona>;
+
+export const mergeArtifactTraits = (
+  persona: ArtifactPersona,
+  ...traits: ArtifactTrait[]
+) => mergeTraits(persona, ...traits);
+
+/**
+ * Secrets
+ * no default persona either: see secret-personas.ts
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type SecretPersona = SecretBlueprint<any>['aiHints'];
+export type SecretTrait = Trait<SecretPersona>;
+
+export const mergeSecretTraits = (persona: SecretPersona, ...traits: SecretTrait[]) =>
   mergeTraits(persona, ...traits);

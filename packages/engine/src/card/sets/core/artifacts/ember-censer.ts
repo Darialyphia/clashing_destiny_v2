@@ -9,6 +9,9 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { artifactPersona } from '../../../../ai/artifact-personas';
+import { evaluateDamage } from '../../../../ai/evaluation';
+import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
   BURN: 1,
@@ -70,7 +73,14 @@ export const emberCenser: ArtifactBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // Burn damages each enemy at the start of every turn: worth that damage for each turn the censer lasts
+  aiHints: artifactPersona(
+    (game, card) =>
+      card.player.enemyMinions.reduce(
+        (total, enemy) =>
+          total +
+          evaluateDamage(game, card.player, enemy, new AbilityDamage(CONFIG.BURN)),
+        0
+      ) * card.remainingDurability
+  )
 };

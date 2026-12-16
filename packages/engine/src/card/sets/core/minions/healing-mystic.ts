@@ -7,6 +7,7 @@ import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { evaluateBestHeal } from '../../../../ai/evaluation';
 
 const CONFIG = {
   HEAL: 2
@@ -73,5 +74,8 @@ export const healingMystic: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(defaultAIMinion, healOnEnterTrait(CONFIG.HEAL))
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    shouldPlay: (game, card, base) =>
+      base + evaluateBestHeal(game, card.player, CONFIG.HEAL)
+  })
 };

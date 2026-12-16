@@ -8,11 +8,20 @@ import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while
 import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
+import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+import { pickTarget } from '../../../../ai/targeting';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   COMMANDMENT_BUFF: 1,
   DAMAGE_PREVENTED: 2
 };
+
+// the damage prevention is not evaluated
+const equip = equipTargeting((game, card, target) =>
+  evaluateStatBuff(game, card.player, target, { cmd: CONFIG.COMMANDMENT_BUFF })
+);
 
 export const arclyteRegalia: ArtifactBlueprint = {
   id: 'arclyte-regalia',
@@ -51,7 +60,7 @@ export const arclyteRegalia: ArtifactBlueprint = {
           canCancel: true,
           timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
           aiHints: {
-            shouldPick: () => 1
+            shouldPick: pickTarget(equip)
           }
         }),
       async onResolve(game, card, targets) {
@@ -91,15 +100,11 @@ export const arclyteRegalia: ArtifactBlueprint = {
           })
         );
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(equip)
     }
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: abilityArtifactPersona(equip)
 };

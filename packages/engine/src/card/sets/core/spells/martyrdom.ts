@@ -5,11 +5,8 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateCommandmentGain, evaluateDestroy } from '../../../../ai/evaluation';
-import {
-  pickSpellTarget,
-  targetedSpellPersona,
-  type SpellTargeting
-} from '../../../../ai/spell-personas';
+import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
+import { pickTarget } from '../../../../ai/targeting';
 
 const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
 
@@ -58,7 +55,7 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
       ),
       canCancel: true,
       aiHints: {
-        shouldPick: pickSpellTarget(targeting)
+        shouldPick: pickTarget(targeting)
       }
     }),
   async onInit() {},

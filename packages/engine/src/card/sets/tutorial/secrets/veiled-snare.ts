@@ -5,6 +5,8 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 export const tutorialVeiledSnare = defineSecretBlueprint({
   id: 'tutorial-veiled-snare',
@@ -48,7 +50,13 @@ export const tutorialVeiledSnare = defineSecretBlueprint({
     if (!isMinion(event.data.card)) return;
     await event.data.card.takeDamage(card, new SpellDamage(4, card));
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // damages the enemy that scores there
+  aiHints: secretPersona((game, card) =>
+    Math.max(
+      0,
+      ...card.player.enemyMinions.map(enemy =>
+        evaluateDamage(game, card.player, enemy, new SpellDamage(4, card))
+      )
+    )
+  )
 });

@@ -13,6 +13,8 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DEBUFF: { cmd: -1, atk: -1, hp: 0 }
@@ -64,7 +66,13 @@ export const quicksand = defineSecretBlueprint({
       })
     );
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  // weakens the strongest enemy that could move there
+  aiHints: secretPersona((game, card, zone) =>
+    Math.max(
+      0,
+      ...card.player.enemyMinions
+        .filter(enemy => enemy.location !== zone)
+        .map(enemy => evaluateStatBuff(game, card.player, enemy, CONFIG.DEBUFF))
+    )
+  )
 });

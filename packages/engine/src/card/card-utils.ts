@@ -331,6 +331,14 @@ export const singleEnemyMinionTargetRules = {
 };
 
 export const battlefieldTargetingRules = {
+  // the Locations of the battlefields the card could target
+  getCandidates: (game: Game, predicate: (c: LocationCard) => boolean = () => true) =>
+    game.playerSystem.players
+      .flatMap(player => [
+        player.boardSide.leftBattlefield.locationCard,
+        player.boardSide.rightBattlefield.locationCard
+      ])
+      .filter((location): location is LocationCard => !!location && predicate(location)),
   getTargets: async ({
     game,
     card,

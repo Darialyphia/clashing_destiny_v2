@@ -8,10 +8,18 @@ import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-
 import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+import { pickTarget } from '../../../../ai/targeting';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
   ATTACK_BUFF: 2
 };
+
+const equip = equipTargeting((game, card, target) =>
+  evaluateStatBuff(game, card.player, target, { atk: CONFIG.ATTACK_BUFF })
+);
 
 export const staffOfYkir: ArtifactBlueprint = {
   id: 'staff-of-ykir',
@@ -52,7 +60,7 @@ export const staffOfYkir: ArtifactBlueprint = {
           canCancel: true,
           timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
           aiHints: {
-            shouldPick: () => 1
+            shouldPick: pickTarget(equip)
           }
         }),
       async onResolve(game, card, targets) {
@@ -74,9 +82,7 @@ export const staffOfYkir: ArtifactBlueprint = {
           })
         );
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(equip)
     }
   ],
   canPlay: () => true,
@@ -90,7 +96,5 @@ export const staffOfYkir: ArtifactBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: abilityArtifactPersona(equip)
 };

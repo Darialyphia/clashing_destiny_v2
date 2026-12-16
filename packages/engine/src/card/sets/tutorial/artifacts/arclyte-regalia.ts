@@ -6,6 +6,14 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
+import { pickTarget } from '../../../../ai/targeting';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
+
+const equip = equipTargeting((game, card, target) =>
+  evaluateStatBuff(game, card.player, target, { cmd: 1, atk: 1 })
+);
 
 export const tutorialArclyteRegalia: ArtifactBlueprint = {
   id: 'tutorial-arclyte-regalia',
@@ -45,7 +53,7 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
           canCancel: false,
           timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
           aiHints: {
-            shouldPick: () => 1
+            shouldPick: pickTarget(equip)
           }
         }),
       async onResolve(game, card, targets) {
@@ -69,15 +77,11 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
           })
         );
       },
-      aiHints: {
-        shouldUse: () => 1
-      }
+      aiHints: targetedAbilityHints(equip)
     }
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: abilityArtifactPersona(equip)
 };
