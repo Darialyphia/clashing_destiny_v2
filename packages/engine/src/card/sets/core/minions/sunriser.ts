@@ -10,6 +10,8 @@ import { CardEffectTriggeredEvent } from '../../../card.events';
 import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DAMAGE: 1
@@ -76,6 +78,24 @@ export const sunriser: MinionBlueprint = {
               for (const enemy of enemies) {
                 await enemy.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
               }
+            }
+          }),
+          // healing a damaged ally here is also worth the damage it deals to enemies here
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'heal',
+            interceptor(value, { player, target }) {
+              if (!target.isAlly(card) || target.location !== card.location) {
+                return value;
+              }
+
+              return card.player.enemyMinions
+                .filter(enemy => enemy.location === card.location)
+                .reduce(
+                  (total, enemy) =>
+                    total +
+                    evaluateDamage(game, player, enemy, new AbilityDamage(CONFIG.DAMAGE)),
+                  value
+                );
             }
           })
         ]

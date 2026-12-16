@@ -5,7 +5,6 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { InstantModifier } from '../../../../modifier/modifiers/instant.modifier';
 
 export const aegisBarrier: SpellBlueprint<MinionCard> = {
   id: 'aegisBarrier',

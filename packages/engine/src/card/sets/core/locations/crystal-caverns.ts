@@ -10,6 +10,8 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifier';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 export const crystalCaverns: LocationBlueprint = {
   id: 'crystal-caverns',
@@ -65,6 +67,14 @@ export const crystalCaverns: LocationBlueprint = {
                   }
                 })
               ];
+            }
+          }),
+          // a minion destroyed here draws its owner a card
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'destroy',
+            interceptor(value, { player, target }) {
+              if (!card.isOnSameBattlefieldAs(target)) return value;
+              return value + evaluateCardsGained(target.player, player);
             }
           })
         ]

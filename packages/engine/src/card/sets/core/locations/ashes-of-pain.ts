@@ -10,6 +10,8 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { AbilityDamage } from '../../../../utils/damage';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { GAME_EVENTS } from '../../../../game/game.events';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DAMAGE: 1
@@ -54,6 +56,16 @@ export const ashesOfPain: LocationBlueprint = {
                   }
                 })
               ];
+            }
+          }),
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'score',
+            interceptor(value, { player, minion }) {
+              if (!card.isOnSameBattlefieldAs(minion)) return value;
+              return (
+                value +
+                evaluateDamage(game, player, minion, new AbilityDamage(CONFIG.DAMAGE))
+              );
             }
           })
         ]

@@ -5,7 +5,7 @@ import type { BoardSpace } from '../board/board-space.entity';
 import type { Player } from '../player/player.entity';
 import { CARD_LOCATIONS } from '../card/card.enums';
 import { isMinion } from '../card/card-utils';
-import { CombatDamage } from '../utils/damage';
+import { CombatDamage, type Damage } from '../utils/damage';
 import { AI_SCORE, stats, vp } from './ai-score';
 
 type BattlefieldZone =
@@ -34,6 +34,17 @@ const getRemainingTurnsRatio = (game: Game) => {
   const turnsAfterThisOne = game.config.MAX_TURNS - 1 - game.turnSystem.elapsedTurns;
   return Math.max(0, turnsAfterThisOne) / Math.max(1, game.config.MAX_TURNS - 1);
 };
+
+/**
+ * Perspective
+ */
+
+/**
+ * turns a value computed for a card's owner into the value for the player the evaluation is made for
+ * what is good for one player is as bad for the other
+ */
+export const fromPerspectiveOf = (owner: Player, perspective: Player, value: number) =>
+  owner.equals(perspective) ? value : -value;
 
 /**
  * Battlefield value
@@ -89,6 +100,52 @@ export const evaluateMinionThreatOnBoard = (game: Game, minion: MinionCard) => {
 
   return value;
 };
+
+/**
+ * Destruction
+ */
+
+/**
+ * the worth for a player of a minion being destroyed: its threat, gained for its opponent and lost for its owner
+ * cards in play can adjust it through the 'destroy' AI evaluation (On Destroyed effects...)
+ */
+export const evaluateDestroy = (game: Game, player: Player, target: MinionCard) =>
+  game.aiEvaluation.evaluate(
+    'destroy',
+    fromPerspectiveOf(
+      target.player.opponent,
+      player,
+      evaluateMinionThreatOnBoard(game, target)
+    ),
+    { player, target }
+  );
+
+/**
+ * Exhaustion
+ */
+
+/**
+ * the worth for a player of a minion being exhausted: the threat it loses by being unable to act this turn
+ */
+export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) => {
+  if (minion.isExhausted) return 0;
+  const lostThreat =
+    evaluateMinionThreatOnBoard(game, minion) * (1 - EXHAUSTED_THREAT_MODIFIER);
+  return fromPerspectiveOf(minion.player.opponent, player, lostThreat);
+};
+
+/**
+ * Cards
+ */
+
+// a card is a future play: worth a few stat points
+const CARD_VALUE = stats(3);
+
+/**
+ * the worth for a player of a card being added to a hand (drawn, reserved...)
+ */
+export const evaluateCardsGained = (owner: Player, player: Player, count = 1) =>
+  fromPerspectiveOf(owner, player, count * CARD_VALUE);
 
 /**
  * Commandment projection
@@ -247,30 +304,41 @@ const CHIP_DAMAGE_REMAINING_TURNS_VALUE_MODIFIER = 0.4;
 // per point of damage taken
 const DAMAGE_TAKEN_PENALTY = stats(0.5);
 
+/**
+ * the worth of damage that does not destroy the target, as a share of its threat
+ */
+const evaluateChipDamage = (game: Game, target: MinionCard, damage: number) => {
+  const chipModifier =
+    CHIP_DAMAGE_BASE_VALUE_MODIFIER +
+    CHIP_DAMAGE_REMAINING_TURNS_VALUE_MODIFIER * getRemainingTurnsRatio(game);
+  return (
+    (damage / target.remainingHp) *
+    evaluateMinionThreatOnBoard(game, target) *
+    chipModifier
+  );
+};
+
 const evaluateCombatTrade = (game: Game, attacker: MinionCard, target: MinionCard) => {
+  const player = attacker.player;
   const prediction = predictCombat(attacker, target);
-  const attackerThreat = evaluateMinionThreatOnBoard(game, attacker);
-  const targetThreat = evaluateMinionThreatOnBoard(game, target);
+  const killValue = prediction.targetDies ? evaluateDestroy(game, player, target) : 0;
+  // negative: losing the attacker
+  const lossValue = prediction.attackerDies ? evaluateDestroy(game, player, attacker) : 0;
 
   if (prediction.attackerDies) {
-    if (!prediction.targetDies) return -attackerThreat;
-    if (targetThreat <= attackerThreat * TRADE_THREAT_RATIO) {
-      return -attackerThreat;
+    if (!prediction.targetDies) return lossValue;
+    if (killValue <= -lossValue * TRADE_THREAT_RATIO) {
+      return lossValue;
     }
-    return targetThreat - attackerThreat;
+    return killValue + lossValue;
   }
 
   const damageTakenPenalty = prediction.damageToAttacker * DAMAGE_TAKEN_PENALTY;
   if (prediction.targetDies) {
-    return targetThreat - damageTakenPenalty;
+    return killValue - damageTakenPenalty;
   }
 
-  const chipModifier =
-    CHIP_DAMAGE_BASE_VALUE_MODIFIER +
-    CHIP_DAMAGE_REMAINING_TURNS_VALUE_MODIFIER * getRemainingTurnsRatio(game);
-  const chipValue =
-    (prediction.damageToTarget / target.remainingHp) * targetThreat * chipModifier;
-  return chipValue - damageTakenPenalty;
+  return evaluateChipDamage(game, target, prediction.damageToTarget) - damageTakenPenalty;
 };
 
 /**
@@ -413,7 +481,11 @@ const evaluateScoringOnBattlefield = (
 export const evaluateMinionScoringReward = (game: Game, minion: MinionCard) => {
   if (!minion.battlefield) return 0;
 
-  return evaluateScoringOnBattlefield(game, minion, minion.battlefield.zone);
+  return game.aiEvaluation.evaluate(
+    'score',
+    evaluateScoringOnBattlefield(game, minion, minion.battlefield.zone),
+    { player: minion.player, minion }
+  );
 };
 
 /**
@@ -468,13 +540,10 @@ const NO_MOVE_INCENTIVE_VALUE = vp(-0.1);
  *  - if there are no immediate incentive to move, stay in base: it is a more flexible position
  *  - when moving hands the initiative to the opponent, avoid moving where an enemy could destroy the minion first
  */
-export const evaluateMinionMovementReward = (
-  game: Game,
-  minion: MinionCard,
-  space: BoardSpace
-) => {
+const evaluateMovementOutcome = (game: Game, minion: MinionCard, space: BoardSpace) => {
   const destination = space.position.zone;
-  const threat = evaluateMinionThreatOnBoard(game, minion);
+  // what the player loses if the minion is destroyed
+  const deathCost = -evaluateDestroy(game, minion.player, minion);
 
   if (destination === CARD_LOCATIONS.BASE) {
     const currentZone = minion.battlefield?.zone;
@@ -486,13 +555,13 @@ export const evaluateMinionMovementReward = (
       canWinByScoringOnBattlefield(minion, currentZone);
     if (shouldHoldGround) return NO_MOVE_INCENTIVE_VALUE;
 
-    return threat;
+    return deathCost;
   }
 
   const danger =
     minion.shouldSwitchInitiativeAfterMovingManually &&
     isThreatenedOnBattlefield(minion, destination)
-      ? threat
+      ? deathCost
       : 0;
 
   const scoringReward = canWinByScoringOnBattlefield(minion, destination)
@@ -510,14 +579,56 @@ export const evaluateMinionMovementReward = (
 };
 
 /**
+ * cards in play can adjust it through the 'move' AI evaluation (effects triggered by moving somewhere...)
+ */
+export const evaluateMinionMovementReward = (
+  game: Game,
+  minion: MinionCard,
+  space: BoardSpace
+) =>
+  game.aiEvaluation.evaluate('move', evaluateMovementOutcome(game, minion, space), {
+    player: minion.player,
+    minion,
+    space
+  });
+
+/**
+ * for 'move' interceptors: the worth of a move after which the minion is exhausted on arrival
+ * it cannot score or attack there anymore, so only the move's downsides remain
+ */
+export const evaluateMoveIntoExhaustion = (
+  game: Game,
+  player: Player,
+  minion: MinionCard,
+  moveValue: number
+) => Math.min(moveValue, 0) + evaluateExhaust(game, player, minion);
+
+/**
+ * for 'move' interceptors: the worth of a move after which the minion takes damage on arrival
+ * if the damage destroys it, nothing else about the move matters
+ */
+export const evaluateMoveIntoDamage = (
+  game: Game,
+  player: Player,
+  minion: MinionCard,
+  damage: Damage,
+  moveValue: number
+) => {
+  const damageValue = evaluateDamage(game, player, minion, damage);
+  const isDestroyed = damage.getFinalAmount(minion) >= minion.remainingHp;
+  return isDestroyed ? damageValue : moveValue + damageValue;
+};
+
+/**
  * Healing
  */
 
 /**
  * the worth for a player of healing a minion:
  * - the hp actually restored (healing an undamaged minion is worthless)
- * - plus the minion's threat if the heal takes it out of lethal range of an enemy attack
+ * - plus the worth of saving it if the heal takes it out of lethal range of an enemy attack
  * healing an enemy minion is worth the opposite
+ * cards in play can adjust it through the 'heal' AI evaluation
  */
 export const evaluateHeal = (
   game: Game,
@@ -528,17 +639,23 @@ export const evaluateHeal = (
   const restoredHp = Math.min(amount, target.maxHp - target.remainingHp);
   if (restoredHp <= 0) return 0;
 
-  let value = stats(restoredHp);
+  let value = fromPerspectiveOf(target.player, healer, stats(restoredHp));
   const zone = target.battlefield?.zone;
   if (
     zone &&
     isThreatenedOnBattlefield(target, zone) &&
     !isThreatenedOnBattlefield(target, zone, restoredHp)
   ) {
-    value += evaluateMinionThreatOnBoard(game, target);
+    // saving the minion is worth the opposite of its destruction
+    value -= evaluateDestroy(game, healer, target);
   }
 
-  return target.player.equals(healer) ? value : -value;
+  return game.aiEvaluation.evaluate('heal', value, {
+    player: healer,
+    target,
+    amount,
+    restoredHp
+  });
 };
 
 /**
@@ -551,4 +668,41 @@ export const evaluateBestHeal = (game: Game, healer: Player, amount: number) => 
     .map(minion => evaluateHeal(game, healer, minion, amount));
 
   return Math.max(0, ...values);
+};
+
+/**
+ * Damage
+ */
+
+/**
+ * the worth for a player of dealing damage to a minion:
+ * - the worth of destroying it if the damage does
+ * - a share of its threat otherwise, like chip damage in combat
+ * damaging an ally minion is worth the opposite
+ * cards in play can adjust it through the 'damage' AI evaluation
+ */
+export const evaluateDamage = (
+  game: Game,
+  player: Player,
+  target: MinionCard,
+  damage: Damage
+) => {
+  const dealtDamage = damage.getFinalAmount(target);
+  const value =
+    dealtDamage <= 0
+      ? 0
+      : dealtDamage >= target.remainingHp
+        ? evaluateDestroy(game, player, target)
+        : fromPerspectiveOf(
+            target.player.opponent,
+            player,
+            evaluateChipDamage(game, target, dealtDamage)
+          );
+
+  return game.aiEvaluation.evaluate('damage', value, {
+    player,
+    target,
+    damage,
+    dealtDamage
+  });
 };

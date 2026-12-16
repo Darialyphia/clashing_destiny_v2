@@ -35,6 +35,7 @@ import { Logger } from '../utils/logger';
 import { WinConditionsDictionary, type WinConditionKey } from './victory-conditions';
 import type { GameScript, GameScriptRegistry } from './scripts/game-script';
 import { BUILT_IN_SCRIPTS } from './scripts/built-in-scripts';
+import { AIEvaluationSystem } from '../ai/ai-evaluation.system';
 
 export type GameOptions = {
   id: string;
@@ -91,6 +92,8 @@ export class Game implements Serializable<SerializedGame> {
   // readonly interactableSystem = new InteractableSystem(this);
 
   readonly interaction = new GameInteractionSystem(this);
+
+  readonly aiEvaluation = new AIEvaluationSystem();
 
   readonly isSimulation: boolean;
 

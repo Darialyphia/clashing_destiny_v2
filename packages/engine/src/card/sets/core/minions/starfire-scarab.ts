@@ -12,6 +12,8 @@ import { CardEffectTriggeredEvent } from '../../../card.events';
 import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateMoveIntoDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -97,6 +99,22 @@ export const starfireScarab: MinionBlueprint = {
               if (battlefield && !enemy.isOnBoard) {
                 await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
               }
+            }
+          }),
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'move',
+            interceptor(value, { player, minion, space }) {
+              const isMovingHere =
+                space.position.zone === card.location &&
+                minion.location !== card.location;
+              if (!minion.isEnemy(card) || !isMovingHere) return value;
+              return evaluateMoveIntoDamage(
+                game,
+                player,
+                minion,
+                new AbilityDamage(CONFIG.DAMAGE),
+                value
+              );
             }
           })
         ]

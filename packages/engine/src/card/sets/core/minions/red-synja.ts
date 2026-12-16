@@ -10,6 +10,8 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   DAMAGE: 3
@@ -66,6 +68,18 @@ export const redSynja: MinionBlueprint = {
               await (event.data.card as MinionCard).takeDamage(
                 card,
                 new AbilityDamage(CONFIG.DAMAGE)
+              );
+            }
+          }),
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'score',
+            interceptor(value, { player, minion }) {
+              if (minion.isAlly(card) || minion.location !== card.location) {
+                return value;
+              }
+              return (
+                value +
+                evaluateDamage(game, player, minion, new AbilityDamage(CONFIG.DAMAGE))
               );
             }
           })

@@ -6,6 +6,8 @@ import type { LocationCard } from '../../../entities/location.entity';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { evaluateMoveIntoExhaustion } from '../../../../ai/evaluation';
 
 const CONFIG = {
   MIN_ATTACK: 4
@@ -39,6 +41,18 @@ export const restrainTheBeast: LocationBlueprint = {
             },
             async handler(event) {
               await event.data.card.exhaust();
+            }
+          }),
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'move',
+            interceptor(value, { player, minion, space }) {
+              if (
+                minion.atk < CONFIG.MIN_ATTACK ||
+                space.position.zone !== card.battlefield?.zone
+              ) {
+                return value;
+              }
+              return evaluateMoveIntoExhaustion(game, player, minion, value);
             }
           })
         ]
