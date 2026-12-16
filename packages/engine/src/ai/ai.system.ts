@@ -42,7 +42,17 @@ export class AISystem {
     const interactionCtx = this.game.interaction.getContext();
     match(interactionCtx)
       .with({ state: INTERACTION_STATES.IDLE }, ctx => {
-        // TODO
+        return [
+          {
+            input: {
+              type: 'pass',
+              payload: {
+                playerId: this.playerId
+              }
+            },
+            score: 0.01
+          }
+        ];
       })
       .with({ state: INTERACTION_STATES.ASK_QUESTION }, ctx => {
         const choices = ctx.ctx.getChoices();
@@ -101,39 +111,46 @@ export class AISystem {
         });
       })
       .with({ state: INTERACTION_STATES.SELECTING_CARDS_ON_BOARD }, ctx => {
-        // TODO
+        const choices = this.game.cardSystem.getAllCardsInPlay();
+        const [bestChoice] = choices.sort((a, b) => {
+          const aScore = ctx.ctx.aiHints.shouldPick(a, this.game, this.player, ctx.ctx);
+          const bScore = ctx.ctx.aiHints.shouldPick(b, this.game, this.player, ctx.ctx);
+          return bScore - aScore;
+        });
+        moves.push({
+          input: {
+            type: 'selectCardOnBoard',
+            payload: {
+              playerId: this.playerId,
+              cardId: bestChoice.id
+            }
+          },
+          score: 100
+        });
       })
       .with({ state: INTERACTION_STATES.SELECTING_SPACE_ON_BOARD }, ctx => {
-        // TODO
+        const spaces = this.game.boardSystem.boardSpaces;
+        const [bestSpace] = spaces.sort((a, b) => {
+          const aScore = ctx.ctx.aiHints.shouldPick(a, this.game, this.player, ctx.ctx);
+          const bScore = ctx.ctx.aiHints.shouldPick(b, this.game, this.player, ctx.ctx);
+          return bScore - aScore;
+        });
+        moves.push({
+          input: {
+            type: 'selectSpaceOnBoard',
+            payload: {
+              playerId: this.playerId,
+              id: bestSpace.id
+            }
+          },
+          score: 100
+        });
       })
-      .with({ state: INTERACTION_STATES.CHOOSING_CHAIN_EFFECT }, ctx => {
-        // TODO
+      .with({ state: INTERACTION_STATES.CHOOSING_CHAIN_EFFECT }, () => {
+        return []; // not relevant, games does not have effec tchains anymore
       })
-      .with({ state: INTERACTION_STATES.USING_ABILITY }, ctx => {
-        // moves.push({
-        //   input: {
-        //     type: 'commitUseAbility',
-        //     payload: {
-        //       playerId: this.playerId,
-        //       manaCostIndices: this.player.cardManager.hand
-        //         .filter(card => card.canBeUsedAsManaCost)
-        //         .sort(
-        //           (a, b) =>
-        //             b.blueprint.aiHints.shouldUseAsMainDeckCardManacost(
-        //               this.game,
-        //               b as any
-        //             ) -
-        //             a.blueprint.aiHints.shouldUseAsMainDeckCardManacost(
-        //               this.game,
-        //               a as any
-        //             )
-        //         )
-        //         .slice(0, ctx.ctx.ability.manaCost)
-        //         .map(card => this.player.cardManager.hand.indexOf(card))
-        //     }
-        //   },
-        //   score: 100
-        // });
+      .with({ state: INTERACTION_STATES.USING_ABILITY }, () => {
+        return []; // not relevant, abilities auto commit instantly in the current iteration of the game
       })
       .exhaustive();
 

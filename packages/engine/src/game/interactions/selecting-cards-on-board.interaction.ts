@@ -22,7 +22,12 @@ export type SelectingCardOnBoardContextOptions = {
   timeoutFallback: AnyCard[];
   canCancel: boolean;
   aiHints: {
-    shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+    shouldPick: (
+      card: AnyCard,
+      game: Game,
+      player: Player,
+      ctx: SelectingCardOnBoardContext
+    ) => number;
   };
 };
 
@@ -32,7 +37,7 @@ export class SelectingCardOnBoardContext {
     await instance.init();
     return instance;
   }
-  private selectedCards: AnyCard[] = [];
+  private _selectedCards: AnyCard[] = [];
 
   private timeoutFallback: AnyCard[];
 
@@ -61,15 +66,24 @@ export class SelectingCardOnBoardContext {
   get players() {
     return [this._player];
   }
+
+  get selectedCards() {
+    return this._selectedCards;
+  }
+
+  get aiHints() {
+    return this.options.aiHints;
+  }
+
   serialize() {
     return {
       players: this.players.map(player => player.id),
-      selectedCards: this.selectedCards.map(card => card.id),
+      selectedCards: this._selectedCards.map(card => card.id),
       elligibleCards: this.game.cardSystem
         .getAllCardsInPlay()
-        .filter(card => this.isElligible(card, this.selectedCards))
+        .filter(card => this.isElligible(card, this._selectedCards))
         .map(card => card.id),
-      canCommit: this.canCommit(this.selectedCards),
+      canCommit: this.canCommit(this._selectedCards),
       label: this.label,
       canCancel: this.options.canCancel,
       source: this.options.source.id
@@ -79,8 +93,8 @@ export class SelectingCardOnBoardContext {
   async init() {}
 
   private async autoCommitIfAble() {
-    const isDone = this.isDone(this.selectedCards);
-    const canCommit = this.canCommit(this.selectedCards);
+    const isDone = this.isDone(this._selectedCards);
+    const canCommit = this.canCommit(this._selectedCards);
     if (isDone && canCommit) {
       await this.commit(this._player);
     } else {
@@ -90,16 +104,16 @@ export class SelectingCardOnBoardContext {
 
   async selectCard(player: Player, card: AnyCard) {
     assert(player.equals(this._player), new InvalidPlayerError());
-    assert(this.isElligible(card, this.selectedCards), new IllegalTargetError());
-    this.selectedCards.push(card);
+    assert(this.isElligible(card, this._selectedCards), new IllegalTargetError());
+    this._selectedCards.push(card);
     await this.autoCommitIfAble();
   }
 
   async commit(player: Player, isTimeout = false) {
     if (isTimeout) {
-      this.selectedCards = [...this.timeoutFallback];
+      this._selectedCards = [...this.timeoutFallback];
     }
-    assert(this.canCommit(this.selectedCards), new UnableToCommitError());
+    assert(this.canCommit(this._selectedCards), new UnableToCommitError());
     assert(player.equals(this._player), new InvalidPlayerError());
 
     await this.game.interaction.sendTransition(
@@ -107,7 +121,7 @@ export class SelectingCardOnBoardContext {
       {}
     );
 
-    this.game.inputSystem.unpause({ cancelled: false, result: this.selectedCards });
+    this.game.inputSystem.unpause({ cancelled: false, result: this._selectedCards });
   }
 
   async cancel(player: Player) {

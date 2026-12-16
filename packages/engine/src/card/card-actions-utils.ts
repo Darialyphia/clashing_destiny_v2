@@ -1,20 +1,11 @@
 import { isDefined } from '@game/shared';
 import type { Game } from '../game/game';
-import { GAME_PHASES } from '../game/game.enums';
-import { GAME_EVENTS } from '../game/game.events';
 import type { ModifierMixin } from '../modifier/modifier-mixin';
 import { SimpleAttackBuffModifier } from '../modifier/modifiers/simple-attack-buff.modifier';
 import { SimpleCommandmentBuffModifier } from '../modifier/modifiers/simple-commandment-modifier';
 import { SimpleHealthBuffModifier } from '../modifier/modifiers/simple-health-buff.modifier';
 import type { AnyCard } from './entities/card.entity';
 import type { MinionCard } from './entities/minion.entity';
-import type { ArtifactCard } from './entities/artifact.entity';
-import {
-  RemoveOnLeaveBoardModifierMixin,
-  RemoveOnOtherModifierRemovedMixin
-} from '../modifier/mixins/remove-on-destroyed';
-import { EquippedModifier } from '../modifier/modifiers/equip.modifier';
-import type { Modifier } from '../modifier/modifier.entity';
 import type { Player } from '../player/player.entity';
 
 export const scry = async (game: Game, card: AnyCard, amount: number) => {

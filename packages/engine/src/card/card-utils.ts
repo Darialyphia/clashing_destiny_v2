@@ -69,7 +69,7 @@ export const minionTargetRules = {
     label: string;
     canCancel?: boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: (card: AnyCard, game: Game, player: Player) => number;
     };
   }): Promise<InteractionResult<Targets<MinionCard>>> => {
     const result = await game.interaction.selectCardsOnBoard<MinionCard>({

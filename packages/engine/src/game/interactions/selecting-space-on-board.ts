@@ -23,6 +23,14 @@ export type SelectingSpaceOnBoardContextOptions<T extends boolean = boolean> = {
   timeoutFallback: BoardSpace[];
   canCancel: T;
   getAOE: (ctx: SelectingSpaceOnBoardContext) => AOEShape | null;
+  aiHints: {
+    shouldPick: (
+      space: BoardSpace,
+      game: Game,
+      player: Player,
+      ctx: SelectingSpaceOnBoardContext
+    ) => number;
+  };
 };
 
 export class SelectingSpaceOnBoardContext {
@@ -34,7 +42,7 @@ export class SelectingSpaceOnBoardContext {
     await instance.init();
     return instance;
   }
-  private selectedSpaces: BoardSpace[] = [];
+  private _selectedSpaces: BoardSpace[] = [];
 
   private isElligible: (space: BoardSpace, selectedSpaces: BoardSpace[]) => boolean;
 
@@ -61,10 +69,18 @@ export class SelectingSpaceOnBoardContext {
     return [this._player];
   }
 
+  get selectedSpaces() {
+    return this._selectedSpaces;
+  }
+
+  get aiHints() {
+    return this.options.aiHints;
+  }
+
   get AOEForNextSpace() {
     return Object.fromEntries(
       this.elligibleSpaces.map(space => {
-        const spaces = [...this.selectedSpaces, space];
+        const spaces = [...this._selectedSpaces, space];
         const aoe = this.options.getAOE(this);
         if (!aoe) return [space.id, []];
         const area = aoe?.getArea(spaces.map(space => space.position));
@@ -77,10 +93,10 @@ export class SelectingSpaceOnBoardContext {
     return {
       players: this.players.map(player => player.id),
       source: this.options.source.id,
-      label: this.options.getLabel(this.selectedSpaces),
-      selectedSpaces: this.selectedSpaces.map(space => space.serialize()),
+      label: this.options.getLabel(this._selectedSpaces),
+      selectedSpaces: this._selectedSpaces.map(space => space.serialize()),
       elligibleSpaces: this.elligibleSpaces.map(space => space.serialize()),
-      canCommit: this.canCommit(this.selectedSpaces),
+      canCommit: this.canCommit(this._selectedSpaces),
       canCancel: this.options.canCancel,
       AOEForNextSpace: this.AOEForNextSpace
     };
@@ -96,13 +112,13 @@ export class SelectingSpaceOnBoardContext {
 
   get elligibleSpaces() {
     return this.game.boardSystem.boardSpaces.filter(space =>
-      this.isElligible(space, this.selectedSpaces)
+      this.isElligible(space, this._selectedSpaces)
     );
   }
 
   private async autoCommitIfAble() {
-    const isDone = this.isDone(this.selectedSpaces);
-    const canCommit = this.canCommit(this.selectedSpaces);
+    const isDone = this.isDone(this._selectedSpaces);
+    const canCommit = this.canCommit(this._selectedSpaces);
     if (isDone && canCommit) {
       await this.commit(this._player);
     } else {
@@ -114,23 +130,23 @@ export class SelectingSpaceOnBoardContext {
     assert(player.equals(this._player), new InvalidPlayerError());
     const space = this.game.boardSystem.getBoardSpaceById(id);
     assert(isDefined(space), new IllegalTargetError());
-    assert(this.isElligible(space, this.selectedSpaces), new IllegalTargetError());
-    this.selectedSpaces.push(space);
+    assert(this.isElligible(space, this._selectedSpaces), new IllegalTargetError());
+    this._selectedSpaces.push(space);
     await this.autoCommitIfAble();
   }
 
   async commit(player: Player, isTimeout = false) {
     if (isTimeout) {
-      this.selectedSpaces = [...this.timeoutFallback];
+      this._selectedSpaces = [...this.timeoutFallback];
     } else {
-      assert(this.canCommit(this.selectedSpaces), new UnableToCommitError());
+      assert(this.canCommit(this._selectedSpaces), new UnableToCommitError());
     }
     assert(player.equals(this._player), new InvalidPlayerError());
     await this.game.interaction.sendTransition(
       INTERACTION_STATE_TRANSITIONS.COMMIT_SELECTING_SPACE_ON_BOARD,
       {}
     );
-    this.game.inputSystem.unpause({ cancelled: false, result: this.selectedSpaces });
+    this.game.inputSystem.unpause({ cancelled: false, result: this._selectedSpaces });
   }
 
   async cancel(player: Player) {
