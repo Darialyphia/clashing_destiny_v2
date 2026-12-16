@@ -97,6 +97,7 @@ export const crimsonStalker: MinionBlueprint = {
     shouldPlay: () => 1,
     shouldAttack: () => 1,
     shouldMove: () => 1,
+    shouldScore: () => 1,
     getThreatScore: () => 1
   }
 };

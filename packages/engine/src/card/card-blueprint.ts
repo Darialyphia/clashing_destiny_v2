@@ -172,56 +172,57 @@ export const serializeTargets = (targets: Targets): SerializedTargets => {
 
 export type MinionBlueprint = CardBlueprintBase &
   LeveledCardBlueprint & {
-  kind: Extract<CardKind, typeof CARD_KINDS.MINION>;
-  sounds?: MinionSounds;
-  manaCost: number;
-  manaSupply: number;
-  maxHp: number;
-  atk: number;
-  commandment: number;
-  abilities: AbilityBlueprint<MinionCard, AnyCard>[];
-  canPlay: (game: Game, card: MinionCard) => boolean;
-  onInit: (game: Game, card: MinionCard) => Promise<void>;
-  onPlay: (game: Game, card: MinionCard) => Promise<void>;
-  aiHints: {
-    shouldPlay: (game: Game, card: MinionCard) => number;
-    shouldMove: (game: Game, card: MinionCard) => number;
-    shouldAttack: (game: Game, card: MinionCard) => number;
-    getThreatScore: (game: Game, card: MinionCard) => number;
+    kind: Extract<CardKind, typeof CARD_KINDS.MINION>;
+    sounds?: MinionSounds;
+    manaCost: number;
+    manaSupply: number;
+    maxHp: number;
+    atk: number;
+    commandment: number;
+    abilities: AbilityBlueprint<MinionCard, AnyCard>[];
+    canPlay: (game: Game, card: MinionCard) => boolean;
+    onInit: (game: Game, card: MinionCard) => Promise<void>;
+    onPlay: (game: Game, card: MinionCard) => Promise<void>;
+    aiHints: {
+      shouldPlay: (game: Game, card: MinionCard) => number;
+      shouldMove: (game: Game, card: MinionCard) => number;
+      shouldAttack: (game: Game, card: MinionCard, target: MinionCard) => number;
+      shouldScore: (game: Game, card: MinionCard) => number;
+      getThreatScore: (game: Game, card: MinionCard) => number;
+    };
   };
-};
 
 export type SpellBlueprint<T extends AnyCard = AnyCard> = CardBlueprintBase &
   LeveledCardBlueprint & {
-  kind: Extract<CardKind, typeof CARD_KINDS.SPELL>;
-  sounds?: CardSounds;
-  manaCost: number;
-  manaSupply: number;
-  speed: CardSpeed;
-  onInit: (game: Game, card: SpellCard) => Promise<void>;
-  onPlay: (game: Game, card: SpellCard, targets: Targets<T>) => Promise<void>;
-  canPlay: (game: Game, card: SpellCard) => boolean;
-  getTargets: (game: Game, card: SpellCard) => Promise<InteractionResult<Targets<T>>>;
-  aiHints: {
-    shouldPlay: (game: Game, card: SpellCard) => number;
+    kind: Extract<CardKind, typeof CARD_KINDS.SPELL>;
+    sounds?: CardSounds;
+    manaCost: number;
+    manaSupply: number;
+    speed: CardSpeed;
+    onInit: (game: Game, card: SpellCard) => Promise<void>;
+    onPlay: (game: Game, card: SpellCard, targets: Targets<T>) => Promise<void>;
+    canPlay: (game: Game, card: SpellCard) => boolean;
+    getTargets: (game: Game, card: SpellCard) => Promise<InteractionResult<Targets<T>>>;
+    aiHints: {
+      shouldPlay: (game: Game, card: SpellCard) => number;
+    };
   };
-};
 
 export type ArtifactBlueprint = CardBlueprintBase &
   LeveledCardBlueprint & {
-  manaCost: number;
-  manaSupply: number;
-  kind: Extract<CardKind, typeof CARD_KINDS.ARTIFACT>;
-  sounds?: CardSounds;
-  durability: number;
-  abilities: AbilityBlueprint<ArtifactCard, AnyCard>[];
-  onInit: (game: Game, card: ArtifactCard) => Promise<void>;
-  canPlay: (game: Game, card: ArtifactCard) => boolean;
-  onPlay: (game: Game, card: ArtifactCard) => Promise<void>;
-  aiHints: {
-    shouldPlay: (game: Game, card: ArtifactCard) => number;
+    manaCost: number;
+    manaSupply: number;
+    kind: Extract<CardKind, typeof CARD_KINDS.ARTIFACT>;
+    sounds?: CardSounds;
+    durability: number;
+    abilities: AbilityBlueprint<ArtifactCard, AnyCard>[];
+    onInit: (game: Game, card: ArtifactCard) => Promise<void>;
+    canPlay: (game: Game, card: ArtifactCard) => boolean;
+    onPlay: (game: Game, card: ArtifactCard) => Promise<void>;
+    aiHints: {
+      shouldPlay: (game: Game, card: ArtifactCard) => number;
+    };
   };
-};
 
 export type LocationBlueprint = CardBlueprintBase & {
   kind: Extract<CardKind, typeof CARD_KINDS.LOCATION>;
@@ -234,31 +235,31 @@ export type SecretBlueprint<
   T extends AnyCard = AnyCard
 > = CardBlueprintBase &
   LeveledCardBlueprint & {
-  kind: Extract<CardKind, typeof CARD_KINDS.SECRET>;
-  sounds?: CardSounds;
-  manaCost: number;
-  manaSupply: number;
-  onInit: (game: Game, card: SecretCard) => Promise<void>;
-  onTrigger: (
-    game: Game,
-    card: SecretCard,
-    event: EventMapWithStarEvent<GameEventMap>[TEvent],
-    targets: Targets<T>
-  ) => Promise<void>;
-  canPlay: (game: Game, card: SecretCard) => boolean;
-  getTargets: (game: Game, card: SecretCard) => Promise<InteractionResult<Targets<T>>>;
-  trigger: {
-    eventName: TEvent;
-    filter: (
+    kind: Extract<CardKind, typeof CARD_KINDS.SECRET>;
+    sounds?: CardSounds;
+    manaCost: number;
+    manaSupply: number;
+    onInit: (game: Game, card: SecretCard) => Promise<void>;
+    onTrigger: (
       game: Game,
       card: SecretCard,
-      event: EventMapWithStarEvent<GameEventMap>[TEvent]
-    ) => boolean;
+      event: EventMapWithStarEvent<GameEventMap>[TEvent],
+      targets: Targets<T>
+    ) => Promise<void>;
+    canPlay: (game: Game, card: SecretCard) => boolean;
+    getTargets: (game: Game, card: SecretCard) => Promise<InteractionResult<Targets<T>>>;
+    trigger: {
+      eventName: TEvent;
+      filter: (
+        game: Game,
+        card: SecretCard,
+        event: EventMapWithStarEvent<GameEventMap>[TEvent]
+      ) => boolean;
+    };
+    aiHints: {
+      shouldPlay: (game: Game, card: SecretCard) => number;
+    };
   };
-  aiHints: {
-    shouldPlay: (game: Game, card: SecretCard) => number;
-  };
-};
 
 export const defineSecretBlueprint = <
   TEvent extends keyof EventMapWithStarEvent<GameEventMap>

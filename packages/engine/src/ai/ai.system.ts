@@ -2,7 +2,8 @@ import { match } from 'ts-pattern';
 import type { Game } from '../game/game';
 import { GAME_EVENTS } from '../game/game.events';
 import type { SerializedInput } from '../input/input-system';
-import { INTERACTION_STATES } from '../game/game.enums';
+import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../game/game.enums';
+import { isArtifact, isMinion } from '../card/card-utils';
 
 export type AIMove = {
   input: SerializedInput;
@@ -42,8 +43,9 @@ export class AISystem {
     const interactionCtx = this.game.interaction.getContext();
     match(interactionCtx)
       .with({ state: INTERACTION_STATES.IDLE }, ctx => {
-        return [
-          {
+        const idleMoves = this.getIdleMoves();
+        if (!idleMoves.length) {
+          moves.push({
             input: {
               type: 'pass',
               payload: {
@@ -51,8 +53,10 @@ export class AISystem {
               }
             },
             score: 0.01
-          }
-        ];
+          });
+        } else {
+          moves.push(...idleMoves);
+        }
       })
       .with({ state: INTERACTION_STATES.ASK_QUESTION }, ctx => {
         const choices = ctx.ctx.getChoices();
@@ -153,6 +157,93 @@ export class AISystem {
         return []; // not relevant, abilities auto commit instantly in the current iteration of the game
       })
       .exhaustive();
+
+    return moves;
+  }
+
+  private getIdleMoves(): AIMove[] {
+    const phaseCtx = this.game.gamePhaseSystem.getContext();
+
+    if (phaseCtx.state !== GAME_PHASES.MAIN) {
+      return [];
+    }
+
+    const moves: AIMove[] = [];
+    const playerId = this.playerId;
+    const cardsInPlay = this.game.cardSystem
+      .getAllCardsInPlay()
+      .filter(card => card.player.equals(this.player));
+    const minions = cardsInPlay.filter(isMinion);
+    const isDeclaringAttacker =
+      this.game.combatSystem.state === COMBAT_STEPS.DECLARE_ATTACKER;
+
+    for (const minion of minions) {
+      if (minion.canMoveManually) {
+        for (const space of minion.potentialMoveTargets) {
+          moves.push({
+            input: {
+              type: 'move',
+              payload: {
+                playerId,
+                cardId: minion.id,
+                zone: space.position.zone,
+                index: space.position.index
+              }
+            },
+            score: minion.blueprint.aiHints.shouldMove(this.game, minion)
+          });
+        }
+      }
+
+      if (isDeclaringAttacker) {
+        for (const target of minion.potentialAttackTargets) {
+          if (!target.canBeAttacked(minion)) continue;
+          moves.push({
+            input: {
+              type: 'declareAttack',
+              payload: { playerId, attackerId: minion.id, targetId: target.id }
+            },
+            score: minion.blueprint.aiHints.shouldAttack(this.game, minion, target)
+          });
+        }
+      }
+
+      if (minion.canScore) {
+        moves.push({
+          input: { type: 'score', payload: { playerId, minionId: minion.id } },
+          score: minion.blueprint.aiHints.shouldScore(this.game, minion)
+        });
+      }
+    }
+
+    for (const card of cardsInPlay) {
+      if (!isMinion(card) && !isArtifact(card)) continue;
+      for (const ability of card.abilityManager.abilities) {
+        if (!card.canUseAbility(ability.abilityId)) continue;
+        moves.push({
+          input: {
+            type: 'declareUseCardAbility',
+            payload: { playerId, cardId: card.id, abilityId: ability.abilityId }
+          },
+          score: ability.blueprint.aiHints.shouldUse(this.game, card as any)
+        });
+      }
+    }
+
+    for (const card of this.player.cardManager.hand) {
+      if (!card.canPlay()) continue;
+      moves.push({
+        input: { type: 'declarePlayCard', payload: { playerId, id: card.id } },
+        score: card.blueprint.aiHints.shouldPlay(this.game, card)
+      });
+    }
+
+    if (this.player.hasInitiative) {
+      moves.push({
+        input: { type: 'pass', payload: { playerId } },
+        score: 0
+      });
+    }
 
     return moves;
   }

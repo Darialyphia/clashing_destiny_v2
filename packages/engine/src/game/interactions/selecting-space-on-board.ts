@@ -13,6 +13,13 @@ import type { BoardSpace } from '../../board/board-space.entity';
 import type { AOEShape } from '../../aoe/aoe-shape';
 import { GAME_EVENTS, GameCancelInteractionEvent } from '../game.events';
 
+export type SelectSpaceOnBoardAiHint = (
+  space: BoardSpace,
+  game: Game,
+  player: Player,
+  ctx: SelectingSpaceOnBoardContext
+) => number;
+
 export type SelectingSpaceOnBoardContextOptions<T extends boolean = boolean> = {
   player: Player;
   source: AnyCard;
@@ -24,12 +31,7 @@ export type SelectingSpaceOnBoardContextOptions<T extends boolean = boolean> = {
   canCancel: T;
   getAOE: (ctx: SelectingSpaceOnBoardContext) => AOEShape | null;
   aiHints: {
-    shouldPick: (
-      space: BoardSpace,
-      game: Game,
-      player: Player,
-      ctx: SelectingSpaceOnBoardContext
-    ) => number;
+    shouldPick: SelectSpaceOnBoardAiHint;
   };
 };
 

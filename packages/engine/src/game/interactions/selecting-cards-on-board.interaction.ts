@@ -12,6 +12,13 @@ import {
 } from '../game-error';
 import { GAME_EVENTS, GameCancelInteractionEvent } from '../game.events';
 
+export type SelectingCardOnBoardAiHint = (
+  card: AnyCard,
+  game: Game,
+  player: Player,
+  ctx: SelectingCardOnBoardContext
+) => number;
+
 export type SelectingCardOnBoardContextOptions = {
   player: Player;
   label: string;
@@ -22,12 +29,7 @@ export type SelectingCardOnBoardContextOptions = {
   timeoutFallback: AnyCard[];
   canCancel: boolean;
   aiHints: {
-    shouldPick: (
-      card: AnyCard,
-      game: Game,
-      player: Player,
-      ctx: SelectingCardOnBoardContext
-    ) => number;
+    shouldPick: SelectingCardOnBoardAiHint;
   };
 };
 

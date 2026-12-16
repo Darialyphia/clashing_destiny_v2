@@ -14,6 +14,8 @@ import { isFunction } from '@game/shared';
 import type { LocationCard } from './entities/location.entity';
 import type { Effect } from '../game/effect-chain';
 import { DEFAULT_FOIL_EFFECT } from './foil-effects';
+import type { SelectingCardOnBoardAiHint } from '../game/interactions/selecting-cards-on-board.interaction';
+import type { SelectSpaceOnBoardAiHint } from '../game/interactions/selecting-space-on-board';
 
 export const isMinion = (card: AnyCard): card is MinionCard => {
   return card.kind === CARD_KINDS.MINION;
@@ -69,7 +71,7 @@ export const minionTargetRules = {
     label: string;
     canCancel?: boolean;
     aiHints: {
-      shouldPick: (card: AnyCard, game: Game, player: Player) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
   }): Promise<InteractionResult<Targets<MinionCard>>> => {
     const result = await game.interaction.selectCardsOnBoard<MinionCard>({
@@ -139,7 +141,7 @@ export const singleEnemyTargetRules = {
     canCancel?: boolean;
     predicate?: (c: MinionCard) => boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
   }) =>
     await minionTargetRules.getTargets({
@@ -202,7 +204,7 @@ export const singleAllyTargetRules = {
     canCancel?: boolean;
     predicate?: (c: MinionCard) => boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
   }) =>
     await minionTargetRules.getTargets({
@@ -257,7 +259,7 @@ export const singleEnemyMinionTargetRules = {
     timeoutFallback: AnyCard[];
     predicate?: (c: MinionCard) => boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
     canCancel?: boolean;
   }) {
@@ -312,7 +314,7 @@ export const battlefieldTargetingRules = {
     timeoutFallback: AnyCard[];
     predicate?: (c: LocationCard) => boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
     canCancel?: boolean;
   }): Promise<InteractionResult<Targets<LocationCard>>> => {
@@ -372,7 +374,7 @@ export const singleAllyMinionTargetRules = {
     canCancel?: boolean;
     predicate?: (c: MinionCard) => boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
   }) {
     const result = await singleAllyTargetRules.getTargets({
@@ -432,7 +434,7 @@ export const singleMinionTargetRules = {
     canCancel?: boolean;
     predicate?: (c: MinionCard) => boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
   }) {
     const result = await minionTargetRules.getTargets({
@@ -491,7 +493,7 @@ export const multipleEnemyTargetRules = {
       predicate?: (c: MinionCard, selectedCards: MinionCard[]) => boolean;
       timeoutFallback: AnyCard[];
       aiHints: {
-        shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+        shouldPick: SelectingCardOnBoardAiHint;
       };
     }
   ) {
@@ -658,7 +660,8 @@ export const emptyBoardSpaceTargetRules = {
     label = 'Select a space',
     timeoutFallback,
     predicate = () => true,
-    canCancel
+    canCancel,
+    aiHints
   }: {
     game: Game;
     card: AnyCard;
@@ -666,6 +669,9 @@ export const emptyBoardSpaceTargetRules = {
     timeoutFallback?: BoardSpace[];
     predicate?: (space: BoardSpace) => boolean;
     canCancel?: TCancellable;
+    aiHints: {
+      shouldPick: SelectSpaceOnBoardAiHint;
+    };
   }): Promise<
     InteractionResult<Targets> &
       (TCancellable extends true ? { cancelled: boolean } : { cancelled: false })
@@ -696,7 +702,8 @@ export const emptyBoardSpaceTargetRules = {
         new PointAOEShape(game, {
           targetingType: AOE_TARGETING_TYPE.EMPTY,
           player: card.player
-        })
+        }),
+      aiHints
     });
 
     if (result.cancelled) {
@@ -745,7 +752,8 @@ export const battlefieldTargetRules = {
     label = 'Select a battlefi',
     timeoutFallback,
     predicate = () => true,
-    canCancel = false
+    canCancel = false,
+    aiHints
   }: {
     game: Game;
     card: AnyCard;
@@ -757,6 +765,9 @@ export const battlefieldTargetRules = {
       enemySpaces: BoardSpace[];
     }) => boolean;
     canCancel?: boolean;
+    aiHints: {
+      shouldPick: SelectSpaceOnBoardAiHint;
+    };
   }): Promise<InteractionResult<Targets>> => {
     const result = await game.interaction.selectSpacesOnBoard({
       source: card,
@@ -803,7 +814,8 @@ export const battlefieldTargetRules = {
         new PointAOEShape(game, {
           targetingType: AOE_TARGETING_TYPE.EMPTY,
           player: card.player
-        })
+        }),
+      aiHints
     });
 
     if (result.cancelled) {
@@ -826,7 +838,8 @@ export const anywhereTargetRules = {
     label = 'Select a space',
     timeoutFallback,
     predicate = () => true,
-    canCancel = false
+    canCancel = false,
+    aiHints
   }: {
     game: Game;
     card: AnyCard;
@@ -834,6 +847,9 @@ export const anywhereTargetRules = {
     timeoutFallback?: BoardSpace[];
     predicate?: (space: BoardSpace) => boolean;
     canCancel?: boolean;
+    aiHints: {
+      shouldPick: SelectSpaceOnBoardAiHint;
+    };
   }): Promise<InteractionResult<Targets>> => {
     const result = await game.interaction.selectSpacesOnBoard({
       source: card,
@@ -857,7 +873,8 @@ export const anywhereTargetRules = {
         new PointAOEShape(game, {
           targetingType: AOE_TARGETING_TYPE.EMPTY,
           player: card.player
-        })
+        }),
+      aiHints
     });
 
     if (result.cancelled) {
@@ -938,7 +955,7 @@ export const singleBattlefield = {
     label: string;
     canCancel?: boolean;
     aiHints: {
-      shouldPick: (game: Game, player: Player, selectedCards: AnyCard[]) => number;
+      shouldPick: SelectingCardOnBoardAiHint;
     };
   }): Promise<InteractionResult<Targets<LocationCard>>> => {
     const result = await game.interaction.selectCardsOnBoard<LocationCard>({
