@@ -236,7 +236,7 @@ export const singleAllyTargetRules = {
       label,
       allowRepeat: false,
       canCancel,
-      predicate,
+      predicate: c => c.player.equals(card.player) && predicate(c),
       aiHints,
       timeoutFallback
     }),
