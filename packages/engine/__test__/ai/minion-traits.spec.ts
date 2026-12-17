@@ -5,6 +5,8 @@ import {
   evaluateMinionValueInHand
 } from '../../src/ai/evaluation';
 import { defaultAIMinion } from '../../src/ai/hint-personas';
+import { getOwnerBestValue, onDestroyedEvaluation } from '../../src/ai/minion-traits';
+import { OnDeathModifier } from '../../src/modifier/modifiers/on-death.modifier';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import { GAME_PHASES } from '../../src/game/game.enums';
@@ -20,6 +22,30 @@ const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
 const sturdy = makeTestMinion({ id: 'test-sturdy', manaSupply: 2, maxHp: 4 });
 // 1 atk, 1 hp, 0 commandment
 const frail = makeTestMinion({ id: 'test-frail', manaSupply: 2, maxHp: 1 });
+// On Destroyed: destroy an enemy minion, so its evaluation evaluates destroying others
+const vengeful = makeTestMinion({
+  id: 'test-vengeful',
+  manaSupply: 2,
+  async onInit(game, card) {
+    const minion = card as MinionCard;
+    await minion.modifiers.add(
+      new OnDeathModifier<MinionCard>(game, minion, {
+        mixins: [
+          onDestroyedEvaluation(game, minion, player =>
+            getOwnerBestValue(
+              minion,
+              player,
+              minion.player.opponent.minions.map(enemy =>
+                evaluateDestroy(game, player, enemy)
+              )
+            )
+          )
+        ],
+        async handler() {}
+      })
+    );
+  }
+});
 
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
@@ -33,7 +59,7 @@ describe('Minion traits', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(sturdy, frail)
+      .withBlueprints(sturdy, frail, vengeful)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(deckOf(sturdy.id, 10))
       .withPlayer2Deck(deckOf(sturdy.id, 10))
@@ -168,8 +194,8 @@ describe('Minion traits', () => {
 
   it('On Destroyed effects destroying minions do not evaluate each other forever', async () => {
     const session = await start();
-    const ally = await add(session, p1, 'cursed-dervish', LEFT, 0);
-    const enemy = await add(session, p2, 'cursed-dervish', LEFT, 0);
+    const ally = await add(session, p1, vengeful.id, LEFT, 0);
+    const enemy = await add(session, p2, vengeful.id, LEFT, 0);
 
     expect(Number.isFinite(evaluateDestroy(session.game, session.player1, enemy))).toBe(
       true
