@@ -1,17 +1,42 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
+import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import type { AnyCard } from '../../../entities/card.entity';
+import type { MinionCard } from '../../../entities/minion.entity';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import {
+  evaluateCardsGained,
+  evaluateMinionThreatOnBoard,
+  evaluateMinionValueInHand
+} from '../../../../ai/evaluation';
+import { pickTarget } from '../../../../ai/targeting';
+
+const CONFIG = {
+  CARDS_DRAWN: 2
+};
+
+// "an ally minion" never includes Songweaver itself
+const isNot = (card: AnyCard) => (minion: MinionCard) => !minion.equals(card);
+
+const recallAlly: MinionTargeting = {
+  getCandidates: (game, card) =>
+    singleAllyMinionTargetRules.getCandidates(game, card, isNot(card)),
+  // the drawn cards, and the ally back in hand ready to be replayed, for its place on the board
+  evaluate: (game, card, target) =>
+    evaluateCardsGained(card.player, card.player, CONFIG.CARDS_DRAWN) +
+    evaluateMinionValueInHand(game, target) -
+    evaluateMinionThreatOnBoard(game, target)
+};
 
 export const songweaver: MinionBlueprint = {
   id: 'songweaver',
   name: 'Songweaver',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may <rt-keyword>Recall</rt-keyword> an ally minion to draw 2 cards.
+  <rt-trigger>On Enter</rt-trigger> You may <rt-keyword>Recall</rt-keyword> an ally minion to draw ${CONFIG.CARDS_DRAWN} cards.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -41,32 +66,33 @@ export const songweaver: MinionBlueprint = {
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {
-          const hasTarget = singleMinionTargetRules.canPlay(game, card);
-          if (!hasTarget) return;
+          const predicate = isNot(card);
+          if (!singleAllyMinionTargetRules.canPlay(game, card, predicate)) return;
 
-          const targetResult = await singleMinionTargetRules.getTargets({
+          const targetResult = await singleAllyMinionTargetRules.getTargets({
             game,
             card,
             canCancel: true,
-            label: 'Select a minion to empower or disempower',
-            timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(game, card),
+            label: `Select an ally minion to recall and draw ${CONFIG.CARDS_DRAWN} cards`,
+            predicate,
+            timeoutFallback: [],
             aiHints: {
-              shouldPick: () => 1
+              shouldPick: pickTarget(recallAlly)
             }
           });
 
           if (targetResult.cancelled) return;
           const target = targetResult.result.cards[0];
           if (!target) return;
-          if (target.modifiers.has(EmpoweredModifier)) {
-            await target.modifiers.remove(EmpoweredModifier);
-          } else {
-            await target.modifiers.add(new EmpoweredModifier(game, target));
-          }
+          await target.addToHand();
+          await card.player.cardManager.draw(CONFIG.CARDS_DRAWN);
         }
       })
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEnterTargetTrait(recallAlly, { optional: true })
+  )
 };

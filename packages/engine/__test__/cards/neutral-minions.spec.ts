@@ -709,4 +709,46 @@ describe('Neutral minions', () => {
       expect(allyInBase.remainingHp).toBe(4);
     });
   });
+
+  describe('Songweaver', () => {
+    it('recalls the chosen ally minion and draws 2 cards', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      const handSize = session.getCardsInHand(p1).length;
+
+      await playMinion(session, p1, 'songweaver', 0, () => selectCard(session, p1, ally));
+
+      expect(ally.location).toBe(CARD_LOCATIONS.HAND);
+      // the recalled ally and the 2 drawn cards
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize + 3);
+    });
+
+    it('may be declined', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      const handSize = session.getCardsInHand(p1).length;
+
+      await playMinion(session, p1, 'songweaver', 0, () => session.cancelInteraction(p1));
+
+      expect(ally.location).toBe(LEFT);
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize);
+    });
+
+    it('only offers its other ally minions', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      let eligibility: boolean[] = [];
+
+      const songweaver = await playMinion(session, p1, 'songweaver', 0, async () => {
+        const { ctx } = session.game.interaction.getContext<'selecting_cards_on_board'>();
+        const self = session.getBoardSpace(p1, 'base', 0).card!;
+        eligibility = [ally, enemy, self].map(card => ctx.isElligible(card, []));
+        await session.cancelInteraction(p1);
+      });
+
+      expect(songweaver.location).toBe(CARD_LOCATIONS.BASE);
+      expect(eligibility).toEqual([true, false, false]);
+    });
+  });
 });
