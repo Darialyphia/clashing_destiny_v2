@@ -46,7 +46,7 @@ export const dioltas: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 4,
-  maxHp: 5,
+  maxHp: 4,
   commandment: 1,
   canPlay: () => true,
   abilities: [],
