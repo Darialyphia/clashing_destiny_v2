@@ -7,6 +7,7 @@ import {
 } from '../composables/useGameClient';
 import { useWindowSize } from '@vueuse/core';
 import { config } from '@/utils/config';
+import AmbientFx from './AmbientFx.vue';
 
 const ui = useGameUi();
 const { client } = useGameClient();
@@ -47,6 +48,7 @@ const boardMargin = computed(() => {
       class="backlight is-opponent"
       :class="{ active: opponentHasInitiative }"
     />
+    <AmbientFx />
     <slot name="battlefield" />
 
     <div id="card-actions-portal" class="absolute"></div>
