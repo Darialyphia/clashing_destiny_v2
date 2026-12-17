@@ -23,7 +23,8 @@ export class BoardSystem extends System<never> {
   }
 
   getAllCardsInPlay(): AnyCard[] {
-    return this.sides.flatMap(side => side.getAllCardsInPlay());
+    // Dedupe: a card can be the modifier source of minions on both sides
+    return [...new Set(this.sides.flatMap(side => side.getAllCardsInPlay()))];
   }
 
   get boardSpaces() {

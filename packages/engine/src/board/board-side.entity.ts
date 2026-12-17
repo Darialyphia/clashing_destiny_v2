@@ -1,5 +1,4 @@
 import {
-  isDefined,
   type BetterExtract,
   type EmptyObject,
   type Serializable
@@ -104,38 +103,28 @@ export class BoardSide
   }
 
   getAllCardsInPlay(): AnyCard[] {
-    return [
-      ...this.base.flatMap(space => {
-        return [
-          space.card,
-          ...(space.card?.modifiers.list.flatMap(modifier =>
-            Array.from(modifier.sources)
-          ) ?? [])
-        ].filter(isDefined);
-      }),
-      ...(this.leftBattlefield.secretCard
-        ? [this.leftBattlefield.secretCard as AnyCard]
-        : []),
-      ...(this.rightBattlefield.secretCard
-        ? [this.rightBattlefield.secretCard as AnyCard]
-        : []),
-      ...this.leftBattlefield.spaces.flatMap(space => {
-        return [
-          space.card,
-          ...(space.card?.modifiers.list.flatMap(modifier =>
-            Array.from(modifier.sources)
-          ) ?? [])
-        ].filter(isDefined);
-      }),
-      ...this.rightBattlefield.spaces.flatMap(space => {
-        return [
-          space.card,
-          ...(space.card?.modifiers.list.flatMap(modifier =>
-            Array.from(modifier.sources)
-          ) ?? [])
-        ].filter(isDefined);
-      })
-    ].filter(isDefined);
+    // A card is often the source of its own modifiers (keywords, auras...),
+    // and several modifiers can share a source: dedupe so each card appears once.
+    const cards = new Set<AnyCard>();
+    const addSpaceCards = (space: BoardSpace) => {
+      if (!space.card) return;
+      cards.add(space.card);
+      space.card.modifiers.list.forEach(modifier => {
+        modifier.sources.forEach(source => cards.add(source));
+      });
+    };
+
+    this.base.forEach(addSpaceCards);
+    if (this.leftBattlefield.secretCard) {
+      cards.add(this.leftBattlefield.secretCard as AnyCard);
+    }
+    if (this.rightBattlefield.secretCard) {
+      cards.add(this.rightBattlefield.secretCard as AnyCard);
+    }
+    this.leftBattlefield.spaces.forEach(addSpaceCards);
+    this.rightBattlefield.spaces.forEach(addSpaceCards);
+
+    return [...cards];
   }
 
   placeCard(card: AnyCard, zone: BoardRow, index: number) {
