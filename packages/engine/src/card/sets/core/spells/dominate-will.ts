@@ -42,7 +42,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
     play: 'sfx_spell_voidpulse'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.RARE,
   manaCost: 7,
   manaSupply: 2,
   level: 3,

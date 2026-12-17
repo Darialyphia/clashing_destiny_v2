@@ -879,7 +879,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "aymara-healer",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -977,7 +977,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "sworn-defender",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },
@@ -1271,7 +1271,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "dominateWill",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },
@@ -1348,7 +1348,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "sword-of-akrane",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },
@@ -1502,7 +1502,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "dioltas",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },

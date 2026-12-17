@@ -31,7 +31,7 @@ export const swordOfAkrane: MinionBlueprint = {
     death: 'sfx_neutral_dancingblades_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.COMMON,
   manaCost: 5,
   manaSupply: 2,
   level: 1,

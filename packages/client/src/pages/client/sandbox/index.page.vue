@@ -76,7 +76,7 @@ const playersConfig = computed(() => {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-top: var(--size-12);
+  padding-top: var(--size-7);
   background-image: url('@/assets/backgrounds/main-menu-overlay.png');
   background-size: 100% 100%;
   @screen lt-lg {

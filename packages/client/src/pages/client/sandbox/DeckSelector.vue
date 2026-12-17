@@ -2,7 +2,7 @@
 import FancyButton from '@/ui/components/FancyButton.vue';
 import PlayerDeckCard from '@/player/components/PlayerDeckCard.vue';
 import { useDecks, type UserDeck } from '@/card/composables/useDecks';
-import SelectableSounds from '@/shared/components/SelectableSounds.vue';
+import DeckCarousel from '@/player/components/DeckCarousel.vue';
 
 const { labels = ['P1', 'P2'] } = defineProps<{
   // the names shown under the deck of each player
@@ -35,36 +35,37 @@ const selectDeck = (deck: UserDeck) => {
       You don't have any deck ready. Create some decks in the Deck Builder to
       get started!
     </p>
-    <ul class="flex gap-3 flex-wrap justify-center">
-      <li
-        v-for="deck in decks"
-        :key="deck.name"
-        :class="{
-          'selected-p1': p1Deck?.id === deck.id,
-          'selected-p2': p2Deck?.id === deck.id
-        }"
-      >
-        <SelectableSounds>
+    <DeckCarousel
+      v-else
+      class="carousel"
+      :decks="decks"
+      @select="
+        deck => {
+          if (deck.isValid.result === 'success') selectDeck(deck);
+        }
+      "
+    >
+      <template #default="{ deck }">
+        <div
+          class="deck"
+          :class="{
+            'selected-p1': p1Deck?.id === deck.id,
+            'selected-p2': p2Deck?.id === deck.id
+          }"
+        >
           <PlayerDeckCard
             :deck="deck"
             :card-skin-id="deck.cardSkinId ?? undefined"
-            @click="
-              () => {
-                if (deck.isValid.result === 'success') {
-                  selectDeck(deck);
-                }
-              }
-            "
           />
-        </SelectableSounds>
-        <div class="p1-indicator">{{ labels[0] }}</div>
-        <div class="p2-indicator">{{ labels[1] }}</div>
-      </li>
-    </ul>
+          <div class="p1-indicator">{{ labels[0] }}</div>
+          <div class="p2-indicator">{{ labels[1] }}</div>
+        </div>
+      </template>
+    </DeckCarousel>
     <!-- more game options, above the start button -->
     <slot />
     <FancyButton
-      class="mt-8 mx-auto"
+      class="mt-6 mb-8 mx-auto"
       text="Start Game"
       size="lg"
       :disabled="!p1Deck || !p2Deck"
@@ -75,23 +76,23 @@ const selectDeck = (deck: UserDeck) => {
 
 <style lang="postcss" scoped>
 .deck-selector {
-  width: var(--size-lg);
-  margin-inline: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--size-6);
+
+  > p {
+    text-align: center;
+  }
 }
 
-li {
-  position: relative;
-  transition: all 0.25s var(--ease-3);
-  transition-delay: calc(0.05s * sibling-index());
-  @starting-style {
-    opacity: 0;
-    scale: 1.5;
-  }
+.carousel {
+  flex: 1;
+}
 
-  &:hover {
-    transform: scale(1.05);
-    filter: drop-shadow(0 0 30px hsl(0 0% 0% / 0.45));
-  }
+.deck {
+  position: relative;
 }
 .p1-indicator,
 .p2-indicator {

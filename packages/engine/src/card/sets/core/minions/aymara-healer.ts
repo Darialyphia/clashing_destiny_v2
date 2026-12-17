@@ -33,7 +33,7 @@ export const aymaraHealer: MinionBlueprint = {
     death: 'sfx_f3_aymarahealer_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.LEGENDARY,
+  rarity: RARITIES.EPIC,
   manaCost: 6,
   manaSupply: 2,
   level: 3,
