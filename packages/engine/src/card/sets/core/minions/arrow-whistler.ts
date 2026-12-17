@@ -3,13 +3,12 @@ import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
-import { channelTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
 import { evaluateDamage } from '../../../../ai/evaluation';
-import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+import { pickTarget } from '../../../../ai/targeting';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 
 const CONFIG = {
@@ -84,8 +83,5 @@ export const arrowWhistler: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(
-    defaultAIMinion,
-    channelTrait((game, card) => evaluateBestTarget(game, card, shoot))
-  )
+  aiHints: mergeMinionTraits(defaultAIMinion, onEnterTargetTrait(shoot))
 };

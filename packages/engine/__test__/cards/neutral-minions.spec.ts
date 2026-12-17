@@ -366,23 +366,23 @@ describe('Neutral minions', () => {
   });
 
   describe('Arrow Whistler', () => {
-    it('deals 1 damage to an enemy minion at a battlefield at the end of the turn', async () => {
+    it('deals 2 damage to an exhausted enemy minion at a battlefield when it enters', async () => {
       const session = await start();
-      await addMinion(session, p1, 'arrow-whistler', 'base', 0);
       const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      await enemy.exhaust();
 
-      await passToNextTurn(session, () => selectCard(session, p1, enemy));
+      await playMinion(session, p1, 'arrow-whistler', 0, () =>
+        selectCard(session, p1, enemy)
+      );
 
-      expect(enemy.remainingHp).toBe(3);
+      expect(enemy.remainingHp).toBe(2);
     });
 
-    it('does nothing when it is exhausted', async () => {
+    it('ignores ready enemy minions', async () => {
       const session = await start();
-      const whistler = await addMinion(session, p1, 'arrow-whistler', 'base', 0);
       const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
-      await whistler.exhaust();
 
-      await passToNextTurn(session);
+      await playMinion(session, p1, 'arrow-whistler', 0);
 
       expect(enemy.remainingHp).toBe(4);
     });
