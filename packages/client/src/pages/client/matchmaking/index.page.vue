@@ -10,6 +10,7 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import type { DeckId } from '@game/api';
 import MatchmakingTimer from '@/matchmaking/components/MatchmakingTimer.vue';
 import PlayerDeckCard from '@/player/components/PlayerDeckCard.vue';
+import DeckCarousel from '@/player/components/DeckCarousel.vue';
 import PageTitle from '@/shared/components/PageTitle.vue';
 import BackButton from '@/shared/components/BackButton.vue';
 import CardQuiz from '@/matchmaking/components/CardQuiz.vue';
@@ -59,124 +60,109 @@ const canJoin = computed(() => {
   );
 });
 
-const getDisplayedDeck = (deck: UserDeck) => ({
-  id: deck.id,
-  name: deck.name,
-  factionId: deck.factionId,
-  coverBlueprintId: deck.coverBlueprintId,
-  cards: deck.cards,
-  isValid: deck.isValid
-});
+// kept here so the ring comes back on the same deck after leaving the queue
+const focusedDeckIndex = ref(0);
+const selectDeck = (deck: UserDeck) => {
+  if (deck.isValid.result === 'failure') return;
+  selectedDeckId.value = deck.id;
+};
 </script>
 
 <template>
   <div class="page">
-    <BackButton class="absolute top-10 left-8" :to="{ name: 'SelectMode' }" />
+    <BackButton
+      class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0"
+      :to="{ name: 'SelectMode' }"
+    />
 
-    <main class="container">
-      <div>
-        <PageTitle title="Matchmaking" />
-      </div>
+    <PageTitle title="Matchmaking" />
 
-      <div class="matchmaking-content">
-        <Transition mode="out-in">
-          <section v-if="isInMatchmaking" class="surface quiz-section">
-            <CardQuiz />
-          </section>
-          <section v-else style="height: 100%; overflow: hidden">
-            <div v-if="isLoadingDecks" class="loading-state">
-              Loading decks...
+    <Transition mode="out-in">
+      <section v-if="isInMatchmaking" class="surface quiz-section">
+        <CardQuiz />
+      </section>
+      <section v-else class="decks-section">
+        <p v-if="isLoadingDecks" class="empty-state">Loading decks...</p>
+
+        <p v-else-if="!decks?.length" class="surface empty-state">
+          No decks available. Create a deck first!
+        </p>
+
+        <DeckCarousel
+          v-else
+          v-model:focused-index="focusedDeckIndex"
+          class="carousel"
+          :decks="decks"
+          @select="selectDeck"
+        >
+          <template #default="{ deck }">
+            <div
+              class="deck-option"
+              :class="{ selected: selectedDeckId === deck.id }"
+            >
+              <PlayerDeckCard
+                :deck="deck"
+                :card-skin-id="deck.cardSkinId ?? undefined"
+              />
             </div>
-
-            <div v-else-if="!decks?.length" class="surface empty-state">
-              No decks available. Create a deck first!
-            </div>
-
-            <ul v-else class="decks-list fancy-scrollbar">
-              <li
-                v-for="deck in decks"
-                :key="deck.id"
-                class="deck-option"
-                :class="{ selected: selectedDeckId === deck.id }"
-                @click="
-                  () => {
-                    if (deck.isValid.result === 'failure') return;
-                    selectedDeckId = deck.id;
-                  }
-                "
-              >
-                <PlayerDeckCard
-                  :deck="getDisplayedDeck(deck)"
-                  :card-skin-id="deck.cardSkinId ?? undefined"
-                />
-              </li>
-            </ul>
-          </section>
-        </Transition>
-
-        <footer>
-          <FancyButton
-            v-if="!isInMatchmaking"
-            :disabled="!canJoin || isJoining"
-            :text="isJoining ? 'Joining...' : 'Join Queue'"
-            size="lg"
-            @click="
-              join({
-                name: selectedQueueName!,
-                deckId: selectedDeckId as DeckId
-              })
-            "
-          />
-
-          <template v-else>
-            <FancyButton
-              :disabled="isLeaving"
-              :text="isLeaving ? 'Leaving...' : 'Leave Queue'"
-              size="lg"
-              @click="leave({})"
-            />
-            <MatchmakingTimer
-              :joined-at="me.currentJoinedMatchmaking!.joinedAt"
-            />
           </template>
-        </footer>
-      </div>
-    </main>
+        </DeckCarousel>
+      </section>
+    </Transition>
+
+    <footer>
+      <FancyButton
+        v-if="!isInMatchmaking"
+        :disabled="!canJoin || isJoining"
+        :text="isJoining ? 'Joining...' : 'Join Queue'"
+        size="lg"
+        @click="
+          join({
+            name: selectedQueueName!,
+            deckId: selectedDeckId as DeckId
+          })
+        "
+      />
+
+      <template v-else>
+        <FancyButton
+          :disabled="isLeaving"
+          :text="isLeaving ? 'Leaving...' : 'Leave Queue'"
+          size="lg"
+          @click="leave({})"
+        />
+        <MatchmakingTimer :joined-at="me.currentJoinedMatchmaking!.joinedAt" />
+      </template>
+    </footer>
   </div>
 </template>
 
 <style scoped lang="postcss">
 .page {
-  min-height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--size-7);
+  padding-bottom: var(--size-8);
   background: url('@/assets/backgrounds/main-menu-overlay.png');
   background-size: 100% 100%;
-  display: grid;
-  align-items: center;
+  @screen lt-lg {
+    padding-top: var(--size-3);
+  }
 }
 
-.container {
-  max-width: var(--size-lg);
-  margin: 0 auto;
-  container-type: inline-size;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  height: 90dvh;
-  justify-content: center;
-  align-items: center;
+.decks-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.matchmaking-content {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr auto;
-  gap: var(--size-6);
-  align-items: start;
-  height: 100%;
-  overflow: hidden;
+.carousel {
+  flex: 1;
 }
 
 footer {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -198,61 +184,44 @@ footer {
   }
 }
 
-.decks-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--size-3);
-  margin-bottom: var(--size-4);
-  max-height: 100%;
-  overflow-y: auto;
-}
-
 .deck-option {
   position: relative;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  margin-inline: var(--size-3);
-
-  &:hover {
-    transform: translateY(-2px);
-  }
-  &.selected {
-    filter: brightness(1.5);
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: conic-gradient(
-        from var(--selected-deck-angle) at center,
-        var(--yellow-2),
-        transparent,
-        var(--orange-7),
-        transparent,
-        var(--yellow-10),
-        transparent,
-        cyan
-      );
-      animation: selected-deck-rotate 3.5s linear infinite;
-      mask-image: url(@/assets/ui/card/v3/deck.png);
-      mask-size: cover;
-      transform-origin: center;
-      scale: 1.05;
-      z-index: -1;
-    }
+  &.selected::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(
+      from var(--selected-deck-angle) at center,
+      var(--yellow-2),
+      transparent,
+      var(--orange-7),
+      transparent,
+      var(--yellow-10),
+      transparent,
+      cyan
+    );
+    animation: selected-deck-rotate 3.5s linear infinite;
+    mask-image: url(@/assets/ui/card/v3/deck.png);
+    mask-size: cover;
+    transform-origin: center;
+    scale: 1.05;
+    z-index: -1;
   }
 }
 
 .quiz-section {
-  width: min(52rem, 100cqi);
-  align-self: center;
+  min-height: 0;
+  width: min(52rem, 100%);
+  margin: auto;
+  overflow-y: auto;
 }
 
-.matchmaking-card .loading-state,
 .empty-state {
   text-align: center;
   padding: var(--size-8);
   color: #a8a8a8;
   font-size: var(--font-size-2);
+  margin-inline: auto;
 }
 
 .v-enter-active,
