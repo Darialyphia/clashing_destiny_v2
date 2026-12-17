@@ -13,6 +13,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
 import { evaluateCardsGained } from '../../../../ai/evaluation';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 
 export const alcuinLoremaster: MinionBlueprint = {
   id: 'alcuin-loremaster',
@@ -53,10 +54,16 @@ export const alcuinLoremaster: MinionBlueprint = {
             filter: event =>
               card.isEnemy(event.data.card) && card.location === event.data.card.location,
             async handler() {
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Alcuin Loremaster triggered.'
+                })
+              );
               await card.player.cardManager.drawIntoReserve(1);
             }
           }),
-          // scoring here gives the Loremaster's owner a card
           new AIEvaluationInterceptorMixin(game, {
             key: 'score',
             interceptor(value, { player, minion }) {

@@ -35,8 +35,7 @@ export const pyromancer: MinionBlueprint = {
   id: 'pyromancer',
   name: 'Pyromancer',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> <rt-keyword>Channel</rt-keyword>: <rt-keyword>Empower</rt-keyword> me.
-  While empowered, I have <rt-trigger>On Engage</rt-trigger> Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to an enemy minion.
+  <rt-trigger>On Engage</rt-trigger> Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to an enemy minion.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -64,18 +63,6 @@ export const pyromancer: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new ChannelModifier('pyromancer-burn', game, card, {
-        async handler() {
-          if (card.modifiers.has(EmpoweredModifier)) return;
-          await card.modifiers.add(new EmpoweredModifier(game, card));
-        },
-        mixins: [
-          new TogglableModifierMixin(game, () => card.location === CARD_LOCATIONS.BASE)
-        ]
-      })
-    );
-
-    await card.modifiers.add(
       new OnMoveModifier(game, card, {
         location: 'battlefield',
         async handler() {
@@ -102,10 +89,7 @@ export const pyromancer: MinionBlueprint = {
           await target.modifiers.add(
             new BurnModifier(game, card, { stacks: CONFIG.BURN })
           );
-        },
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
+        }
       })
     );
   },

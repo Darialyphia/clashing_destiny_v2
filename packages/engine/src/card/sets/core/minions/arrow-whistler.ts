@@ -10,12 +10,13 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { channelTrait, type MinionTargeting } from '../../../../ai/minion-traits';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 
 const CONFIG = {
-  DAMAGE: 1
+  DAMAGE: 2
 };
 
-const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
+const isTarget = (minion: MinionCard) => minion.isOnBattlefield && minion.isExhausted;
 
 const shoot: MinionTargeting = {
   getCandidates: (game, card) =>
@@ -28,7 +29,7 @@ export const arrowWhistler: MinionBlueprint = {
   id: 'arrow-whistler',
   name: 'Arrow Whistler',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Deal ${CONFIG.DAMAGE} damage to an enemy minion at a battlefield.
+  <rt-keyword>On Enter</rt-keyword>: Deal ${CONFIG.DAMAGE} damage to an exhausted enemy minion at a battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -56,7 +57,7 @@ export const arrowWhistler: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new ChannelModifier('arrow-whistler-channel', game, card, {
+      new OnEnterModifier(game, card, {
         async handler() {
           const predicate = isTarget;
           if (!singleEnemyMinionTargetRules.canPlay(game, card, predicate)) return;
@@ -64,7 +65,7 @@ export const arrowWhistler: MinionBlueprint = {
           const result = await singleEnemyMinionTargetRules.getTargets({
             game,
             card,
-            label: `Select an enemy minion at a battlefield to deal ${CONFIG.DAMAGE} damage to`,
+            label: `Select an enemy minion  to deal ${CONFIG.DAMAGE} damage to`,
             predicate,
             aiHints: { shouldPick: pickTarget(shoot) },
             timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(

@@ -4,6 +4,7 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import {
   defaultCardArt,
   isMinion,
+  singleAllyMinionTargetRules,
   singleEnemyMinionTargetRules
 } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
@@ -13,6 +14,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { onEngageTrait, type MinionTargeting } from '../../../../ai/minion-traits';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
 
 const CONFIG = {
   DAMAGE: 1
@@ -28,7 +30,7 @@ export const grapnelParadigm: MinionBlueprint = {
   id: 'grapnel-paradigm',
   name: 'Grapnel Paradigm',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> I deal ${CONFIG.DAMAGE} damage to an enemy minion and move it in front of me.
+  <rt-trigger>On Attack</rt-trigger> Wake up another ally here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,7 +44,7 @@ export const grapnelParadigm: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -50,29 +52,35 @@ export const grapnelParadigm: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 5,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new OnMoveModifier(game, card, {
-        location: 'battlefield',
-        fromlocation: 'base',
+      new OnAttackModifier(game, card, {
         async handler() {
-          if (!singleEnemyMinionTargetRules.canPlay(game, card)) return;
+          if (
+            !singleAllyMinionTargetRules.canPlay(
+              game,
+              card,
+              c => c.location === card.location
+            )
+          ) {
+            return;
+          }
 
-          const result = await singleEnemyMinionTargetRules.getTargets({
+          const result = await singleAllyMinionTargetRules.getTargets({
             game,
             card,
-            label: 'Select an enemy minion to pull in front of you',
+            label: 'Select an ally to wake up',
             aiHints: {
               shouldPick: pickTarget(pull)
             },
-            timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
+            timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(
               game,
               card,
-              () => true
+              c => c.location === card.location
             )
           });
           if (result.cancelled) return;
@@ -80,19 +88,7 @@ export const grapnelParadigm: MinionBlueprint = {
           const target = result.result.cards[0];
           if (!target) return;
 
-          await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
-          if (!target.isOnBoard) return;
-
-          const inFront = card.position?.inFront;
-          if (!inFront || inFront.card?.equals(target)) return;
-
-          const occupant = inFront.card;
-          if (occupant && isMinion(occupant)) {
-            // the space is taken by another enemy: they trade places
-            await target.player.boardSide.swapMinionPositions(target, occupant);
-          } else if (!occupant) {
-            await target.moveToSpace(inFront);
-          }
+          await target.wakeUp();
         }
       })
     );

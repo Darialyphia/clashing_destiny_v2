@@ -6,7 +6,7 @@ const ALLY_COLOR = '240, 220, 86';
 const ENEMY_COLOR = '255, 107, 107';
 
 const color = ref(ALLY_COLOR);
-const label = ref('');
+const labelText = ref('');
 
 const starEl = useTemplateRef('star');
 const burstEl = useTemplateRef('burst');
@@ -158,7 +158,7 @@ const playTie = ({
   return new Promise<void>(resolve => {
     const labelNode = labelEl.value;
     if (!labelNode) return resolve();
-    label.value = 'Tie';
+    labelText.value = 'Tie';
     const tl = gsap.timeline({
       onComplete() {
         gsap.set(counters, { clearProps: 'transform' });
@@ -191,7 +191,7 @@ defineExpose({ playWin, playTie });
     <div class="victory-fx" :style="{ '--fx-color': `rgb(${color})` }">
       <div ref="star" class="star" />
       <div ref="burst" class="burst" />
-      <div ref="label" class="label">{{ label }}</div>
+      <div ref="label" class="label">{{ labelText }}</div>
     </div>
   </Teleport>
 </template>

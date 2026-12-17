@@ -90,6 +90,7 @@ li {
 
   &:hover {
     transform: scale(1.05);
+    filter: drop-shadow(0 0 30px hsl(0 0% 0% / 0.45));
   }
 }
 .p1-indicator,
