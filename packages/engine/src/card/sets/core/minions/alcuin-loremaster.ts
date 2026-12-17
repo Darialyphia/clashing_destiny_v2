@@ -32,7 +32,7 @@ export const alcuinLoremaster: MinionBlueprint = {
     death: 'sfx_neutral_alcuinloremaster_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.COMMON,
   manaCost: 4,
   manaSupply: 1,
   level: 1,

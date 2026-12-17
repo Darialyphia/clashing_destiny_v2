@@ -11,7 +11,7 @@ export const songweaver: MinionBlueprint = {
   id: 'songweaver',
   name: 'Songweaver',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> <rt-keyword>Empower</rt-keyword> or <rt-keyword>Disempower</rt-keyword> a minion.
+  <rt-trigger>On Enter</rt-trigger> You may <rt-keyword>Recall</rt-keyword> an ally minion to draw 2 cards.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

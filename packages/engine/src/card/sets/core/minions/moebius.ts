@@ -68,7 +68,7 @@ export const moebius: MinionBlueprint = {
     death: 'sfx_neutral_spelljammer_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.COMMON,
   manaCost: 4,
   manaSupply: 2,
   level: 1,

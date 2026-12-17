@@ -725,7 +725,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "solarius",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
@@ -1446,7 +1446,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "alcuin-loremaster",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },
@@ -1481,7 +1481,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "moebius",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "NEUTRAL"
   },

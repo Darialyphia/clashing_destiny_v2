@@ -4,7 +4,8 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import {
   defaultCardArt,
   singleMinionTargetRules,
-  formatStatsBuff
+  formatStatsBuff,
+  isMinion
 } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
@@ -13,16 +14,19 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { FACTION_IDS } from '../../../factions/factions';
 import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
+import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
-  EMPOWERED_BUFF: { cmd: 1, atk: 1, hp: 1 }
+  DAMAGE: 2
 };
 
 export const scintilla: MinionBlueprint = {
   id: 'scintilla',
   name: 'Scintilla',
   description: dedent /*html*/ `
-  While <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)} and <rt-keyword>Vigilant</rt-keyword>.
+  <rt-keyword>Vigilant</rt-keyword>.
+  <rt-keyword>On Score</rt-keyword>: I deal 2 damage to the enemy in front of me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -44,53 +48,23 @@ export const scintilla: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 4,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
-  abilities: [
-    {
-      id: 'scintilla-empower',
-      label: 'Empower Scintilla',
-      description: 'Empower me.',
-      manaCost: 3,
-      canUse: (game, card) => !card.modifiers.has(EmpoweredModifier),
-      getTargets: (game, card) =>
-        singleMinionTargetRules.getTargets({
-          game,
-          card,
-          predicate: minion => minion.equals(card),
-          aiHints: {
-            shouldPick: () => 1
-          },
-          timeoutFallback: []
-        }),
-      async onResolve(game, card) {
-        await card.modifiers.add(new EmpoweredModifier(game, card));
-      },
-      aiHints: {
-        // Vigilant is not valued
-        shouldUse: (game, card) =>
-          evaluateStatBuff(game, card.player, card, CONFIG.EMPOWERED_BUFF)
-      }
-    }
-  ],
+  abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new SimpleStatsBuffModifier('solarius-stats-buff', game, card, {
-        ...CONFIG.EMPOWERED_BUFF,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
+      new OnScoreModifier(game, card, {
+        async handler() {
+          const inFront = card.position?.inFront?.card;
+          if (!inFront) return;
+          if (!isMinion(inFront)) return;
+          await inFront.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
+        }
       })
     );
 
-    await card.modifiers.add(
-      new VigilantModifier(game, card, {
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
-      })
-    );
+    await card.modifiers.add(new VigilantModifier(game, card, {}));
   },
   async onPlay() {},
   aiHints: defaultAIMinion
