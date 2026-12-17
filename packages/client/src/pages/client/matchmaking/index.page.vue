@@ -110,7 +110,7 @@ const selectDeck = (deck: UserDeck) => {
       </section>
     </Transition>
 
-    <footer>
+    <footer class="py-8">
       <FancyButton
         v-if="!isInMatchmaking"
         :disabled="!canJoin || isJoining"
