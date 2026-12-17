@@ -1,29 +1,29 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { GAME_EVENTS } from '../../../../game/game.events';
-import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
+import { defaultCardArt, formatStatsBuff, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
-import { MinionCard } from '../../../entities/minion.entity';
-import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
+import { isDefined } from '@game/shared';
+import type { MinionCard } from '../../../entities/minion.entity';
+import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
+import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { CardEffectTriggeredEvent } from '../../../card.events';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { getMinionsAt } from '../../../../ai/minion-traits';
 import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
-  INFLUENCE_LEAD: 3,
-  EMPOWERED_BUFF: { cmd: 2, atk: 2, hp: 3 }
+  ZEAL: 3,
+  BUFF: { cmd: 1, atk: 1, hp: 1 }
 };
 
 export const solarius: MinionBlueprint = {
   id: 'solarius',
   name: 'Solarius',
   description: dedent /*html*/ `
-  When you win at a battlefield with at least ${CONFIG.INFLUENCE_LEAD} more points than your opponent, <rt-keyword>Empower</rt-keyword> me.
-  While I am <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)}.`,
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword> <rt-trigger>On Score</rt-trigger>: My allies here gain ${formatStatsBuff(CONFIG.BUFF)}.
+  `,
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/solarius'),
@@ -49,42 +49,54 @@ export const solarius: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
-    await card.modifiers.add(
-      new WhileOnBoardModifier<MinionCard>('solarius-empower', game, card, {
-        mixins: [
-          new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.BATTLEFIELD_SCORED,
-            filter(event) {
-              if (card.modifiers.has(EmpoweredModifier)) return false;
-              return (
-                event.data.winner.player.equals(card.player) &&
-                event.data.winner.score - event.data.loser.score >= CONFIG.INFLUENCE_LEAD
-              );
-            },
-            async handler() {
-              await game.emit(
-                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-                new CardEffectTriggeredEvent({
-                  card,
-                  message: 'Solarius becomes empowered'
-                })
-              );
-              await card.modifiers.add(new EmpoweredModifier(game, card));
-            }
-          })
-        ]
-      })
-    );
+    const zeal = new ZealModifier('solarius-zeal', game, card, {
+      amount: CONFIG.ZEAL,
+      zealedModifiers: []
+    });
+    await card.modifiers.add(zeal);
 
+    // toggled rather than granted by the Zeal aura: the aura would only grant it while
+    // the score that brings Zeal is already resolving, too late to trigger on that score.
+    // The toggle is re-checked on the influence change, which comes before the score resolves
     await card.modifiers.add(
-      new SimpleStatsBuffModifier('solarius-stats-buff', game, card, {
-        ...CONFIG.EMPOWERED_BUFF,
-        mixins: [
-          new TogglableModifierMixin(game, () => card.modifiers.has(EmpoweredModifier))
-        ]
+      new OnScoreModifier(game, card, {
+        mixins: [new TogglableModifierMixin(game, () => zeal.isEnabled)],
+        async handler() {
+          if (!card.battlefield) return;
+          const allies = card.battlefield.spaces
+            .map(space => space.card)
+            .filter(isDefined)
+            .filter(isMinion)
+            .filter(minion => !minion.equals(card));
+
+          for (const ally of allies) {
+            await ally.modifiers.add(
+              new SimpleStatsBuffModifier<MinionCard>(
+                'solarius-buff',
+                game,
+                card,
+                CONFIG.BUFF
+              )
+            );
+          }
+        }
       })
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    // its own influence counts toward Zeal before the On Score effect resolves
+    shouldScore: (game, card, base) => {
+      const battlefield = card.battlefield;
+      if (!battlefield) return base;
+      if (battlefield.commandmentScore + card.commandment < CONFIG.ZEAL) return base;
+      const allies = getMinionsAt(card.player, battlefield.zone).filter(
+        minion => !minion.equals(card)
+      );
+      return allies.reduce(
+        (total, ally) => total + evaluateStatBuff(game, card.player, ally, CONFIG.BUFF),
+        base
+      );
+    }
+  })
 };
