@@ -238,17 +238,40 @@ const canScoreOnBattlefieldThisTurn = (minion: MinionCard, zone: BattlefieldZone
   );
 };
 
-// the opponent's hand is hidden: assume they can field one more point of commandment if they can still play a card
+/**
+ * the share of a minion's commandment expected on a battlefield this turn: a minion scores only once,
+ * so it cannot count in full on both battlefields
+ * - all of it on the battlefield it stands on, and none elsewhere: moving away and scoring takes two actions
+ * - from the base, an even split between the battlefields it can reach and score on
+ */
+const getScoringShare = (minion: MinionCard, zone: BattlefieldZone) => {
+  if (!canScoreOnBattlefieldThisTurn(minion, zone)) return 0;
+  if (minion.location === zone) return 1;
+  if (minion.battlefield) return 0;
+  const reachable = BATTLEFIELD_ZONES.filter(battlefield =>
+    canScoreOnBattlefieldThisTurn(minion, battlefield)
+  );
+  return 1 / reachable.length;
+};
+
+// the opponent's hand is hidden: if they can still play a card, they may field one more point of commandment
 const HIDDEN_HAND_COMMANDMENT_ESTIMATE = 1;
+// how likely the AI assumes it is that they do
+const HIDDEN_HAND_COMMANDMENT_CHANCE = 0.5;
 
 /**
  * the commandment a player could still add from their hand this turn
- * the AI knows its own hand, but only uses public information for the opponent's
+ * the AI knows its own hand, but only uses public information for the opponent's:
+ * it counts the hidden commandment only when told to assume the opponent has it
  */
-const getHandCommandmentEstimate = (player: Player, perspective: Player) => {
+const getHandCommandmentEstimate = (
+  player: Player,
+  perspective: Player,
+  assumeHiddenCommandment: boolean
+) => {
   if (!player.equals(perspective)) {
     const canPlayACard = player.cardManager.hand.length > 0 && player.mana > 0;
-    return canPlayACard ? HIDDEN_HAND_COMMANDMENT_ESTIMATE : 0;
+    return assumeHiddenCommandment && canPlayACard ? HIDDEN_HAND_COMMANDMENT_ESTIMATE : 0;
   }
 
   // a minion played this turn still needs to be played, moved, then score: count only the best one
@@ -259,37 +282,62 @@ const getHandCommandmentEstimate = (player: Player, perspective: Player) => {
 };
 
 /**
- * the commandment a player has on a battlefield, plus what it could still score there this turn
+ * the commandment a player has on a battlefield, plus what it can be expected to still score there this turn
  * excluded minions are considered unable to score (destroyed or exhausted)
  */
 const getPotentialCommandment = (
   player: Player,
   zone: BattlefieldZone,
   perspective: Player,
-  excluded: MinionCard[] = []
+  {
+    excluded = [],
+    assumeHiddenCommandment
+  }: { excluded?: MinionCard[]; assumeHiddenCommandment: boolean }
 ) => {
   const current = getBattlefield(player, zone).commandmentScore;
   const fromBoard = player.minions
-    .filter(
-      m => !excluded.some(e => e.equals(m)) && canScoreOnBattlefieldThisTurn(m, zone)
-    )
-    .reduce((total, m) => total + m.commandment, 0);
+    .filter(m => !excluded.some(e => e.equals(m)))
+    .reduce((total, m) => total + m.commandment * getScoringShare(m, zone), 0);
 
-  return current + fromBoard + getHandCommandmentEstimate(player, perspective);
+  return (
+    current +
+    fromBoard +
+    getHandCommandmentEstimate(player, perspective, assumeHiddenCommandment)
+  );
 };
 
 /**
+ * the opponent may or may not hold commandment in their hidden hand:
+ * averages an evaluation over both, rather than betting on either
+ */
+const averageOverHiddenHand = (evaluate: (assumeHiddenCommandment: boolean) => number) =>
+  evaluate(false) * (1 - HIDDEN_HAND_COMMANDMENT_CHANCE) +
+  evaluate(true) * HIDDEN_HAND_COMMANDMENT_CHANCE;
+
+/**
  * projected outcome of a battlefield if both players score everything they can this turn
- * 1: won, 0: draw, -1: lost
+ * 1: won, 0: draw (nobody gains a victory point), -1: lost
  */
 const getProjectedBattlefieldOutcome = (
   player: Player,
   zone: BattlefieldZone,
-  excluded: MinionCard[] = [],
-  commandmentBonus = 0
+  {
+    excluded = [],
+    commandmentBonus = 0,
+    assumeHiddenCommandment
+  }: {
+    excluded?: MinionCard[];
+    commandmentBonus?: number;
+    assumeHiddenCommandment: boolean;
+  }
 ) => {
-  const ally = getPotentialCommandment(player, zone, player, excluded) + commandmentBonus;
-  const enemy = getPotentialCommandment(player.opponent, zone, player, excluded);
+  const ally =
+    getPotentialCommandment(player, zone, player, { excluded, assumeHiddenCommandment }) +
+    commandmentBonus;
+  const enemy = getPotentialCommandment(player.opponent, zone, player, {
+    excluded,
+    assumeHiddenCommandment
+  });
   return Math.sign(ally - enemy);
 };
 
@@ -315,12 +363,21 @@ export const evaluateCommandmentGain = (
   { excluded = [] }: { excluded?: MinionCard[] } = {}
 ) => {
   if (amount <= 0) return 0;
-  const before = getProjectedBattlefieldOutcome(player, zone);
-  const after = getProjectedBattlefieldOutcome(player, zone, excluded, amount);
-  if (after !== before) return (after - before) * getBattlefieldWinValue(game, player);
+  const swing = averageOverHiddenHand(
+    assumeHiddenCommandment =>
+      getProjectedBattlefieldOutcome(player, zone, {
+        excluded,
+        commandmentBonus: amount,
+        assumeHiddenCommandment
+      }) - getProjectedBattlefieldOutcome(player, zone, { assumeHiddenCommandment })
+  );
+  if (swing !== 0) return swing * getBattlefieldWinValue(game, player);
 
-  const modifier =
-    before > 0 ? SECURED_SCORING_VALUE_MODIFIER : CONTESTED_SCORING_VALUE_MODIFIER;
+  const isProjectedWon =
+    getProjectedBattlefieldOutcome(player, zone, { assumeHiddenCommandment: true }) > 0;
+  const modifier = isProjectedWon
+    ? SECURED_SCORING_VALUE_MODIFIER
+    : CONTESTED_SCORING_VALUE_MODIFIER;
   return stats(amount) * modifier;
 };
 
@@ -466,10 +523,16 @@ const evaluateAttackBattlefieldSwing = (
   const prediction = predictCombat(attacker, target);
   const removedAfterAttack = prediction.targetDies ? [attacker, target] : [attacker];
 
-  const before = getProjectedBattlefieldOutcome(attacker.player, zone);
-  const after = getProjectedBattlefieldOutcome(attacker.player, zone, removedAfterAttack);
+  const swing = averageOverHiddenHand(
+    assumeHiddenCommandment =>
+      getProjectedBattlefieldOutcome(attacker.player, zone, {
+        excluded: removedAfterAttack,
+        assumeHiddenCommandment
+      }) -
+      getProjectedBattlefieldOutcome(attacker.player, zone, { assumeHiddenCommandment })
+  );
 
-  return (after - before) * getBattlefieldWinValue(game, attacker.player);
+  return swing * getBattlefieldWinValue(game, attacker.player);
 };
 
 /**
@@ -549,40 +612,65 @@ export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
  * Scoring
  */
 
-type ScoringOutcome = 'secured' | 'decisive' | 'contested';
-
 /**
- * what scoring with a minion would do on a battlefield, whether it is already there or not
- * - secured: the battlefield is won no matter what the opponent does
- * - decisive: this minion's commandment is what lets the player outscore the opponent
- * - contested: the battlefield cannot be won this turn
+ * how many outcome steps (lost, draw, won) scoring with a minion moves a battlefield, whether the minion is there yet or not:
+ * from what the player has already scored there, to what it reaches with this minion and what its allies can still score
+ * reaching a draw counts: nobody gains the battlefield's victory point
  */
-const getScoringOutcome = (minion: MinionCard, zone: BattlefieldZone): ScoringOutcome => {
+const getScoringSwing = (
+  minion: MinionCard,
+  zone: BattlefieldZone,
+  assumeHiddenCommandment: boolean
+) => {
   const player = minion.player;
-  const current = getBattlefield(player, zone).commandmentScore;
-  const allyPotential = getPotentialCommandment(player, zone, player, [minion]);
-  const opponentPotential = getPotentialCommandment(player.opponent, zone, player);
+  const scored = getBattlefield(player, zone).commandmentScore;
+  const reachable =
+    getPotentialCommandment(player, zone, player, {
+      excluded: [minion],
+      assumeHiddenCommandment
+    }) + minion.commandment;
+  const opponentPotential = getPotentialCommandment(player.opponent, zone, player, {
+    assumeHiddenCommandment
+  });
 
-  if (current > opponentPotential) return 'secured';
-  if (allyPotential + minion.commandment > opponentPotential) return 'decisive';
-  return 'contested';
+  return Math.max(
+    0,
+    Math.sign(reachable - opponentPotential) - Math.sign(scored - opponentPotential)
+  );
 };
 
+/**
+ * the worth of the outcome swing of scoring with a minion on a battlefield
+ */
+const evaluateScoringSwing = (game: Game, minion: MinionCard, zone: BattlefieldZone) =>
+  averageOverHiddenHand(assumeHiddenCommandment =>
+    getScoringSwing(minion, zone, assumeHiddenCommandment)
+  ) * getBattlefieldWinValue(game, minion.player);
+
+/**
+ * what scoring with a minion is worth on a battlefield:
+ * - the outcome swing it makes
+ * - otherwise it still pressures the opponent, but less on a battlefield already won no matter what the opponent does
+ */
 const evaluateScoringOnBattlefield = (
   game: Game,
   minion: MinionCard,
   zone: BattlefieldZone
 ) => {
-  const outcome = getScoringOutcome(minion, zone);
+  const player = minion.player;
+  const swing = evaluateScoringSwing(game, minion, zone);
+  const isSecured =
+    getBattlefield(player, zone).commandmentScore >
+    getPotentialCommandment(player.opponent, zone, player, {
+      assumeHiddenCommandment: true
+    });
   const value =
-    outcome === 'decisive'
-      ? getBattlefieldWinValue(game, minion.player)
-      : outcome === 'secured'
-        ? stats(minion.commandment) * SECURED_SCORING_VALUE_MODIFIER
-        : // the battlefield cannot be secured this turn but scoring still pressures the opponent
-          stats(minion.commandment) * CONTESTED_SCORING_VALUE_MODIFIER;
+    swing > 0
+      ? swing
+      : stats(minion.commandment) *
+        (isSecured ? SECURED_SCORING_VALUE_MODIFIER : CONTESTED_SCORING_VALUE_MODIFIER);
 
-  return applySecretRisk(minion.player, zone, value);
+  return applySecretRisk(player, zone, value);
 };
 
 /**
@@ -637,9 +725,6 @@ const getBestKillOnBattlefield = (
   return Math.max(0, ...values);
 };
 
-const canWinByScoringOnBattlefield = (minion: MinionCard, zone: BattlefieldZone) =>
-  getScoringOutcome(minion, zone) === 'decisive';
-
 // moving then acting takes two actions, so the reward is worth less than acting right away
 const MOVE_REWARD_MODIFIER = 0.75;
 const NO_MOVE_INCENTIVE_VALUE = vp(-0.1);
@@ -648,7 +733,7 @@ const NO_MOVE_INCENTIVE_VALUE = vp(-0.1);
  * evaluates the reward for moving a minion to a specific space on the board
  * if a minion would get destroyed by an enemy attack, it should look to retreat to base unless
  *  - it can attack and destroy another minion here
- *  - it can score, and by doing so would win on score on this battlefield
+ *  - it can score, and by doing so would win or draw this battlefield
  *  if it is in base, it should try to move to the more advantageous battlefield
  *  - scoring on the battlefield would turn the tide in favor of the player
  *  - there is an opportunity to destroy an enemy minion by attacking
@@ -667,7 +752,7 @@ const evaluateMovementOutcome = (game: Game, minion: MinionCard, space: BoardSpa
 
     const shouldHoldGround =
       getBestKillOnBattlefield(game, minion, currentZone) > 0 ||
-      canWinByScoringOnBattlefield(minion, currentZone);
+      evaluateScoringSwing(game, minion, currentZone) > 0;
     if (shouldHoldGround) return NO_MOVE_INCENTIVE_VALUE;
 
     return deathCost;
@@ -679,9 +764,7 @@ const evaluateMovementOutcome = (game: Game, minion: MinionCard, space: BoardSpa
       ? deathCost
       : 0;
 
-  const scoringReward = canWinByScoringOnBattlefield(minion, destination)
-    ? getBattlefieldWinValue(game, minion.player)
-    : 0;
+  const scoringReward = evaluateScoringSwing(game, minion, destination);
   const killReward = getBestKillOnBattlefield(game, minion, destination);
   const reward = applySecretRisk(
     minion.player,
