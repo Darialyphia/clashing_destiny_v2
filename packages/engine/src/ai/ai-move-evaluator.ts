@@ -4,6 +4,7 @@ import type { SerializedInput } from '../input/input-system';
 import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../game/game.enums';
 import { isArtifact, isMinion } from '../card/card-utils';
 import { evaluatePass } from './evaluation';
+import { getBestPlayPlan, scorePlays, type PlayCandidate } from './play-plan';
 import { AI_SCORE, clampAiScore } from './ai-score';
 
 export type AIMove = {
@@ -303,20 +304,27 @@ export class AIMoveEvaluator {
       }
     }
 
-    for (const card of this.player.cardManager.hand) {
-      if (!card.canPlay()) continue;
-      // the AI already backed out of playing this card this turn: playing it again would loop
-      if (this.cancelledPlays.has(card.id)) continue;
+    const candidates: PlayCandidate[] = this.player.cardManager.hand
+      // the AI already backed out of playing these cards this turn: playing them again would loop
+      .filter(card => card.canPlay() && !this.cancelledPlays.has(card.id))
+      .map(card => ({
+        card,
+        value: card.blueprint.aiHints.shouldPlay(this.game, card),
+        cost: this.game.config.SHOULD_PAY_MANA ? card.manaCost : 0
+      }));
+    const plan = getBestPlayPlan(candidates, this.player.mana);
+    const playScores = scorePlays(this.game, candidates, plan);
+    for (const { card } of candidates) {
       moves.push({
         input: { type: 'declarePlayCard', payload: { playerId, id: card.id } },
-        score: card.blueprint.aiHints.shouldPlay(this.game, card)
+        score: playScores.get(card.id)!
       });
     }
 
     if (this.player.hasInitiative) {
       moves.push({
         input: { type: 'pass', payload: { playerId } },
-        score: evaluatePass(this.game, this.player)
+        score: evaluatePass(this.game, this.player, { heldCards: plan.cards.length })
       });
     }
 

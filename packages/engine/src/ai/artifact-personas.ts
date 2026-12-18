@@ -4,19 +4,17 @@ import type { AnyCard } from '../card/entities/card.entity';
 import type { MinionCard } from '../card/entities/minion.entity';
 import { singleAllyMinionTargetRules } from '../card/card-utils';
 import { EquippedModifier } from '../modifier/modifiers/equip.modifier';
-import { evaluateCardValueInHand } from './evaluation';
 import type { ArtifactPersona } from './hint-personas';
 import { evaluateBestTarget, type CardTargeting } from './targeting';
 
 /**
- * an artifact is worth what it will do once on the board, scaled by how efficiently it uses the player's mana
+ * an artifact is worth what it will do once on the board: AIMoveEvaluator weighs it against the other cards the mana could go to
  * an artifact worth nothing or less is never played: it scores at or below passing
  */
 export const artifactPersona = (
   evaluateArtifact: (game: Game, card: ArtifactCard) => number
 ): ArtifactPersona => ({
-  shouldPlay: (game, card) =>
-    evaluateCardValueInHand(game, card, evaluateArtifact(game, card))
+  shouldPlay: (game, card) => evaluateArtifact(game, card)
 });
 
 /**

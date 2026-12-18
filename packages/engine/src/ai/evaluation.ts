@@ -285,7 +285,9 @@ const getHandCommandmentEstimate = (
   player: Player,
   zone: BattlefieldZone,
   perspective: Player,
-  assumeHiddenCommandment: boolean
+  assumeHiddenCommandment: boolean,
+  // a minion in hand whose own commandment is evaluated separately
+  excluded: MinionCard[]
 ) => {
   if (!player.equals(perspective)) {
     const canPlayACard = player.cardManager.hand.length > 0 && player.mana > 0;
@@ -294,7 +296,8 @@ const getHandCommandmentEstimate = (
 
   // a minion played this turn still needs to be played, moved, then score: count only the best one
   const playableMinions = player.cardManager.hand.filter(
-    (card): card is MinionCard => isMinion(card) && card.canPlay()
+    (card): card is MinionCard =>
+      isMinion(card) && card.canPlay() && !excluded.some(e => e.equals(card))
   );
   return Math.max(
     0,
@@ -304,7 +307,7 @@ const getHandCommandmentEstimate = (
 
 /**
  * the commandment a player has on a battlefield, plus what it can be expected to still score there this turn
- * excluded minions are considered unable to score (destroyed or exhausted)
+ * excluded minions are considered unable to score (destroyed or exhausted, or in hand and evaluated on their own)
  */
 const getPotentialCommandment = (
   game: Game,
@@ -328,7 +331,14 @@ const getPotentialCommandment = (
   return (
     current +
     fromBoard +
-    getHandCommandmentEstimate(game, player, zone, perspective, assumeHiddenCommandment)
+    getHandCommandmentEstimate(
+      game,
+      player,
+      zone,
+      perspective,
+      assumeHiddenCommandment,
+      excluded
+    )
   );
 };
 
@@ -435,9 +445,14 @@ export const evaluateEndOfTurn = (game: Game, player: Player) => {
  * passing ends the turn if the opponent just passed: it is then worth the end of turn outcome
  * otherwise it hands a free action to the opponent, which is the baseline every other move must beat
  */
-export const evaluatePass = (game: Game, player: Player) => {
+export const evaluatePass = (
+  game: Game,
+  player: Player,
+  // the cards still worth playing this turn: ending it keeps them in hand
+  { heldCards = 0 }: { heldCards?: number } = {}
+) => {
   if (!game.turnSystem.willPassEndTurn) return AI_SCORE.PASS;
-  return evaluateEndOfTurn(game, player);
+  return evaluateEndOfTurn(game, player) - evaluateHeldCardsCost(game, player, heldCards);
 };
 
 /**
@@ -591,55 +606,95 @@ export const evaluateMinionThreatForAttack = (
  * Cards in hand
  */
 
-// favors the most expensive card among equally efficient ones, so the biggest card of a combo is played first
-const MANA_COST_TIE_BREAK = 0.01;
+/**
+ * the worth of a minion's stats once on the board, for the turns to come: it arrives in the base
+ */
+export const evaluateMinionStatsInHand = (minion: MinionCard) =>
+  stats(minion.atk + minion.commandment + minion.maxHp) * IN_BASE_THREAT_MODIFIER;
+
+// moving then acting takes two actions, so the reward is worth less than acting right away
+const MOVE_REWARD_MODIFIER = 0.75;
+// a minion played now still has to move, then act, before it pays off: two actions more than acting right away
+const PLAYED_MINION_ACTION_MODIFIER = MOVE_REWARD_MODIFIER * MOVE_REWARD_MODIFIER;
+// an enemy at the battlefield could destroy it before it acts there
+const THREATENED_IMPACT_MODIFIER = 0.5;
 
 /**
- * evaluates if playing the card is the most efficient use of the player's mana
- * taking into account combination of multiple playable cards
- * returns the ratio of mana that would be spent this turn by playing this card
- * followed by the best combination of other playable cards (0 to 1), meant to be used as a multiplier
+ * the best enemy a minion would destroy by attacking at a battlefield, surviving the retaliation
+ * looks at the minion's stats: it works for a minion still in hand
  */
-export const evaluateManaEfficiency = (game: Game, card: AnyCard) => {
-  const availableMana = card.player.mana;
-  if (availableMana <= 0) return 1;
+const getBestSafeKillOnBattlefield = (
+  game: Game,
+  minion: MinionCard,
+  zone: BattlefieldZone
+) => {
+  const values = minion.player.enemyMinions
+    .filter(enemy => enemy.location === zone && enemy.canBeAttacked(minion))
+    .filter(enemy => {
+      const prediction = predictCombat(minion, enemy);
+      return prediction.targetDies && !prediction.attackerDies;
+    })
+    .map(enemy => evaluateDestroy(game, minion.player, enemy));
 
-  const otherPlayableCards = card.player.cardManager.hand.filter(
-    c => !c.equals(card) && c.canPlay()
-  );
-
-  const remainingMana = availableMana - card.manaCost;
-  // subset sum: which amounts of mana can be spent exactly with the other cards
-  const reachable = new Set<number>([0]);
-  for (const other of otherPlayableCards) {
-    for (const amount of [...reachable]) {
-      const total = amount + other.manaCost;
-      if (total <= remainingMana) reachable.add(total);
-    }
-  }
-  const bestComboCost = Math.max(...reachable);
-
-  return (
-    (card.manaCost + bestComboCost) / availableMana + card.manaCost * MANA_COST_TIE_BREAK
-  );
+  return Math.max(0, ...values);
 };
 
 /**
- * the worth of playing a card: its own value, scaled by how efficiently it uses the player's mana
+ * what a minion in hand can achieve this turn if it is played, then moved to a battlefield:
+ * - its influence, if scoring there changes the battlefield's result
+ * - its attack, if it can destroy an enemy there and survive
+ * discounted for the actions it takes, and when an enemy there could destroy it first
  */
-export const evaluateCardValueInHand = (game: Game, card: AnyCard, cardValue: number) =>
-  cardValue * evaluateManaEfficiency(game, card);
+export const evaluatePlayedMinionImpact = (game: Game, minion: MinionCard) => {
+  const player = minion.player;
+  const values = BATTLEFIELD_ZONES.filter(zone =>
+    getBattlefield(player, zone).spaces.some(space => space.isEmpty)
+  ).map(zone => {
+    const reward = Math.max(
+      evaluateScoringSwing(game, minion, zone),
+      getBestSafeKillOnBattlefield(game, minion, zone)
+    );
+    const threatModifier = isThreatenedOnBattlefield(minion, zone)
+      ? THREATENED_IMPACT_MODIFIER
+      : 1;
+    return applySecretRisk(
+      player,
+      zone,
+      reward * PLAYED_MINION_ACTION_MODIFIER * threatModifier
+    );
+  });
+
+  return Math.max(0, ...values);
+};
 
 /**
- * a minion is worth the threat it will have on board once ready
- * it is not on the board yet: its threat is that of its stats, not of its current state
+ * a minion is worth its stats for the turns to come, plus what it can achieve this turn
  */
 export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
-  evaluateCardValueInHand(
-    game,
-    minion,
-    stats(minion.atk + minion.commandment + minion.maxHp)
+  evaluateMinionStatsInHand(minion) + evaluatePlayedMinionImpact(game, minion);
+
+/**
+ * whether a card only pays off after more actions once played: a minion that has to move, then score or attack, this turn
+ * such a card is played first, so the turn does not end before it acts
+ */
+export const needsFollowUpActions = (game: Game, card: AnyCard) =>
+  isMinion(card) && evaluatePlayedMinionImpact(game, card) > 0;
+
+/**
+ * the worth lost by ending the turn with cards worth playing still in hand
+ * the hand refills up to CARDS_DRAWN_PER_TURN at the start of the next turn: every card kept is one card fewer drawn
+ */
+export const evaluateHeldCardsCost = (game: Game, player: Player, heldCount: number) => {
+  if (heldCount <= 0 || game.config.CARD_DRAW_MODE !== 'threshold') return 0;
+  const draws = (handSize: number) =>
+    Math.max(0, game.config.CARDS_DRAWN_PER_TURN - handSize);
+  const handSize = player.cardManager.hand.length;
+  return evaluateCardsGained(
+    player,
+    player,
+    draws(handSize - heldCount) - draws(handSize)
   );
+};
 
 /**
  * Scoring
@@ -762,8 +817,6 @@ const getBestKillOnBattlefield = (
   return Math.max(0, ...values);
 };
 
-// moving then acting takes two actions, so the reward is worth less than acting right away
-const MOVE_REWARD_MODIFIER = 0.75;
 const NO_MOVE_INCENTIVE_VALUE = vp(-0.1);
 
 /**

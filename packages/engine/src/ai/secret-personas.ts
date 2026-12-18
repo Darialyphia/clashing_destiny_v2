@@ -1,11 +1,6 @@
 import type { Game } from '../game/game';
 import type { SecretCard } from '../card/entities/secret.entity';
-import {
-  BATTLEFIELD_ZONES,
-  evaluateCardValueInHand,
-  getBattlefield,
-  type BattlefieldZone
-} from './evaluation';
+import { BATTLEFIELD_ZONES, getBattlefield, type BattlefieldZone } from './evaluation';
 import { AI_SCORE } from './ai-score';
 import type { SecretPersona } from './hint-personas';
 
@@ -17,7 +12,7 @@ const getFreeZones = (card: SecretCard) =>
 
 /**
  * a secret is worth what it would do if it triggered at a battlefield right now, discounted by the chance it triggers
- * it is played at the battlefield where it is worth the most, scaled by how efficiently it uses the player's mana
+ * it is played at the battlefield where it is worth the most
  * evaluateTrigger looks at the board as it is: the minions that would trigger it or be affected by it
  */
 export const secretPersona = (
@@ -31,6 +26,6 @@ export const secretPersona = (
       card.blueprint.aiHints.shouldPlaceAt(game, card, zone)
     );
     const best = values.length ? Math.max(...values) : AI_SCORE.PASS;
-    return evaluateCardValueInHand(game, card, best);
+    return best;
   }
 });

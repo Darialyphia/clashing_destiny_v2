@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AISystem } from '../../src/ai/ai.system';
+import { AIMoveEvaluator } from '../../src/ai/ai-move-evaluator';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SecretCard } from '../../src/card/entities/secret.entity';
@@ -107,7 +108,7 @@ describe('AI: battlefield projection', () => {
     );
   });
 
-  it('attacks rather than score with a minion that has no commandment there', async () => {
+  it('scoring with a minion that has no commandment there is worth nothing, attacking is', async () => {
     // Forgotten Marsh: minions there have -2 commandment
     const session = await start('austerity');
     const zone =
@@ -154,10 +155,9 @@ describe('AI: battlefield projection', () => {
     await session.addCardToHand(p1, 'windblade-adept');
     expect(gorehorn.commandment).toBe(0);
 
-    const bestMove = new AISystem(session.game, p1).getBestMove();
-    expect(bestMove?.input).toMatchObject({
-      type: 'declareAttack',
-      payload: { attackerId: gorehorn.id, targetId: defender.id }
-    });
+    const moves = new AIMoveEvaluator(session.game, p1).getPossibleMoves();
+    const scoreOf = (type: string) => moves.find(move => move.input.type === type)!.score;
+    expect(scoreOf('score')).toBeLessThanOrEqual(0);
+    expect(scoreOf('declareAttack')).toBeGreaterThan(0);
   });
 });

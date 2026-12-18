@@ -1,19 +1,17 @@
 import type { Game } from '../game/game';
 import type { AnyCard } from '../card/entities/card.entity';
 import type { SpellCard } from '../card/entities/spell.entity';
-import { evaluateCardValueInHand } from './evaluation';
 import type { SpellPersona } from './hint-personas';
 import { evaluateBestTarget, type CardTargeting } from './targeting';
 
 /**
- * a spell is worth what its effect is worth, scaled by how efficiently it uses the player's mana
+ * a spell is worth what its effect is worth: AIMoveEvaluator weighs it against the other cards the mana could go to
  * an effect worth nothing or less is never played: it scores at or below passing
  */
 export const spellPersona = (
   evaluateEffect: (game: Game, card: SpellCard) => number
 ): SpellPersona => ({
-  shouldPlay: (game, card) =>
-    evaluateCardValueInHand(game, card, evaluateEffect(game, card))
+  shouldPlay: (game, card) => evaluateEffect(game, card)
 });
 
 export type SpellTargeting<T extends AnyCard> = CardTargeting<SpellCard, T>;
