@@ -27,7 +27,7 @@ export class BurnModifier<T extends MinionCard> extends Modifier<T> {
             await this.target.takeDamage(
               source,
               isSpell(source)
-                ? new SpellDamage(1, this.target)
+                ? new SpellDamage(this.stacks, source)
                 : new AbilityDamage(this.stacks)
             );
           }

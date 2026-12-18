@@ -21,6 +21,9 @@ const CONFIG = {
   DAMAGE: 1
 };
 
+const canRetreat = (minion: MinionCard) =>
+  minion.isOnBattlefield && minion.canMove && minion.canMoveToZone(CARD_LOCATIONS.BASE);
+
 export const backstep: SpellBlueprint<MinionCard> = {
   id: 'backstep',
   name: 'Backstep',
@@ -44,16 +47,13 @@ export const backstep: SpellBlueprint<MinionCard> = {
   tags: [],
   shouldHideTargetArrows: true,
   canPlay: (game, card) =>
-    singleAllyMinionTargetRules.canPlay(
-      game,
-      card,
-      minion => minion.isOnBattlefield && minion.canMove
-    ) && card.player.boardSide.hasEmptySpaceInBase,
+    singleAllyMinionTargetRules.canPlay(game, card, canRetreat) &&
+    card.player.boardSide.hasEmptySpaceInBase,
   getTargets: async (game, card) => {
     const minionToMove = await singleAllyMinionTargetRules.getTargets({
       game,
       card,
-      predicate: minion => minion.isOnBattlefield && minion.canMove,
+      predicate: canRetreat,
       timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
       aiHints: {

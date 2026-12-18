@@ -18,7 +18,7 @@ const CONFIG = {
 };
 
 const isSwapTarget = (card: MinionCard) => (minion: MinionCard) =>
-  !minion.equals(card) && minion.canMove && minion.isOnBattlefield;
+  minion.isOnBattlefield && card.canSwapPositionWith(minion);
 
 const swap: MinionTargeting = {
   getCandidates: (game, card) =>

@@ -34,6 +34,10 @@ export class MoveInput extends Input<typeof schema> {
   async impl() {
     assert(this.player.isInteractive, new NotCurrentPlayerError());
     assert(this.minion.canMoveManually, new Error('Minion cannot be moved manually'));
+    assert(
+      this.minion.canMoveToZone(this.payload.zone),
+      new Error('Minion cannot be moved there')
+    );
     await this.minion.moveManually(this.payload.zone, this.payload.index);
   }
 }

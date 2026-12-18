@@ -8,7 +8,7 @@ import { Modifier } from '../modifier.entity';
 
 /**
  * Loyalty X: the card costs X more while it is Off-faction (the card applies the increase).
- * No icon yet: modifiers without one are left out of the modifier strip.
+ * No icon yet: the hover preview lists it without one.
  */
 export class LoyaltyModifier<T extends AnyCard> extends Modifier<T> {
   constructor(

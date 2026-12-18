@@ -22,7 +22,7 @@ export const swornDefender: MinionBlueprint = {
   name: 'Sworn Defender',
   description: dedent /*html*/ `
   <rt-keyword>Protector</rt-keyword><br/>
-  <rt-timing>Once per turn</rt-timing> When an ally minion moves to a battlefield, you may move me here.
+  <rt-timing>Once per turn</rt-timing> When an ally minion moves to a battlefield, you may move me here and ready me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -82,6 +82,7 @@ export const swornDefender: MinionBlueprint = {
 
               if (shouldMove) {
                 await card.moveToSpace(spaceToMove);
+                await card.wakeUp();
               }
             }
           })

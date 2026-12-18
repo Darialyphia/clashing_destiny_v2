@@ -43,7 +43,7 @@ export const grandmasterZir: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 6,
+  maxHp: 8,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

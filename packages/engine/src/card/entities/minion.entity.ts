@@ -82,6 +82,7 @@ export type MinionCardInterceptors = CardInterceptors & {
   atk: Interceptable<number, MinionCard>;
   commandment: Interceptable<number, MinionCard>;
   canMove: Interceptable<boolean, MinionCard>;
+  canMoveToZone: Interceptable<boolean, { zone: BoardRow }>;
   canMoveManually: Interceptable<boolean, MinionCard>;
   canMoveBetweenBattlefields: Interceptable<boolean, MinionCard>;
   canBePlayedAtBattlefield: Interceptable<boolean, MinionCard>;
@@ -126,6 +127,7 @@ export class MinionCard extends Card<
         atk: new Interceptable(),
         commandment: new Interceptable(),
         canMove: new Interceptable(),
+        canMoveToZone: new Interceptable(),
         canMoveManually: new Interceptable(),
         canMoveBetweenBattlefields: new Interceptable(),
         canBePlayedAtBattlefield: new Interceptable(),
@@ -424,12 +426,37 @@ export class MinionCard extends Card<
   }
 
   canMoveTo(space: BoardSpace): boolean {
-    return space.isEmpty && space.position.zone !== this.location;
+    return (
+      space.isEmpty &&
+      space.position.zone !== this.location &&
+      this.canMoveToZone(space.position.zone)
+    );
+  }
+
+  /**
+   * whether something prevents the minion from going from where it is to a zone, by itself or by an effect
+   * this says nothing about the room left there
+   */
+  canMoveToZone(zone: BoardRow): boolean {
+    return this.interceptors.canMoveToZone.getValue(true, { zone });
+  }
+
+  canSwapPositionWith(minion: MinionCard): boolean {
+    if (this.equals(minion) || !this.isAlly(minion)) return false;
+    if (!this.position || !minion.position) return false;
+    return (
+      this.canMove &&
+      minion.canMove &&
+      this.canMoveToZone(minion.position.position.zone) &&
+      minion.canMoveToZone(this.position.position.zone)
+    );
   }
 
   get canMoveManually(): boolean {
     return this.interceptors.canMoveManually.getValue(
-      !this.isExhausted && this.canMove && !this.hasMovedManuallyThisTurn,
+      !this.isExhausted &&
+        !this.hasMovedManuallyThisTurn &&
+        this.potentialMoveTargets.length > 0,
       this
     );
   }
@@ -465,6 +492,7 @@ export class MinionCard extends Card<
   async move(zone: BoardRow, index: number) {
     if (!this.canMove) return;
     if (!this.isOnBoard) return;
+    if (!this.canMoveToZone(zone)) return;
 
     await this.changeLocation(
       zone,
@@ -643,7 +671,7 @@ export class MinionCard extends Card<
   get potentialMoveTargets(): BoardSpace[] {
     if (!this.canMove) return [];
     if (!this.isOnBoard) return [];
-    return match(this.position!.position.zone)
+    const targets = match(this.position!.position.zone)
       .with(CARD_LOCATIONS.BASE, () =>
         [
           ...this.player.boardSide.leftBattlefield.spaces,
@@ -671,6 +699,8 @@ export class MinionCard extends Card<
           : this.player.boardSide.base.filter(space => space.isEmpty)
       )
       .exhaustive();
+
+    return targets.filter(space => this.canMoveToZone(space.position.zone));
   }
 
   serialize(): SerializedMinionCard {

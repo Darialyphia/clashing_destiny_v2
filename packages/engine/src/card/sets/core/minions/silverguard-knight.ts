@@ -1,4 +1,5 @@
 import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -19,8 +20,8 @@ export const silverGuardKnight: MinionBlueprint = {
   id: 'silverguard-knight',
   name: 'Silverguard Knight',
   description: dedent /*html*/ `
-  <rt-keyword>Protector</rt-keyword>.
-  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: I gain <rt-keyword>Protector</rt-keyword> and <rt-keyword>Defender ${CONFIG.DEFENDER}</rt-keyword>.
+  <rt-keyword>Protector</rt-keyword> <rt-keyword>Defender ${CONFIG.DEFENDER}</rt-keyword>.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: I gain <rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -49,9 +50,12 @@ export const silverGuardKnight: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(new ProtectorModifier(game, card));
     await card.modifiers.add(
+      new DefenderModifier(game, card, { amount: CONFIG.DEFENDER })
+    );
+    await card.modifiers.add(
       new ZealModifier('silverguard-knight-zeal', game, card, {
         amount: CONFIG.ZEAL,
-        zealedModifiers: [new DefenderModifier(game, card, { amount: CONFIG.DEFENDER })]
+        zealedModifiers: [new VigilantModifier(game, card)]
       })
     );
   },

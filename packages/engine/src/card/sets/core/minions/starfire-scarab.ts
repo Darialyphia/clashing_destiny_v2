@@ -1,31 +1,38 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
-import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import {
+  CARD_SETS,
+  CARD_KINDS,
+  CARD_LOCATIONS,
+  RARITIES,
+  CARD_SPEED
+} from '../../../card.enums';
 import { Modifier } from '../../../../modifier/modifier.entity';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
-import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
+import { AirdropModifier } from '../../../../modifier/modifiers/airdrop.modifier';
+import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
-import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
-import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
-import { evaluateMoveIntoDamage } from '../../../../ai/evaluation';
+import { onKillTrait } from '../../../../ai/minion-traits';
+import { evaluateCardsGained } from '../../../../ai/evaluation';
 
 const CONFIG = {
-  DAMAGE: 2,
-  INFLUENCE_GAINED: 1
+  CARDS_DRAWN: 1
 };
 
 export const starfireScarab: MinionBlueprint = {
   id: 'starfire-scarab',
   name: 'Starfire Scarab',
   description: dedent /*html*/ `
-  I cannot score or attack.
-  <rt-location locations="battlefield"></rt-location> When an enemy moves here, deal ${CONFIG.DAMAGE} damage to it. If it dies, gain ${CONFIG.INFLUENCE_GAINED} influence here.
+  <rt-keyword>Airdrop</rt-keyword>.
+  Enemies here cannot move to base.
+  <rt-trigger>On Kill</rt-trigger> Draw a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -46,81 +53,67 @@ export const starfireScarab: MinionBlueprint = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
+  atk: 3,
   maxHp: 6,
   commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(new AirdropModifier(game, card));
+
     await card.modifiers.add(
-      new Modifier<MinionCard>('starfire-scarab-restrictions', game, card, {
+      new WhileOnBattlefieldModifier<MinionCard>('starfire-scarab-aura', game, card, {
         mixins: [
-          new MinionInterceptorModifierMixin(game, {
-            key: 'canScore',
-            interceptor: () => false
-          }),
-          new MinionInterceptorModifierMixin(game, {
-            key: 'canAttack',
-            interceptor: () => false
+          new CardAuraModifierMixin(game, card, {
+            isElligible(candidate) {
+              return (
+                isMinion(candidate) &&
+                candidate.isEnemy(card) &&
+                candidate.isOnBattlefield &&
+                card.isOnBattlefield &&
+                candidate.location === card.location
+              );
+            },
+            getModifiers() {
+              return [
+                new Modifier<MinionCard>('starfire-scarab-trapped', game, card, {
+                  name: 'Trapped',
+                  description: 'Cannot move to base.',
+                  mixins: [
+                    new MinionInterceptorModifierMixin(game, {
+                      key: 'canMoveToZone',
+                      interceptor: (value, { zone }) =>
+                        zone === CARD_LOCATIONS.BASE ? false : value
+                    })
+                  ]
+                })
+              ];
+            }
           })
         ]
       })
     );
 
     await card.modifiers.add(
-      new WhileOnBattlefieldModifier<MinionCard>('starfire-scarab-trap', game, card, {
-        mixins: [
-          new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.CARD_AFTER_MOVE,
-            filter(event) {
-              const moved = event.data.card;
-              return (
-                isMinion(moved) &&
-                moved.isEnemy(card) &&
-                // battlefield zones share the same name on both sides of the board
-                event.data.to.position.zone === card.location &&
-                // repositioning within this battlefield is not "moving here"
-                event.data.from.position.zone !== card.location
-              );
-            },
-            async handler(event) {
-              const enemy = event.data.card as MinionCard;
-              const battlefield = card.battlefield;
-
-              await game.emit(
-                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-                new CardEffectTriggeredEvent({
-                  card,
-                  message: 'Starfire Scarab effect triggered'
-                })
-              );
-              await enemy.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
-
-              if (battlefield && !enemy.isOnBoard) {
-                await battlefield.gainScore(CONFIG.INFLUENCE_GAINED);
-              }
-            }
-          }),
-          new AIEvaluationInterceptorMixin(game, {
-            key: 'move',
-            interceptor(value, { player, minion, space }) {
-              const isMovingHere =
-                space.position.zone === card.location &&
-                minion.location !== card.location;
-              if (!minion.isEnemy(card) || !isMovingHere) return value;
-              return evaluateMoveIntoDamage(
-                game,
-                player,
-                minion,
-                new AbilityDamage(CONFIG.DAMAGE),
-                value
-              );
-            }
-          })
-        ]
+      new OnKillModifier(game, card, {
+        async handler() {
+          await game.emit(
+            GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+            new CardEffectTriggeredEvent({
+              card,
+              message: 'Starfire Scarab draws a card.'
+            })
+          );
+          await card.player.cardManager.draw(CONFIG.CARDS_DRAWN);
+        }
       })
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onKillTrait((game, card) =>
+      evaluateCardsGained(card.player, card.player, CONFIG.CARDS_DRAWN)
+    )
+  )
 };

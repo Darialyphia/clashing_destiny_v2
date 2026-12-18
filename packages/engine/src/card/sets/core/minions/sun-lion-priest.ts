@@ -44,7 +44,7 @@ export const sunlionPriest: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 5,
+  maxHp: 6,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

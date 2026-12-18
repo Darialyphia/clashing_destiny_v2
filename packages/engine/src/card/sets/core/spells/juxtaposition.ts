@@ -52,7 +52,7 @@ export const juxtaposition: SpellBlueprint<MinionCard> = {
       canCancel: true,
       predicate: (minion, selected) => {
         if (selected.length === 0) return minion.canMove;
-        return minion.canMove && minion.isAlly(selected[0]);
+        return minion.canSwapPositionWith(selected[0] as MinionCard);
       },
       aiHints: {
         shouldPick: () => 1

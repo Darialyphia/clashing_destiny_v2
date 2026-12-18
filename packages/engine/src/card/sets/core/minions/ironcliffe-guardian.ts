@@ -4,13 +4,14 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
+import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
 export const ironcliffeGuardian: MinionBlueprint = {
   id: 'ironcliffe-guardian',
   name: 'Ironcliffe Guardian',
   description: dedent /*html*/ `
-  <rt-keyword>Protector</rt-keyword>.
+  <rt-keyword>Protector</rt-keyword>, <rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -38,6 +39,7 @@ export const ironcliffeGuardian: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new ProtectorModifier(game, card));
+    await card.modifiers.add(new VigilantModifier(game, card));
   },
   async onPlay() {},
   aiHints: defaultAIMinion

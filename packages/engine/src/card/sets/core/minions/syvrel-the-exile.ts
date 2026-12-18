@@ -14,6 +14,8 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { onEngageTrait, type MinionTargeting } from '../../../../ai/minion-traits';
 import { evaluateExhaust } from '../../../../ai/evaluation';
 import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
+import { RootedModifier } from '../../../../modifier/modifiers/rooted.modifier';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 
 const capture: MinionTargeting = {
   getCandidates: (game, card) =>
@@ -29,7 +31,7 @@ export const syvrelTheExile: MinionBlueprint = {
   id: 'syvrel-the-exile',
   name: 'Syvrel the Exile',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> You may move an enemy minion in base in front of me and exhaust it.
+  <rt-trigger>On Engage</rt-trigger> You may move an enemy minion in base in front of me and root it this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -88,7 +90,11 @@ export const syvrelTheExile: MinionBlueprint = {
           if (result.cancelled) return;
           const target = result.result.cards[0];
           await target.moveToSpace(inFront);
-          await target.exhaust();
+          await target.modifiers.add(
+            new RootedModifier(game, card, {
+              mixins: [new UntilEndOfTurnModifierMixin(game)]
+            })
+          );
         }
       })
     );

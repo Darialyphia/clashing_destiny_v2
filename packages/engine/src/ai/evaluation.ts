@@ -892,22 +892,6 @@ export const evaluateMoveIntoExhaustion = (
 ) => Math.min(moveValue, 0) + evaluateExhaust(game, player, minion);
 
 /**
- * for 'move' interceptors: the worth of a move after which the minion takes damage on arrival
- * if the damage destroys it, nothing else about the move matters
- */
-export const evaluateMoveIntoDamage = (
-  game: Game,
-  player: Player,
-  minion: MinionCard,
-  damage: Damage,
-  moveValue: number
-) => {
-  const damageValue = evaluateDamage(game, player, minion, damage);
-  const isDestroyed = damage.getFinalAmount(minion) >= minion.remainingHp;
-  return isDestroyed ? damageValue : moveValue + damageValue;
-};
-
-/**
  * Healing
  */
 

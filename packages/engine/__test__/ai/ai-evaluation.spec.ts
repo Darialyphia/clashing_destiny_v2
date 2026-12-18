@@ -308,30 +308,6 @@ describe('AI evaluation interceptors', () => {
         evaluateExhaust(session.game, session.player1, strong)
       );
     });
-
-    it('Starfire Scarab: an enemy moving there takes its damage', async () => {
-      const session = await start();
-      await addMinion(session, p2, 'starfire-scarab', LEFT, 0);
-      const healthy = await addMinion(session, p1, sturdy.id, 'base', 0);
-      const fragile = await addMinion(session, p1, sturdy.id, 'base', 1);
-      // 2 hp left: the scarab's 2 damage destroys it
-      await damage(fragile, 2);
-
-      const moveToScarab = (minion: MinionCard) =>
-        session.game.aiEvaluation.evaluate('move', AI_VALUE, {
-          player: session.player1,
-          minion,
-          space: session.getBoardSpace(p1, LEFT, 0)
-        });
-
-      expect(moveToScarab(healthy)).toBe(
-        AI_VALUE +
-          evaluateDamage(session.game, session.player1, healthy, new AbilityDamage(2))
-      );
-      expect(moveToScarab(fragile)).toBe(
-        evaluateDestroy(session.game, session.player1, fragile)
-      );
-    });
   });
 
   describe('score', () => {

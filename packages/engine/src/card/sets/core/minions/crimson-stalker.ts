@@ -12,16 +12,12 @@ import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { StealthModifier } from '../../../../modifier/modifiers/stealth.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const CONFIG = {
-  MANA_COST: 1
-};
-
 export const crimsonStalker: MinionBlueprint = {
   id: 'crimson-stalker',
   name: 'Crimson Stalker',
   description: dedent /*html*/ `
   <rt-keyword>Stealth</rt-keyword>.
-  <rt-timing>Once per turn</rt-timing> When an enemy minion moves to a battlefield, you may pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to move me in front of it and ready me.
+  <rt-timing>Once per turn</rt-timing> When an enemy minion moves to a battlefield, you may pay  move me in front of it and ready me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -61,8 +57,7 @@ export const crimsonStalker: MinionBlueprint = {
                 lastMovedAtTurn !== game.turnSystem.elapsedTurns &&
                 isMinion(event.data.card) &&
                 event.data.card.isEnemy(card) &&
-                !!event.data.card.position?.inFront?.isEmpty &&
-                card.player.canSpendMana(CONFIG.MANA_COST)
+                !!event.data.card.position?.inFront?.isEmpty
               );
             },
             async handler(event) {
@@ -79,12 +74,11 @@ export const crimsonStalker: MinionBlueprint = {
                 card,
                 questionId: 'crimson-stalker-move',
                 aiChoice: 'yes',
-                label: `Pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to move Crimson Stalker ?`
+                label: `Move Crimson Stalker ?`
               });
 
               if (!shouldMove) return;
               lastMovedAtTurn = game.turnSystem.elapsedTurns;
-              await card.player.spendMana(CONFIG.MANA_COST);
               await card.moveToSpace(event.data.card.position!.inFront!);
               await card.wakeUp();
             }

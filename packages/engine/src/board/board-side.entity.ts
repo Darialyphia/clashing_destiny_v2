@@ -1,8 +1,4 @@
-import {
-  type BetterExtract,
-  type EmptyObject,
-  type Serializable
-} from '@game/shared';
+import { type BetterExtract, type EmptyObject, type Serializable } from '@game/shared';
 import { MinionCard } from '../card/entities/minion.entity';
 import type { Player } from '../player/player.entity';
 import type { AnyCard } from '../card/entities/card.entity';
@@ -324,8 +320,7 @@ export class BoardSide
   }
 
   async swapMinionPositions(first: MinionCard, second: MinionCard) {
-    if (first.equals(second)) return;
-    if (!first.canMove || !second.canMove) return;
+    if (!first.canSwapPositionWith(second)) return;
 
     const firstPosition = first.position;
     const secondPosition = second.position;

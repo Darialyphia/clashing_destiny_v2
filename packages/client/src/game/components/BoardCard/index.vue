@@ -7,7 +7,8 @@ import {
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import GameCard from '../GameCard.vue';
-import ModifiersList from './ModifiersList.vue';
+import BoardCardKeywordFX from './BoardCardKeywordFX.vue';
+import { useBoardCardKeywords } from './useBoardCardKeywords';
 import AbilityMenu from './AbilityMenu.vue';
 import InspectableCard from '@/card/components/InspectableCard.vue';
 import { useBoardCardAnimationSequence } from './useBoardCardAnimationSequence';
@@ -164,6 +165,8 @@ const shouldScaleSprite = computed(() => {
 
 const isHovered = computed(() => ui.value.hoveredCard?.equals(card));
 
+const keywords = useBoardCardKeywords(computed(() => card));
+
 const battleLogHighlight = useBattleLogHighlight();
 
 const myPlayer = useMyPlayer();
@@ -209,15 +212,20 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         'has-ability': hasAvailableAbilities,
         'is-shaking': isShaking,
         'is-targetable': isTargetable,
-        'is-attackable': canAttack
+        'is-attackable': canAttack,
+        'is-stealthed': keywords.stealth,
+        'is-ephemeral': keywords.ephemeral
       }
     ]"
-    :style="isBurning ? { filter: `url(#${burn.filterId})` } : undefined"
+    :style="[
+      { '--pixel-scale': pixelScale ?? 1 },
+      isBurning && { filter: `url(#${burn.filterId})` }
+    ]"
     @mouseup="onMouseup"
     @mouseenter="onMouseenter"
     @mouseleave="onMouseleave"
   >
-    <ModifiersList :card="card" class="modifiers" />
+    <BoardCardKeywordFX :keywords="keywords" layer="back" />
 
     <Transition>
       <div v-if="card.hasMovedThisTurn" class="moved-badge">
@@ -247,6 +255,8 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         @art-sequence-end="onAnimationSequenceEnd"
       />
     </InspectableCard>
+
+    <BoardCardKeywordFX :keywords="keywords" layer="front" />
 
     <BoardCardPlayFX ref="playFx" :landing-sound="landingSound" />
 
@@ -317,7 +327,6 @@ onUnmounted(() => dropTargetHover.leave(card.id));
 }
 
 .board-card {
-  --pixel-scale: 1;
   /* width: var(--card-small-v2-width);
   height: var(--card-small-v2-height); */
   transition: all 0.3s var(--ease-2);
@@ -341,6 +350,14 @@ onUnmounted(() => dropTargetHover.leave(card.id));
     &:deep(.art) {
       filter: grayscale(85%) brightness(50%);
     }
+  }
+
+  &.is-stealthed:deep(.art) {
+    opacity: 0.8;
+  }
+
+  &.is-ephemeral:deep(.art) {
+    opacity: 0.6;
   }
 
   &.is-targetable {
@@ -523,24 +540,6 @@ onUnmounted(() => dropTargetHover.leave(card.id));
 @keyframes secret-triggered-bob {
   to {
     translate: 0 -6px;
-  }
-}
-
-.modifiers {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  transform: translateZ(0px);
-  /* translate: 0 5px; */
-  /* opacity: 0; */
-  transition:
-    opacity 0.2s var(--ease-2),
-    translate 0.2s var(--ease-2);
-  .board-card:hover & {
-    transform: translateZ(2px);
-    opacity: 1;
-    translate: 0 0;
   }
 }
 
