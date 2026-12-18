@@ -60,6 +60,7 @@ export const swornDefender: MinionBlueprint = {
               if (event.data.card.equals(card)) return false;
               if (event.data.card.isEnemy(card)) return false;
               if (event.data.to.position.zone === CARD_LOCATIONS.BASE) return false;
+              if (event.data.to.zone === card.position?.zone) return false;
 
               return !!event.data.to.battlefield?.spaces.some(space => space.isEmpty);
             },

@@ -70,6 +70,11 @@ export class AIEvaluationInterceptorMixin<
       this.registeredInterceptor,
       this.options.priority
     );
+    this.game.aiEvaluation.describeInterceptor(this.registeredInterceptor, player => ({
+      card: `${target.blueprint.name} (${target.id})`,
+      modifier: modifier.id,
+      isKnown: isKnownBy(target, player)
+    }));
   }
 
   onRemoved(): void {

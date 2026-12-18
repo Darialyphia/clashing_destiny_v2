@@ -163,7 +163,41 @@ export class AISystem {
         )
       )
     }));
-    return possibleMoves.sort((a, b) => b.score - a.score)[0];
+    // a stable sort: among equal scores, the first move listed is picked
+    possibleMoves.sort((a, b) => b.score - a.score);
+    const [bestMove] = possibleMoves;
+    this.logDecision(possibleMoves);
+    return bestMove;
+  }
+
+  /**
+   * logs every move considered, best first, and the evaluation adjustments in play
+   */
+  private logDecision(sortedMoves: AIMove[]) {
+    const [bestMove] = sortedMoves;
+    const title = bestMove
+      ? `[AI] ${this.playerId} plays ${this.describeMove(bestMove.input)}`
+      : `[AI] ${this.playerId} has no move`;
+    this.game.logger.debug(title, {
+      moves: sortedMoves.map(move => ({
+        score: move.score,
+        move: this.describeMove(move.input),
+        input: move.input
+      })),
+      evaluation: this.game.aiEvaluation.getSnapshot(this.player)
+    });
+  }
+
+  // the input type and payload, with each card id shown next to its card name
+  private describeMove(input: SerializedInput) {
+    const payload = input.payload as Record<string, unknown>;
+    const details = Object.entries(payload).flatMap(([key, value]) => {
+      if (key === 'playerId') return [];
+      const card =
+        typeof value === 'string' ? this.game.cardSystem.getCardById(value) : undefined;
+      return `${key}=${card ? `${card.blueprint.name} (${value})` : JSON.stringify(value)}`;
+    });
+    return [input.type, ...details].join(' ');
   }
 
   onUpdate(input: SerializedInput) {

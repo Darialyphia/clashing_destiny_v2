@@ -3,7 +3,11 @@ import type { MinionCard } from '../card/entities/minion.entity';
 import { Entity } from '../entity';
 import type { Player } from '../player/player.entity';
 import type { Damage } from '../utils/damage';
-import { Interceptable, type inferInterceptorCtx } from '../utils/interceptable';
+import {
+  Interceptable,
+  type inferInterceptorCtx,
+  type Interceptor
+} from '../utils/interceptable';
 
 export type AIEvaluationContext = {
   // the player the evaluation is made for: interceptors return a value from their point of view
@@ -54,6 +58,20 @@ export type AIEvaluationContextFor<T extends AIEvaluationKey> = inferInterceptor
   AIEvaluationInterceptors[T]
 >;
 
+// what an interceptor adjusting an evaluation is, for debugging
+export type AIEvaluationInterceptorDescription = {
+  // the card the adjustment comes from
+  card: string;
+  modifier: string;
+  // false when the player the evaluation is made for does not know the card: the adjustment is then ignored
+  isKnown: boolean;
+};
+
+export type AIEvaluationSnapshot = Record<
+  AIEvaluationKey,
+  Array<{ priority: number } & AIEvaluationInterceptorDescription>
+>;
+
 /**
  * evaluations of game effects (healing, damage, destruction) and actions (moving, scoring) that cards in play can adjust
  * a card registers its adjustments with an AIEvaluationInterceptorMixin, so they only apply while its modifier does
@@ -80,5 +98,39 @@ export class AIEvaluationSystem extends Entity<AIEvaluationInterceptors> {
       AIEvaluationContextFor<T>
     >;
     return interceptable.getValue(base, ctx);
+  }
+
+  private descriptions = new WeakMap<
+    Interceptor<any, any>,
+    (player: Player) => AIEvaluationInterceptorDescription
+  >();
+
+  // records which card a registered interceptor comes from, for snapshots
+  describeInterceptor(
+    interceptor: Interceptor<any, any>,
+    describe: (player: Player) => AIEvaluationInterceptorDescription
+  ) {
+    this.descriptions.set(interceptor, describe);
+  }
+
+  /**
+   * the interceptors registered for each evaluation, in the order they apply, as the player sees them
+   * for debugging: it holds plain data only
+   */
+  getSnapshot(player: Player): AIEvaluationSnapshot {
+    const snapshot = {} as AIEvaluationSnapshot;
+    for (const key of Object.keys(this.interceptors) as AIEvaluationKey[]) {
+      snapshot[key] = this.interceptors[key].listeners.map(
+        ({ interceptor, priority }) => ({
+          priority,
+          ...(this.descriptions.get(interceptor)?.(player) ?? {
+            card: 'unknown',
+            modifier: 'unknown',
+            isKnown: true
+          })
+        })
+      );
+    }
+    return snapshot;
   }
 }
