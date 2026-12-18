@@ -4,6 +4,16 @@ import { makeSandboxGameOptions } from '@game/engine/src/game/sandbox';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 import { match } from 'ts-pattern';
 import { consoleLogger } from '@game/engine/src/utils/logger';
+import {
+  AIMoveEvaluator,
+  type DescribedAIMove
+} from '@game/engine/src/ai/ai-move-evaluator';
+
+export type SandboxEvaluatedMoves = {
+  playerId: string;
+  // best first: empty when the player is not the one expected to act
+  moves: DescribedAIMove[];
+};
 
 type SandboxWorkerEvent =
   | {
@@ -15,7 +25,8 @@ type SandboxWorkerEvent =
   | { type: 'dispatch'; payload: { input: SerializedInput } }
   | { type: 'debug' }
   | { type: 'resync' }
-  | { type: 'rewind'; payload: { step: number } };
+  | { type: 'rewind'; payload: { step: number } }
+  | { type: 'evaluateMoves'; payload: { playerId: string } };
 
 let game: Game;
 self.addEventListener('message', ({ data }) => {
@@ -62,6 +73,23 @@ self.addEventListener('message', ({ data }) => {
           payload: snapshot
         });
       });
+    })
+    .with({ type: 'evaluateMoves' }, ({ payload }) => {
+      const moves = new AIMoveEvaluator(
+        game,
+        payload.playerId
+      ).getDescribedPossibleMoves();
+      console.groupCollapsed(
+        `[Sandbox] ${moves.length} possible moves for ${payload.playerId}`
+      );
+      console.table(
+        moves.map(move => ({ score: move.score, move: move.description }))
+      );
+      console.log(moves);
+      console.groupEnd();
+
+      const result: SandboxEvaluatedMoves = { playerId: payload.playerId, moves };
+      self.postMessage({ type: 'movesEvaluated', payload: result });
     })
     .with({ type: 'dispatch' }, async ({ payload }) => {
       game.dispatch(payload.input);

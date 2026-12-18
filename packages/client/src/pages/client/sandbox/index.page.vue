@@ -56,7 +56,7 @@ const playersConfig = computed(() => {
 <template>
   <div v-if="!isStarted" class="page">
     <BackButton
-      class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0"
+      class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0 z-1"
       :to="{ name: 'SelectMode' }"
     />
 

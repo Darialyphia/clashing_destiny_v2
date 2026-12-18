@@ -86,7 +86,7 @@ const start = () => {
 <template>
   <div v-if="!gameOptions" class="page">
     <BackButton
-      class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0"
+      class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0 z-1"
       :to="{ name: 'SelectMode' }"
     />
 

@@ -10,6 +10,7 @@ import type { InjectionKey, Ref } from 'vue';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import type { JSONValue } from '@game/shared';
 import type { BUILT_IN_SCRIPTS } from '@game/engine/src/game/scripts/built-in-scripts';
+import type { SandboxEvaluatedMoves } from '../sandbox-worker';
 
 type SandboxContext = {
   client: Ref<GameClient, GameClient>;
@@ -23,6 +24,8 @@ type SandboxContext = {
   addCardToDiscardPile(blueprintId: string): void;
   draw(): void;
   refillMana(): void;
+  // the moves of the player we are playing as, best first, as the AI scores them: the worker logs them too
+  evaluateMoves(): Promise<SandboxEvaluatedMoves>;
 };
 
 const SANDBOX_INJECTION_KEY = Symbol('sandbox') as InjectionKey<SandboxContext>;
@@ -123,6 +126,20 @@ export const provideSandbox = (
     });
   };
 
+  const evaluateMoves = () =>
+    new Promise<SandboxEvaluatedMoves>(resolve => {
+      const onMessage = (event: MessageEvent) => {
+        if (event.data.type !== 'movesEvaluated') return;
+        worker.removeEventListener('message', onMessage);
+        resolve(event.data.payload);
+      };
+      worker.addEventListener('message', onMessage);
+      worker.postMessage({
+        type: 'evaluateMoves',
+        payload: { playerId: playerId.value }
+      });
+    });
+
   const rewindTo = (step: number) => {
     worker.postMessage({ type: 'rewind', payload: { step } });
   };
@@ -154,7 +171,8 @@ export const provideSandbox = (
     },
     refillMana() {
       runScript('refillMana', { playerId: client.value.playerId });
-    }
+    },
+    evaluateMoves
   };
 
   provide(SANDBOX_INJECTION_KEY, ctx);

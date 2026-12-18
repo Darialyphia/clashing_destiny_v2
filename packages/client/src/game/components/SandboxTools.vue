@@ -108,6 +108,9 @@ const historyLabel = (input: SerializedInput) =>
                 />
                 <span>Auto Switch to Active Player</span>
               </label>
+              <button @click="sandbox.evaluateMoves()" class="btn mt-2">
+                Evaluate AI moves
+              </button>
             </AccordionContent>
           </AccordionItem>
 
