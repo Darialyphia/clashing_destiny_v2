@@ -32,7 +32,7 @@ export const godPalmBlackTiger: MinionBlueprint = {
     death: 'sfx_f4_engulfingshadow_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 6,
   manaSupply: 2,
   level: 3,

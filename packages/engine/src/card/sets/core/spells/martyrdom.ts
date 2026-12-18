@@ -34,7 +34,7 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
     play: 'sfx_spell_martyrdom'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.RARE,
   manaCost: 3,
   manaSupply: 2,
   level: 3,

@@ -31,7 +31,7 @@ export const pantheran: MinionBlueprint = {
     death: 'sfx_f6_boreanbear_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.RARE,
   manaCost: 6,
   manaSupply: 2,
   level: 2,

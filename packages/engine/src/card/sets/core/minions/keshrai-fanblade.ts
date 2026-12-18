@@ -32,7 +32,7 @@ export const keshraiFanblade: MinionBlueprint = {
     death: 'sfx_f1_elyxstormblade_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.EPIC,
   manaCost: 6,
   manaSupply: 2,
   level: 2,

@@ -26,7 +26,7 @@ export const unseven: MinionBlueprint = {
     death: 'sfx_f2_mage4winds_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.RARE,
   manaCost: 4,
   manaSupply: 2,
   level: 3,

@@ -18,7 +18,7 @@ export const aurorasTear: SpellBlueprint<MinionCard> = {
     play: 'sfx_neutral_spelljammer_attack_swing'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.COMMON,
   manaCost: 3,
   manaSupply: 2,
   level: 2,

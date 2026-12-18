@@ -24,7 +24,7 @@ export const ironcliffeGuardian: MinionBlueprint = {
     death: 'sfx_f1_ironcliffeguardian_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.COMMON,
   manaCost: 7,
   manaSupply: 2,
   level: 2,

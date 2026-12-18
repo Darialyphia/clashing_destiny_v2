@@ -2,7 +2,7 @@ import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import { predict, scry } from '../../../card-actions-utils';
+import { predict } from '../../../card-actions-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -26,7 +26,7 @@ export const fateWatcher: MinionBlueprint = {
     death: 'sfx_neutral_bloodtearalchemist_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.COMMON,
   manaCost: 4,
   manaSupply: 2,
   level: 2,

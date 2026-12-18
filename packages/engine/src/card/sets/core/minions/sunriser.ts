@@ -34,7 +34,7 @@ export const sunriser: MinionBlueprint = {
     death: 'sfx_f1_sunriser_death_alt'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.RARE,
   manaCost: 4,
   manaSupply: 2,
   level: 2,

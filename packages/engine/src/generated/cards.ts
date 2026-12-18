@@ -508,7 +508,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "keshrai-fanblade",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
@@ -522,7 +522,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "assassinationProtocol",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "SONGHAI"
   },
@@ -634,7 +634,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "ironcliffe-guardian",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
@@ -655,7 +655,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "martyrdom",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "rare",
     "kind": "SPELL",
     "factionId": "LYONAR"
   },
@@ -676,7 +676,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "sun-lion-priest",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
@@ -767,7 +767,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "sky-burial",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "LYONAR"
   },
@@ -816,7 +816,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "decimate",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "LYONAR"
   },
@@ -844,14 +844,14 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "crimson-stalker",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
   {
     "id": "unseven",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
@@ -907,14 +907,14 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "incinera",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
   {
     "id": "soul-arbiter",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -935,7 +935,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "corpseCombustion",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },
@@ -963,7 +963,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "chronomancer",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -1110,7 +1110,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "cinder-ifrit",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -1145,14 +1145,14 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "peacekeeper",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
     "id": "sunriser",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
@@ -1166,7 +1166,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "eternity-painter",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
@@ -1187,7 +1187,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "god-palm-black-tiger",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
@@ -1215,7 +1215,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "fate-watcher",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -1229,7 +1229,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "pantheran",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -1264,14 +1264,14 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "aurorasTear",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },
   {
     "id": "dominateWill",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },
@@ -1299,7 +1299,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "scionsThirdWish",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
   },

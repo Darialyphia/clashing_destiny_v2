@@ -30,7 +30,7 @@ export const eternityPainter: MinionBlueprint = {
     death: 'sfx_neutral_yun_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.EPIC,
   manaCost: 3,
   manaSupply: 2,
   level: 1,

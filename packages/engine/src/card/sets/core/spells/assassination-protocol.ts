@@ -38,7 +38,7 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
     play: 'sfx_spell_innerfocus'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 2,
   manaSupply: 2,
   level: 1,

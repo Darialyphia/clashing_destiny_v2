@@ -23,13 +23,13 @@ describe('computeGameRewards', () => {
       {
         userId: alice,
         victoryGold: 20,
-        participationGold: 10,
+        participationGold: 20,
         dailyCapReached: false
       },
       {
         userId: bob,
         victoryGold: 0,
-        participationGold: 10,
+        participationGold: 20,
         dailyCapReached: false
       }
     ]);
@@ -78,14 +78,14 @@ describe('computeGameRewards', () => {
       })
     ).toEqual([
       { userId: alice, victoryGold: 0, participationGold: 0, dailyCapReached: true },
-      { userId: bob, victoryGold: 0, participationGold: 10, dailyCapReached: false }
+      { userId: bob, victoryGold: 0, participationGold: 20, dailyCapReached: false }
     ]);
   });
 
   it('gives both players participation gold only on a draw', () => {
     expect(computeGameRewards({ ...finishedMatchmakingGame, winnerId: null })).toEqual([
-      { userId: alice, victoryGold: 0, participationGold: 10, dailyCapReached: false },
-      { userId: bob, victoryGold: 0, participationGold: 10, dailyCapReached: false }
+      { userId: alice, victoryGold: 0, participationGold: 20, dailyCapReached: false },
+      { userId: bob, victoryGold: 0, participationGold: 20, dailyCapReached: false }
     ]);
   });
 });

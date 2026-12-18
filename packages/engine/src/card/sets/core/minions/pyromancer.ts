@@ -2,17 +2,8 @@ import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  CARD_LOCATIONS
-} from '../../../card.enums';
-import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
-import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { onMoveTrait, type MinionTargeting } from '../../../../ai/minion-traits';
@@ -21,7 +12,7 @@ import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
 import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
-  BURN: 2
+  BURN: 1
 };
 
 const burn: MinionTargeting = {

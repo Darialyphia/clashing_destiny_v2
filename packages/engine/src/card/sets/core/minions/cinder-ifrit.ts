@@ -31,7 +31,7 @@ export const cinderIfrit: MinionBlueprint = {
     death: 'sfx_neutral_golemdragonbone_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.LEGENDARY,
   manaCost: 8,
   manaSupply: 2,
   level: 3,

@@ -30,7 +30,7 @@ export const skyBurial: SpellBlueprint = {
     play: 'sfx_neutral_swordmechaz0r_death'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 4,
   manaSupply: 2,
   level: 3,

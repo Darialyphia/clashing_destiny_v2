@@ -26,7 +26,7 @@ export const chronomancer: MinionBlueprint = {
     death: 'sfx_f2_lanternfox_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.EPIC,
   manaCost: 3,
   manaSupply: 2,
   level: 3,

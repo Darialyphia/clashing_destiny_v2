@@ -29,7 +29,7 @@ export const scionsThirdWish: SpellBlueprint = {
     play: 'sfx_spell_scionsfirstwish'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.RARE,
   manaCost: 5,
   manaSupply: 2,
   level: 3,

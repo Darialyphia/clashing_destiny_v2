@@ -2,7 +2,6 @@ import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { anywhereTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
@@ -22,7 +21,7 @@ export const decimate: SpellBlueprint = {
     play: 'sfx_spell_heavenstrike'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.LEGENDARY,
+  rarity: RARITIES.EPIC,
   manaCost: 6,
   manaSupply: 2,
   level: 4,

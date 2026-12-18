@@ -28,7 +28,7 @@ export const corpseCombustion: SpellBlueprint<MinionCard> = {
     play: 'sfx_spell_voidpulse'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.COMMON,
   manaCost: 4,
   manaSupply: 2,
   level: 1,
