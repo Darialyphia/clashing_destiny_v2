@@ -7,6 +7,7 @@ import type { LocationCard } from '../../../entities/location.entity';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { isDefined } from '@game/shared';
 import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
 
 const CONFIG = {
   COMMANDMENT_REDUCTION: 2
@@ -44,6 +45,14 @@ export const forgottenMarsh: LocationBlueprint = {
                   amount: -CONFIG.COMMANDMENT_REDUCTION
                 })
               ];
+            }
+          }),
+          // a minion already here has the reduction: only one that would come here still loses it
+          new AIEvaluationInterceptorMixin(game, {
+            key: 'commandment',
+            interceptor(value, { minion, zone }) {
+              if (zone !== card.location || minion.location === zone) return value;
+              return value - CONFIG.COMMANDMENT_REDUCTION;
             }
           })
         ]

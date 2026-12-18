@@ -6,6 +6,7 @@ import {
   evaluateDamage,
   evaluateDestroy,
   evaluateExhaust,
+  getCommandmentAt,
   evaluateHeal,
   evaluateMinionMovementReward,
   evaluateMinionThreatOnBoard
@@ -386,6 +387,48 @@ describe('AI evaluation interceptors', () => {
         AI_VALUE +
           evaluateDamage(session.game, session.player1, scorer, new AbilityDamage(1))
       );
+    });
+  });
+
+  describe('commandment', () => {
+    it('Forgotten Marsh: a minion coming there would score with 2 less commandment', async () => {
+      const { session, here, elsewhere } = await startWithLocation('austerity');
+      const inBase = await addMinion(session, p1, 'gorehorn', 'base', 0);
+      const there = await addMinion(session, p1, 'gorehorn', here, 0);
+      const inHand = (await session.addCardToHand(p1, 'gorehorn')) as MinionCard;
+      const commandmentAt = (minion: MinionCard, zone: typeof LEFT | typeof RIGHT) =>
+        getCommandmentAt(session.game, session.player1, minion, zone);
+
+      expect(commandmentAt(inBase, here)).toBe(0);
+      expect(commandmentAt(inHand, here)).toBe(0);
+      // the aura already applies to it
+      expect(commandmentAt(there, here)).toBe(0);
+      expect(commandmentAt(inBase, elsewhere)).toBe(2);
+    });
+
+    it('Forgotten Marsh: moving there to score is not worth it anymore', async () => {
+      const { session, here, elsewhere } = await startWithLocation('austerity');
+      const gorehorn = await addMinion(session, p1, 'gorehorn', 'base', 0);
+      for (const card of [...session.player1.cardManager.hand]) {
+        session.player1.cardManager.discard(card);
+      }
+      // player 2 leads 1 to 0 on both battlefields: 2 commandment would turn either around
+      for (const zone of [here, elsewhere]) {
+        const battlefield =
+          zone === LEFT
+            ? session.player2.boardSide.leftBattlefield
+            : session.player2.boardSide.rightBattlefield;
+        battlefield.setScore(1);
+      }
+      const moveTo = (zone: Zone) =>
+        evaluateMinionMovementReward(
+          session.game,
+          gorehorn,
+          session.getBoardSpace(p1, zone, 0)
+        );
+
+      expect(moveTo(elsewhere)).toBeGreaterThan(0);
+      expect(moveTo(here)).toBeLessThan(0);
     });
   });
 });

@@ -1,4 +1,5 @@
 import type { BoardSpace } from '../board/board-space.entity';
+import type { CARD_LOCATIONS } from '../card/card.enums';
 import type { MinionCard } from '../card/entities/minion.entity';
 import { Entity } from '../entity';
 import type { Player } from '../player/player.entity';
@@ -44,12 +45,21 @@ export type ScoreEvaluationContext = AIEvaluationContext & {
   minion: MinionCard;
 };
 
+export type CommandmentEvaluationContext = AIEvaluationContext & {
+  // on the board, or still in hand
+  minion: MinionCard;
+  zone: typeof CARD_LOCATIONS.LEFT_BATTLEFIELD | typeof CARD_LOCATIONS.RIGHT_BATTLEFIELD;
+};
+
 export type AIEvaluationInterceptors = {
   heal: Interceptable<number, HealEvaluationContext>;
   damage: Interceptable<number, DamageEvaluationContext>;
   destroy: Interceptable<number, DestroyEvaluationContext>;
   move: Interceptable<number, MoveEvaluationContext>;
   score: Interceptable<number, ScoreEvaluationContext>;
+  // the commandment a minion would score with at a battlefield, starting from its current one
+  // effects already applied to the minion are part of it: only adjust for those it would gain or lose by going there
+  commandment: Interceptable<number, CommandmentEvaluationContext>;
 };
 
 export type AIEvaluationKey = keyof AIEvaluationInterceptors;
@@ -73,7 +83,7 @@ export type AIEvaluationSnapshot = Record<
 >;
 
 /**
- * evaluations of game effects (healing, damage, destruction) and actions (moving, scoring) that cards in play can adjust
+ * evaluations of game effects (healing, damage, destruction), actions (moving, scoring) and stats (commandment) that cards in play can adjust
  * a card registers its adjustments with an AIEvaluationInterceptorMixin, so they only apply while its modifier does
  * interceptors only compute: they never change the game state
  */
@@ -84,7 +94,8 @@ export class AIEvaluationSystem extends Entity<AIEvaluationInterceptors> {
       damage: new Interceptable(),
       destroy: new Interceptable(),
       move: new Interceptable(),
-      score: new Interceptable()
+      score: new Interceptable(),
+      commandment: new Interceptable()
     });
   }
 

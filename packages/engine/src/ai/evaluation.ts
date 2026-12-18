@@ -239,6 +239,22 @@ const canScoreOnBattlefieldThisTurn = (minion: MinionCard, zone: BattlefieldZone
 };
 
 /**
+ * the commandment a minion would score with at a battlefield, on the board or still in hand
+ * cards in play can adjust it through the 'commandment' AI evaluation (locations changing the commandment of minions there...)
+ */
+export const getCommandmentAt = (
+  game: Game,
+  perspective: Player,
+  minion: MinionCard,
+  zone: BattlefieldZone
+) =>
+  game.aiEvaluation.evaluate('commandment', minion.commandment, {
+    player: perspective,
+    minion,
+    zone
+  });
+
+/**
  * the share of a minion's commandment expected on a battlefield this turn: a minion scores only once,
  * so it cannot count in full on both battlefields
  * - all of it on the battlefield it stands on, and none elsewhere: moving away and scoring takes two actions
@@ -265,7 +281,9 @@ const HIDDEN_HAND_COMMANDMENT_CHANCE = 0.5;
  * it counts the hidden commandment only when told to assume the opponent has it
  */
 const getHandCommandmentEstimate = (
+  game: Game,
   player: Player,
+  zone: BattlefieldZone,
   perspective: Player,
   assumeHiddenCommandment: boolean
 ) => {
@@ -278,7 +296,10 @@ const getHandCommandmentEstimate = (
   const playableMinions = player.cardManager.hand.filter(
     (card): card is MinionCard => isMinion(card) && card.canPlay()
   );
-  return Math.max(0, ...playableMinions.map(minion => minion.commandment));
+  return Math.max(
+    0,
+    ...playableMinions.map(minion => getCommandmentAt(game, perspective, minion, zone))
+  );
 };
 
 /**
@@ -286,6 +307,7 @@ const getHandCommandmentEstimate = (
  * excluded minions are considered unable to score (destroyed or exhausted)
  */
 const getPotentialCommandment = (
+  game: Game,
   player: Player,
   zone: BattlefieldZone,
   perspective: Player,
@@ -297,12 +319,16 @@ const getPotentialCommandment = (
   const current = getBattlefield(player, zone).commandmentScore;
   const fromBoard = player.minions
     .filter(m => !excluded.some(e => e.equals(m)))
-    .reduce((total, m) => total + m.commandment * getScoringShare(m, zone), 0);
+    .reduce(
+      (total, m) =>
+        total + getCommandmentAt(game, perspective, m, zone) * getScoringShare(m, zone),
+      0
+    );
 
   return (
     current +
     fromBoard +
-    getHandCommandmentEstimate(player, perspective, assumeHiddenCommandment)
+    getHandCommandmentEstimate(game, player, zone, perspective, assumeHiddenCommandment)
   );
 };
 
@@ -319,6 +345,7 @@ const averageOverHiddenHand = (evaluate: (assumeHiddenCommandment: boolean) => n
  * 1: won, 0: draw (nobody gains a victory point), -1: lost
  */
 const getProjectedBattlefieldOutcome = (
+  game: Game,
   player: Player,
   zone: BattlefieldZone,
   {
@@ -332,9 +359,11 @@ const getProjectedBattlefieldOutcome = (
   }
 ) => {
   const ally =
-    getPotentialCommandment(player, zone, player, { excluded, assumeHiddenCommandment }) +
-    commandmentBonus;
-  const enemy = getPotentialCommandment(player.opponent, zone, player, {
+    getPotentialCommandment(game, player, zone, player, {
+      excluded,
+      assumeHiddenCommandment
+    }) + commandmentBonus;
+  const enemy = getPotentialCommandment(game, player.opponent, zone, player, {
     excluded,
     assumeHiddenCommandment
   });
@@ -365,16 +394,18 @@ export const evaluateCommandmentGain = (
   if (amount <= 0) return 0;
   const swing = averageOverHiddenHand(
     assumeHiddenCommandment =>
-      getProjectedBattlefieldOutcome(player, zone, {
+      getProjectedBattlefieldOutcome(game, player, zone, {
         excluded,
         commandmentBonus: amount,
         assumeHiddenCommandment
-      }) - getProjectedBattlefieldOutcome(player, zone, { assumeHiddenCommandment })
+      }) - getProjectedBattlefieldOutcome(game, player, zone, { assumeHiddenCommandment })
   );
   if (swing !== 0) return swing * getBattlefieldWinValue(game, player);
 
   const isProjectedWon =
-    getProjectedBattlefieldOutcome(player, zone, { assumeHiddenCommandment: true }) > 0;
+    getProjectedBattlefieldOutcome(game, player, zone, {
+      assumeHiddenCommandment: true
+    }) > 0;
   const modifier = isProjectedWon
     ? SECURED_SCORING_VALUE_MODIFIER
     : CONTESTED_SCORING_VALUE_MODIFIER;
@@ -525,11 +556,13 @@ const evaluateAttackBattlefieldSwing = (
 
   const swing = averageOverHiddenHand(
     assumeHiddenCommandment =>
-      getProjectedBattlefieldOutcome(attacker.player, zone, {
+      getProjectedBattlefieldOutcome(game, attacker.player, zone, {
         excluded: removedAfterAttack,
         assumeHiddenCommandment
       }) -
-      getProjectedBattlefieldOutcome(attacker.player, zone, { assumeHiddenCommandment })
+      getProjectedBattlefieldOutcome(game, attacker.player, zone, {
+        assumeHiddenCommandment
+      })
   );
 
   return swing * getBattlefieldWinValue(game, attacker.player);
@@ -616,20 +649,24 @@ export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
  * how many outcome steps (lost, draw, won) scoring with a minion moves a battlefield, whether the minion is there yet or not:
  * from what the player has already scored there, to what it reaches with this minion and what its allies can still score
  * reaching a draw counts: nobody gains the battlefield's victory point
+ * a minion without commandment changes nothing by scoring: what its allies can score is not to its credit
  */
 const getScoringSwing = (
+  game: Game,
   minion: MinionCard,
   zone: BattlefieldZone,
   assumeHiddenCommandment: boolean
 ) => {
   const player = minion.player;
+  const commandment = getCommandmentAt(game, player, minion, zone);
+  if (commandment <= 0) return 0;
   const scored = getBattlefield(player, zone).commandmentScore;
   const reachable =
-    getPotentialCommandment(player, zone, player, {
+    getPotentialCommandment(game, player, zone, player, {
       excluded: [minion],
       assumeHiddenCommandment
-    }) + minion.commandment;
-  const opponentPotential = getPotentialCommandment(player.opponent, zone, player, {
+    }) + commandment;
+  const opponentPotential = getPotentialCommandment(game, player.opponent, zone, player, {
     assumeHiddenCommandment
   });
 
@@ -644,7 +681,7 @@ const getScoringSwing = (
  */
 const evaluateScoringSwing = (game: Game, minion: MinionCard, zone: BattlefieldZone) =>
   averageOverHiddenHand(assumeHiddenCommandment =>
-    getScoringSwing(minion, zone, assumeHiddenCommandment)
+    getScoringSwing(game, minion, zone, assumeHiddenCommandment)
   ) * getBattlefieldWinValue(game, minion.player);
 
 /**
@@ -661,13 +698,13 @@ const evaluateScoringOnBattlefield = (
   const swing = evaluateScoringSwing(game, minion, zone);
   const isSecured =
     getBattlefield(player, zone).commandmentScore >
-    getPotentialCommandment(player.opponent, zone, player, {
+    getPotentialCommandment(game, player.opponent, zone, player, {
       assumeHiddenCommandment: true
     });
   const value =
     swing > 0
       ? swing
-      : stats(minion.commandment) *
+      : stats(getCommandmentAt(game, player, minion, zone)) *
         (isSecured ? SECURED_SCORING_VALUE_MODIFIER : CONTESTED_SCORING_VALUE_MODIFIER);
 
   return applySecretRisk(player, zone, value);
