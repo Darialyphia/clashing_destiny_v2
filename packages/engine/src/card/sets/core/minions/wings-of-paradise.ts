@@ -5,13 +5,12 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
-import { InstantMoveModifier } from '../../../../modifier/modifiers/instant-move.modifier';
 
 export const wingsOfParadise: MinionBlueprint = {
   id: 'wings-of-paradise',
   name: 'Wings of Paradise',
   description: dedent /*html*/ `
-  <rt-keyword>Flanking</rt-keyword>, <rt-keyword>Instant Move</rt-keyword>.
+  <rt-keyword>Flanking</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -33,13 +32,12 @@ export const wingsOfParadise: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 1,
+  maxHp: 2,
   commandment: 3,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new FlankingModifier(game, card));
-    await card.modifiers.add(new InstantMoveModifier(game, card));
   },
   async onPlay() {},
   aiHints: defaultAIMinion

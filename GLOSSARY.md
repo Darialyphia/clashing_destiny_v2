@@ -132,6 +132,10 @@ _Avoid_: Game log
 The recording of a finished matchmaking or Lobby game, kept when the game ends, that plays the game back as a Spectator of a Lobby would have seen it, every card revealed. Anyone with its link can watch it, even without an account. Friendly Challenges have no Replay.
 _Avoid_: Recording, VOD
 
+**AI Match**:
+A game between two AIs, played in full before it is shown, then watched with the controls of a Replay. It is not kept, has no link, and does not count in anyone's Profile or Match History.
+_Avoid_: Simulation, bot game
+
 ### Onboarding
 
 **Mission**:

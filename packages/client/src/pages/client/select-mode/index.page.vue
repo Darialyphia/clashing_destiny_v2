@@ -75,6 +75,22 @@ definePage({
             </p>
           </RouterLink>
         </SelectableSounds>
+
+        <SelectableSounds>
+          <RouterLink
+            :to="{ name: 'WatchAI' }"
+            class="mode-card surface-transparent"
+            :style="{
+              '--bg': assets['backgrounds/battle-background-hirez'].css
+            }"
+          >
+            <h2 class="mode-title">Watch AI</h2>
+            <p class="mode-description">
+              Watch two AIs play against each other, with the decks of your
+              choice.
+            </p>
+          </RouterLink>
+        </SelectableSounds>
       </div>
     </div>
   </div>
@@ -86,6 +102,7 @@ definePage({
   background: url('@/assets/backgrounds/main-menu-overlay.png');
   background-size: 100% 100%;
   padding-top: var(--size-12);
+  overflow: hidden;
   @screen lt-lg {
     padding-top: var(--size-3);
   }
@@ -95,6 +112,7 @@ definePage({
   container-type: inline-size;
   text-align: center;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   width: 100vw;
 }
@@ -108,17 +126,23 @@ definePage({
     overflow-x: auto;
     padding-inline: var(--size-6);
   }
+  /* the cards shrink to fit on one row */
+  @screen lg {
+    width: 100%;
+    padding-inline: var(--size-9);
+  }
 }
 
 .mode-card {
   text-align: center;
-  padding: var(--size-7);
+  padding: var(--size-7) var(--size-5);
   display: flex;
   @screen lg {
     justify-content: flex-end;
   }
   flex-direction: column;
   width: var(--size-xs);
+  min-width: 0;
   @screen lt-lg {
     width: var(--size-13);
     aspect-ratio: 1;
@@ -151,6 +175,10 @@ definePage({
   font-size: var(--font-size-5);
   font-weight: var(--font-weight-6);
   color: var(--text-1);
+  /* the longest title must fit in its card */
+  @screen lg {
+    font-size: min(var(--font-size-5), 2cqi);
+  }
 }
 
 .mode-description {
@@ -167,6 +195,7 @@ definePage({
   }
   @screen lg {
     margin-bottom: var(--size-5);
+    font-size: min(var(--font-size-3), 1.3cqi);
   }
 }
 

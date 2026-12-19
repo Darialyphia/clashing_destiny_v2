@@ -12,6 +12,11 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 
 const { replay } = defineProps<{ replay: GameReplay }>();
 
+defineSlots<{
+  // more buttons, shown in the menu and when the game is over
+  actions?: () => any;
+}>();
+
 const player = new ReplayPlayer(replay);
 
 const { client, playerId } = provideGameClient({
@@ -59,6 +64,7 @@ onMounted(async () => {
     :options="{ teachingMode: true }"
   >
     <template #menu>
+      <slot name="actions" />
       <FancyButton
         :to="{ name: 'ClientHome' }"
         text="Quit"
@@ -71,8 +77,14 @@ onMounted(async () => {
       <DoubleBattlefield />
     </template>
 
-    <template #game-over="{ hasWon }">
-      <ReplayGameOver :has-won="hasWon" @watch-again="watchAgain" />
+    <template #game-over="{ hasWon, isDraw }">
+      <ReplayGameOver
+        :has-won="hasWon"
+        :is-draw="isDraw"
+        @watch-again="watchAgain"
+      >
+        <slot name="actions" />
+      </ReplayGameOver>
     </template>
 
     <template #board-additional>

@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { useMyPlayer, useOpponentPlayer } from '@/game/composables/useGameClient';
+import {
+  useMyPlayer,
+  useOpponentPlayer
+} from '@/game/composables/useGameClient';
 import FancyButton from '@/ui/components/FancyButton.vue';
 
 // relative to the side the replay is watched from
-const { hasWon } = defineProps<{ hasWon: boolean }>();
+const { hasWon, isDraw } = defineProps<{
+  hasWon: boolean;
+  isDraw: boolean;
+}>();
 
 const emit = defineEmits<{ watchAgain: [] }>();
 
@@ -16,6 +22,23 @@ const winnerName = computed(() =>
 </script>
 
 <template>
-  <p>{{ winnerName }} won the game.</p>
-  <FancyButton text="Watch again" @click="emit('watchAgain')" />
+  <p v-if="isDraw">The game is a draw.</p>
+  <p v-else>{{ winnerName }} won the game.</p>
+  <div class="actions">
+    <FancyButton
+      text="Watch again"
+      class="w-full"
+      @click="emit('watchAgain')"
+    />
+    <slot />
+  </div>
 </template>
+
+<style scoped lang="postcss">
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  margin-top: var(--size-4);
+}
+</style>

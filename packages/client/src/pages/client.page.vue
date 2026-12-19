@@ -40,7 +40,13 @@ const homeVariant = useHomeVariant();
 provideOverworld();
 
 const route = useRoute();
-const FRIENDS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame', 'Sandbox'];
+const FRIENDS_HIDDEN_ROUTES = [
+  'Lobby',
+  'CurrentGame',
+  'WatchGame',
+  'WatchAI',
+  'Sandbox'
+];
 const isFriendsButtonVisible = computed(
   () => !FRIENDS_HIDDEN_ROUTES.includes(route.name as string)
 );

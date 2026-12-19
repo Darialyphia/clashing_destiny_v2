@@ -39,6 +39,7 @@ declare module 'vue-router/auto-routes' {
     'TutorialHome': RouteRecordInfo<'TutorialHome', '/client/tutorial', Record<never, never>, Record<never, never>>,
     'HowToPlay': RouteRecordInfo<'HowToPlay', '/client/tutorial/rules', Record<never, never>, Record<never, never>>,
     'WatchGame': RouteRecordInfo<'WatchGame', '/client/watch/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
+    'WatchAI': RouteRecordInfo<'WatchAI', '/client/watch-ai', Record<never, never>, Record<never, never>>,
     'FoilVisualizer': RouteRecordInfo<'FoilVisualizer', '/foil-visualizer', Record<never, never>, Record<never, never>>,
     'ForgotPassword': RouteRecordInfo<'ForgotPassword', '/forgot-password', Record<never, never>, Record<never, never>>,
     'Home': RouteRecordInfo<'Home', '/', Record<never, never>, Record<never, never>>,

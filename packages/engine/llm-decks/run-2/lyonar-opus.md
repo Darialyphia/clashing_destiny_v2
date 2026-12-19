@@ -1,0 +1,8 @@
+Plant durable 2-influence bodies on both battlefields that survive and score every turn, then finish each turn with influence spells the opponent cannot answer. Early, play cheap Zeal minions (Windblade Adept, Eonbound Recruit) and Silverguard Knight or Scintilla, move them out and score. From mid-game, land Ironcliffe Guardian, Trinity Wing or Sunbreaker as walls and sweepers. Put Sunlion Priest on the lane you control: winning it by 3 or more gives an extra VP, which reaches 7 VP fast. Grandmaster Zir turns every ally scoring there into 4 influence, which makes the Priest's 3-point margin easy. Keep Enthrall, Augury and Circle of Life for your last actions, after the opponent has committed. Use True Strike, Draining Wave and Purgatos to clear key threats. Decimate wipes a lane where the opponent has 3 or less influence. Mulligan: keep 1-2 cheap minions plus one high-supply card (Trinity Wing, Recruit). Bottom extra 6-7 drops and reactive spells if you hold no early body. Do not hold more than one 7-drop early.
+
+- Sunlion Priest + Grandmaster Zir: +2 influence per ally scoring makes 3+ margins routine, so Zir's lane gives 2 VP per turn
+- Enthrall / Circle of Life / Augury as last actions: influence without a Score action swings close lanes after the opponent has passed or committed
+- True Strike or Draining Wave + Purgatos: damage a big threat, then destroy it outright
+- Zeal minions (Windblade Adept, Eonbound Recruit) score early to enable each other and power True Strike to 2 damage
+- Protector walls (Silverguard, Ironcliffe, Trinity Wing) shield the Priest and Zir so they keep scoring
+- Decimate with a lane lead above 3: your side survives while the enemy side is wiped

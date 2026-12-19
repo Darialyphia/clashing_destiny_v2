@@ -1,0 +1,102 @@
+{
+  "factionId": "SONGHAI",
+  "cards": {
+    "rythmweaver": 2,
+    "calligrapher": 2,
+    "cryptographer": 2,
+    "wings-of-paradise": 2,
+    "mistWalking": 2,
+    "manaVortex": 2,
+    "ghostLightning": 2,
+    "phoenixFire": 2,
+    "firestormMantra": 2,
+    "chakri-avatar": 2,
+    "eternity-painter": 1,
+    "crimson-stalker": 1,
+    "gorehorn": 1,
+    "geomancer": 2,
+    "four-winds-magi": 1,
+    "kaleos-xaan": 2,
+    "dagger-kiri": 2,
+    "rashas-tomb": 1,
+    "xaan-undercity": 1,
+    "ignite-the-sky": 1,
+    "day-of-conquest": 1
+  },
+  "model": "opus",
+  "effort": "high",
+  "name": "Songhai Spellflurry Tempo",
+  "gamePlan": "Flood both battlefields with cheap 2-influence bodies (Rythmweaver, Calligrapher, Cryptographer, Wings of Paradise) and protect their scoring with cheap removal (Ghost Lightning, Phoenix Fire) and Mist Walking, which moves a minion without passing the initiative. Leave minions on battlefields so they score every turn without spending move actions. Mid-game, land Kaleos Xaan, Dagger Kiri and Geomancer to clear blockers or exhaust enemy scorers before they act. Close out tight battlefields with Firestorm Mantra after chaining 2-3 cheap spells in one turn: it steals that much influence, a swing of double that. Chakri Avatar and Four Winds Magi reward the same chains. Mulligan: keep 1-2 cheap minions plus a cheap spell. Send back Firestorm Mantra, Four Winds Magi and duplicate 5-drops on turn 1. Average hand supply is about 9 mana, so plan for 3-4 plays a turn. Bottom clunky cards during the put-back step rather than holding them, since held cards mean fewer draws.",
+  "synergies": [
+    "Firestorm Mantra counts every cheap spell (Mist Walking, Mana Vortex, Ghost Lightning) played earlier that turn, turning a 3-spell chain into a 3-influence steal",
+    "Mist Walking's instant move lets a minion be played, moved and scored with fewer windows for the opponent to respond",
+    "Chakri Avatar and Four Winds Magi both scale with the cheap spell chain, giving Intimidate stats and repeated influence steals",
+    "Geomancer's On Engage exhaust denies an enemy minion's score before it acts, and Kaleos and Kiri clean up exhausted targets safely",
+    "Rasha's Tomb turns each of our many spells into a free 1-influence Wind Dervish; Eternity Painter's Echo doubles spells for Mantra"
+  ],
+  "offFactionReasoning": "No off-faction cards. Songhai's cheap spells and 2-supply minions already cover the plan. Losing 1 supply on Lyonar or Vetruvian cards would shrink an economy that already averages only about 9 mana per hand. The neutral Cryptographer and Wings of Paradise fill the cheap-influence role without any penalty.",
+  "weaknesses": "High-health Protector walls (Ironcliffe Guardian, Primus Shieldmaster, Grandmaster Zir) resist our small removal. Lyonar Tempest and Vetruvian Cinder Ifrit can sweep our small bodies. Archon Spellbinder and Keshrai Fanblade tax the spell chain. Draws that are heavy on 5-drops can stall a turn on mana. Ostracon and Lost Ruins disrupt our movement plans.",
+  "closeCuts": [
+    {
+      "id": "innerFocus",
+      "why": "Lets a minion score twice, but 3 mana for about 2 influence is weaker than Mantra."
+    },
+    {
+      "id": "god-palm-black-tiger",
+      "why": "Powerful, but 6 mana strains our roughly 9-mana hands."
+    },
+    {
+      "id": "heartseeker",
+      "why": "Only 1 influence; the 2-influence 2-drops score better."
+    },
+    {
+      "id": "saberspine-tiger",
+      "why": "Good tempo, but only 1 influence."
+    },
+    {
+      "id": "obscuring-blow",
+      "why": "Secret tax and Cryptographer-style hate make it unreliable."
+    },
+    {
+      "id": "juxtaposition",
+      "why": "Cute repositioning, but Mist Walking does most of the job cheaper."
+    }
+  ],
+  "unclearCards": [
+    {
+      "id": "firestormMantra",
+      "question": "Does Mantra count itself among the spells played, and does stealing remove influence from the opponent as well as adding it to me?"
+    },
+    {
+      "id": "eternity-painter",
+      "question": "Do the Fleeting Echo copies count as spells played for Firestorm Mantra and Chakri Avatar?"
+    },
+    {
+      "id": "rashas-tomb",
+      "question": "Is the Dervish summoned on my side of the Tomb's battlefield, and can it score immediately?"
+    }
+  ],
+  "cardReasons": {
+    "rythmweaver": "1 mana for 2 influence, and it loots on move.",
+    "calligrapher": "Cheap 2-influence body that tutors a spell for the chain.",
+    "cryptographer": "Cheap 2-influence body that answers secrets or draws.",
+    "wings-of-paradise": "3 influence for 3 with Flanking and Instant Move, worth the lost supply.",
+    "mistWalking": "Instant move for 1 that saves tempo and feeds Mantra.",
+    "manaVortex": "Cantrip that discounts the spell chain.",
+    "ghostLightning": "Sweeps 1-health bodies like Dervishes and Mini-Jax, and counts for Mantra.",
+    "phoenixFire": "Efficient 3-damage removal on a contested battlefield.",
+    "firestormMantra": "Main finisher: steals several influence to flip a battlefield.",
+    "chakri-avatar": "Grows into a 3/3/4 Intimidate scorer off our spell turns.",
+    "eternity-painter": "Echoes cheap spells to double Mantra counts and removal.",
+    "crimson-stalker": "Stealthy punisher that jumps in front of enemy movers.",
+    "gorehorn": "Overwhelm turns its kills into influence.",
+    "geomancer": "Flanking pressure that exhausts the enemy in front of it, denying a score.",
+    "four-winds-magi": "Durable body that steals influence with each spell.",
+    "kaleos-xaan": "Stealthy 4/4 Backstab killer that can swap positions to contest either battlefield.",
+    "dagger-kiri": "Double Attack clears two blockers or one big threat.",
+    "rashas-tomb": "Our spell density turns it into free Dervish influence.",
+    "xaan-undercity": "Stealth for the first mover, which our instant moves grab first.",
+    "ignite-the-sky": "Free Phoenix Fires reward our high move count and add spells for Mantra.",
+    "day-of-conquest": "Attacker 1 helps our proactive attackers trade up."
+  }
+}

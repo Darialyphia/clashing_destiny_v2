@@ -1,0 +1,105 @@
+{
+  "factionId": "VETRUVIAN",
+  "cards": {
+    "ethereal-obelysk": 2,
+    "windstorm-obelysk": 2,
+    "dominion-obelysk": 1,
+    "dune-caster": 2,
+    "cryptographer": 2,
+    "scionsFirstWish": 2,
+    "chronomancer": 1,
+    "fate-watcher": 2,
+    "wither": 2,
+    "zirix-starstrider": 2,
+    "aymara-healer": 2,
+    "pantheran": 2,
+    "jax-truesight": 1,
+    "trinity-wing": 2,
+    "time-maelstrom": 2,
+    "dominateWill": 1,
+    "cinder-ifrit": 1,
+    "entropicDecay": 1,
+    "rashas-tomb": 1,
+    "the-ostracon": 1,
+    "celandine-embassy": 1,
+    "day-of-fortitude": 1
+  },
+  "model": "opus",
+  "effort": "high",
+  "name": "Dervish Engine Maelstrom",
+  "gamePlan": "Build an engine of Obelysks in your base, where they cannot be attacked. Each one summons a Wind Dervish every turn for 0 mana, and the Dervishes move up and score. Back them with high-influence bodies: Aymara Healer, Zirix, Jax and Trinity Wing. Close turns with Time Maelstrom once you lead both battlefields. Early: play an Obelysk on turn 1 and use it the same turn. A Windstorm Obelysk is ideal, because its Dervishes have Instant Move. Spread influence over both battlefields rather than stacking one. Keep a lead of at least 1 on each side and avoid over-committing, since a lead only gives 1 VP. Mid game: Zirix Engage pulls 2 Dervishes onto its battlefield ready to score. Dune Caster and Scion's First Wish turn a Dervish into a lasting threat. Fate Watcher and Chronomancer add Reserve cards, which means extra mana. Use Wither, Dominate Will and Cinder Ifrit on the opponent's best scorer. Mulligan: keep 1 Obelysk plus 1-2 cheap cards (Cryptographer, Dune Caster, Wish). Bottom extra 6-drops and Time Maelstrom on turn 1. Hold Maelstrom for turns where you lead both lanes and the opponent still has actions left.",
+  "synergies": [
+    "Obelysks summon Wind Dervishes every turn from a base that cannot be attacked, adding influence for 0 mana.",
+    "Windstorm Obelysk gives Dervishes Instant Move, so each Dervish costs only a score action, saving initiative.",
+    "Zirix Starstrider moving to a battlefield drags 2 Dervishes there and readies them, for a burst of scores in one action.",
+    "Dominion Obelysk gives Dervishes +1 influence, Dune Caster removes Ephemeral and Scion's First Wish buffs one, turning tokens into real threats.",
+    "Time Maelstrom ends the turn right after you take the lead, denying the opponent's remaining scores.",
+    "Rasha's Tomb and The Ostracon favor a deck of disposable Ephemeral tokens and spells."
+  ],
+  "offFactionReasoning": "No Off-faction cards. The neutrals Trinity Wing, Jax Truesight and Cryptographer have no penalty, and Vetruvian already supplies engine, removal and a finisher. Losing supply on Lyonar or Songhai cards would hurt a deck that already runs many 6-drops.",
+  "weaknesses": "Aggressive decks that contest both lanes early before the Obelysks pay off. Cleave and area damage (Ghost Lightning, Tempest, Flamewreath, Dioltas) wipe Dervishes. Paddo and Thunderhorn can hit Obelysks in base. Hands heavy in 6-drops can be clunky.",
+  "closeCuts": [
+    {
+      "id": "grapnel-paradigm",
+      "why": "Readying effect is nice but needs attacks, and we prefer to score."
+    },
+    {
+      "id": "wings-of-paradise",
+      "why": "3 influence with Instant Move, but supply 1 and 1 health."
+    },
+    {
+      "id": "frostbone-naga",
+      "why": "Airdrop sweep also kills our own Dervishes."
+    },
+    {
+      "id": "fireblaze-obelysk",
+      "why": "Burn plan is weaker than Dominion's flat influence."
+    },
+    {
+      "id": "borrowed-time",
+      "why": "Re-scoring a Dervish is cute but low impact."
+    },
+    {
+      "id": "starfire-scarab",
+      "why": "Low influence for 6 mana and supply 1."
+    }
+  ],
+  "unclearCards": [
+    {
+      "id": "jax-truesight",
+      "question": "Does Spawn create a Mini-Jax every turn, or only once?"
+    },
+    {
+      "id": "ethereal-obelysk",
+      "question": "Are summoned Dervishes ready, and can the Obelysk use its ability the turn it is played?"
+    },
+    {
+      "id": "fate-watcher",
+      "question": "Does Channel work while the minion sits in base?"
+    }
+  ],
+  "cardReasons": {
+    "ethereal-obelysk": "Cheapest Dervish engine, usable the turn it lands.",
+    "windstorm-obelysk": "Engine that gives all Dervishes Instant Move, the best action economy.",
+    "dominion-obelysk": "Doubles the influence of every Dervish.",
+    "dune-caster": "Cheap body that makes a Dervish permanent at 1/3/3.",
+    "cryptographer": "Cheap 2-influence body that answers secrets or draws a card.",
+    "scionsFirstWish": "1-mana permanent +1 influence and stats.",
+    "chronomancer": "Reserves a copy of an Obelysk or a removal spell, adding a card and mana.",
+    "fate-watcher": "Channel from base gives card selection plus a Reserve card, which is extra mana each turn.",
+    "wither": "Removes any big enemy minion at a battlefield.",
+    "zirix-starstrider": "3 influence, brings its own Dervish and readies 2 Dervishes on the move.",
+    "aymara-healer": "3-influence Protector that steals influence when hit.",
+    "pantheran": "Vigilant Cleave 3 Intimidate wall that holds a lane.",
+    "jax-truesight": "3 influence plus a stream of Instant Move Mini-Jax.",
+    "trinity-wing": "Supply 3 smooths mana, and it is a Flanking Protector.",
+    "time-maelstrom": "Ends the turn while you lead, a unique way to lock in VP.",
+    "dominateWill": "Steals the opponent's best minion for a large swing.",
+    "cinder-ifrit": "Late sweep of damage plus Burn against wide boards.",
+    "entropicDecay": "Denies a battlefield to the opponent's real minions while our Ephemeral Dervishes score.",
+    "rashas-tomb": "Free Dervishes for our spell plays.",
+    "the-ostracon": "Kills scorers, which barely hurts disposable Dervishes.",
+    "celandine-embassy": "Slows combat, which favors our wide scoring board.",
+    "day-of-fortitude": "Boosts our defending walls like Pantheran and Aymara."
+  }
+}

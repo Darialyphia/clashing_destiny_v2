@@ -104,6 +104,7 @@ useFxEvent(
   { essential: true }
 );
 const hasWon = computed(() => winners.value.includes(myPlayer.value.id));
+const isDraw = computed(() => winners.value.length > 1);
 </script>
 
 <template>
@@ -167,7 +168,7 @@ const hasWon = computed(() => winners.value.includes(myPlayer.value.id));
 
   <DraggedCard />
   <div v-if="winners.length" class="game-over">
-    <slot name="game-over" :has-won="hasWon">
+    <slot name="game-over" :has-won="hasWon" :is-draw="isDraw">
       <p v-if="hasWon">You have won the game!</p>
       <p v-else>You have lost the game.</p>
       <FancyButton text="Back to Home" :to="{ name: 'ClientHome' }" />
