@@ -1,0 +1,101 @@
+{
+  "factionId": "SONGHAI",
+  "cards": {
+    "rythmweaver": 2,
+    "calligrapher": 2,
+    "cryptographer": 2,
+    "chakri-avatar": 2,
+    "wings-of-paradise": 1,
+    "flamewreath": 2,
+    "geomancer": 2,
+    "dagger-kiri": 2,
+    "kaleos-xaan": 1,
+    "crimson-stalker": 1,
+    "keshrai-fanblade": 1,
+    "mistWalking": 2,
+    "mistDragonSeal": 2,
+    "phoenixFire": 2,
+    "ghostLightning": 1,
+    "manaVortex": 2,
+    "innerFocus": 1,
+    "firestormMantra": 2,
+    "ignite-the-sky": 1,
+    "xaan-undercity": 1,
+    "agenors-pass": 1,
+    "windcliffe-stronghold": 1
+  },
+  "model": "opus",
+  "effort": "high",
+  "name": "Songhai Mist Tempo",
+  "gamePlan": "Win through tempo. Get cheap 2-influence bodies onto the battlefields and use Songhai movement and burn to deny the opponent's scorers. Mana is rarely the limit: a 5-card hand gives about 9-10 mana. Actions are the limit, so Mist Walking (Instant) and Mist Dragon Seal let a minion reach a battlefield and score without losing tempo. Early (turns 1-3), play Rythmweaver, Calligrapher and Cryptographer, push them out and score. Contest one battlefield firmly rather than spreading thin. Midgame, Flamewreath, Dagger Kiri, Geomancer and Kaleos clear or exhaust enemy scorers. Engage Geomancer before the enemy in front of it has scored to deny that score. Late, chain cheap spells (Mana Vortex, Mist Walking, Ghost Lightning, Phoenix Fire), then cast Firestorm Mantra to steal 3-5 influence on a close battlefield. Inner Focus lets a minion score twice. Mulligan: keep 2-3 cheap minions plus Mist Walking or Phoenix Fire. Ship Firestorm Mantra, Keshrai Fanblade and duplicate 5-drops. Each turn, bottom dead cards (an early Mantra, removal with no targets) to dig.",
+  "synergies": [
+    "Mist Walking / Mist Dragon Seal + a freshly played minion: Walking is Instant and Seal does the move inside the spell, so the minion can score sooner.",
+    "Flamewreath + Mist Walking / Mist Dragon Seal: every move retriggers its 2-damage sweep, and Flanking lets it hop battlefields to sweep twice.",
+    "Cheap spells (Mana Vortex, Mist Walking, Ghost Lightning, Phoenix Fire) + Firestorm Mantra: chaining 3-4 spells turns Mantra into a large influence steal that flips a battlefield.",
+    "Calligrapher and Mana Vortex draw spells, keeping the spell density up for Mantra and Chakri Avatar's empowerment.",
+    "Geomancer On Engage exhaust + Dagger Kiri / Kaleos Xaan: exhausted enemies can't score or retaliate, so our attackers kill them for free (Kaleos also gets Backstab 2).",
+    "Inner Focus on a minion that already scored: it scores a second time, a cheap 2+ influence swing that also counts as a spell."
+  ],
+  "offFactionReasoning": "No Off-faction cards. Songhai and Neutral already cover removal, movement and cheap influence. Keeping almost every card at supply 2 keeps hands at 9-10 mana, which pays for multi-spell Mantra turns.",
+  "weaknesses": "Big-health Protector walls (Ironcliffe Guardian, Primus Shieldmaster, Grandmaster Zir) blunt our small attackers and sweeps. Many of our bodies have 2-3 health, so Tempest, Frostbone Naga and Cinder Ifrit punish us. Firestorm Mantra is dead early, and spell taxes from Keshrai Fanblade or Archon Spellbinder slow our spell chains. Mass Wind Dervish swarms can out-body us on both battlefields at once.",
+  "closeCuts": [
+    {
+      "id": "gorehorn",
+      "why": "Overwhelm influence is nice, but 2 health trades poorly."
+    },
+    {
+      "id": "eightGates",
+      "why": "A strong swing, but it costs a whole card and action for one minion."
+    },
+    {
+      "id": "heartseeker",
+      "why": "A 1-damage ping is useful, but 1 influence is too low."
+    },
+    {
+      "id": "juxtaposition",
+      "why": "An Instant repositioning trick, but Mist Walking does most of its job cheaper."
+    },
+    {
+      "id": "healing-mystic",
+      "why": "A fine 2-drop, but Calligrapher and Cryptographer generate more cards."
+    },
+    {
+      "id": "god-palm-black-tiger",
+      "why": "Strong attacker, but 6 mana for only 2 influence."
+    }
+  ],
+  "unclearCards": [
+    {
+      "id": "firestormMantra",
+      "question": "Does 'steal' mean I gain X and the opponent loses X on that battlefield, and does Mantra count itself among the spells played?"
+    },
+    {
+      "id": "chakri-avatar",
+      "question": "Is the empowerment permanent once triggered, or only for that turn?"
+    }
+  ],
+  "cardReasons": {
+    "rythmweaver": "1 mana for 2 influence, and moving it filters a dead card.",
+    "calligrapher": "2 influence for 2 mana that also tutors a spell.",
+    "cryptographer": "Efficient 2-influence body that breaks enemy secrets or replaces itself.",
+    "chakri-avatar": "With our spell density it often becomes a 3/3/4 Intimidate scorer.",
+    "wings-of-paradise": "3 influence, Instant Move and Flanking let it score on whichever battlefield matters.",
+    "flamewreath": "Repeatable 2-damage sweeps on every move wipe small scorers.",
+    "geomancer": "Flanking body whose engage exhausts an enemy before it can score.",
+    "dagger-kiri": "Double Attack kills two minions or one big one.",
+    "kaleos-xaan": "Stealthed backstabber that can't be attacked while it is ready.",
+    "crimson-stalker": "Stealth punisher that jumps in front of enemy arrivals and contests them.",
+    "keshrai-fanblade": "3-influence top end that taxes enemy spells the turn it lands.",
+    "mistWalking": "Instant 1-mana move: the core tempo tool and a cheap Mantra enabler.",
+    "mistDragonSeal": "Moves a minion straight to a battlefield and buffs it, saving an action.",
+    "phoenixFire": "Clean 3-damage removal on a key scorer.",
+    "ghostLightning": "1-mana sweep against small minions and Wind Dervishes, and counts toward Mantra.",
+    "manaVortex": "Cantrip that discounts our spells and fuels Mantra chains.",
+    "innerFocus": "Readies a scorer for a second score or a surprise attack.",
+    "firestormMantra": "Finisher that steals several influence to flip a close battlefield.",
+    "ignite-the-sky": "Our frequent moves generate free Phoenix Fires that feed Mantra.",
+    "xaan-undercity": "Stealth on entry protects our first scorer and fits our move-heavy play.",
+    "agenors-pass": "Scoring buffs our small bodies so they survive combat.",
+    "windcliffe-stronghold": "Our spare mana buys Shields on our many moves."
+  }
+}

@@ -1,0 +1,8 @@
+Win battlefields by stacking 2-influence bodies behind sturdy Protectors, then cash in big margins with Sunlion Priest for bonus VP. Early turns: deploy cheap scorers (Eonbound Recruit, Windblade Adept) and Silverguard Knight to contest both lanes. Use Ghost Lynx and Scintilla to deny enemy scorers rather than trading blindly. A minion that can't score this turn should guard or attack an exhausted enemy. Mid game: land Trinity Wing or Peacekeeper to lock a lane, and use True Strike, Draining Wave or Circle of Life on key threats. Turns 5-8: drop Grandmaster Zir into the lane with the most allies (+2 influence each) next to Sunlion Priest to win by 3+ and take 2 VP per lane. Augury and Circle of Life tip close lanes at the end of a turn. Focus one lane hard rather than splitting evenly. Mulligan: keep 2-3 cheap minions plus one 4-6 drop. Bottom 7-drops and Circle of Life early. Keep Recruits and Trinity Wings for their supply of 3.
+
+- Grandmaster Zir gives +2 influence per ally, which pushes margins past 3 for Sunlion Priest's extra VP.
+- Protectors (Silverguard Knight, Trinity Wing, Zir) shield the fragile 2-drop scorers so they survive to score again.
+- Peacekeeper scores last while you lead, and its being ready then stops enemy attacks in that lane.
+- Sapphire Seer's -1 enemy influence plus Ghost Lynx bouncing a blocker swings lanes without fighting.
+- Cheap Zeal minions (Windblade Adept, Eonbound Recruit) turn on True Strike's 2 damage and their own bonuses once you have influence.
+- Augury and Circle of Life add influence directly to steal tied lanes or reach the +3 Sunlion margin.

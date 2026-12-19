@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CARD_KINDS } from '../../card/card.enums';
 import { isDeckFactionId, type DeckFactionId } from '../../card/factions/factions';
 import { CARDS_DICTIONARY } from '../../card/sets';
-import { defaultConfig } from '../../config';
+import { StandardDeckValidator } from '../../card/validators/standard.validator';
 
 // npm scripts run from the root of the package
 const PREMADE_DECKS_PATH = path.resolve('../api/src/convex/deck/premadeDecks.ts');
@@ -32,39 +31,39 @@ const loadPremadeDecks = async (): Promise<PremadeDeck[]> =>
 const readGuide = (filePath: string) =>
   fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : null;
 
-const validate = (deck: MatchDeck) => {
-  const errors: string[] = [];
-  let mainDeckSize = 0;
-  let locationCount = 0;
-  for (const [id, copies] of Object.entries(deck.copies)) {
-    const blueprint = CARDS_DICTIONARY[id];
-    if (!blueprint) {
-      errors.push(`unknown card "${id}"`);
-      continue;
-    }
-    if (!Number.isInteger(copies) || copies < 1) {
-      errors.push(`"${id}" needs a whole number of copies, at least 1`);
-      continue;
-    }
-    if (blueprint.kind === CARD_KINDS.LOCATION) {
-      locationCount += copies;
-      continue;
-    }
-    mainDeckSize += copies;
-    if (copies > defaultConfig.MAX_MAIN_DECK_CARD_COPIES) {
-      errors.push(`too many copies of "${id}"`);
-    }
-  }
-  if (mainDeckSize !== defaultConfig.MAX_MAIN_DECK_SIZE) {
-    errors.push(`${mainDeckSize} cards instead of ${defaultConfig.MAX_MAIN_DECK_SIZE}`);
-  }
-  if (locationCount !== defaultConfig.MAX_LOCATION_CARDS) {
-    errors.push(
-      `${locationCount} locations instead of ${defaultConfig.MAX_LOCATION_CARDS}`
+const deckValidator = new StandardDeckValidator<null>({ cardPool: CARDS_DICTIONARY });
+
+export const getDeckErrors = ({ name, factionId, copies }: MatchDeck): string[] => {
+  const cards = Object.entries(copies);
+  const invalidCopies = cards.filter(
+    ([, count]) => !Number.isInteger(count) || count < 1
+  );
+  if (invalidCopies.length) {
+    return invalidCopies.map(
+      ([id]) => `"${id}" needs a whole number of copies, at least 1.`
     );
   }
+  const validation = deckValidator.validate({
+    id: name,
+    name,
+    factionId,
+    isEqual: (first, second) => first.blueprintId === second.blueprintId,
+    cards: cards.map(([blueprintId, count]) => ({
+      blueprintId,
+      copies: count,
+      meta: null
+    }))
+  });
+  if (validation.result === 'success') return [];
+  return validation.violations
+    .filter(violation => factionId || violation.type !== 'missing_faction')
+    .map(violation => violation.reason);
+};
+
+const validate = (deck: MatchDeck) => {
+  const errors = getDeckErrors(deck);
   if (errors.length) {
-    throw new Error(`Invalid deck "${deck.name}": ${errors.join(', ')}`);
+    throw new Error(`Invalid deck "${deck.name}": ${errors.join(' ')}`);
   }
 };
 

@@ -1,0 +1,103 @@
+{
+  "factionId": "LYONAR",
+  "cards": {
+    "eonbound-recruit": 2,
+    "windblade-adept": 2,
+    "silverguard-knight": 2,
+    "scintilla": 2,
+    "azurite-lion": 2,
+    "peacekeeper": 2,
+    "sun-lion-priest": 2,
+    "grandmaster-zir": 2,
+    "trinity-wing": 2,
+    "ghost-lynx": 2,
+    "sapphire-seer": 1,
+    "wings-of-paradise": 1,
+    "circleOfLife": 2,
+    "augury": 2,
+    "trueStrike": 2,
+    "drainingWave": 1,
+    "sunbreaker": 1,
+    "agenors-pass": 1,
+    "day-of-fortitude": 1,
+    "windcliffe-stronghold": 1,
+    "celandine-embassy": 1
+  },
+  "model": "opus",
+  "effort": "high",
+  "name": "Lyonar Zir Bastion",
+  "gamePlan": "Win battlefields by stacking 2-influence bodies behind sturdy Protectors, then cash in big margins with Sunlion Priest for bonus VP. Early turns: deploy cheap scorers (Eonbound Recruit, Windblade Adept) and Silverguard Knight to contest both lanes. Use Ghost Lynx and Scintilla to deny enemy scorers rather than trading blindly. A minion that can't score this turn should guard or attack an exhausted enemy. Mid game: land Trinity Wing or Peacekeeper to lock a lane, and use True Strike, Draining Wave or Circle of Life on key threats. Turns 5-8: drop Grandmaster Zir into the lane with the most allies (+2 influence each) next to Sunlion Priest to win by 3+ and take 2 VP per lane. Augury and Circle of Life tip close lanes at the end of a turn. Focus one lane hard rather than splitting evenly. Mulligan: keep 2-3 cheap minions plus one 4-6 drop. Bottom 7-drops and Circle of Life early. Keep Recruits and Trinity Wings for their supply of 3.",
+  "synergies": [
+    "Grandmaster Zir gives +2 influence per ally, which pushes margins past 3 for Sunlion Priest's extra VP.",
+    "Protectors (Silverguard Knight, Trinity Wing, Zir) shield the fragile 2-drop scorers so they survive to score again.",
+    "Peacekeeper scores last while you lead, and its being ready then stops enemy attacks in that lane.",
+    "Sapphire Seer's -1 enemy influence plus Ghost Lynx bouncing a blocker swings lanes without fighting.",
+    "Cheap Zeal minions (Windblade Adept, Eonbound Recruit) turn on True Strike's 2 damage and their own bonuses once you have influence.",
+    "Augury and Circle of Life add influence directly to steal tied lanes or reach the +3 Sunlion margin."
+  ],
+  "offFactionReasoning": "None. Lyonar plus neutrals already cover removal, Protectors and influence buffs. Keeping every card in-faction keeps average supply around 2, and avoids paying Loyalty.",
+  "weaknesses": "Mass-damage decks (Tempest, Frostbone Naga, Cinder Ifrit, Flamewreath) wipe the 2-health early scorers. Mobility and Stealth from Songhai can dodge Protectors and steal lanes late. Hard removal on Zir or Priest stalls the bonus-VP plan. The 7-drops can clog hands, and slow starts can lose too many early VP.",
+  "closeCuts": [
+    {
+      "id": "tempest",
+      "why": "Kills too many of my own 2-health scorers."
+    },
+    {
+      "id": "ironcliffe-guardian",
+      "why": "Solid wall, but the 7-cost slot is already crowded."
+    },
+    {
+      "id": "war-judicator",
+      "why": "Card advantage is good, but its trigger timing is unclear."
+    },
+    {
+      "id": "enthrall",
+      "why": "Augury and Circle of Life already add influence more efficiently."
+    },
+    {
+      "id": "solarius",
+      "why": "Buff is slow compared to Zir's immediate influence boost."
+    },
+    {
+      "id": "frostbone-naga",
+      "why": "Airdrop is nice, but its 2-damage blast also hits my own small minions."
+    }
+  ],
+  "unclearCards": [
+    {
+      "id": "war-judicator",
+      "question": "Does 'Zeal 3: Reserve a card' trigger once, every turn, or only when Zeal turns on?"
+    },
+    {
+      "id": "decimate",
+      "question": "Is 'its owner' checked per minion owner, so both sides with 3 or less influence get destroyed?"
+    },
+    {
+      "id": "sun-lion-priest",
+      "question": "Does the extra VP count toward the 7 VP win at the same end of turn?"
+    }
+  ],
+  "cardReasons": {
+    "eonbound-recruit": "Supply 3 on a 2-drop funds the expensive top end and gives Cleave under Zeal.",
+    "windblade-adept": "Cheap 2-influence scorer that grows with Zeal.",
+    "silverguard-knight": "Cheap Protector wall with Defender 2 that still scores 2.",
+    "scintilla": "Vigilant scorer that damages the enemy in front each time it scores.",
+    "azurite-lion": "Flanking lets it reinforce whichever lane is contested.",
+    "peacekeeper": "Locks enemy attacks in a lane you lead.",
+    "sun-lion-priest": "Extra VP for winning a lane by 3+, the fastest path to 7 VP.",
+    "grandmaster-zir": "+2 influence and +2 attack to every ally in the lane, on a Protector body.",
+    "trinity-wing": "Supply 3 Protector with Flanking, so it pays for itself and guards either lane.",
+    "ghost-lynx": "Sends the opposing scorer back to base before it can score.",
+    "sapphire-seer": "Shielded body that cuts every enemy's influence in its lane by 1.",
+    "wings-of-paradise": "3 influence with Instant Move and Flanking for a surprise swing.",
+    "circleOfLife": "Removal plus 3 influence in one card to close out lanes.",
+    "augury": "Cheap influence tip that refunds itself with a card and mana.",
+    "trueStrike": "Efficient removal of 2-health scorers.",
+    "drainingWave": "Removal that also heals my damaged Protectors.",
+    "sunbreaker": "Cleave 3 sweeps a crowded enemy lane and gains influence on kills.",
+    "agenors-pass": "My repeat scorers grow sturdier over time.",
+    "day-of-fortitude": "Defender 1 strengthens my defensive, Protector-based posture.",
+    "windcliffe-stronghold": "Cheap Shields protect fragile scorers as they move in.",
+    "celandine-embassy": "Ready minions waiting to score can't be picked off."
+  }
+}

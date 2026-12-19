@@ -1,0 +1,111 @@
+{
+  "factionId": "VETRUVIAN",
+  "cards": {
+    "pyromancer": 2,
+    "blindscorch": 2,
+    "scionsFirstWish": 2,
+    "dune-caster": 1,
+    "chronomancer": 2,
+    "ethereal-obelysk": 2,
+    "wings-of-paradise": 2,
+    "cursed-dervish": 1,
+    "fate-watcher": 2,
+    "grapnel-paradigm": 2,
+    "windstorm-obelysk": 1,
+    "wither": 2,
+    "entropicDecay": 1,
+    "aymara-healer": 2,
+    "zirix-starstrider": 2,
+    "pantheran": 1,
+    "jax-truesight": 1,
+    "cinder-ifrit": 1,
+    "time-maelstrom": 1,
+    "agenors-pass": 1,
+    "windcliffe-stronghold": 1,
+    "rashas-tomb": 1,
+    "day-of-fortitude": 1
+  },
+  "model": "opus",
+  "effort": "high",
+  "name": "Dervish Tide Midrange",
+  "gamePlan": "Build a permanent scoring engine early, then land 3-influence bodies that hold both battlefields. In the opening hand, keep cheap plays: Ethereal Obelysk, Pyromancer, Blindscorch, Chronomancer and Fate Watcher. Keep at most one 6-drop. Mulligan any hand holding two or more 6+ cost cards, or Cinder Ifrit. On turns 1-2, play an Obelysk or Fate Watcher in your base, where they are safe. Each turn after that, the Obelysk makes a free Wind Dervish to move in and score 1. Use Pyromancer and Blindscorch on the enemy's best scorer so it costs them mana to score or cannot attack. From turn 3, play Aymara Healer and Zirix Starstrider. Zirix's move carries the Dervishes along ready to score. Wings of Paradise adds 3 cheap influence wherever it is needed. Wither, Entropic Decay and Cinder Ifrit deal with big boards. Score with your own minions first, then play Decay. Late, Time Maelstrom ends a turn the moment you lead both battlefields. Each turn, put dead cards on the bottom of your deck so your hand keeps paying for itself.",
+  "synergies": [
+    "Ethereal/Windstorm Obelysk produce a free Wind Dervish every turn from the safe base; Windstorm lets them Instant Move in and score",
+    "Zirix Starstrider's On Move drags up to 2 base Dervishes onto its battlefield ready, saving actions for a big influence swing",
+    "Pyromancer/Blindscorch/Cinder Ifrit Burn taxes every enemy score, starving their mana-limited turns",
+    "Chronomancer copies Wither, Zirix or Aymara into Reserve; Fate Watcher's Channel adds a Reserve card each turn. Extra cards in hand mean extra supply, so both are card and mana advantage",
+    "Score first, then Entropic Decay or Time Maelstrom to deny the opponent's remaining scores while you lead",
+    "Dune Caster turns a Dervish into a permanent 1/3/3 scorer"
+  ],
+  "offFactionReasoning": "No Off-faction cards. The only non-Vetruvian picks are the Neutrals Wings of Paradise and Jax Truesight, which keep full supply. Every Lyonar or Songhai card I considered would lose a point of supply, and Vetruvian already covers removal, card advantage and scoring.",
+  "weaknesses": "Fast aggressive decks with cheap high-attack minions can kill Dervishes and small bodies before the 6-drops land. Ghost Lightning and other ping effects wipe the 1-health Dervishes. Enemy Recall, move or exhaust effects can disrupt Zirix turns. Hands clogged with 6-drops early are awkward, so mulligan firmly. Rasha's Tomb also helps spell-heavy opponents.",
+  "closeCuts": [
+    {
+      "id": "dominion-obelysk",
+      "why": "+1 influence per Dervish is strong but 5 mana is slow with only three other Dervish sources."
+    },
+    {
+      "id": "dominateWill",
+      "why": "Powerful swing but 7 mana competes with the many 6-drops."
+    },
+    {
+      "id": "incinera",
+      "why": "Burn payoff is too random with only a handful of Burn sources."
+    },
+    {
+      "id": "soul-arbiter",
+      "why": "The mana tax is good, but its Channel timing is unclear and the body is weak."
+    },
+    {
+      "id": "frostbone-naga",
+      "why": "Airdrop sweeper is good, but it hurts our own Dervishes and costs 6."
+    },
+    {
+      "id": "trinity-wing",
+      "why": "Supply 3 is attractive, but 2 influence for 6 mana is too low."
+    }
+  ],
+  "unclearCards": [
+    {
+      "id": "pyromancer",
+      "question": "Does Burn stack with existing Burn, and does it persist across turns?"
+    },
+    {
+      "id": "time-maelstrom",
+      "question": "Are VP awarded normally right after the turn is ended, and does the caster lose any initiative or Channel effects?"
+    },
+    {
+      "id": "rashas-tomb",
+      "question": "Are summoned Wind Dervishes ready and able to score immediately on the turn they appear?"
+    },
+    {
+      "id": "fate-watcher",
+      "question": "Does Channel trigger while the minion sits in base, or only at a battlefield?"
+    }
+  ],
+  "cardReasons": {
+    "pyromancer": "Cheap body whose Burn 2 makes the enemy pay 2 mana every time that minion scores.",
+    "blindscorch": "1-cost, 2-supply spell that stops an attack and adds Burn.",
+    "scionsFirstWish": "Mana-positive permanent +1 influence on a key scorer.",
+    "dune-caster": "Makes an Obelysk or Zirix Dervish permanent and sturdy.",
+    "chronomancer": "Reserves a copy of your best play, giving card and mana advantage.",
+    "ethereal-obelysk": "3 mana for a free 1-influence Dervish every turn from an untouchable base.",
+    "wings-of-paradise": "3 influence for 3 mana, with Flanking and Instant Move to swing whichever battlefield is close.",
+    "cursed-dervish": "Efficient 2-influence body that leaves a Dervish to keep contesting.",
+    "fate-watcher": "Sits in base and Channels an extra Reserve card every turn.",
+    "grapnel-paradigm": "Solid 4-drop body whose attack readies an ally, such as a scored Aymara, for a second action.",
+    "windstorm-obelysk": "Third Dervish engine that also gives all Dervishes Instant Move.",
+    "wither": "Unconditional permanent removal of the biggest threat.",
+    "entropicDecay": "After you score, it punishes or denies every enemy score on that battlefield.",
+    "aymara-healer": "3-influence Protector with 6 health that steals influence when hit.",
+    "zirix-starstrider": "3-influence body that brings its own Dervish and carries Dervishes in ready to score.",
+    "pantheran": "Cleave 3, Vigilant and Intimidate let it control a battlefield.",
+    "jax-truesight": "3 influence plus a new Mini-Jax scorer every turn.",
+    "cinder-ifrit": "Late sweeper that damages and permanently Burn-taxes the whole enemy board.",
+    "time-maelstrom": "Ends the turn while you lead both battlefields, denying the opponent's remaining scores and moves.",
+    "agenors-pass": "Rewards our repeated scoring with permanent stats.",
+    "windcliffe-stronghold": "Cheap Shields protect fragile Dervishes and Wings as they move in.",
+    "rashas-tomb": "Our many cheap spells each summon an extra scoring Dervish.",
+    "day-of-fortitude": "Defender 1 makes our Protectors and Vigilant Pantheran punish attackers."
+  }
+}

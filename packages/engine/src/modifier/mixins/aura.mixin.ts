@@ -36,9 +36,10 @@ class AuraModifierMixin<
   }
 
   private async checkAura() {
-    if (!this.isApplied) return;
-
     for (const candidate of this.options.getCandidates()) {
+      // checked every time: giving the aura to a candidate can end it
+      if (!this.isApplied) return;
+
       const shouldGetAura = this.options.isElligible(candidate);
 
       const hasAura = this.modifiersPerCandidateId.has(candidate.id);
@@ -57,6 +58,8 @@ class AuraModifierMixin<
         const modifiers = this.options.getModifiers(candidate);
         this.modifiersPerCandidateId.set(candidate.id, modifiers);
         for (const mod of modifiers) {
+          // the candidate lost the aura while it was receiving the previous modifier
+          if (this.modifiersPerCandidateId.get(candidate.id) !== modifiers) break;
           await candidate.modifiers.add(mod);
         }
         this.options.onGainAura?.(candidate);
@@ -67,13 +70,11 @@ class AuraModifierMixin<
 
   private async cleanup() {
     this.game.off('*', this.checkAura);
-    for (const id of this.modifiersPerCandidateId.keys()) {
-      const modifierstoRemove = this.modifiersPerCandidateId.get(id)!;
-      this.modifiersPerCandidateId.delete(id);
-
-      for (const mod of modifierstoRemove) {
-        await mod.removeSource(this.source);
-      }
+    // emptied first: the aura can be gained again during the removals, and what it then gives has to stay
+    const modifiersToRemove = [...this.modifiersPerCandidateId.values()].flat();
+    this.modifiersPerCandidateId.clear();
+    for (const mod of modifiersToRemove) {
+      await mod.removeSource(this.source);
     }
   }
 

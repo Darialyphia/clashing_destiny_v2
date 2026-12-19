@@ -1,0 +1,8 @@
+Build a permanent scoring engine early, then land 3-influence bodies that hold both battlefields. In the opening hand, keep cheap plays: Ethereal Obelysk, Pyromancer, Blindscorch, Chronomancer and Fate Watcher. Keep at most one 6-drop. Mulligan any hand holding two or more 6+ cost cards, or Cinder Ifrit. On turns 1-2, play an Obelysk or Fate Watcher in your base, where they are safe. Each turn after that, the Obelysk makes a free Wind Dervish to move in and score 1. Use Pyromancer and Blindscorch on the enemy's best scorer so it costs them mana to score or cannot attack. From turn 3, play Aymara Healer and Zirix Starstrider. Zirix's move carries the Dervishes along ready to score. Wings of Paradise adds 3 cheap influence wherever it is needed. Wither, Entropic Decay and Cinder Ifrit deal with big boards. Score with your own minions first, then play Decay. Late, Time Maelstrom ends a turn the moment you lead both battlefields. Each turn, put dead cards on the bottom of your deck so your hand keeps paying for itself.
+
+- Ethereal/Windstorm Obelysk produce a free Wind Dervish every turn from the safe base; Windstorm lets them Instant Move in and score
+- Zirix Starstrider's On Move drags up to 2 base Dervishes onto its battlefield ready, saving actions for a big influence swing
+- Pyromancer/Blindscorch/Cinder Ifrit Burn taxes every enemy score, starving their mana-limited turns
+- Chronomancer copies Wither, Zirix or Aymara into Reserve; Fate Watcher's Channel adds a Reserve card each turn. Extra cards in hand mean extra supply, so both are card and mana advantage
+- Score first, then Entropic Decay or Time Maelstrom to deny the opponent's remaining scores while you lead
+- Dune Caster turns a Dervish into a permanent 1/3/3 scorer

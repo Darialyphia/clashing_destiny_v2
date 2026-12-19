@@ -55,22 +55,29 @@ export class ModifierManager<T extends ModifierTarget> {
     }
   }
 
+  private async apply(modifier: Modifier<T>) {
+    this._modifiers.push(modifier);
+    await modifier.applyTo(this.target);
+    // it lost its last source while it was being applied
+    if (!modifier.isApplied) {
+      this._modifiers = this._modifiers.filter(mod => !mod.equals(modifier));
+    }
+  }
+
   async add(modifier: Modifier<T>) {
     if (this.has(modifier)) {
       const mod = this.get(modifier.modifierType)!;
       await mod!.reapplyTo(this.target, modifier.stacks);
       return mod;
     } else {
-      this._modifiers.push(modifier);
-      await modifier.applyTo(this.target);
+      await this.apply(modifier);
 
       return modifier;
     }
   }
   async addIfMissing(modifier: Modifier<T>) {
     if (!this.has(modifier) || !modifier.isUnique) {
-      this._modifiers.push(modifier);
-      await modifier.applyTo(this.target);
+      await this.apply(modifier);
     }
   }
 

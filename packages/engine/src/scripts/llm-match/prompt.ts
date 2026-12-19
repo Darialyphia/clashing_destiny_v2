@@ -5,7 +5,7 @@ import type { Decision } from './decision';
 import type { GameView } from './game-view';
 
 // written from the engine: docs/RULEBOOK.md and the tutorial describe older versions of the game
-const RULES = `
+export const RULES = `
 # Goal
 Two players fight over two battlefields, left and right, to earn Victory Points (VP).
 At the end of each turn, on each battlefield, the player with the most influence gains 1 VP. A tie gives nothing. So at most 2 VP are awarded per turn, however large the lead.

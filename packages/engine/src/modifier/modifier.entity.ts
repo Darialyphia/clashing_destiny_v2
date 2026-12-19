@@ -100,6 +100,8 @@ export class Modifier<T extends ModifierTarget>
 
   private _isApplied = false;
 
+  private _isBeingApplied = false;
+
   private _prevEnabled = true;
 
   constructor(
@@ -183,11 +185,16 @@ export class Modifier<T extends ModifierTarget>
   }
 
   async applyTo(target: T) {
+    this._isBeingApplied = true;
+    // set before the event, which needs it to be serialized
+    this._target = target;
     await this.game.emit(
       MODIFIER_EVENTS.MODIFIER_BEFORE_APPLIED,
       new ModifierLifecycleEvent(this)
     );
-    this._target = target;
+    // an aura can end during the event above, which cancels this
+    if (!this._isBeingApplied) return;
+    this._isBeingApplied = false;
     if (this.isEnabled) {
       this.mixins.forEach(mixin => {
         mixin.onApplied(target, this);
@@ -236,6 +243,12 @@ export class Modifier<T extends ModifierTarget>
   async removeSource(source: AnyCard) {
     this._sources.delete(source);
     if (this._sources.size === 0) {
+      if (this._isBeingApplied) {
+        this._isBeingApplied = false;
+        return;
+      }
+      // never applied
+      if (!this._target) return;
       return this.target.modifiers.remove(this);
     }
   }
