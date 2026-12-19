@@ -8,7 +8,7 @@ type PremadeDeck = {
   isGrantedOnAccountCreation: boolean;
   name: string;
   factionId: DeckFactionId;
-  converBlueprintId: string;
+  coverBlueprintId: string;
   mainDeck: Array<{
     blueprintId: string;
     copies: number;
@@ -30,7 +30,7 @@ export const premadeDecks: PremadeDeck[] = [
     isGrantedOnAccountCreation: true,
     name: 'Lyonar Starter',
     factionId: FACTION_IDS.LYONAR,
-    converBlueprintId: 'argeon-highmane',
+    coverBlueprintId: 'argeon-highmane',
     mainDeck: toDeckCards({
       // legendary
       'argeon-highmane': 1,
@@ -67,7 +67,7 @@ export const premadeDecks: PremadeDeck[] = [
     isGrantedOnAccountCreation: true,
     name: 'Songhai Starter',
     factionId: FACTION_IDS.SONGHAI,
-    converBlueprintId: 'kaleos-xaan',
+    coverBlueprintId: 'kaleos-xaan',
     mainDeck: toDeckCards({
       // legendary
       'kaleos-xaan': 1,
@@ -103,7 +103,7 @@ export const premadeDecks: PremadeDeck[] = [
     isGrantedOnAccountCreation: true,
     name: 'Vetruvian Starter',
     factionId: FACTION_IDS.VETRUVIAN,
-    converBlueprintId: 'zirix-starstrider',
+    coverBlueprintId: 'zirix-starstrider',
     mainDeck: toDeckCards({
       // legendary
       'zirix-starstrider': 1,

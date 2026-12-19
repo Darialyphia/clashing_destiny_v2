@@ -74,7 +74,8 @@ export class DeckRepository {
       name: premadeDeck.name,
       ownerId: userId,
       factionId: premadeDeck.factionId,
-      cards
+      cards,
+      coverBlueprintId: premadeDeck.coverBlueprintId
     });
 
     const deckDoc = await this.ctx.db.get(deckDocId);
