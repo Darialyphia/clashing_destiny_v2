@@ -159,7 +159,8 @@ describe('Starfire Scarab', () => {
     it('does not let Kaleos Xaan offer a swap it cannot make', async () => {
       const { session, scarab } = await setup();
       const kaleos = await session.addMinionToBoard(p1, 'kaleos-xaan', LEFT, 1);
-      const inBase = await session.addMinionToBoard(p1, sturdy.id, BASE, 0);
+      await session.addMinionToBoard(p1, sturdy.id, BASE, 0);
+      const elsewhere = await session.addMinionToBoard(p1, sturdy.id, RIGHT, 0);
       await refreshAuras(scarab);
 
       const attacking = attack(session, kaleos, scarab);
@@ -171,9 +172,8 @@ describe('Starfire Scarab', () => {
       await session.cancelInteraction(p1);
       await attacking;
 
-      // only the ally on the same battlefield
-      expect(targets).toHaveLength(1);
-      expect(targets).not.toContain(inBase.id);
+      // not the ally in base, where Kaleos cannot go
+      expect(targets).toEqual([elsewhere.id]);
     });
 
     it('does not affect its allies, nor enemies elsewhere', async () => {

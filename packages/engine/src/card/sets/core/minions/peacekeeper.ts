@@ -14,7 +14,7 @@ export const peacekeeper: MinionBlueprint = {
   id: 'peacekeeper',
   name: 'Peacekeeper',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> While I'm ready and you have more influence than your opponent here, enemies here cannot attack.
+  <rt-location locations="battlefield"></rt-location> While I am ready and you have more influence than your opponent here, enemies here cannot attack.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

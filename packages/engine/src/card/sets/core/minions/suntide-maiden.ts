@@ -24,7 +24,7 @@ export const suntideMaiden: MinionBlueprint = {
   id: 'suntide-maiden',
   name: 'Suntide Maiden',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: gain ${formatStatsBuff(CONFIG.ZEAL_BUFF)} and <rt-timing>End of Turn</rt-timing>: heal me and my allies here for ${CONFIG.HEAL}.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: gain ${formatStatsBuff(CONFIG.ZEAL_BUFF)} and \n<rt-timing>End of Turn</rt-timing>: heal me and my allies here for ${CONFIG.HEAL}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

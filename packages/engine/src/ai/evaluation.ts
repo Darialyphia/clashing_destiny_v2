@@ -221,14 +221,18 @@ export const evaluateMinionSummoned = (
   owner: Player,
   player: Player,
   minion: { atk: number; commandment: number; maxHp: number },
-  { thisTurnOnly = false }: { thisTurnOnly?: boolean } = {}
+  {
+    thisTurnOnly = false,
+    exhausted = false
+  }: { thisTurnOnly?: boolean; exhausted?: boolean } = {}
 ) =>
   fromPerspectiveOf(
     owner,
     player,
     stats(minion.atk + minion.commandment + minion.maxHp) *
       IN_BASE_THREAT_MODIFIER *
-      (thisTurnOnly ? TEMPORARY_BUFF_VALUE_MODIFIER : 1)
+      (thisTurnOnly ? TEMPORARY_BUFF_VALUE_MODIFIER : 1) *
+      (exhausted ? EXHAUSTED_THREAT_MODIFIER : 1)
   );
 
 /**
@@ -620,8 +624,6 @@ export const evaluateMinionStatsInHand = (minion: MinionCard) =>
 
 // moving then acting takes two actions, so the reward is worth less than acting right away
 const MOVE_REWARD_MODIFIER = 0.75;
-// a minion played now still has to move, then act, before it pays off: two actions more than acting right away
-const PLAYED_MINION_ACTION_MODIFIER = MOVE_REWARD_MODIFIER * MOVE_REWARD_MODIFIER;
 // an enemy at the battlefield could destroy it before it acts there
 const THREATENED_IMPACT_MODIFIER = 0.5;
 
@@ -646,31 +648,61 @@ const getBestSafeKillOnBattlefield = (
 };
 
 /**
- * what a minion in hand can achieve this turn if it is played, then moved to a battlefield:
+ * what a minion in hand can achieve this turn at a battlefield:
  * - its influence, if scoring there changes the battlefield's result
  * - its attack, if it can destroy an enemy there and survive
- * discounted for the actions it takes, and when an enemy there could destroy it first
+ * discounted for each action the opponent gets before it acts, and when an enemy there could destroy it first:
+ * playing it hands them the initiative unless it has Instant, and so does moving it there unless it has Airdrop
  */
-export const evaluatePlayedMinionImpact = (game: Game, minion: MinionCard) => {
+const evaluatePlayedMinionImpactAt = (
+  game: Game,
+  minion: MinionCard,
+  zone: BattlefieldZone
+) => {
   const player = minion.player;
-  const values = BATTLEFIELD_ZONES.filter(zone =>
-    getBattlefield(player, zone).spaces.some(space => space.isEmpty)
-  ).map(zone => {
-    const reward = Math.max(
-      evaluateScoringSwing(game, minion, zone),
-      getBestSafeKillOnBattlefield(game, minion, zone)
-    );
-    const threatModifier = isThreatenedOnBattlefield(minion, zone)
+  if (!getBattlefield(player, zone).spaces.some(space => space.isEmpty)) return 0;
+
+  const reward = Math.max(
+    evaluateScoringSwing(game, minion, zone),
+    getBestSafeKillOnBattlefield(game, minion, zone)
+  );
+  const playModifier = minion.shouldSwitchInitiativeAfterPlay ? MOVE_REWARD_MODIFIER : 1;
+  const moveModifier = minion.canBePlayedAtBattlefield ? 1 : MOVE_REWARD_MODIFIER;
+  const actsRightAway = playModifier === 1 && moveModifier === 1;
+  const threatModifier =
+    !actsRightAway && isThreatenedOnBattlefield(minion, zone)
       ? THREATENED_IMPACT_MODIFIER
       : 1;
-    return applySecretRisk(
-      player,
-      zone,
-      reward * PLAYED_MINION_ACTION_MODIFIER * threatModifier
-    );
-  });
 
-  return Math.max(0, ...values);
+  return applySecretRisk(
+    player,
+    zone,
+    reward * playModifier * moveModifier * threatModifier
+  );
+};
+
+/**
+ * what a minion in hand can achieve this turn at the battlefield where it is worth the most
+ */
+export const evaluatePlayedMinionImpact = (game: Game, minion: MinionCard) =>
+  Math.max(
+    0,
+    ...BATTLEFIELD_ZONES.map(zone => evaluatePlayedMinionImpactAt(game, minion, zone))
+  );
+
+/**
+ * the worth of playing a minion at a space rather than another:
+ * the base keeps it safe and flexible, a battlefield is better only if it has something to achieve there this turn
+ */
+export const evaluateSummonPosition = (
+  game: Game,
+  minion: MinionCard,
+  space: BoardSpace
+) => {
+  const { zone } = space.position;
+  return zone === CARD_LOCATIONS.BASE
+    ? 0
+    : evaluatePlayedMinionImpactAt(game, minion, zone);
 };
 
 /**

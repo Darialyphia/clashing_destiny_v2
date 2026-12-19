@@ -10,6 +10,7 @@ import {
   BATTLEFIELD_ZONES,
   evaluateStatBuff,
   getBattlefield,
+  isThreatenedOnBattlefield,
   predictCombat,
   type BattlefieldZone,
   type StatsBuff
@@ -139,6 +140,21 @@ export const channelTrait = (
     }
   };
 };
+
+/**
+ * how many other allies of a minion the opponent could destroy by attacking this turn
+ * each ready enemy attacks once: it cannot destroy more than one
+ */
+export const countAlliesAtRisk = (card: MinionCard) =>
+  BATTLEFIELD_ZONES.reduce((total, zone) => {
+    const threatened = getMinionsAt(card.player, zone).filter(
+      ally => !ally.equals(card) && isThreatenedOnBattlefield(ally, zone)
+    );
+    const attackers = getMinionsAt(card.player.opponent, zone).filter(
+      enemy => !enemy.isExhausted
+    );
+    return total + Math.min(threatened.length, attackers.length);
+  }, 0);
 
 /**
  * Zeal X: the effect is active while the minion is on a battlefield where its owner has at least X influence

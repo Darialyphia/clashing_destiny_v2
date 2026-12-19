@@ -40,6 +40,7 @@ import { PointAOEShape } from '../../aoe/point.aoe-shape';
 import { AOE_TARGETING_TYPE } from '../../aoe/aoe-shape';
 import { match } from 'ts-pattern';
 import { isDefined } from '@game/shared';
+import { evaluateSummonPosition } from '../../ai/evaluation';
 
 export type SerializedMinionCard = SerializedCard & {
   potentialAttackTargets: string[];
@@ -507,10 +508,10 @@ export class MinionCard extends Card<
     await this.move(space.position.zone, space.position.index);
   }
 
-  private async summon(position: BoardSpace, shouldExhaust = true) {
+  private async summon(position: BoardSpace, shouldExhaust = false) {
     await this.removeFromCurrentLocation();
     position.placeCard(this);
-    if (this.hasSummoningSickness && shouldExhaust) {
+    if (this.hasSummoningSickness || shouldExhaust) {
       await this.exhaust();
     }
     await this.blueprint.onPlay(this.game, this);
@@ -595,7 +596,8 @@ export class MinionCard extends Card<
           player: this.player
         }),
       aiHints: {
-        shouldPick: () => 1
+        // always above passing: the AI already chose to play the minion
+        shouldPick: space => 1 + evaluateSummonPosition(this.game, this, space)
       }
     });
 

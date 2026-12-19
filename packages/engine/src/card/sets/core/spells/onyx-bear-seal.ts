@@ -64,7 +64,7 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
       card.isFoil,
       card.foilEffectId
     );
-    await token.playImmediatelyAt(space, { shouldExhaust: true });
+    await token.playImmediatelyAt(space, { shouldExhaust: false });
     if (target.isExhausted) {
       await token.exhaust();
     }

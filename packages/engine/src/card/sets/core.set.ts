@@ -163,6 +163,26 @@ import { riftWalker } from './core/minions/rift-walker';
 import { aethermaster } from './core/minions/aethermaster';
 import { dioltas } from './core/minions/dioltas';
 import { frostboneNaga } from './core/minions/frostbone-naga';
+import { wraithling } from './core/minions/wraithling';
+import { gloomchaser } from './core/minions/gloomchaser';
+import { shadowWatcher } from './core/minions/shadow-watcher';
+import { nightsorrowAssassin } from './core/minions/nightsorrow-assassin';
+import { shadowDancer } from './core/minions/shadow-dancer';
+import { bloodmoonPriestess } from './core/minions/bloodmoon-priestess';
+import { blackSolus } from './core/minions/black-solus';
+import { arcaneDevourer } from './core/minions/arcane-devourer';
+import { nocturne } from './core/minions/nocturne';
+import { reaperOfTheNineMoons } from './core/minions/reaper-of-the-nine-moons';
+import { spectralRevenant } from './core/minions/spectral-revenant';
+import { furiosa } from './core/minions/furiosa';
+import { lilitheBlightchaser } from './core/minions/lilithe-blightchaser';
+import { abyssalCrawler } from './core/minions/abyssal-crawler';
+import { boneCrusher } from './core/minions/bone-crusher';
+import { skullProphet } from './core/minions/skull-prophet';
+import { gibbet } from './core/minions/gibbet';
+import { klaxon } from './core/minions/klaxon';
+import { nightshroud } from './core/minions/nightshroud';
+import { bloodSiren } from './core/minions/blood-siren';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -330,6 +350,26 @@ export const coreSet: CardSet = {
     riftWalker,
     aethermaster,
     dioltas,
-    frostboneNaga
+    frostboneNaga,
+    wraithling,
+    gloomchaser,
+    shadowWatcher,
+    nightsorrowAssassin,
+    shadowDancer,
+    bloodmoonPriestess,
+    blackSolus,
+    arcaneDevourer,
+    nocturne,
+    reaperOfTheNineMoons,
+    spectralRevenant,
+    furiosa,
+    lilitheBlightchaser,
+    abyssalCrawler,
+    boneCrusher,
+    skullProphet,
+    gibbet,
+    klaxon,
+    nightshroud,
+    bloodSiren
   ]
 };

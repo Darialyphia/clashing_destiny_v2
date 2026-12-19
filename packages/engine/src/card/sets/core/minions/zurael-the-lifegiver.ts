@@ -74,7 +74,7 @@ export const zuraelTheLifegiver: MinionBlueprint = {
                 event.data.card.isFoil,
                 event.data.card.foilEffectId
               );
-              await copy.playImmediatelyAt(space, { shouldExhaust: true });
+              await copy.playImmediatelyAt(space, { shouldExhaust: false });
             }
           }),
           // losing an ally is softened by its copy coming back

@@ -20,7 +20,7 @@ export const soulArbiter: MinionBlueprint = {
   id: 'soul-arbiter',
   name: 'Soul Arbiter',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: Cards in your opponent's hand cost <rt-mana>${CONFIG.TAX}</rt-mana> more.
+  <rt-keyword>Channel</rt-keyword>: Increase the cost of cards in your opponent's hand by <rt-mana>${CONFIG.TAX}</rt-mana>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

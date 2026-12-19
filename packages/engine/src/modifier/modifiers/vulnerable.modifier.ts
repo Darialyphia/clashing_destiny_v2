@@ -3,28 +3,42 @@ import type { AnyCard } from '../../card/entities/card.entity';
 import type { MinionCard } from '../../card/entities/minion.entity';
 import type { Game } from '../../game/game';
 import { MinionInterceptorModifierMixin } from '../mixins/interceptor.mixin';
+import { KeywordModifierMixin } from '../mixins/keyword.mixin';
+import { RemoveOnLeaveBoardModifierMixin } from '../mixins/remove-on-destroyed';
 import type { ModifierMixin } from '../modifier-mixin';
 import { Modifier } from '../modifier.entity';
 
-export class VulnerableModifier<T extends MinionCard> extends Modifier<T> {
+export class VulnerableModifier extends Modifier<MinionCard> {
   constructor(
     game: Game,
     source: AnyCard,
-    options: { amount: number; mixins?: ModifierMixin<T>[] } = { mixins: [], amount: 1 }
+    {
+      amount,
+      auraType,
+      mixins
+    }: {
+      amount: number;
+      // for auras: a type of its own, so that losing the aura takes back its stacks and nothing else
+      auraType?: string;
+      mixins?: ModifierMixin<MinionCard>[];
+    }
   ) {
-    super(KEYWORDS.VULNERABLE.id, game, source, {
+    super(auraType ?? KEYWORDS.VULNERABLE.id, game, source, {
       icon: 'icons/keyword-vulnerable',
-      name: KEYWORDS.VULNERABLE.name,
-      description: KEYWORDS.VULNERABLE.description,
-      isUnique: true,
+      name: () => KEYWORDS.VULNERABLE.name.replace('X', this.stacks.toString()),
+      description: () =>
+        KEYWORDS.VULNERABLE.description.replace('X', this.stacks.toString()),
+      isUnique: !auraType,
+      stacks: amount,
       mixins: [
+        new KeywordModifierMixin(game, KEYWORDS.VULNERABLE),
+        new RemoveOnLeaveBoardModifierMixin(game),
         new MinionInterceptorModifierMixin(game, {
           key: 'receivedDamage',
-          interceptor: damage => {
-            return Math.max(0, damage + options.amount);
-          }
+          // an attack or effect dealing no damage still deals none
+          interceptor: damage => (damage > 0 ? damage + this.stacks : damage)
         }),
-        ...(options.mixins || [])
+        ...(mixins ?? [])
       ]
     });
   }

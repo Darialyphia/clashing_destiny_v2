@@ -133,17 +133,15 @@ describe('Kaleos Xaan', () => {
     expect(session.game.turnSystem.initiativePlayer.id).toBe(p2);
   });
 
-  it('can swap with an ally on the same battlefield', async () => {
+  it('does not ask when the only other ally is on the same battlefield', async () => {
     const { session, kaleos, enemy } = await setup();
     const ally = await session.addMinionToBoard(p1, dummy.id, LEFT, 1);
 
-    const attacking = attack(session, kaleos, enemy);
-    await waitForSwapPrompt(session);
-    await selectCard(session, ally);
-    await attacking;
+    await attack(session, kaleos, enemy);
 
-    expect(kaleos.position).toBe(session.getBoardSpace(p1, LEFT, 1));
-    expect(ally.position).toBe(session.getBoardSpace(p1, LEFT, 0));
+    expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+    expect(kaleos.position).toBe(session.getBoardSpace(p1, LEFT, 0));
+    expect(ally.position).toBe(session.getBoardSpace(p1, LEFT, 1));
   });
 
   it('can decline the swap', async () => {

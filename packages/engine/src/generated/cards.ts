@@ -170,6 +170,26 @@ export const cards = {
 "aethermaster": "aethermaster",
 "dioltas": "dioltas",
 "frostbone-naga": "frostbone-naga",
+"wraithling": "wraithling",
+"gloomchaser": "gloomchaser",
+"shadow-watcher": "shadow-watcher",
+"nightsorrow-assassin": "nightsorrow-assassin",
+"shadow-dancer": "shadow-dancer",
+"bloodmoon-priestess": "bloodmoon-priestess",
+"black-solus": "black-solus",
+"arcane-devourer": "arcane-devourer",
+"nocturne": "nocturne",
+"reaper-of-the-nine-moons": "reaper-of-the-nine-moons",
+"spectral-revenant": "spectral-revenant",
+"furiosa": "furiosa",
+"lilithe-blightchaser": "lilithe-blightchaser",
+"abyssal-crawler": "abyssal-crawler",
+"bone-crusher": "bone-crusher",
+"skull-prophet": "skull-prophet",
+"gibbet": "gibbet",
+"klaxon": "klaxon",
+"nightshroud": "nightshroud",
+"blood-siren": "blood-siren",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -366,7 +386,26 @@ export const collectableCards = {
 "rift-walker": "rift-walker",
 "aethermaster": "aethermaster",
 "dioltas": "dioltas",
-"frostbone-naga": "frostbone-naga"
+"frostbone-naga": "frostbone-naga",
+"gloomchaser": "gloomchaser",
+"shadow-watcher": "shadow-watcher",
+"nightsorrow-assassin": "nightsorrow-assassin",
+"shadow-dancer": "shadow-dancer",
+"bloodmoon-priestess": "bloodmoon-priestess",
+"black-solus": "black-solus",
+"arcane-devourer": "arcane-devourer",
+"nocturne": "nocturne",
+"reaper-of-the-nine-moons": "reaper-of-the-nine-moons",
+"spectral-revenant": "spectral-revenant",
+"furiosa": "furiosa",
+"lilithe-blightchaser": "lilithe-blightchaser",
+"abyssal-crawler": "abyssal-crawler",
+"bone-crusher": "bone-crusher",
+"skull-prophet": "skull-prophet",
+"gibbet": "gibbet",
+"klaxon": "klaxon",
+"nightshroud": "nightshroud",
+"blood-siren": "blood-siren"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1512,6 +1551,146 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "epic",
     "kind": "MINION",
     "factionId": "NEUTRAL"
+  },
+  {
+    "id": "wraithling",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "gloomchaser",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "shadow-watcher",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "nightsorrow-assassin",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "shadow-dancer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "bloodmoon-priestess",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "black-solus",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "arcane-devourer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "nocturne",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "reaper-of-the-nine-moons",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "spectral-revenant",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "furiosa",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "lilithe-blightchaser",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "abyssal-crawler",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "bone-crusher",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "skull-prophet",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "gibbet",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "klaxon",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "nightshroud",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "blood-siren",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "ABYSSIAN"
   }
 ],
 "TUTORIAL": [
@@ -1920,6 +2099,26 @@ export const cardShortIds: Record<string, number> = {
 "aethermaster": 201,
 "dioltas": 202,
 "frostbone-naga": 203,
+"wraithling": 204,
+"gloomchaser": 205,
+"shadow-watcher": 206,
+"nightsorrow-assassin": 207,
+"shadow-dancer": 208,
+"bloodmoon-priestess": 209,
+"black-solus": 210,
+"arcane-devourer": 211,
+"nocturne": 212,
+"reaper-of-the-nine-moons": 213,
+"spectral-revenant": 214,
+"furiosa": 215,
+"lilithe-blightchaser": 216,
+"abyssal-crawler": 217,
+"bone-crusher": 218,
+"skull-prophet": 219,
+"gibbet": 220,
+"klaxon": 221,
+"nightshroud": 222,
+"blood-siren": 223,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2153,5 +2352,25 @@ export const cardIdByShortId: Record<number, string> = {
 "200": "rift-walker",
 "201": "aethermaster",
 "202": "dioltas",
-"203": "frostbone-naga"
+"203": "frostbone-naga",
+"204": "wraithling",
+"205": "gloomchaser",
+"206": "shadow-watcher",
+"207": "nightsorrow-assassin",
+"208": "shadow-dancer",
+"209": "bloodmoon-priestess",
+"210": "black-solus",
+"211": "arcane-devourer",
+"212": "nocturne",
+"213": "reaper-of-the-nine-moons",
+"214": "spectral-revenant",
+"215": "furiosa",
+"216": "lilithe-blightchaser",
+"217": "abyssal-crawler",
+"218": "bone-crusher",
+"219": "skull-prophet",
+"220": "gibbet",
+"221": "klaxon",
+"222": "nightshroud",
+"223": "blood-siren"
 } as const;

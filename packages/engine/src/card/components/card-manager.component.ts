@@ -234,10 +234,11 @@ export class CardManagerComponent {
     this.sendToDiscardPile(card);
   }
 
-  mill(amount: number) {
-    const cards = this.mainDeck.draw(amount);
+  async mill(amount: number) {
+    const cards = this.mainDeck.peek(Math.min(amount, this.mainDeck.remaining));
+    // sendToDiscardPile takes the card out of the deck itself, so that its location change is from the main deck
     for (const card of cards) {
-      this.sendToDiscardPile(card);
+      await card.sendToDiscardPile();
     }
     return cards;
   }
