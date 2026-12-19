@@ -526,14 +526,15 @@ export class MinionCard extends Card<
     return currentPhase === GAME_PHASES.PLAY_CARD || currentPhase === GAME_PHASES.MAIN;
   }
 
-  get hasAvailablePosition() {
-    return true;
+  override get hasAvailablePosition() {
+    return this.potentialSummonPositions.length > 0;
   }
 
   canPlay() {
     return this.interceptors.canPlay.getValue(
       this.canPlayBase &&
         this.isCorrectPhaseToPlay &&
+        this.hasAvailablePosition &&
         this.blueprint.canPlay(this.game, this),
       this
     );

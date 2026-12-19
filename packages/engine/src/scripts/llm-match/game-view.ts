@@ -2,7 +2,6 @@ import { isArtifact, isMinion } from '../../card/card-utils';
 import { CARD_KINDS, CARD_LOCATIONS } from '../../card/card.enums';
 import type { AnyCard } from '../../card/entities/card.entity';
 import type { BoardSpace } from '../../board/board-space.entity';
-import { defaultConfig } from '../../config';
 import type { Game } from '../../game/game';
 import { GAME_PHASES } from '../../game/game.enums';
 import { GAME_EVENTS } from '../../game/game.events';
@@ -16,9 +15,6 @@ export const ZONE_NAMES: Record<string, string> = {
 };
 
 const MAX_LOG_LINES = 30;
-
-// the win condition is checked before the turn counter goes up, so one more turn than MAX_TURNS is played
-export const LAST_TURN = defaultConfig.MAX_TURNS + 1;
 
 type LogEntry = { turn: number; text: string };
 
@@ -206,7 +202,7 @@ export class GameView {
     const revealed = opponent.cardManager.hand.filter(card => card.isRevealed);
 
     return [
-      `TURN ${this.turn} of ${LAST_TURN}. VP: you ${player.victoryPoints}, opponent ${opponent.victoryPoints} (${config.VICTORY_POINTS_TO_WIN} to win).`,
+      `TURN ${this.turn} of ${config.MAX_TURNS}. VP: you ${player.victoryPoints}, opponent ${opponent.victoryPoints} (${config.VICTORY_POINTS_TO_WIN} to win).`,
       `Initiative: ${this.who(turnSystem.initiativePlayer).toLowerCase()}. ${startsNextTurn ? 'You take' : 'The opponent takes'} the first action next turn.`,
       turnSystem.passedPlayers.some(p => p.equals(opponent))
         ? 'The opponent has just passed: if you pass too, the turn ends now.'

@@ -76,6 +76,7 @@ export class ArtifactCard extends Card<
     return this.interceptors.canPlay.getValue(
       this.isCorrectPhaseToPlay &&
         this.canPlayBase &&
+        this.hasAvailablePosition &&
         this.blueprint.canPlay(this.game, this),
       this
     );
@@ -119,6 +120,10 @@ export class ArtifactCard extends Card<
       return "You don't have enough mana.";
     }
 
+    if (!this.hasAvailablePosition) {
+      return 'You have no empty slot for this card.';
+    }
+
     return this.canPlay() ? null : 'You cannot play this card.';
   }
 
@@ -135,6 +140,10 @@ export class ArtifactCard extends Card<
 
   get potentialPlayPositions() {
     return this.player.boardSide.base.filter(space => space.isEmpty);
+  }
+
+  override get hasAvailablePosition() {
+    return this.potentialPlayPositions.length > 0;
   }
 
   private async selectPosition() {

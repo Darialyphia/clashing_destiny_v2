@@ -537,6 +537,11 @@ export abstract class Card<
     );
   }
 
+  // whether the board has room for the card, for those that need a slot
+  get hasAvailablePosition() {
+    return true;
+  }
+
   abstract canPlay(): boolean;
 
   get unplayableReason(): string | null {
@@ -566,6 +571,10 @@ export abstract class Card<
 
     if (!this.canPayManaCost) {
       return 'Cannot pay mana cost.';
+    }
+
+    if (!this.hasAvailablePosition) {
+      return 'You have no empty slot for this card.';
     }
 
     return 'You cannot play this card';

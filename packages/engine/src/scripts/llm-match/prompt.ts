@@ -2,14 +2,14 @@ import { defaultConfig as config } from '../../config';
 import { describeDeck, describeKeywords, describeMentionedCards } from './card-text';
 import type { MatchDeck } from './decks';
 import type { Decision } from './decision';
-import { LAST_TURN, type GameView } from './game-view';
+import type { GameView } from './game-view';
 
 // written from the engine: docs/RULEBOOK.md and the tutorial describe older versions of the game
 const RULES = `
 # Goal
 Two players fight over two battlefields, left and right, to earn Victory Points (VP).
 At the end of each turn, on each battlefield, the player with the most influence gains 1 VP. A tie gives nothing. So at most 2 VP are awarded per turn, however large the lead.
-The first player to have ${config.VICTORY_POINTS_TO_WIN} VP at the end of a turn wins. At the end of turn ${LAST_TURN}, the player with the most VP wins. There is no hero and no life total: killing minions only matters because it changes who wins battlefields.
+The first player to have ${config.VICTORY_POINTS_TO_WIN} VP at the end of a turn wins. At the end of turn ${config.MAX_TURNS}, the player with the most VP wins. There is no hero and no life total: killing minions only matters because it changes who wins battlefields.
 
 # Influence
 Influence is a total kept by each player on each battlefield. It starts at 0 every turn and is lost at the end of the turn.
