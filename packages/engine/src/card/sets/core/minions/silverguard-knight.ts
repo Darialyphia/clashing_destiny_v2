@@ -12,7 +12,7 @@ import { zealTrait } from '../../../../ai/minion-traits';
 import { evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
-  ZEAL: 2,
+  ZEAL: 3,
   DEFENDER: 2
 };
 
@@ -20,7 +20,7 @@ export const silverGuardKnight: MinionBlueprint = {
   id: 'silverguard-knight',
   name: 'Silverguard Knight',
   description: dedent /*html*/ `
-  <rt-keyword>Protector</rt-keyword> <rt-keyword>Defender ${CONFIG.DEFENDER}</rt-keyword>.
+  <rt-keyword>Protector</rt-keyword>, <rt-keyword>Defender ${CONFIG.DEFENDER}</rt-keyword>.
   <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: I gain <rt-keyword>Vigilant</rt-keyword>.
   `,
   collectable: true,

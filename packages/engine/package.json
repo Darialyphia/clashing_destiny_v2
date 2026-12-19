@@ -4,6 +4,7 @@
   "main": "./src/index.ts",
   "type": "module",
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@game/tsconfig": "*",
     "@types/deep-equal": "^1.0.4",
     "@types/lodash-es": "^4.17.12",
@@ -33,6 +34,7 @@
     "test:type-check": "tsc --project tsconfig.test.json",
     "lint": "eslint ./src --fix",
     "fix-circular-deps": "dpdm -T --no-tree ./src/**/*.ts",
-    "generate-cards": "tsx ./src/scripts/generate-card-dict.ts"
+    "generate-cards": "tsx ./src/scripts/generate-card-dict.ts",
+    "llm-match": "tsx --env-file-if-exists=.env ./src/scripts/llm-match/index.ts"
   }
 }

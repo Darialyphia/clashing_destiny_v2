@@ -17,7 +17,7 @@ export const crimsonStalker: MinionBlueprint = {
   name: 'Crimson Stalker',
   description: dedent /*html*/ `
   <rt-keyword>Stealth</rt-keyword>.
-  <rt-timing>Once per turn</rt-timing> When an enemy minion moves to a battlefield, you may pay  move me in front of it and ready me.
+  <rt-timing>Once per turn</rt-timing> When an enemy minion moves to a battlefield, you may move me in front of it and ready me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
