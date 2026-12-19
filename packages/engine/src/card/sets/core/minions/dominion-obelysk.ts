@@ -77,7 +77,7 @@ export const dominionObelysk: MinionBlueprint = {
             shouldPick: () => 1
           }
         }),
-      manaCost: 1,
+      manaCost: 0,
       // the Dervish is Ephemeral: it is only around this turn
       aiHints: {
         shouldUse: (game, card) =>

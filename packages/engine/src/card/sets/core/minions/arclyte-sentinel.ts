@@ -43,7 +43,7 @@ export const arclyteSentinel: MinionBlueprint = {
   tags: [],
   atk: 2,
   maxHp: 4,
-  commandment: 2,
+  commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

@@ -1,25 +1,36 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  isMinion,
-  singleEnemyMinionTargetRules,
-  singleEnemyTargetRules
-} from '../../../card-utils';
+import { battlefieldTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { MinionCard } from '../../../entities/minion.entity';
+import type { AnyCard } from '../../../entities/card.entity';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import {
+  BATTLEFIELD_ZONES,
+  evaluateBurn,
+  type BattlefieldZone
+} from '../../../../ai/evaluation';
+import { getMinionsAt } from '../../../../ai/minion-traits';
+import { spellPersona } from '../../../../ai/spell-personas';
 
 const CONFIG = {
-  BURN: 1
+  BURN: 2
 };
 
-export const corpseCombustion: SpellBlueprint<MinionCard> = {
+const getEnemiesAt = (card: AnyCard, zone: string) =>
+  getMinionsAt(card.player.opponent, zone as BattlefieldZone);
+
+const evaluateCombustion = (card: AnyCard, zone: string) =>
+  getEnemiesAt(card, zone).reduce(
+    (total, enemy) => total + evaluateBurn(card.player, enemy, CONFIG.BURN),
+    0
+  );
+
+export const corpseCombustion: SpellBlueprint = {
   id: 'corpseCombustion',
-  name: 'Corpse Combustion',
+  name: 'Combustion',
   description: dedent /*html*/ `
-  Destroy a minion with <rt-keyword>Burn</rt-keyword>. Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to adjacent enemies.
+  Enemies at target battlefield gain <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -36,38 +47,33 @@ export const corpseCombustion: SpellBlueprint<MinionCard> = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.FAST,
   tags: [],
+  shouldHideTargetArrows: true,
   canPlay: (game, card) =>
-    singleEnemyMinionTargetRules.canPlay(game, card, minion =>
-      minion.modifiers.has(BurnModifier)
+    battlefieldTargetRules.canPlay(
+      game,
+      ({ space }) => getEnemiesAt(card, space.position.zone).length > 0
     ),
   getTargets: (game, card) =>
-    singleEnemyMinionTargetRules.getTargets({
+    battlefieldTargetRules.getTargets({
       game,
       card,
-      timeoutFallback: singleEnemyTargetRules.defaultTimeoutFallback(game, card),
+      label: 'Select a battlefield',
+      predicate: ({ space }) => getEnemiesAt(card, space.position.zone).length > 0,
       canCancel: true,
-      predicate: minion => minion.modifiers.has(BurnModifier),
       aiHints: {
-        shouldPick: () => 1
+        shouldPick: space => evaluateCombustion(card, space.position.zone)
       }
     }),
   async onInit() {},
   async onPlay(game, card, targets) {
-    const [target] = targets.cards;
-    if (!target) return;
+    const [space] = targets.spaces;
+    if (!space) return;
 
-    const adjacent = target.position?.adjacentCards?.filter(isMinion) ?? [];
-    await target.destroy(card);
-
-    for (const adj of adjacent) {
-      await adj.modifiers.add(
-        new BurnModifier(game, card, {
-          stacks: CONFIG.BURN
-        })
-      );
+    for (const enemy of getEnemiesAt(card, space.position.zone)) {
+      await enemy.modifiers.add(new BurnModifier(game, card, { stacks: CONFIG.BURN }));
     }
   },
-  aiHints: {
-    shouldPlay: () => 1
-  }
+  aiHints: spellPersona((_game, card) =>
+    Math.max(...BATTLEFIELD_ZONES.map(zone => evaluateCombustion(card, zone)))
+  )
 };

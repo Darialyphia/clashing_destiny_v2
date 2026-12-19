@@ -205,6 +205,12 @@ export const evaluateManaGained = (owner: Player, player: Player, amount: number
   fromPerspectiveOf(owner, player, amount * MANA_VALUE);
 
 /**
+ * the worth for a player of a minion gaining Burn: the mana its owner has to pay to score with it
+ */
+export const evaluateBurn = (player: Player, target: MinionCard, stacks: number) =>
+  evaluateManaGained(target.player.opponent, player, stacks) * getThreatModifier(target);
+
+/**
  * Summons
  */
 

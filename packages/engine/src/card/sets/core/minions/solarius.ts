@@ -15,7 +15,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
   ZEAL: 3,
-  BUFF: { cmd: 1, atk: 1, hp: 1 }
+  BUFF: { cmd: 0, atk: 1, hp: 1 }
 };
 
 export const solarius: MinionBlueprint = {
@@ -36,7 +36,7 @@ export const solarius: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 5,
   manaSupply: 2,
   level: 3,
   exp: 1,

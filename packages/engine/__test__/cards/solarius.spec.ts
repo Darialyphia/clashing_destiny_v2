@@ -45,7 +45,7 @@ describe('Solarius', () => {
     await session.dispatch({ type: 'score', payload: { playerId, minionId: minion.id } });
   };
 
-  it('gives its allies here +1/+1/+1, not itself, when it scores with Zeal', async () => {
+  it('gives its allies here +0/+1/+1, not itself, when it scores with Zeal', async () => {
     const session = await start();
     // 2/2/4, its 2 influence brings the battlefield to the 3 Zeal needs
     const solarius = await session.addMinionToBoard(p1, 'solarius', LEFT, 0);
@@ -54,7 +54,7 @@ describe('Solarius', () => {
 
     await score(session, solarius);
 
-    expect(statsOf(ally)).toEqual([1, 2, 5]);
+    expect(statsOf(ally)).toEqual([0, 2, 5]);
     expect(statsOf(solarius)).toEqual([2, 2, 4]);
   });
 
@@ -93,7 +93,7 @@ describe('Solarius', () => {
     await solarius.wakeUp();
     await score(session, solarius);
 
-    expect(statsOf(ally)).toEqual([2, 3, 6]);
+    expect(statsOf(ally)).toEqual([0, 3, 6]);
   });
 
   it('makes the AI keener to score once its score would reach Zeal', async () => {

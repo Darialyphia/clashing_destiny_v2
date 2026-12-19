@@ -1,44 +1,30 @@
-import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { defaultAIMinion } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
-import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
+import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
+import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
+import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { channelTrait, type MinionTargeting } from '../../../../ai/minion-traits';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
-import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
-import { targetedAbilityHints } from '../../../../ai/ability-hints';
 
 const CONFIG = {
-  ENEMY_DEBUFF: { cmd: -1, atk: -1, hp: -1 }
-};
-
-const isSwapTarget = (card: MinionCard) => (minion: MinionCard) =>
-  minion.isOnBattlefield && card.canSwapPositionWith(minion);
-
-const swap: MinionTargeting = {
-  getCandidates: (game, card) =>
-    singleAllyMinionTargetRules.getCandidates(game, card, isSwapTarget(card)),
-  // I end up where the ally was: the enemies there are debuffed
-  evaluate: (game, card, target) =>
-    card.player.enemyMinions
-      .filter(enemy => enemy.location === target.location)
-      .reduce(
-        (total, enemy) =>
-          total + evaluateStatBuff(game, card.player, enemy, CONFIG.ENEMY_DEBUFF),
-        0
-      )
+  EMPOWERED_BUFF: { cmd: 1, atk: 1, hp: 1 },
+  CARDS_RESERVED: 1
 };
 
 export const zephyr: MinionBlueprint = {
   id: 'zephyr',
   name: 'Zephyr',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: <rt-keyword>Empower me<rt-keyword>.
+  When a minion with <rt-keyword>Burn</rt-keyword> scores, <rt-keyword>Empower</rt-keyword> me.
+  While <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)} and <rt-timing>End of turn</rt-timing>: <rt-keyword>Reserve</rt-keyword> a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -63,65 +49,60 @@ export const zephyr: MinionBlueprint = {
   maxHp: 3,
   commandment: 2,
   canPlay: () => true,
-  abilities: [
-    {
-      id: 'zephyr-ability',
-      label: 'Move me and debuff enemies',
-      description:
-        '<rt-keyword>Disempower</rt-keyword> me. Swap my position with an ally minion at a battlefield, then give enemies at this battlefield -1/-1/-1.',
-      manaCost: 1,
-      canUse: (game, card) =>
-        card.modifiers.has(EmpoweredModifier) &&
-        singleAllyMinionTargetRules.canPlay(game, card, isSwapTarget(card)),
-      getTargets: (game, card) =>
-        singleAllyMinionTargetRules.getTargets({
-          game,
-          card,
-          predicate: isSwapTarget(card),
-          aiHints: {
-            shouldPick: pickTarget(swap)
-          },
-          timeoutFallback: []
-        }),
-      async onResolve(game, card, targets) {
-        const target = targets.cards[0] as MinionCard;
-        if (!target) return;
-
-        await card.modifiers.remove(EmpoweredModifier);
-
-        await card.player.boardSide.swapMinionPositions(card, target);
-
-        const enemies = card.player.enemyMinions.filter(
-          minion => minion.location === card.location
-        );
-
-        for (const enemy of enemies) {
-          await enemy.modifiers.add(
-            new SimpleStatsBuffModifier('zephyr-debuff', game, card, {
-              ...CONFIG.ENEMY_DEBUFF
-            })
-          );
-        }
-      },
-      aiHints: targetedAbilityHints(swap)
-    }
-  ],
+  abilities: [],
   async onInit(game, card) {
+    const isEmpowered = () => card.modifiers.has(EmpoweredModifier);
+
     await card.modifiers.add(
-      new ChannelModifier('zephyr-channel', game, card, {
-        async handler() {
-          if (card.modifiers.has(EmpoweredModifier)) return;
-          await card.modifiers.add(new EmpoweredModifier(game, card));
-        }
+      new WhileOnBoardModifier<MinionCard>('zephyr-empower', game, card, {
+        mixins: [
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.AFTER_SCORE,
+            filter: event =>
+              !isEmpowered() && event.data.card.modifiers.has(BurnModifier),
+            async handler() {
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Zephyr is empowered.'
+                })
+              );
+              await card.modifiers.add(new EmpoweredModifier(game, card));
+            }
+          })
+        ]
+      })
+    );
+
+    await card.modifiers.add(
+      new SimpleStatsBuffModifier('zephyr-empowered-buff', game, card, {
+        ...CONFIG.EMPOWERED_BUFF,
+        mixins: [new TogglableModifierMixin(game, isEmpowered)]
+      })
+    );
+
+    await card.modifiers.add(
+      new WhileOnBoardModifier<MinionCard>('zephyr-empowered-reserve', game, card, {
+        mixins: [
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.TURN_END,
+            filter: isEmpowered,
+            async handler() {
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Zephyr reserves a card.'
+                })
+              );
+              await card.player.cardManager.drawIntoReserve(CONFIG.CARDS_RESERVED);
+            }
+          })
+        ]
       })
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(
-    defaultAIMinion,
-    // the Channel is only worth something until I am Empowered
-    channelTrait((game, card) =>
-      card.modifiers.has(EmpoweredModifier) ? 0 : evaluateBestTarget(game, card, swap)
-    )
-  )
+  aiHints: defaultAIMinion
 };

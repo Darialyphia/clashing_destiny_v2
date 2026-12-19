@@ -1,8 +1,9 @@
 import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isMinion } from '../../../card-utils';
+import { defaultCardArt, isMinion, formatStatsBuff } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { isDefined } from '@game/shared';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -11,18 +12,19 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { GAME_EVENTS } from '../../../../game/game.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { zealTrait, getMinionsAt } from '../../../../ai/minion-traits';
-import { evaluateHeal } from '../../../../ai/evaluation';
+import { evaluateHeal, evaluateStatBuff } from '../../../../ai/evaluation';
 
 const CONFIG = {
-  ZEAL: 5,
-  HEAL: 3
+  ZEAL: 4,
+  HEAL: 2,
+  ZEAL_BUFF: { cmd: 1, atk: 0, hp: 0 }
 };
 
 export const suntideMaiden: MinionBlueprint = {
   id: 'suntide-maiden',
   name: 'Suntide Maiden',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: gain <rt-timing>End of Turn</rt-timing>: heal me and my allies here for ${CONFIG.HEAL}.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: gain ${formatStatsBuff(CONFIG.ZEAL_BUFF)} and <rt-timing>End of Turn</rt-timing>: heal me and my allies here for ${CONFIG.HEAL}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,7 +47,7 @@ export const suntideMaiden: MinionBlueprint = {
   tags: [],
   atk: 1,
   maxHp: 4,
-  commandment: 3,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
@@ -53,6 +55,12 @@ export const suntideMaiden: MinionBlueprint = {
       new ZealModifier('suntide-maiden-zeal', game, card, {
         amount: CONFIG.ZEAL,
         zealedModifiers: [
+          new SimpleStatsBuffModifier<MinionCard>(
+            'suntide-maiden-zeal-buff',
+            game,
+            card,
+            CONFIG.ZEAL_BUFF
+          ),
           new Modifier<MinionCard>('suntide-maiden-end-of-turn-heal', game, card, {
             mixins: [
               new GameEventModifierMixin(game, {
@@ -85,7 +93,9 @@ export const suntideMaiden: MinionBlueprint = {
         ...getMinionsAt(card.player, zone).filter(ally => !ally.equals(card))
       ].reduce(
         (total, ally) => total + evaluateHeal(game, card.player, ally, CONFIG.HEAL),
-        0
+        evaluateStatBuff(game, card.player, card, CONFIG.ZEAL_BUFF, {
+          thisTurnOnly: true
+        })
       )
     )
   )

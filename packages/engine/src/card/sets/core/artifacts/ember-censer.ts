@@ -10,8 +10,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { artifactPersona } from '../../../../ai/artifact-personas';
-import { evaluateDamage } from '../../../../ai/evaluation';
-import { AbilityDamage } from '../../../../utils/damage';
+import { evaluateBurn } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BURN: 1,
@@ -73,13 +72,11 @@ export const emberCenser: ArtifactBlueprint = {
     );
   },
   async onPlay() {},
-  // Burn damages each enemy at the start of every turn: worth that damage for each turn the censer lasts
+  // it burns every enemy again for each turn it lasts
   aiHints: artifactPersona(
     (game, card) =>
       card.player.enemyMinions.reduce(
-        (total, enemy) =>
-          total +
-          evaluateDamage(game, card.player, enemy, new AbilityDamage(CONFIG.BURN)),
+        (total, enemy) => total + evaluateBurn(card.player, enemy, CONFIG.BURN),
         0
       ) * card.remainingDurability
   )

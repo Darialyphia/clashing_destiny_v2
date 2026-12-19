@@ -7,19 +7,16 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { onMoveTrait, type MinionTargeting } from '../../../../ai/minion-traits';
-import { evaluateDamage } from '../../../../ai/evaluation';
+import { evaluateBurn } from '../../../../ai/evaluation';
 import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
-import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
-  BURN: 1
+  BURN: 2
 };
 
 const burn: MinionTargeting = {
   getCandidates: (game, card) => singleEnemyMinionTargetRules.getCandidates(game, card),
-  // Burn deals its damage at the start of every turn: worth at least one hit
-  evaluate: (game, card, target) =>
-    evaluateDamage(game, card.player, target, new AbilityDamage(CONFIG.BURN))
+  evaluate: (game, card, target) => evaluateBurn(card.player, target, CONFIG.BURN)
 };
 
 export const pyromancer: MinionBlueprint = {

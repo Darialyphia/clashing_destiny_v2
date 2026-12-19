@@ -6,14 +6,38 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import { isDefined } from '@game/shared';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
-import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
+import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { evaluateDamage } from '../../../../ai/evaluation';
-import { getMinionsAt } from '../../../../ai/minion-traits';
+import { evaluateAoeDamage, type BattlefieldZone } from '../../../../ai/evaluation';
+import { getMinionsAt, onEngageTrait } from '../../../../ai/minion-traits';
 import { AbilityDamage } from '../../../../utils/damage';
+import type { MinionCard } from '../../../entities/minion.entity';
+import type { Game } from '../../../../game/game';
 
-const CONFIG = {
-  BURN: 1
+const getBurn = (minion: MinionCard) => minion.modifiers.get(BurnModifier)?.stacks ?? 0;
+
+/**
+ * splits the damage one point at a time, never assigning a target more than what destroys it
+ */
+const splitDamage = async (
+  game: Game,
+  source: MinionCard,
+  targets: MinionCard[],
+  amount: number
+) => {
+  const assigned = new Map<MinionCard, number>();
+  for (let i = 0; i < amount; i++) {
+    const candidates = targets.filter(
+      target => target.isAlive && (assigned.get(target) ?? 0) < target.remainingHp
+    );
+    if (!candidates.length) break;
+    const target = candidates[game.rngSystem.nextInt(candidates.length - 1)];
+    assigned.set(target, (assigned.get(target) ?? 0) + 1);
+  }
+
+  for (const [target, damage] of assigned) {
+    await target.takeDamage(source, new AbilityDamage(damage));
+  }
 };
 
 export const incinera: MinionBlueprint = {
@@ -21,7 +45,7 @@ export const incinera: MinionBlueprint = {
   name: 'Incinera',
   description: dedent /*html*/ `
     <rt-keyword>Flanking</rt-keyword><br/>
-    <rt-trigger>On Score</rt-trigger>: Inflict <rt-keyword>Burn ${CONFIG.BURN}</rt-keyword> to all enemies here.
+    <rt-trigger>On Engage</rt-trigger>: Enemies here with <rt-keyword>Burn</rt-keyword> deal damage equal to their <rt-keyword>Burn</rt-keyword>, randomly split among enemies here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -50,38 +74,41 @@ export const incinera: MinionBlueprint = {
   async onInit(game, card) {
     await card.modifiers.add(new FlankingModifier(game, card));
     await card.modifiers.add(
-      new OnScoreModifier(game, card, {
+      new OnMoveModifier(game, card, {
+        location: 'battlefield',
+        fromlocation: 'base',
         async handler() {
-          if (!card.battlefield) return;
+          const enemies =
+            card.battlefield?.opponentSpaces
+              .map(space => space.card)
+              .filter(isDefined)
+              .filter(isMinion) ?? [];
 
-          const enemies = card
-            .battlefield!.opponentSpaces.map(space => space.card)
-            .filter(isDefined)
-            .filter(isMinion);
-
-          for (const enemy of enemies) {
-            await enemy.modifiers.add(
-              new BurnModifier(game, card, {
-                stacks: CONFIG.BURN
-              })
-            );
+          // every burning enemy deals its damage, even one destroyed by the others
+          const sources = enemies.map(enemy => ({ enemy, burn: getBurn(enemy) }));
+          for (const { enemy, burn } of sources) {
+            await splitDamage(game, enemy, enemies, burn);
           }
         }
       })
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(defaultAIMinion, {
-    // Burn deals its damage at the start of every turn: worth at least one hit
-    shouldScore: (game, card, base) => {
-      const zone = card.battlefield?.zone;
-      if (!zone) return base;
-      return getMinionsAt(card.player.opponent, zone).reduce(
-        (total, enemy) =>
-          total +
-          evaluateDamage(game, card.player, enemy, new AbilityDamage(CONFIG.BURN)),
-        base
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    onEngageTrait((game, card, space) => {
+      const enemies = getMinionsAt(
+        card.player.opponent,
+        space.position.zone as BattlefieldZone
       );
-    }
-  })
+      const damage = enemies.reduce((total, enemy) => total + getBurn(enemy), 0);
+      if (damage === 0) return 0;
+
+      // the split is random: the average worth of a single enemy taking it all
+      return (
+        evaluateAoeDamage(game, card.player, () => new AbilityDamage(damage), enemies) /
+        enemies.length
+      );
+    })
+  )
 };

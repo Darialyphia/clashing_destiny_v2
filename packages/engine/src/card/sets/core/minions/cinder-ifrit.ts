@@ -8,10 +8,10 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { onEnterTrait } from '../../../../ai/minion-traits';
-import { evaluateDamage } from '../../../../ai/evaluation';
+import { evaluateBurn, evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
-  BURN: 1
+  BURN: 2
 };
 
 export const cinderIfrit: MinionBlueprint = {
@@ -71,7 +71,11 @@ export const cinderIfrit: MinionBlueprint = {
     onEnterTrait((game, card) =>
       card.player.enemyMinions.reduce((total, enemy) => {
         const burn = (enemy.modifiers.get(BurnModifier)?.stacks ?? 0) + CONFIG.BURN;
-        return total + evaluateDamage(game, card.player, enemy, new AbilityDamage(burn));
+        return (
+          total +
+          evaluateBurn(card.player, enemy, CONFIG.BURN) +
+          evaluateDamage(game, card.player, enemy, new AbilityDamage(burn))
+        );
       }, 0)
     )
   )
