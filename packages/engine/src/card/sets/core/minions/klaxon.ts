@@ -11,7 +11,7 @@ import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas
 import { statAuraTrait } from '../../../../ai/minion-traits';
 
 const CONFIG = {
-  VULNERABLE: 1
+  VULNERABLE: 2
 };
 
 export const klaxon: MinionBlueprint = {

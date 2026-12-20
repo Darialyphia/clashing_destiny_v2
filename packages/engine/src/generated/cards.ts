@@ -202,6 +202,18 @@ export const cards = {
 "consuming-rebirth": "consuming-rebirth",
 "breath-of-the-unborn": "breath-of-the-unborn",
 "grasp-of-agony": "grasp-of-agony",
+"dawns-eye": "dawns-eye",
+"hexblade": "hexblade",
+"ornate-hiogi": "ornate-hiogi",
+"astral-phasing": "astral-phasing",
+"cobra-strike": "cobra-strike",
+"prism-barrier": "prism-barrier",
+"horn-of-the-forsaken": "horn-of-the-forsaken",
+"spectral-blade": "spectral-blade",
+"soul-grimoire": "soul-grimoire",
+"betrayal": "betrayal",
+"choking-tendrils": "choking-tendrils",
+"punish": "punish",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -429,7 +441,19 @@ export const collectableCards = {
 "daemonic-lure": "daemonic-lure",
 "consuming-rebirth": "consuming-rebirth",
 "breath-of-the-unborn": "breath-of-the-unborn",
-"grasp-of-agony": "grasp-of-agony"
+"grasp-of-agony": "grasp-of-agony",
+"dawns-eye": "dawns-eye",
+"hexblade": "hexblade",
+"ornate-hiogi": "ornate-hiogi",
+"astral-phasing": "astral-phasing",
+"cobra-strike": "cobra-strike",
+"prism-barrier": "prism-barrier",
+"horn-of-the-forsaken": "horn-of-the-forsaken",
+"spectral-blade": "spectral-blade",
+"soul-grimoire": "soul-grimoire",
+"betrayal": "betrayal",
+"choking-tendrils": "choking-tendrils",
+"punish": "punish"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1799,6 +1823,90 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "dawns-eye",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "hexblade",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "ornate-hiogi",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "astral-phasing",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "cobra-strike",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "prism-barrier",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "horn-of-the-forsaken",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "spectral-blade",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "soul-grimoire",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "betrayal",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "choking-tendrils",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "punish",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "ABYSSIAN"
   }
 ],
 "TUTORIAL": [
@@ -2239,6 +2347,18 @@ export const cardShortIds: Record<string, number> = {
 "consuming-rebirth": 233,
 "breath-of-the-unborn": 234,
 "grasp-of-agony": 235,
+"dawns-eye": 236,
+"hexblade": 237,
+"ornate-hiogi": 238,
+"astral-phasing": 239,
+"cobra-strike": 240,
+"prism-barrier": 241,
+"horn-of-the-forsaken": 242,
+"spectral-blade": 243,
+"soul-grimoire": 244,
+"betrayal": 245,
+"choking-tendrils": 246,
+"punish": 247,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2504,5 +2624,17 @@ export const cardIdByShortId: Record<number, string> = {
 "232": "daemonic-lure",
 "233": "consuming-rebirth",
 "234": "breath-of-the-unborn",
-"235": "grasp-of-agony"
+"235": "grasp-of-agony",
+"236": "dawns-eye",
+"237": "hexblade",
+"238": "ornate-hiogi",
+"239": "astral-phasing",
+"240": "cobra-strike",
+"241": "prism-barrier",
+"242": "horn-of-the-forsaken",
+"243": "spectral-blade",
+"244": "soul-grimoire",
+"245": "betrayal",
+"246": "choking-tendrils",
+"247": "punish"
 } as const;

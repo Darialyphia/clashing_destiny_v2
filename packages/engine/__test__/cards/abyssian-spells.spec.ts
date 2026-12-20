@@ -290,15 +290,75 @@ describe('Abyssian spells', () => {
   });
 
   describe('Dark Seed', () => {
-    it("deals damage equal to the number of cards in the opponent's hand", async () => {
+    it('gives enemies at the chosen battlefield -1/-1/-1 until the end of the turn', async () => {
       const session = await start();
-      const enemy = await add(session, p2, 'base', 0, 'black-solus');
-      const { hand } = session.player2.cardManager;
-      while (hand.length > 2) await hand[0].discard();
+      const here = [await add(session, p2, LEFT, 0), await add(session, p2, LEFT, 1)];
+      const others = [
+        await add(session, p1, LEFT, 0),
+        await add(session, p2, RIGHT, 0),
+        await add(session, p2, 'base', 0)
+      ];
+      const [cmd, atk, hp] = statsOf(here[0]);
+      const debuffed = [Math.max(0, cmd - 1), Math.max(0, atk - 1), hp - 1];
 
-      await cast(session, 'dark-seed', enemy);
+      await cast(session, 'dark-seed', spaceAt(session, LEFT));
+      expect(here.map(statsOf)).toEqual([debuffed, debuffed]);
+      for (const other of others) expect(statsOf(other)).toEqual([cmd, atk, hp]);
 
-      expect(damageTaken(enemy)).toBe(2);
+      await nextTurn(session);
+      for (const enemy of here) expect(statsOf(enemy)).toEqual([cmd, atk, hp]);
+    });
+
+    it('destroys the enemies left without hp, once', async () => {
+      const session = await start();
+      const dying = await add(session, p2, LEFT, 0);
+      const healthy = await add(session, p2, LEFT, 1);
+      await hurt(dying, dying.maxHp - 1);
+      const destroyed: string[] = [];
+      session.game.on('card.after_destroy', event => {
+        destroyed.push(event.data.card.id);
+      });
+
+      await cast(session, 'dark-seed', spaceAt(session, LEFT));
+
+      expect(dying.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(healthy.location).toBe(LEFT);
+      expect(destroyed).toEqual([dying.id]);
+    });
+
+    it('stacks, and destroys an enemy that only the second one leaves without hp', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      await hurt(enemy, enemy.maxHp - 2);
+
+      await cast(session, 'dark-seed', spaceAt(session, LEFT));
+      expect(enemy.remainingHp).toBe(1);
+      await cast(session, 'dark-seed', spaceAt(session, LEFT));
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('needs an enemy at a battlefield', async () => {
+      const session = await start();
+      const spell = await session.addCardToHand<SpellCard>(p1, 'dark-seed');
+      await giveInitiativeTo(session, p1);
+      await add(session, p1, LEFT, 0);
+      await add(session, p2, 'base', 0);
+      expect(spell.canPlay()).toBe(false);
+
+      await add(session, p2, LEFT, 0);
+      expect(spell.canPlay()).toBe(true);
+    });
+
+    it('makes the AI pick the battlefield where it destroys an enemy', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0);
+      const dying = await add(session, p2, RIGHT, 0);
+      await hurt(dying, dying.maxHp - 1);
+
+      await castWithAI(session, 'dark-seed');
+
+      expect(dying.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
   });
 

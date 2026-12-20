@@ -182,7 +182,7 @@ export const KEYWORDS = {
     id: 'on-kill',
     name: 'On Kill',
     description:
-      'Does something when this card kills another minion by combat while being the attacker.',
+      'Does something when this card destroys another minion by attacking or by an effect.',
     aliases: []
   },
   ON_MOVE: {

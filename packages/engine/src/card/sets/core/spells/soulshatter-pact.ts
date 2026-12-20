@@ -62,7 +62,7 @@ export const soulshatterPact: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 1,
   exp: 1,

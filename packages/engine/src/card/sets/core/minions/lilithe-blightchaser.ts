@@ -1,4 +1,5 @@
 import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -14,6 +15,7 @@ export const lilitheBlightchaser: MinionBlueprint = {
   id: 'lilithe-blightchaser',
   name: 'Lilithe Blightchaser',
   description: dedent /*html*/ `
+  <rt-keyword>Flanking</rt-keyword>
   <rt-trigger>On Engage</rt-trigger> Summon a <rt-card>Wraithling</rt-card> in each of your empty spaces here.
   `,
   collectable: true,
@@ -41,10 +43,11 @@ export const lilitheBlightchaser: MinionBlueprint = {
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(new FlankingModifier(game, card));
     await card.modifiers.add(
       new OnMoveModifier(game, card, {
         fromlocation: 'base',
-        location: 'battlefield',
+        tolocation: 'battlefield',
         async handler() {
           for (const space of card.battlefield?.spaces ?? []) {
             if (!space.isEmpty) continue;

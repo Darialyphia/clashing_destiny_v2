@@ -195,6 +195,18 @@ import { daemonicLure } from './core/spells/daemonic-lure';
 import { consumingRebirth } from './core/spells/consuming-rebirth';
 import { breathOfTheUnborn } from './core/spells/breath-of-the-unborn';
 import { graspOfAgony } from './core/spells/grasp-of-agony';
+import { dawnsEye } from './core/artifacts/dawns-eye';
+import { hexblade } from './core/artifacts/hexblade';
+import { ornateHiogi } from './core/artifacts/ornate-hiogi';
+import { astralPhasing } from './core/secrets/astral-phasing';
+import { cobraStrike } from './core/secrets/cobra-strike';
+import { prismBarrier } from './core/secrets/prism-barrier';
+import { hornOfTheForsaken } from './core/artifacts/horn-of-the-forsaken';
+import { spectralBlade } from './core/artifacts/spectral-blade';
+import { soulGrimoire } from './core/artifacts/soul-grimoire';
+import { betrayal } from './core/secrets/betrayal';
+import { chokingTendrils } from './core/secrets/choking-tendrils';
+import { punish } from './core/secrets/punish';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -394,6 +406,18 @@ export const coreSet: CardSet = {
     daemonicLure,
     consumingRebirth,
     breathOfTheUnborn,
-    graspOfAgony
+    graspOfAgony,
+    dawnsEye,
+    hexblade,
+    ornateHiogi,
+    astralPhasing,
+    cobraStrike,
+    prismBarrier,
+    hornOfTheForsaken,
+    spectralBlade,
+    soulGrimoire,
+    betrayal,
+    chokingTendrils,
+    punish
   ]
 };
