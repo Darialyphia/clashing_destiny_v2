@@ -150,6 +150,7 @@ export const steelAndShadowTutorial: TutorialMission = {
           displayedElements.mana = false;
           displayedElements.playerLevel = false;
           displayedElements.battleLog = false;
+          displayedElements.playerInfos = false;
 
           const { player1, player2 } = ctx.game.playerSystem;
           await ctx.script('summonMinion', {

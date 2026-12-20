@@ -17,7 +17,7 @@ export const blackSolus: MinionBlueprint = {
   id: 'black-solus',
   name: 'Black Solus',
   description: dedent /*html*/ `
-  I have ${formatStatsBuff({ cmd: CONFIG.INFLUENCE_PER_WRAITHLING, atk: 0, hp: 0 })} for each ally <rt-card>Wraithling</rt-card> at a battlefield.
+  I have ${formatStatsBuff({ cmd: CONFIG.INFLUENCE_PER_WRAITHLING, atk: 0, hp: 0 })} for each ally <rt-card>Wraithling</rt-card> at the same location as me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -51,7 +51,9 @@ export const blackSolus: MinionBlueprint = {
             key: 'commandment',
             interceptor: value => {
               const wraithlings = card.player.minions.filter(
-                minion => minion.blueprintId === wraithling.id && minion.isOnBattlefield
+                minion =>
+                  minion.blueprintId === wraithling.id &&
+                  minion.location === card.location
               );
               return value + wraithlings.length * CONFIG.INFLUENCE_PER_WRAITHLING;
             }

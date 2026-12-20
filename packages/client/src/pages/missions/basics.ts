@@ -116,6 +116,7 @@ export const basicsTutorial: TutorialMission = {
           displayedElements.mana = false;
           displayedElements.playerLevel = false;
           displayedElements.battleLog = false;
+          displayedElements.playerInfos = false;
           // revealed during the mission
           displayedElements.passButton = false;
           displayedElements.victoryPoints = false;

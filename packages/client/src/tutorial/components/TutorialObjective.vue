@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTutorial } from '../../pages/client/tutorial/useTutorial';
 
-const { objective, isGameOver } = useTutorial();
+const { objective, isGameOver, client } = useTutorial();
 </script>
 
 <template>
@@ -12,6 +12,7 @@ const { objective, isGameOver } = useTutorial();
       v-if="objective && !isGameOver"
       :key="objective"
       class="tutorial-objective surface"
+      :class="{ 'below-player': client.ui.displayedElements.playerInfos }"
     >
       <span class="label">Objective</span>
       <p v-html="objective" />
@@ -31,6 +32,14 @@ const { objective, isGameOver } = useTutorial();
   color: white;
   font-size: var(--font-size-2);
   pointer-events: none;
+
+  /* the opponent's infos are in the same corner */
+  &.below-player {
+    top: 115px;
+    @media (max-width: 1600px), (max-height: 920px) {
+      top: 85px;
+    }
+  }
 
   :global(b) {
     color: var(--primary);

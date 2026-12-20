@@ -399,9 +399,9 @@ useKeyboardControl(
   position: fixed;
   /* above the board, below modals */
   z-index: 1;
-  top: var(--size-3);
+  top: calc(var(--size-3) + var(--battle-log-offset, 0px));
   /* beside the last actions, above the button */
-  bottom: 5.5rem;
+  bottom: calc(5.5rem + var(--battle-log-offset, 0px));
   left: calc(var(--size-2) + 80px + var(--size-3));
   width: 28rem;
   padding: var(--size-5) var(--size-5) var(--size-4);

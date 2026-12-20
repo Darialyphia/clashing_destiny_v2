@@ -1,138 +1,194 @@
 <script setup lang="ts">
-import gsap from 'gsap';
-import { useFxEvent, useGameClient } from '../composables/useGameClient';
-import { preloadImage } from '@/assets';
-import DiscardPileModal from './DiscardPileModal.vue';
+import { assets } from '@/assets';
+import UiSimpleTooltip from '@/ui/components/UiSimpleTooltip.vue';
+import { useSettingsStore } from '@/shared/composables/useSettings';
 import type { PlayerViewModel } from '@game/engine/src/client/view-models/player.model';
-import { GAME_EVENTS } from '@game/engine/src/game/game.events';
+import { useGameUi, useMyPlayer } from '../composables/useGameClient';
+import { useKeybordShortcutLabel } from '../composables/useGameKeyboardControls';
+import type { InspectedPile } from '../composables/useInspectedPile';
 
-const { player, inverted } = defineProps<{
+const { player, avatar = 'argeon' } = defineProps<{
   player: PlayerViewModel;
-  inverted?: boolean;
+  avatar?: string;
 }>();
 
-const { client } = useGameClient();
+const emit = defineEmits<{ inspectPile: [pile: InspectedPile['pile']] }>();
 
-const isDiscardPileOpened = ref(false);
-const displayedMana = ref(player.mana);
+const ui = useGameUi();
+const { settings } = useSettingsStore();
+const getShortcutLabel = useKeybordShortcutLabel();
 
-const openDiscardPileModal = () => {
-  isDiscardPileOpened.value = true;
-};
+const myPlayer = useMyPlayer();
+const isMine = computed(() => player.equals(myPlayer.value));
+const side = computed(() => (isMine.value ? 'top' : 'bottom'));
 
-watch(
-  () => player.mana,
-  (value, previousValue) => {
-    if (value === previousValue) return;
-
-    gsap.to(displayedMana, {
-      value,
-      duration: 0.4,
-      ease: 'power3.out',
-      onUpdate: () => {
-        displayedMana.value = Number(displayedMana.value.toFixed(0));
-      }
-    });
+const piles = computed(() => [
+  {
+    id: 'discardPile' as const,
+    domId: ui.value.DOMSelectors.discardPile(player.id).id,
+    icon: assets['ui/discard-pile'].css,
+    label: 'Discard pile',
+    count: player.discardPile.length,
+    control: isMine.value
+      ? settings.bindings.toggleDiscardPile.control
+      : settings.bindings.toggleOpponentDiscardPile.control
   },
-  { immediate: true }
-);
-
-const hasInitiative = computed(() => {
-  return client.value.getActivePlayerIds().includes(player.id);
-});
-
-useFxEvent(GAME_EVENTS.PLAYER_AFTER_MANA_CHANGE, event => {
-  if (event.player === player.id) {
-    player.update({ currentMana: player.mana + event.amount });
+  {
+    id: 'banishPile' as const,
+    domId: ui.value.DOMSelectors.banishPile(player.id).id,
+    icon: assets['ui/banish-pile'].css,
+    label: 'Banish pile',
+    count: player.banishPile.length,
+    control: isMine.value
+      ? settings.bindings.toggleBanishPile.control
+      : settings.bindings.toggleOpponentBanishPile.control
   }
-});
+]);
+
+const counters = computed(() => [
+  {
+    id: 'deck',
+    icon: assets['ui/deck'].css,
+    label: 'Cards left in deck',
+    count: player.remainingCardsInMainDeck
+  },
+  {
+    id: 'hand',
+    icon: assets['ui/hand'].css,
+    label: 'Cards in hand',
+    count: player.handSize
+  }
+]);
 </script>
 
 <template>
-  <div class="player-infos" :class="{ inverted }">
-    <div class="relative" :class="{ 'has-initiative': hasInitiative }">
-      <div>Todo player infos</div>
-    </div>
+  <section class="player-infos" :aria-label="player.name">
+    <img class="avatar" :src="assets[`avatars/${avatar}`].path" alt="" />
 
-    <DiscardPileModal v-model="isDiscardPileOpened" :player-id="player.id" />
-  </div>
+    <div class="details">
+      <p class="name" :title="player.name">{{ player.name }}</p>
+
+      <div class="counters">
+        <UiSimpleTooltip
+          v-for="pile in piles"
+          :key="pile.id"
+          :side="side"
+          :side-offset="8"
+        >
+          <template #trigger>
+            <button
+              :id="pile.domId"
+              class="counter"
+              :aria-label="`${pile.label}: ${pile.count}`"
+              @click="emit('inspectPile', pile.id)"
+            >
+              <span class="icon" :style="{ '--icon': pile.icon }" />
+              {{ pile.count }}
+            </button>
+          </template>
+          {{ pile.label }} ({{ getShortcutLabel(pile.control) }})
+        </UiSimpleTooltip>
+
+        <UiSimpleTooltip
+          v-for="counter in counters"
+          :key="counter.id"
+          :side="side"
+          :side-offset="8"
+        >
+          <template #trigger>
+            <div
+              class="counter"
+              role="img"
+              :aria-label="`${counter.label}: ${counter.count}`"
+            >
+              <span class="icon" :style="{ '--icon': counter.icon }" />
+              {{ counter.count }}
+            </div>
+          </template>
+          {{ counter.label }}
+        </UiSimpleTooltip>
+      </div>
+    </div>
+  </section>
 </template>
 
 <style scoped lang="postcss">
 .player-infos {
-  z-index: 0;
-  --drop-shadow: 0 4px #090d18;
-  filter: drop-shadow(var(--drop-shadow));
+  --avatar-size: 94px;
+  --icon-scale: 2;
   display: flex;
-  flex-direction: column;
-  gap: var(--size-3);
-  &.inverted {
-    flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--size-2);
+
+  @media (max-width: 1600px), (max-height: 920px) {
+    --avatar-size: 64px;
+    --icon-scale: 1.5;
   }
 }
 
-.mana {
-  --pixel-scale: 2;
-  width: calc(29px * var(--pixel-scale));
-  height: calc(32px * var(--pixel-scale));
-  background: url('@/assets/ui/card/v2/mana-cost-no-label.png');
-  background-size: cover;
-  margin-inline: auto;
+.avatar {
+  width: var(--avatar-size);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 6px black);
+}
+
+.details {
   display: grid;
-  place-items: center;
-  -webkit-text-stroke: calc(3px * var(--pixel-scale)) black;
+  gap: var(--size-1);
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* the stroke would be cut by the overflow otherwise */
+  padding-inline: 2px;
+  max-width: 14rem;
+  font-size: calc(var(--icon-scale) * 11px);
+  line-height: 1.3;
+  font-weight: var(--font-weight-7);
+  color: #f8eabb;
+  -webkit-text-stroke: 4px black;
   paint-order: stroke fill;
-  color: #e9d8c0;
-  font-size: calc(var(--pixel-scale) * 16px);
-  padding-bottom: calc(6px * var(--pixel-scale));
 }
 
-@property --initiative-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
+.counters {
+  display: flex;
+  gap: var(--size-1);
 }
 
-@keyframes initiative-rotate {
-  from {
-    --initiative-angle: 0deg;
-  }
-  to {
-    --initiative-angle: 360deg;
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 4px;
+  /* two digits fit, so that the counters don't move around as cards do */
+  min-width: calc(var(--icon-scale) * 32px);
+  background: hsl(20 30% 8% / 0.75);
+  border: solid 1px #73473a;
+  color: #f8eabb;
+  font-size: calc(var(--icon-scale) * 9px);
+  font-weight: var(--font-weight-7);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+button.counter {
+  border-color: #d9a441;
+  &:hover,
+  &:focus-visible {
+    background: hsl(20 30% 20% / 0.9);
+    filter: brightness(1.2);
   }
 }
 
-.has-initiative {
-  &::after {
-    content: '';
-    position: absolute;
-    mix-blend-mode: color-dodge;
-    transition: opacity 0.3s ease-in-out;
-    inset: 0;
-    opacity: 1;
-    background: conic-gradient(
-      from var(--initiative-angle) at center,
-      cyan,
-      transparent,
-      magenta,
-      transparent,
-      yellow,
-      transparent,
-      cyan
-    );
-    animation: initiative-rotate 6s linear infinite;
-    clip-path: polygon(
-      0% 0%,
-      0% 100%,
-      3% 100%,
-      3% 3%,
-      97% 3%,
-      97% 97%,
-      3% 97%,
-      3% 100%,
-      100% 100%,
-      100% 0%
-    );
-  }
+.icon {
+  width: calc(var(--icon-scale) * 16px);
+  height: calc(var(--icon-scale) * 15px);
+  background: var(--icon) no-repeat center / 100% 100%;
+  image-rendering: pixelated;
 }
 </style>

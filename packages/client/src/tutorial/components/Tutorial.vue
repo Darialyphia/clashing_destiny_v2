@@ -34,6 +34,9 @@ const stopGameOverListener = client.value.fx.on(FX_EVENTS.GAME_OVER, event => {
 });
 onUnmounted(stopGameOverListener);
 
+// the missions always oppose Argeon to Kaleos
+const avatars = { p1: 'argeon', p2: 'kaleos' };
+
 const router = useRouter();
 const { add: addToast } = useToast();
 const isSkipping = ref(false);
@@ -76,6 +79,7 @@ const onRetry = async () => {
     v-if="client.isReady"
     :key="gameKey"
     :options="{ teachingMode: false }"
+    :avatars="avatars"
   >
     <template #menu>
       <FancyButton

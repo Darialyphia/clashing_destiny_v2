@@ -35,12 +35,20 @@ const isAltModifier = (control: Control, e: KeyboardEvent) => {
   return e.ctrlKey;
 };
 
+// a letter typed in a text field is not a shortcut
+const isTyping = (e: KeyboardEvent) =>
+  e.key.length === 1 &&
+  e.target instanceof HTMLElement &&
+  (e.target.isContentEditable ||
+    e.target.matches('textarea, input:not([type="checkbox"], [type="radio"])'));
+
 const isMatch = <TControl extends Control>(
   e: KeyboardEvent,
   control: TControl
 ): e is ValiatedKeyboardEvent<TControl> => {
   if (e.repeat) return false;
   if (e.code !== control.key) return false;
+  if (isTyping(e)) return false;
   const shift = isShiftModifier(control, e);
   const ctrl = isCtrlModifier(control, e);
   const alt = isAltModifier(control, e);

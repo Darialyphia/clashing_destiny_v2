@@ -253,8 +253,12 @@ const historyLabel = (input: SerializedInput) =>
 <style lang="postcss" scoped>
 .sandbox-trigger {
   position: fixed;
+  /* beside the opponent's infos */
   top: 0.75rem;
-  left: 0.75rem;
+  left: 26rem;
+  @media (max-width: 1600px), (max-height: 920px) {
+    left: 20rem;
+  }
   background-color: var(--gray-10);
   padding: 0.5rem 1rem;
   box-shadow:

@@ -30,6 +30,9 @@ import InteractionArrows from './InteractionArrows.vue';
 import type { PlayerClockState } from '../composables/useGameSocket';
 import Deck from './Deck.vue';
 import Debug from './Debug.vue';
+import PlayerInfos from './PlayerInfos.vue';
+import PileModal from './PileModal.vue';
+import { useInspectedPile } from '../composables/useInspectedPile';
 import BattleLog from './BattleLog.vue';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import FancyButton from '@/ui/components/FancyButton.vue';
@@ -37,8 +40,10 @@ import HighlightedCard from './HighlightedCard.vue';
 import { useGlobalGameSounds } from '../composables/useGlobalGameSounds';
 import { GAME_FX_LAYER_ID } from './BoardCard/deathFx';
 
-const { clocks } = defineProps<{
+const { clocks, avatars = {} } = defineProps<{
   clocks?: Record<string, PlayerClockState>;
+  // by player id, players without one get the default avatar
+  avatars?: Record<string, string>;
   options: {
     teachingMode: boolean;
   };
@@ -56,6 +61,25 @@ const opponent = useOpponentPlayer();
 useGameKeyboardControls();
 // const myClock = computed(() => clocks?.[myPlayer.value.id]);
 // const opponentClock = computed(() => clocks?.[opponentPlayer.value.id]);
+
+const {
+  inspectedPile,
+  isOpened: isPileOpened,
+  toggle: togglePile
+} = useInspectedPile();
+
+// looking at a pile must not cancel what the player was doing, like picking a target.
+// Read on the way down, as the click that closes the pile has already closed it on the way up
+let isInspectingPile = false;
+useEventListener(
+  'pointerdown',
+  e => {
+    isInspectingPile =
+      isPileOpened.value ||
+      (e.target instanceof Element && !!e.target.closest('.player-infos'));
+  },
+  { capture: true }
+);
 
 const isOutOfScreen = usePageLeave();
 
@@ -79,10 +103,12 @@ watch(isOutOfScreen, out => {
 
 useEventListener('mouseup', e => {
   if (e.button !== 0) return; // only triggers on left click
+  if (isInspectingPile) return;
   resetUiState();
 });
 
 useEventListener('contextmenu', async e => {
+  if (isInspectingPile) return;
   const actionTaken = await resetUiState();
   if (actionTaken) {
     e.preventDefault();
@@ -160,11 +186,32 @@ const isDraw = computed(() => winners.value.length > 1);
     />
   </div>
 
-  <div class="battle-log-container">
+  <div
+    class="battle-log-container"
+    :class="{ 'above-player': ui.displayedElements.playerInfos }"
+  >
     <BattleLog />
   </div>
-  <!-- <PlayerInfos class="opponent-player" :player="opponent" inverted />
-  <PlayerInfos class="my-player" :player="myPlayer" /> -->
+  <template v-if="ui.displayedElements.playerInfos">
+    <PlayerInfos
+      class="opponent-player"
+      :player="opponent"
+      :avatar="avatars[opponent.id]"
+      @inspect-pile="togglePile(opponent.id, $event)"
+    />
+    <PlayerInfos
+      class="my-player"
+      :player="myPlayer"
+      :avatar="avatars[myPlayer.id]"
+      @inspect-pile="togglePile(myPlayer.id, $event)"
+    />
+  </template>
+  <PileModal
+    v-if="inspectedPile"
+    v-model="isPileOpened"
+    :player-id="inspectedPile.playerId"
+    :pile="inspectedPile.pile"
+  />
 
   <DraggedCard />
   <div v-if="winners.length" class="game-over">
@@ -301,8 +348,28 @@ const isDraw = computed(() => winners.value.length > 1);
 .battle-log-container {
   position: absolute;
   left: var(--size-2);
-  bottom: var(--size-5);
+  bottom: calc(var(--size-5) + var(--battle-log-offset, 0px));
+
+  &.above-player {
+    --battle-log-offset: 90px;
+    @media (max-width: 1600px), (max-height: 920px) {
+      --battle-log-offset: 60px;
+    }
+  }
 }
+
+.opponent-player,
+.my-player {
+  position: fixed;
+  left: var(--size-2);
+}
+.opponent-player {
+  top: var(--size-2);
+}
+.my-player {
+  bottom: var(--size-2);
+}
+
 .game-over {
   position: absolute;
   inset: 0;

@@ -134,8 +134,17 @@ useFxEvent(FX_EVENTS.ABILITY_BEFORE_USE, onAbilityUse);
 useFxEvent(FX_EVENTS.CARD_EFFECT_TRIGGERED, onAbilityUse);
 
 const myPlayer = useMyPlayer();
+// what is in the discard and banish piles is public, even cards that got there without being revealed
+const isInPublicPile = computed(
+  () =>
+    card.value.location === CARD_LOCATIONS.DISCARD_PILE ||
+    card.value.location === CARD_LOCATIONS.BANISH_PILE
+);
 const isFaceDown = computed(
-  () => !card.value.isRevealed && !card.value.player.equals(myPlayer.value)
+  () =>
+    !card.value.isRevealed &&
+    !isInPublicPile.value &&
+    !card.value.player.equals(myPlayer.value)
 );
 const classes = computed(() => {
   return [
