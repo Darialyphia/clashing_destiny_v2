@@ -561,17 +561,18 @@ export class MinionCard extends Card<
     return this.interceptors.canBePlayedAtBattlefield.getValue(false, this);
   }
 
-  get potentialSummonPositions() {
-    const boardSide = this.player.boardSide;
-    const spaces = this.canBePlayedAtBattlefield
-      ? [
-          ...boardSide.base,
-          ...boardSide.leftBattlefield.spaces,
-          ...boardSide.rightBattlefield.spaces
-        ]
-      : boardSide.base;
+  canBePlayedAt(zone: BoardRow): boolean {
+    if (zone === CARD_LOCATIONS.BASE || this.canBePlayedAtBattlefield) return true;
+    const { leftBattlefield, rightBattlefield } = this.player.boardSide;
+    const battlefield =
+      zone === CARD_LOCATIONS.LEFT_BATTLEFIELD ? leftBattlefield : rightBattlefield;
+    return !!battlefield.sharedLocationCard?.canMinionsBePlayedHere;
+  }
 
-    return spaces.filter(space => space.isEmpty);
+  get potentialSummonPositions() {
+    return this.player.boardSide.allSpaces.filter(
+      space => space.isEmpty && this.canBePlayedAt(space.position.zone)
+    );
   }
 
   private async selectPosition() {

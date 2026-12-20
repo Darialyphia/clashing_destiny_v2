@@ -11,6 +11,10 @@ import type {
   MinionCardInterceptors
 } from '../../card/entities/minion.entity';
 import type { SpellCard, SpellCardInterceptors } from '../../card/entities/spell.entity';
+import type {
+  LocationCard,
+  LocationCardInterceptors
+} from '../../card/entities/location.entity';
 import type { AnyCard, CardInterceptors } from '../../card/entities/card.entity';
 import type { Player, PlayerInterceptors } from '../../player/player.entity';
 
@@ -77,6 +81,10 @@ export class MinionInterceptorModifierMixin<
 export class SpellInterceptorModifierMixin<
   TKey extends keyof SpellCardInterceptors
 > extends InterceptorModifierMixin<SpellCardInterceptors, TKey, SpellCard> {}
+
+export class LocationInterceptorModifierMixin<
+  TKey extends keyof LocationCardInterceptors
+> extends InterceptorModifierMixin<LocationCardInterceptors, TKey, LocationCard> {}
 
 export class PlayerInterceptorModifierMixin<
   TKey extends keyof PlayerInterceptors

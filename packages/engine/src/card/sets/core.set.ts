@@ -101,6 +101,12 @@ import { theLostRuins } from './core/locations/the-lost-ruins';
 import { crystalCaverns } from './core/locations/crystal-caverns';
 import { obsidianWoods } from './core/locations/obsidian-woods';
 import { celandineEmbassy } from './core/locations/celandine-embassy';
+import { tidewornHarbor } from './core/locations/tideworn-harbor';
+import { vanguardSummit } from './core/locations/vanguard-summit';
+import { fieldOfBrokenBlades } from './core/locations/field-of-broken-blades';
+import { aymaraOasis } from './core/locations/aymara-oasis';
+import { theSolitarySpire } from './core/locations/the-solitary-spire';
+import { shrineOfTheFallen } from './core/locations/shrine-of-the-fallen';
 import { quicksand } from './core/secrets/quicksand';
 import { emberCenser } from './core/artifacts/ember-censer';
 import { staffOfYkir } from './core/artifacts/staff-of-ykir';
@@ -313,6 +319,12 @@ export const coreSet: CardSet = {
     crystalCaverns,
     obsidianWoods,
     celandineEmbassy,
+    tidewornHarbor,
+    vanguardSummit,
+    fieldOfBrokenBlades,
+    aymaraOasis,
+    theSolitarySpire,
+    shrineOfTheFallen,
     quicksand,
     emberCenser,
     staffOfYkir,

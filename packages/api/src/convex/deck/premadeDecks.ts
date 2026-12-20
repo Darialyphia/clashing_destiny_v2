@@ -133,5 +133,44 @@ export const premadeDecks: PremadeDeck[] = [
       'ashes-of-pain': 1,
       'day-of-conquest': 1
     })
+  },
+  {
+    id: 'abyssian-starter',
+    isGrantedOnAccountCreation: true,
+    name: 'Abyssian Starter',
+    factionId: FACTION_IDS.ABYSSIAN,
+    coverBlueprintId: 'lilithe-blightchaser',
+    mainDeck: toDeckCards({
+      // legendary
+      'lilithe-blightchaser': 1,
+      // epics
+      'reaper-of-the-nine-moons': 1,
+      'dark-transformation': 1,
+      // rares
+      'black-solus': 2,
+      'bloodmoon-priestess': 1,
+      'shadow-dancer': 1,
+      'skull-prophet': 1,
+      'arcane-devourer': 1,
+      'spectral-blade': 1,
+      // commons
+      'darkfire-sacrifice': 2,
+      'daemonic-lure': 2,
+      'void-pulse': 2,
+      'dark-seed': 1,
+      'soulshatter-pact': 1,
+      'grasp-of-agony': 1,
+      'abyssal-crawler': 2,
+      gloomchaser: 2,
+      gibbet: 1,
+      jaxi: 2,
+      'shadow-watcher': 2,
+      'primus-fist': 2,
+      // locations
+      'day-of-conquest': 1,
+      'crystal-caverns': 1,
+      'ashes-of-pain': 1,
+      'fleeting-thought': 1 // Alcuin Library
+    })
   }
 ];

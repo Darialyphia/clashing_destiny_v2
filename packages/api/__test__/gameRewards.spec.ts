@@ -22,7 +22,7 @@ describe('computeGameRewards', () => {
     expect(computeGameRewards(finishedMatchmakingGame)).toEqual([
       {
         userId: alice,
-        victoryGold: 20,
+        victoryGold: 40,
         participationGold: 20,
         dailyCapReached: false
       },

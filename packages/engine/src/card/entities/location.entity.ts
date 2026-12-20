@@ -11,9 +11,12 @@ import {
   type SerializedCard
 } from './card.entity';
 import type { MinionCard } from './minion.entity';
+import { Interceptable } from '../../utils/interceptable';
 
 export type SerializedLocationCard = SerializedCard;
-export type LocationCardInterceptors = CardInterceptors;
+export type LocationCardInterceptors = CardInterceptors & {
+  canMinionsBePlayedHere: Interceptable<boolean, LocationCard>;
+};
 
 export class LocationCard extends Card<
   SerializedLocationCard,
@@ -21,7 +24,12 @@ export class LocationCard extends Card<
   LocationBlueprint
 > {
   constructor(game: Game, player: Player, options: CardOptions<LocationBlueprint>) {
-    super(game, player, makeCardInterceptors(), options);
+    super(
+      game,
+      player,
+      { ...makeCardInterceptors(), canMinionsBePlayedHere: new Interceptable() },
+      options
+    );
   }
 
   canPlay(): boolean {
@@ -50,6 +58,11 @@ export class LocationCard extends Card<
     } else {
       return this.player.boardSide.rightBattlefield;
     }
+  }
+
+  // whether both players can play any minion directly at the battlefield of this location
+  get canMinionsBePlayedHere(): boolean {
+    return this.interceptors.canMinionsBePlayedHere.getValue(false, this);
   }
 
   isOnSameBattlefieldAs(card: MinionCard) {

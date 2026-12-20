@@ -74,6 +74,11 @@ export class Battlefield
     }
   }
 
+  // the location belongs to one of the players, but both play on it
+  get sharedLocationCard(): LocationCard | null {
+    return this.locationCard ?? this.opponentBattlefield.locationCard;
+  }
+
   get allSpaces() {
     return [...this.spaces, ...this.opponentSpaces];
   }

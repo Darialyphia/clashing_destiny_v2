@@ -108,6 +108,12 @@ export const cards = {
 "crystal-caverns": "crystal-caverns",
 "obsidian-woods": "obsidian-woods",
 "celandine-embassy": "celandine-embassy",
+"tideworn-harbor": "tideworn-harbor",
+"vanguard-summit": "vanguard-summit",
+"field-of-broken-blades": "field-of-broken-blades",
+"aymara-oasis": "aymara-oasis",
+"the-solitary-spire": "the-solitary-spire",
+"shrine-of-the-fallen": "shrine-of-the-fallen",
 "quicksand": "quicksand",
 "ember-censer": "ember-censer",
 "staff-of-ykir": "staff-of-ykir",
@@ -351,6 +357,12 @@ export const collectableCards = {
 "crystal-caverns": "crystal-caverns",
 "obsidian-woods": "obsidian-woods",
 "celandine-embassy": "celandine-embassy",
+"tideworn-harbor": "tideworn-harbor",
+"vanguard-summit": "vanguard-summit",
+"field-of-broken-blades": "field-of-broken-blades",
+"aymara-oasis": "aymara-oasis",
+"the-solitary-spire": "the-solitary-spire",
+"shrine-of-the-fallen": "shrine-of-the-fallen",
 "quicksand": "quicksand",
 "ember-censer": "ember-censer",
 "staff-of-ykir": "staff-of-ykir",
@@ -1161,6 +1173,48 @@ export const cardsBySet: Record<string, CardSet> = {
   },
   {
     "id": "celandine-embassy",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "tideworn-harbor",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "vanguard-summit",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "field-of-broken-blades",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "aymara-oasis",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "the-solitary-spire",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "LOCATION",
+    "factionId": null
+  },
+  {
+    "id": "shrine-of-the-fallen",
     "collectable": true,
     "rarity": "common",
     "kind": "LOCATION",
@@ -2253,6 +2307,12 @@ export const cardShortIds: Record<string, number> = {
 "crystal-caverns": 123,
 "obsidian-woods": 124,
 "celandine-embassy": 125,
+"tideworn-harbor": 248,
+"vanguard-summit": 249,
+"field-of-broken-blades": 250,
+"aymara-oasis": 251,
+"the-solitary-spire": 252,
+"shrine-of-the-fallen": 253,
 "quicksand": 126,
 "ember-censer": 127,
 "staff-of-ykir": 168,
@@ -2636,5 +2696,11 @@ export const cardIdByShortId: Record<number, string> = {
 "244": "soul-grimoire",
 "245": "betrayal",
 "246": "choking-tendrils",
-"247": "punish"
+"247": "punish",
+"248": "tideworn-harbor",
+"249": "vanguard-summit",
+"250": "field-of-broken-blades",
+"251": "aymara-oasis",
+"252": "the-solitary-spire",
+"253": "shrine-of-the-fallen"
 } as const;

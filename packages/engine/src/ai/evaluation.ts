@@ -652,7 +652,7 @@ const getBestSafeKillOnBattlefield = (
  * - its influence, if scoring there changes the battlefield's result
  * - its attack, if it can destroy an enemy there and survive
  * discounted for each action the opponent gets before it acts, and when an enemy there could destroy it first:
- * playing it hands them the initiative unless it has Instant, and so does moving it there unless it has Airdrop
+ * playing it hands them the initiative unless it has Instant, and so does moving it there unless it can be played there directly
  */
 const evaluatePlayedMinionImpactAt = (
   game: Game,
@@ -667,7 +667,7 @@ const evaluatePlayedMinionImpactAt = (
     getBestSafeKillOnBattlefield(game, minion, zone)
   );
   const playModifier = minion.shouldSwitchInitiativeAfterPlay ? MOVE_REWARD_MODIFIER : 1;
-  const moveModifier = minion.canBePlayedAtBattlefield ? 1 : MOVE_REWARD_MODIFIER;
+  const moveModifier = minion.canBePlayedAt(zone) ? 1 : MOVE_REWARD_MODIFIER;
   const actsRightAway = playModifier === 1 && moveModifier === 1;
   const threatModifier =
     !actsRightAway && isThreatenedOnBattlefield(minion, zone)
