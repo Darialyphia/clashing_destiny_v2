@@ -4,6 +4,7 @@ import type { SerializedInput } from '../input/input-system';
 import { GAME_PHASES } from '../game/game.enums';
 import { waitFor } from '@game/shared';
 import { AIMoveEvaluator, type AIMove } from './ai-move-evaluator';
+import { match } from 'ts-pattern';
 
 export type { AIMove } from './ai-move-evaluator';
 
@@ -15,24 +16,30 @@ export const AI_MOVE_TIMEOUT_MS = 15_000;
 export type AISystemOptions = {
   minMoveDuration?: number;
   moveTimeout?: number;
+  solvingKind?: AISolvingKind;
 };
 
+export type AISolvingKind = 'heuristics' | 'random';
 export class AISystem {
   private readonly minMoveDuration: number;
   private readonly moveTimeout: number;
   // shares cancelledPlays: it skips the cards the AI backed out of this turn
   private readonly evaluator: AIMoveEvaluator;
 
+  private readonly solvingKind: AISolvingKind;
+
   constructor(
     private game: Game,
     private playerId: string,
     {
       minMoveDuration = AI_MIN_MOVE_DURATION_MS,
-      moveTimeout = AI_MOVE_TIMEOUT_MS
+      moveTimeout = AI_MOVE_TIMEOUT_MS,
+      solvingKind = 'heuristics'
     }: AISystemOptions = {}
   ) {
     this.minMoveDuration = minMoveDuration;
     this.moveTimeout = moveTimeout;
+    this.solvingKind = solvingKind;
     this.evaluator = new AIMoveEvaluator(game, playerId, {
       cancelledPlays: this.cancelledPlays
     });
@@ -155,7 +162,15 @@ export class AISystem {
     if (!this.isActive) return;
     const possibleMoves = this.evaluator.getPossibleMoves();
     this.logDecision(possibleMoves);
-    return possibleMoves[0];
+    return this.pickMove(possibleMoves);
+  }
+
+  pickMove(moves: AIMove[]): AIMove | undefined {
+    if (!moves.length) return;
+    return match(this.solvingKind)
+      .with('heuristics', () => moves[0])
+      .with('random', () => moves[Math.floor(Math.random() * moves.length)])
+      .exhaustive();
   }
 
   /**
