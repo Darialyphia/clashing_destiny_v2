@@ -225,7 +225,9 @@ describe('play plan', () => {
       const awayFromAlly = session.getBoardSpace(p1, 'base', 4);
 
       expect(hints.shouldPlay(session.game, primus as never)).toBeGreaterThan(valueAlone);
-      expect(hints.shouldSummonAt(session.game, primus as never, nextToAlly)).toBeGreaterThan(
+      expect(
+        hints.shouldSummonAt(session.game, primus as never, nextToAlly)
+      ).toBeGreaterThan(
         hints.shouldSummonAt(session.game, primus as never, awayFromAlly)
       );
     });

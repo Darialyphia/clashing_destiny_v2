@@ -9,7 +9,12 @@ import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { OnScoreModifier } from '../../../../modifier/modifiers/on-score.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
+import {
+  BATTLEFIELD_ZONES,
+  evaluateRecurringEffect,
+  evaluateStatBuff,
+  type BattlefieldZone
+} from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { FACTION_IDS } from '../../../factions/factions';
 
@@ -85,6 +90,19 @@ export const solarius: MinionBlueprint = {
   },
   async onPlay() {},
   aiHints: mergeMinionTraits(defaultAIMinion, {
+    // every turn it scores, its allies there grow: where it stands, or the best battlefield from the base
+    getAbilityThreat: (game, card, base) => {
+      const buffAt = (zone: BattlefieldZone) =>
+        getMinionsAt(card.player, zone)
+          .filter(ally => !ally.equals(card))
+          .reduce(
+            (total, ally) =>
+              total + evaluateStatBuff(game, card.player, ally, CONFIG.BUFF),
+            0
+          );
+      const zones = card.battlefield ? [card.battlefield.zone] : BATTLEFIELD_ZONES;
+      return base + evaluateRecurringEffect(game, Math.max(0, ...zones.map(buffAt)));
+    },
     // its own influence counts toward Zeal before the On Score effect resolves
     shouldScore: (game, card, base) => {
       const battlefield = card.battlefield;

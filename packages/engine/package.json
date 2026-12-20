@@ -36,6 +36,7 @@
     "fix-circular-deps": "dpdm -T --no-tree ./src/**/*.ts",
     "generate-cards": "tsx ./src/scripts/generate-card-dict.ts",
     "llm-match": "tsx --env-file-if-exists=.env ./src/scripts/llm-match/index.ts",
-    "llm-decks": "tsx --env-file-if-exists=.env ./src/scripts/llm-match/build-decks.ts"
+    "llm-decks": "tsx --env-file-if-exists=.env ./src/scripts/llm-match/build-decks.ts",
+    "ai-bench": "tsx ./src/scripts/ai-bench.ts"
   }
 }

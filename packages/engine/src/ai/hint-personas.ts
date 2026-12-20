@@ -8,7 +8,6 @@ import {
   evaluateMinionMovementReward,
   evaluateMinionScoringReward,
   evaluateMinionThreatForAttack,
-  evaluateMinionThreatOnBoard,
   evaluateMinionValueInHand,
   evaluateSummonPosition
 } from './evaluation';
@@ -70,8 +69,8 @@ export type MinionPersona = MinionBlueprint['aiHints'];
 export type MinionTrait = Trait<MinionPersona>;
 
 export const defaultAIMinion: MinionPersona = {
-  getThreatScore(game, card) {
-    return evaluateMinionThreatOnBoard(game, card);
+  getAbilityThreat() {
+    return 0;
   },
   shouldAttack(game, card, target) {
     return evaluateMinionThreatForAttack(game, card, target);

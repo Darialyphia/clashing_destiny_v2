@@ -1,4 +1,4 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, formatStatsBuff, isMinion } from '../../../card-utils';
@@ -11,7 +11,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { evaluateRecurringEffect, evaluateStatBuff } from '../../../../ai/evaluation';
 import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
@@ -87,5 +87,15 @@ export const shadowWatcher: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    // it grows every turn an ally dies: about one a turn, while it has allies
+    getAbilityThreat: (game, card, base) =>
+      card.player.minions.some(ally => !ally.equals(card))
+        ? base +
+          evaluateRecurringEffect(
+            game,
+            evaluateStatBuff(game, card.player, card, CONFIG.BUFF)
+          )
+        : base
+  })
 };

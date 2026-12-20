@@ -1,4 +1,4 @@
-import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { defaultAIMinion } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
@@ -49,5 +49,5 @@ export const panddo: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(defaultAIMinion, { getThreatScore: () => 0 })
+  aiHints: defaultAIMinion
 };

@@ -4,6 +4,7 @@ import type { MinionCard } from '../card/entities/minion.entity';
 import type { BoardSpace } from '../board/board-space.entity';
 import type { Player } from '../player/player.entity';
 import { CARD_LOCATIONS } from '../card/card.enums';
+import { KEYWORDS } from '../card/card-keywords';
 import { isMinion } from '../card/card-utils';
 import { CombatDamage, type Damage } from '../utils/damage';
 import { AI_SCORE, stats, vp } from './ai-score';
@@ -30,6 +31,19 @@ const isLastTurn = (game: Game) =>
   game.turnSystem.elapsedTurns >= game.config.MAX_TURNS - 1;
 
 // ratio of turns left after this one, from 1 on the first turn to 0 on the last
+// the turns left to play, this one included
+const getTurnsLeft = (game: Game) =>
+  Math.max(1, game.config.MAX_TURNS - game.turnSystem.elapsedTurns);
+
+// an effect repeating every turn counts for this turn and the next: past that, the minion is likely gone
+const RECURRING_EFFECT_TURNS = 2;
+
+/**
+ * the worth of an effect that repeats every turn the minion stays on the board, from what it is worth in one turn
+ */
+export const evaluateRecurringEffect = (game: Game, perTurn: number) =>
+  perTurn * Math.min(RECURRING_EFFECT_TURNS, getTurnsLeft(game));
+
 const getRemainingTurnsRatio = (game: Game) => {
   const turnsAfterThisOne = game.config.MAX_TURNS - 1 - game.turnSystem.elapsedTurns;
   return Math.max(0, turnsAfterThisOne) / Math.max(1, game.config.MAX_TURNS - 1);
@@ -100,11 +114,35 @@ const getThreatModifier = (minion: MinionCard) => {
   return modifier;
 };
 
+// how often a minion with Backstab finds an exhausted enemy to hit: every minion that scored is one
+const BACKSTAB_TARGET_CHANCE = 0.5;
+
+// banished at the end of the turn
+export const isEphemeral = (minion: MinionCard) =>
+  minion.modifiers.has(KEYWORDS.EPHEMERAL.id);
+
+export const getBackstab = (minion: MinionCard) =>
+  minion.modifiers.get(KEYWORDS.BACKSTAB.id)?.stacks ?? 0;
+
+/**
+ * what a minion threatens on top of its stats: Backstab, and the effects of its abilities (see getAbilityThreat)
+ */
+const getAbilityThreat = (game: Game, minion: MinionCard) =>
+  stats(getBackstab(minion)) * BACKSTAB_TARGET_CHANCE +
+  minion.blueprint.aiHints.getAbilityThreat(game, minion);
+
+/**
+ * what a minion on the board threatens: its stats, as much as it can bring them to bear right now,
+ * and what its abilities will do if it stays
+ */
 export const evaluateMinionThreatOnBoard = (game: Game, minion: MinionCard) => {
   if (!minion.isOnBoard) return 0;
+  // banished at the end of the turn: once exhausted, it has nothing left to do
+  if (isEphemeral(minion) && minion.isExhausted) return 0;
   return (
     stats(minion.atk + minion.commandment + minion.remainingHp) *
-    getThreatModifier(minion)
+      getThreatModifier(minion) +
+    getAbilityThreat(game, minion)
   );
 };
 
@@ -479,6 +517,8 @@ export type CombatPrediction = {
 export type CombatPredictionOptions = {
   // pretends the target has this much more hp, to evaluate effects like heals before they happen
   targetHpBonus?: number;
+  // pretends the target is exhausted, to evaluate what exhausting it (by scoring...) exposes it to
+  assumeTargetExhausted?: boolean;
 };
 
 /**
@@ -488,13 +528,17 @@ export type CombatPredictionOptions = {
 export const predictCombat = (
   attacker: MinionCard,
   target: MinionCard,
-  { targetHpBonus = 0 }: CombatPredictionOptions = {}
+  { targetHpBonus = 0, assumeTargetExhausted = false }: CombatPredictionOptions = {}
 ): CombatPrediction => {
   const targetHp = target.remainingHp + targetHpBonus;
-  const attackerDamage = new CombatDamage(attacker, target).getFinalAmount(target);
+  const isTargetExhausted = target.isExhausted || assumeTargetExhausted;
+  // Backstab only adds its damage once the target is really exhausted
+  const backstab = isTargetExhausted && !target.isExhausted ? getBackstab(attacker) : 0;
+  const attackerDamage =
+    new CombatDamage(attacker, target).getFinalAmount(target) + backstab;
   const canRetaliate =
     attacker.canBeRetaliatedBy(target) &&
-    (!target.isExhausted || target.canRetaliateWhileExhausted(attacker));
+    (!isTargetExhausted || target.canRetaliateWhileExhausted(attacker));
   const retaliationDamage = canRetaliate
     ? new CombatDamage(target, attacker).getFinalAmount(attacker)
     : 0;
@@ -712,6 +756,18 @@ export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
   evaluateMinionStatsInHand(minion) + evaluatePlayedMinionImpact(game, minion);
 
 /**
+ * the worth lost by playing a minion whose effect would do nothing: the share of its mana cost paid for the effect,
+ * what its cost buys beyond its stats
+ * held for a later turn, the effect could still pay off
+ */
+export const evaluateWastedEffect = (minion: MinionCard) =>
+  Math.max(
+    0,
+    evaluateManaGained(minion.player, minion.player, minion.manaCost) -
+      evaluateMinionStatsInHand(minion)
+  );
+
+/**
  * Recall
  */
 
@@ -762,6 +818,8 @@ export const evaluateHeldCardsCost = (game: Game, player: Player, heldCount: num
  * from what the player has already scored there, to what it reaches with this minion and what its allies can still score
  * reaching a draw counts: nobody gains the battlefield's victory point
  * a minion without commandment changes nothing by scoring: what its allies can score is not to its credit
+ * a minion is one of the scorers the swing needs: it only gets the share of it its commandment brings,
+ * otherwise every scorer would be worth the whole battlefield, and scoring would always beat everything else
  */
 const getScoringSwing = (
   game: Game,
@@ -782,10 +840,14 @@ const getScoringSwing = (
     assumeHiddenCommandment
   });
 
-  return Math.max(
+  const swing = Math.max(
     0,
     Math.sign(reachable - opponentPotential) - Math.sign(scored - opponentPotential)
   );
+  // the influence still missing to win the battlefield
+  const missing = Math.max(0, opponentPotential - scored) + 1;
+  // softened: scorers with little commandment only win a battlefield together, each one must still be worth scoring
+  return swing * Math.sqrt(Math.min(1, commandment / missing));
 };
 
 /**
@@ -796,10 +858,43 @@ const evaluateScoringSwing = (game: Game, minion: MinionCard, zone: BattlefieldZ
     getScoringSwing(game, minion, zone, assumeHiddenCommandment)
   ) * getBattlefieldWinValue(game, minion.player);
 
+// scoring on a battlefield the player cannot win, even with everything it can still score there:
+// it only matters if the opponent does not score all they can
+const LOST_CAUSE_SCORING_VALUE_MODIFIER = 0.25;
+// an exhausted minion cannot act anymore this turn: scoring for nothing is worse than keeping it ready
+const SCORING_EXHAUSTION_COST = stats(0.5);
+// the opponent may have better to do than take a kill the AI leaves open
+const EXPOSURE_RISK = 0.75;
+
+/**
+ * the worth a minion risks by exhausting itself on a battlefield (scoring...): exhausted, it cannot retaliate,
+ * so an enemy there may destroy it without a fight
+ * nothing if it is already exhausted, or if an enemy could already destroy it and survive while it is ready
+ */
+export const evaluateExhaustionExposure = (game: Game, minion: MinionCard) => {
+  const zone = minion.battlefield?.zone;
+  if (!zone || minion.isExhausted) return 0;
+
+  const opensAKill = minion.player.enemyMinions.some(enemy => {
+    if (enemy.location !== zone || enemy.isExhausted || !minion.canBeAttacked(enemy)) {
+      return false;
+    }
+    if (!predictCombat(enemy, minion, { assumeTargetExhausted: true }).targetDies) {
+      return false;
+    }
+    const whileReady = predictCombat(enemy, minion);
+    return !whileReady.targetDies || whileReady.attackerDies;
+  });
+
+  return opensAKill ? -evaluateDestroy(game, minion.player, minion) * EXPOSURE_RISK : 0;
+};
+
 /**
  * what scoring with a minion is worth on a battlefield:
  * - the outcome swing it makes
- * - otherwise it still pressures the opponent, but less on a battlefield already won no matter what the opponent does
+ * - otherwise it still pressures the opponent, unless the battlefield is already won no matter what they do,
+ *   and less on a battlefield the player cannot win anyway
+ * less what exhausting the minion costs: an enemy may destroy it without a fight, and it cannot act anymore this turn
  */
 const evaluateScoringOnBattlefield = (
   game: Game,
@@ -813,13 +908,27 @@ const evaluateScoringOnBattlefield = (
     getPotentialCommandment(game, player.opponent, zone, player, {
       assumeHiddenCommandment: true
     });
+  const isLostCause =
+    getProjectedBattlefieldOutcome(game, player, zone, {
+      assumeHiddenCommandment: false
+    }) < 0;
+  const pressureModifier = isSecured
+    ? 0
+    : isLostCause
+      ? LOST_CAUSE_SCORING_VALUE_MODIFIER
+      : CONTESTED_SCORING_VALUE_MODIFIER;
   const value =
     swing > 0
       ? swing
-      : stats(getCommandmentAt(game, player, minion, zone)) *
-        (isSecured ? SECURED_SCORING_VALUE_MODIFIER : CONTESTED_SCORING_VALUE_MODIFIER);
+      : stats(getCommandmentAt(game, player, minion, zone)) * pressureModifier;
 
-  return applySecretRisk(player, zone, value);
+  // banished at the end of the turn anyway: exhausting it costs nothing
+  if (isEphemeral(minion)) return applySecretRisk(player, zone, value);
+  return (
+    applySecretRisk(player, zone, value) -
+    SCORING_EXHAUSTION_COST -
+    evaluateExhaustionExposure(game, minion)
+  );
 };
 
 /**

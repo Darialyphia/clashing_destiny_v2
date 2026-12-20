@@ -1,4 +1,6 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { stats } from '../../../../ai/ai-score';
+import { getMinionsAt } from '../../../../ai/minion-traits';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -76,5 +78,25 @@ export const peacekeeper: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    getAbilityThreat: (game, card, base) => base + evaluatePacify(card),
+    // exhausted, it lets the enemies here attack again
+    shouldScore: (game, card, base) => base - evaluatePacify(card),
+    shouldAttack: (game, card, _target, base) => base - evaluatePacify(card)
+  })
+};
+
+// an enemy that cannot attack loses about half of what its attack threatens
+const PACIFIED_ATTACK_VALUE_MODIFIER = 0.5;
+
+/**
+ * what keeping the enemies here from attacking is worth, while it holds: ready, and winning its battlefield
+ */
+const evaluatePacify = (card: MinionCard) => {
+  const battlefield = card.battlefield;
+  if (!battlefield || card.isExhausted || !battlefield.isWinning) return 0;
+  return getMinionsAt(card.player.opponent, battlefield.zone).reduce(
+    (total, enemy) => total + stats(enemy.atk) * PACIFIED_ATTACK_VALUE_MODIFIER,
+    0
+  );
 };

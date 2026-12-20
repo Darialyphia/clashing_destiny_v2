@@ -8,7 +8,9 @@ import type { Player } from '../player/player.entity';
 import { AIEvaluationInterceptorMixin } from './ai-evaluation-interceptor.mixin';
 import {
   BATTLEFIELD_ZONES,
+  evaluateRecurringEffect,
   evaluateStatBuff,
+  evaluateWastedEffect,
   getBattlefield,
   isThreatenedOnBattlefield,
   predictCombat,
@@ -56,12 +58,16 @@ export const getMinionsAt = (player: Player, zone: BattlefieldZone) =>
 
 /**
  * On Enter: playing the minion is also worth its effect
- * an effect worth nothing now is played after the other cards of the turn: they may give it something to do
+ * an effect worth nothing now is wasted: the minion is worth less than its stats, and is played after the other cards
+ * of the turn, which may give it something to do
  */
 export const onEnterTrait = (
   evaluate: (game: Game, card: MinionCard) => number
 ): MinionTrait => ({
-  shouldPlay: (game, card, base) => base + evaluate(game, card),
+  shouldPlay: (game, card, base) => {
+    const value = evaluate(game, card);
+    return value > 0 ? base + value : base + value - evaluateWastedEffect(card);
+  },
   getPlayTiming: (game, card, base) =>
     evaluate(game, card) > 0 ? base : Math.min(base, PLAY_TIMING.LATE)
 });
@@ -148,6 +154,11 @@ export const channelTrait = (
 
   return {
     shouldPlay: (game, card, base) => base + channelValue(game, card),
+    // it channels every turn it stays ready where its Channel is active
+    getAbilityThreat: (game, card, base) =>
+      isInLocation(card.location, where)
+        ? base + evaluateRecurringEffect(game, channelValue(game, card))
+        : base,
     shouldAttack: (game, card, _target, base) => giveUpChannel(game, card, base),
     shouldScore: (game, card, base) => giveUpChannel(game, card, base),
     shouldMove: (game, card, space, base) => {
@@ -253,7 +264,10 @@ export const statAuraTrait = (
     shouldMove: (game, card, space, base) =>
       base +
       evaluateAuraAt(game, card, space.position.zone) -
-      evaluateAuraAt(game, card, card.location)
+      evaluateAuraAt(game, card, card.location),
+    // destroying it takes the aura away
+    getAbilityThreat: (game, card, base) =>
+      base + evaluateAuraAt(game, card, card.location)
   };
 };
 

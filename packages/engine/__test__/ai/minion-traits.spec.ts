@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   evaluateDestroy,
   evaluateMinionThreatOnBoard,
-  evaluateMinionValueInHand
+  evaluateMinionValueInHand,
+  evaluateWastedEffect
 } from '../../src/ai/evaluation';
 import { defaultAIMinion } from '../../src/ai/hint-personas';
 import { getOwnerBestValue, onDestroyedEvaluation } from '../../src/ai/minion-traits';
@@ -100,6 +101,24 @@ describe('Minion traits', () => {
     await add(session, p2, frail.id, BASE, 0);
     expect(paddo.blueprint.aiHints.shouldPlay(session.game, paddo)).toBeGreaterThan(
       withoutTarget
+    );
+  });
+
+  it('On Enter wasted: worth less than the minion alone, by the share of its cost paid for the effect', async () => {
+    const session = await start();
+    const devourer = await session.addCardToHand<MinionCard>(p1, 'arcane-devourer');
+    const shouldPlay = () =>
+      devourer.blueprint.aiHints.shouldPlay(session.game, devourer);
+
+    expect(evaluateWastedEffect(devourer)).toBeGreaterThan(0);
+    expect(shouldPlay()).toBe(
+      evaluateMinionValueInHand(session.game, devourer) - evaluateWastedEffect(devourer)
+    );
+
+    // a cheap ally to destroy: the effect is worth it again
+    await add(session, p1, frail.id, BASE, 0);
+    expect(shouldPlay()).toBeGreaterThan(
+      evaluateMinionValueInHand(session.game, devourer)
     );
   });
 

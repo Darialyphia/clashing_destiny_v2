@@ -7,11 +7,13 @@ const card = {} as any;
 const target = {} as any;
 
 const makePersona = (): MinionPersona => ({
-  getThreatScore: () => 10,
+  getAbilityThreat: () => 10,
   shouldAttack: () => 20,
   shouldScore: () => 30,
   shouldMove: () => 40,
-  shouldPlay: () => 50
+  shouldPlay: () => 50,
+  shouldSummonAt: () => 60,
+  getPlayTiming: () => 0
 });
 
 describe('mergeMinionTraits', () => {
