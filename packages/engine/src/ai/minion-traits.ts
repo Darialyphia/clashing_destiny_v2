@@ -17,6 +17,7 @@ import {
 } from './evaluation';
 import type { MinionTrait } from './hint-personas';
 import { evaluateBestTarget, type CardTargeting } from './targeting';
+import { PLAY_TIMING } from './play-plan';
 
 /**
  * traits shared by minions with similar effects
@@ -55,11 +56,30 @@ export const getMinionsAt = (player: Player, zone: BattlefieldZone) =>
 
 /**
  * On Enter: playing the minion is also worth its effect
+ * an effect worth nothing now is played after the other cards of the turn: they may give it something to do
  */
 export const onEnterTrait = (
   evaluate: (game: Game, card: MinionCard) => number
 ): MinionTrait => ({
-  shouldPlay: (game, card, base) => base + evaluate(game, card)
+  shouldPlay: (game, card, base) => base + evaluate(game, card),
+  getPlayTiming: (game, card, base) =>
+    evaluate(game, card) > 0 ? base : Math.min(base, PLAY_TIMING.LATE)
+});
+
+/**
+ * On Enter whose effect depends on where the minion is summoned (its neighbours...):
+ * each space is also worth the effect there, and playing the minion the effect at its best space
+ */
+export const onEnterAtSpaceTrait = (
+  evaluate: (game: Game, card: MinionCard, space: BoardSpace) => number
+): MinionTrait => ({
+  ...onEnterTrait((game, card) =>
+    Math.max(
+      0,
+      ...card.potentialSummonPositions.map(space => evaluate(game, card, space))
+    )
+  ),
+  shouldSummonAt: (game, card, space, base) => base + evaluate(game, card, space)
 });
 
 /**

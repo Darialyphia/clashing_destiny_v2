@@ -9,8 +9,10 @@ import {
   evaluateMinionScoringReward,
   evaluateMinionThreatForAttack,
   evaluateMinionThreatOnBoard,
-  evaluateMinionValueInHand
+  evaluateMinionValueInHand,
+  evaluateSummonPosition
 } from './evaluation';
+import { PLAY_TIMING } from './play-plan';
 
 /**
  * a persona is a complete set of AI hints for a kind of card
@@ -82,6 +84,12 @@ export const defaultAIMinion: MinionPersona = {
   },
   shouldPlay(game, card) {
     return evaluateMinionValueInHand(game, card);
+  },
+  shouldSummonAt(game, card, space) {
+    return evaluateSummonPosition(game, card, space);
+  },
+  getPlayTiming() {
+    return PLAY_TIMING.ANY;
   }
 };
 

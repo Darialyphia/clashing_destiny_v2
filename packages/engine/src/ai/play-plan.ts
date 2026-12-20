@@ -2,6 +2,7 @@ import type { Game } from '../game/game';
 import type { AnyCard } from '../card/entities/card.entity';
 import { vp } from './ai-score';
 import { needsFollowUpActions } from './evaluation';
+import { isMinion } from '../card/card-utils';
 
 /**
  * Which cards to play this turn
@@ -16,6 +17,21 @@ export const EXTRA_PLAY_ACTION_COST = vp(0.1);
 // keeps the order of the plays: the card to play first scores this much above the other cards of the best set,
 // and a card left out of it at least this much below them
 const PLAN_ORDER_MARGIN = 1;
+
+/**
+ * when a card wants to be played among the cards played this turn, whatever their worth:
+ * - EARLY: it gains from the cards played after it (a minion growing when allies are summoned)
+ * - LATE: its effect would be wasted now, the cards played before it may give it something to do
+ *   (an On Enter destroying or buffing an ally, with no ally to use it on yet)
+ */
+export const PLAY_TIMING = {
+  EARLY: 1,
+  ANY: 0,
+  LATE: -1
+} as const;
+
+const getPlayTiming = (game: Game, card: AnyCard) =>
+  isMinion(card) ? card.blueprint.aiHints.getPlayTiming(game, card) : PLAY_TIMING.ANY;
 
 // trying every set of cards stays cheap for a hand: past this many cards, only the most valuable ones are considered
 const MAX_PLAN_CANDIDATES = 12;
@@ -83,7 +99,8 @@ export const getBestPlayPlan = (candidates: PlayCandidate[], mana: number): Play
 /**
  * the score of playing each card, by card id, on the scale of the other moves (its own worth):
  * - a card of the best set is worth its value; the one to play first is raised above the best value in the set,
- *   so it comes before the others: a minion that still has to move and act this turn, otherwise the most valuable card
+ *   so it comes before the others: by its play timing, then a minion that still has to move and act this turn,
+ *   then the most valuable card
  * - a card left out of it loses what choosing it would cost the set, and always scores below the cards of the set
  * - a card worth nothing or less keeps its value
  */
@@ -101,10 +118,14 @@ export const scorePlays = (
     .map(card => ({
       card,
       value: valueOf.get(card.id)!,
+      timing: getPlayTiming(game, card),
       needsFollowUp: needsFollowUpActions(game, card)
     }))
     .sort(
-      (a, b) => Number(b.needsFollowUp) - Number(a.needsFollowUp) || b.value - a.value
+      (a, b) =>
+        b.timing - a.timing ||
+        Number(b.needsFollowUp) - Number(a.needsFollowUp) ||
+        b.value - a.value
     );
   const bestPlanCardValue = Math.max(...planCards.map(({ value }) => value));
   planCards.forEach(({ card, value }, index) => {

@@ -178,6 +178,57 @@ describe('play plan', () => {
 
       expect(bestPlay(session)).toContain(runner.id);
     });
+
+    describe('play timing', () => {
+      it('plays a minion that gives an On Enter a target before the minion that needs one', async () => {
+        // Gloomchaser's Wraithling is something for Arcane Devourer to destroy
+        const session = await start(['arcane-devourer', 'gloomchaser'], 10);
+
+        expect(bestPlay(session)).toContain('gloomchaser');
+      });
+
+      it('plays a minion whose On Enter buffs its neighbours after the others', async () => {
+        const session = await start(['primus-fist', mid.id], 10);
+
+        expect(bestPlay(session)).toContain(mid.id);
+      });
+
+      it('plays a minion that grows when allies are summoned before the others', async () => {
+        const session = await start([mid.id, 'portal-guardian'], 10);
+
+        expect(bestPlay(session)).toContain('portal-guardian');
+      });
+    });
+  });
+
+  describe('Primus Fist', () => {
+    const sessions: TestSession[] = [];
+
+    afterEach(() => {
+      for (const session of sessions.splice(0)) session.shutdown();
+    });
+
+    it('is summoned next to an ally, and is worth its buff there', async () => {
+      const session = await TestSession.builder()
+        .withBlueprints(filler)
+        .withPlayer1Deck(deckOf(filler.id, 10))
+        .withPlayer2Deck(deckOf(filler.id, 10))
+        .build();
+      sessions.push(session);
+      await session.waitForSnapshot(isMainPhase);
+      const primus = await session.addCardToHand(p1, 'primus-fist');
+      const hints = primus.blueprint.aiHints as MinionBlueprint['aiHints'];
+      const valueAlone = hints.shouldPlay(session.game, primus as never);
+
+      await session.addMinionToBoard(p1, filler.id, 'base', 2);
+      const nextToAlly = session.getBoardSpace(p1, 'base', 1);
+      const awayFromAlly = session.getBoardSpace(p1, 'base', 4);
+
+      expect(hints.shouldPlay(session.game, primus as never)).toBeGreaterThan(valueAlone);
+      expect(hints.shouldSummonAt(session.game, primus as never, nextToAlly)).toBeGreaterThan(
+        hints.shouldSummonAt(session.game, primus as never, awayFromAlly)
+      );
+    });
   });
 
   describe('evaluatePass', () => {

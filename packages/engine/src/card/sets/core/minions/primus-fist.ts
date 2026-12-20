@@ -1,4 +1,6 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { onEnterAtSpaceTrait } from '../../../../ai/minion-traits';
+import { evaluateStatBuff } from '../../../../ai/evaluation';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
@@ -59,5 +61,19 @@ export const primusFist: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(
+    defaultAIMinion,
+    // the buff on the allies next to the space it is summoned at
+    onEnterAtSpaceTrait((game, card, space) =>
+      space.adjacentCards
+        .filter(isMinion)
+        .filter(ally => ally.isAlly(card))
+        .reduce(
+          (total, ally) =>
+            total +
+            evaluateStatBuff(game, card.player, ally, { atk: CONFIG.ATTACK_BUFF }),
+          0
+        )
+    )
+  )
 };

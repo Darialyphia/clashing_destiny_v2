@@ -56,7 +56,9 @@ export const makeTestMinion = ({
     shouldPlay: () => 1,
     shouldAttack: () => 1,
     shouldMove: () => 1,
-    getThreatScore: () => 1
+    getThreatScore: () => 1,
+    shouldSummonAt: () => 0,
+    getPlayTiming: () => 0
   }
 });
 

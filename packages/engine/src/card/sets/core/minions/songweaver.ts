@@ -8,11 +8,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
-import {
-  evaluateCardsGained,
-  evaluateMinionThreatOnBoard,
-  evaluateMinionValueInHand
-} from '../../../../ai/evaluation';
+import { evaluateCardsGained, evaluateMinionRecalled } from '../../../../ai/evaluation';
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
@@ -25,11 +21,10 @@ const isNot = (card: AnyCard) => (minion: MinionCard) => !minion.equals(card);
 const recallAlly: MinionTargeting = {
   getCandidates: (game, card) =>
     singleAllyMinionTargetRules.getCandidates(game, card, isNot(card)),
-  // the drawn cards, and the ally back in hand ready to be replayed, for its place on the board
+  // the drawn cards, and the ally back in hand for the turns to come, for its place on the board
   evaluate: (game, card, target) =>
     evaluateCardsGained(card.player, card.player, CONFIG.CARDS_DRAWN) +
-    evaluateMinionValueInHand(game, target) -
-    evaluateMinionThreatOnBoard(game, target)
+    evaluateMinionRecalled(game, card.player, target)
 };
 
 export const songweaver: MinionBlueprint = {

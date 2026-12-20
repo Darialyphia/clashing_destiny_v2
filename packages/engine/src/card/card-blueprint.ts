@@ -190,6 +190,10 @@ export type MinionBlueprint = CardBlueprintBase &
       shouldAttack: (game: Game, card: MinionCard, target: MinionCard) => number;
       shouldScore: (game: Game, card: MinionCard) => number;
       getThreatScore: (game: Game, card: MinionCard) => number;
+      // the worth of summoning the minion at a space rather than another, used to choose where to play it
+      shouldSummonAt: (game: Game, card: MinionCard, space: BoardSpace) => number;
+      // when to play the minion among the cards played this turn: see PLAY_TIMING
+      getPlayTiming: (game: Game, card: MinionCard) => number;
     };
   };
 

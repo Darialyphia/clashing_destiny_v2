@@ -712,6 +712,25 @@ export const evaluateMinionValueInHand = (game: Game, minion: MinionCard) =>
   evaluateMinionStatsInHand(minion) + evaluatePlayedMinionImpact(game, minion);
 
 /**
+ * Recall
+ */
+
+/**
+ * the worth for a player of a minion being recalled to its owner's hand: its owner loses its threat on board,
+ * and gets the card back for the turns to come, at the cost of the mana to play it again
+ * what it could achieve this turn does not count: the mana and the action to replay it are already spent on recalling it,
+ * otherwise two copies of a recalling minion would bounce each other all turn
+ */
+export const evaluateMinionRecalled = (game: Game, player: Player, minion: MinionCard) =>
+  fromPerspectiveOf(
+    minion.player,
+    player,
+    evaluateMinionStatsInHand(minion) -
+      evaluateManaGained(minion.player, minion.player, minion.manaCost) -
+      evaluateMinionThreatOnBoard(game, minion)
+  );
+
+/**
  * whether a card only pays off after more actions once played: a minion that has to move, then score or attack, this turn
  * such a card is played first, so the turn does not end before it acts
  */

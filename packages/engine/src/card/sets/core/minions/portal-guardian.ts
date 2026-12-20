@@ -1,4 +1,5 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { PLAY_TIMING } from '../../../../ai/play-plan';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
@@ -76,5 +77,8 @@ export const portalGuardian: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    // it grows with every minion summoned after it this turn
+    getPlayTiming: (_game, _card, base) => Math.max(base, PLAY_TIMING.EARLY)
+  })
 };
