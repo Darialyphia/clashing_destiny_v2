@@ -1680,7 +1680,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "furiosa",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "MINION",
     "factionId": "ABYSSIAN"
   },
@@ -1778,7 +1778,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "dark-seed",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "SPELL",
     "factionId": "ABYSSIAN"
   },
@@ -1792,7 +1792,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "dark-transformation",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "SPELL",
     "factionId": "ABYSSIAN"
   },
@@ -1820,7 +1820,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "grasp-of-agony",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "SPELL",
     "factionId": "ABYSSIAN"
   },

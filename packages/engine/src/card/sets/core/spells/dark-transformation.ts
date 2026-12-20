@@ -42,7 +42,7 @@ export const darkTransformation: SpellBlueprint<MinionCard> = {
     play: 'sfx_spell_darktransformation'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 5,
   manaSupply: 2,
   level: 3,

@@ -66,7 +66,7 @@ export const darkSeed: SpellBlueprint = {
     play: 'sfx_spell_darkseed'
   },
   kind: CARD_KINDS.SPELL,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.COMMON,
   manaCost: 3,
   manaSupply: 2,
   level: 2,

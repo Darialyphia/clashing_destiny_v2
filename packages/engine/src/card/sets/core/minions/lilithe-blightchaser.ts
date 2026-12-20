@@ -47,7 +47,7 @@ export const lilitheBlightchaser: MinionBlueprint = {
     await card.modifiers.add(
       new OnMoveModifier(game, card, {
         fromlocation: 'base',
-        tolocation: 'battlefield',
+        location: 'battlefield',
         async handler() {
           for (const space of card.battlefield?.spaces ?? []) {
             if (!space.isEmpty) continue;

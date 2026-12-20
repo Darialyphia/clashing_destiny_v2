@@ -4,7 +4,12 @@ import type { ArtifactCard } from '../../src/card/entities/artifact.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SecretCard } from '../../src/card/entities/secret.entity';
 import type { SpellCard } from '../../src/card/entities/spell.entity';
-import { COMBAT_STEPS, GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
+import {
+  COMBAT_STEPS,
+  GAME_PHASES,
+  INTERACTION_STATES,
+  SCORING_STEPS
+} from '../../src/game/game.enums';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
@@ -464,41 +469,68 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Cobra Strike', () => {
-    it('damages the attacker, and the attack goes on if it survives', async () => {
+    const score = async (session: TestSession, minion: MinionCard) => {
+      const playerId = minion.player.id as TestPlayerId;
+      await giveInitiativeTo(session, playerId);
+      await session.dispatch({
+        type: 'score',
+        payload: { playerId, minionId: minion.id }
+      });
+    };
+    const getInfluence = (session: TestSession, playerId: TestPlayerId) =>
+      session.getPlayer(playerId).boardSide.leftBattlefield.commandmentScore;
+
+    it('damages an enemy scoring there, which still scores if it survives', async () => {
       const session = await start();
-      const ally = await add(session, p1, LEFT);
-      const enemy = await add(session, p2, LEFT);
-      await ally.exhaust();
-      await setSecret(session, 'cobra-strike');
-
-      await attack(session, enemy, ally);
-
-      expect(enemy.remainingHp).toBe(7);
-      expect(ally.remainingHp).toBe(7);
-    });
-
-    it('stops the attack when it destroys the attacker', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT);
-      const enemy = await add(session, p2, LEFT, 0, fragile.id);
-      await setSecret(session, 'cobra-strike');
-
-      await attack(session, enemy, ally);
-
-      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(ally.remainingHp).toBe(10);
-      expectCombatOver(session);
-    });
-
-    it('does not trigger when its owner attacks', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
       const secret = await setSecret(session, 'cobra-strike');
 
-      await attack(session, ally, enemy);
+      await score(session, enemy);
+
+      expect(enemy.remainingHp).toBe(7);
+      expect(getInfluence(session, p2)).toBe(3);
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('prevents the score when it destroys the enemy', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT);
+      await enemy.takeDamage(enemy, new AbilityDamage(7));
+      await setSecret(session, 'cobra-strike');
+
+      await score(session, enemy);
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getInfluence(session, p2)).toBe(0);
+      expect(session.game.scoringSystem.state).toBe(SCORING_STEPS.DECLARE_SCORING);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('ignores its owner scoring, attacks, and the other battlefield', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const attacker = await add(session, p2, LEFT);
+      const elsewhere = await add(session, p2, RIGHT);
+      const secret = await setSecret(session, 'cobra-strike');
+
+      await score(session, ally);
+      await attack(session, attacker, ally);
+      await nextTurn(session);
+      await score(session, elsewhere);
 
       expect(secret.location).toBe(LEFT);
+      expect(elsewhere.remainingHp).toBe(10);
+    });
+
+    it('is worth placing for the AI where an enemy is, even without an ally', async () => {
+      const session = await start();
+      await add(session, p2, LEFT);
+      const secret = await session.addCardToHand<SecretCard>(p1, 'cobra-strike');
+      const valueAt = (zone: typeof LEFT | typeof RIGHT) =>
+        secret.blueprint.aiHints.shouldPlaceAt(session.game, secret, zone);
+
+      expect(valueAt(LEFT)).toBeGreaterThan(0);
+      expect(valueAt(RIGHT)).toBe(0);
     });
   });
 
@@ -686,7 +718,7 @@ describe('Faction artifacts and secrets', () => {
     });
   });
 
-  it.each(['prism-barrier', 'cobra-strike', 'astral-phasing', 'betrayal', 'punish'])(
+  it.each(['prism-barrier', 'astral-phasing', 'betrayal', 'punish'])(
     'the AI values %s where an ally is threatened',
     async blueprintId => {
       const session = await start();

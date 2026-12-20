@@ -1,12 +1,13 @@
 import dedent from 'dedent';
 import { defineSecretBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, noTargets } from '../../../card-utils';
+import { defaultCardArt, isMinion, noTargets } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage } from '../../../../ai/evaluation';
+import type { MinionCard } from '../../../entities/minion.entity';
 
 const CONFIG = {
   DAMAGE: 3
@@ -16,7 +17,7 @@ export const cobraStrike = defineSecretBlueprint({
   id: 'cobra-strike',
   name: 'Cobra Strike',
   description: dedent /*html*/ `
-  When an enemy minion declares an attack at this battlefield, deal ${CONFIG.DAMAGE} damage to it.
+  When an enemy minion declares a score at this battlefield, deal ${CONFIG.DAMAGE} damage to it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -38,28 +39,30 @@ export const cobraStrike = defineSecretBlueprint({
   getTargets: noTargets,
   async onInit() {},
   trigger: {
-    eventName: GAME_EVENTS.AFTER_DECLARE_ATTACK_TARGET,
+    eventName: GAME_EVENTS.BEFORE_SCORE,
     filter(game, card, event) {
       return (
-        event.data.attacker.isEnemy(card) &&
-        event.data.attacker.location === card.location
+        event.data.card.isEnemy(card) &&
+        event.data.card.location === card.location &&
+        isMinion(event.data.card)
       );
     }
   },
   async onTrigger(game, card, event) {
-    await event.data.attacker.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
+    await (event.data.card as MinionCard).takeDamage(
+      card,
+      new SpellDamage(CONFIG.DAMAGE, card)
+    );
   },
-  // damages an enemy there, when it has an ally to attack
-  aiHints: secretPersona((game, card, zone) => {
-    if (!card.player.minions.some(ally => ally.location === zone)) return 0;
-
-    return Math.max(
+  // damages an enemy that could score there
+  aiHints: secretPersona((game, card, zone) =>
+    Math.max(
       0,
       ...card.player.enemyMinions
         .filter(enemy => enemy.location === zone)
         .map(enemy =>
           evaluateDamage(game, card.player, enemy, new SpellDamage(CONFIG.DAMAGE, card))
         )
-    );
-  })
+    )
+  )
 });

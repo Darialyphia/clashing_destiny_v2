@@ -867,14 +867,14 @@ describe('Abyssian minions', () => {
       return remainingHp - minion.remainingHp;
     };
 
-    it('makes enemies at its battlefield take 1 more damage, while they are there', async () => {
+    it('makes enemies at its battlefield take 2 more damage, while they are there', async () => {
       const session = await start();
       await add(session, p1, 'klaxon', LEFT, 0);
-      const here = await add(session, p2, filler.id, LEFT, 2);
+      const here = await add(session, p2, 'black-solus', LEFT, 2);
       const elsewhere = await add(session, p2, filler.id, RIGHT, 0);
       const ally = await add(session, p1, filler.id, LEFT, 1);
 
-      expect(await hit(here)).toBe(2);
+      expect(await hit(here)).toBe(3);
       expect(await hit(elsewhere)).toBe(1);
       expect(await hit(ally)).toBe(1);
 
@@ -885,12 +885,12 @@ describe('Abyssian minions', () => {
 
     it('does nothing from the base, and stops when it dies', async () => {
       const session = await start();
-      const enemy = await add(session, p2, filler.id, LEFT, 0);
+      const enemy = await add(session, p2, 'black-solus', LEFT, 0);
       await add(session, p1, 'klaxon', 'base', 0);
       expect(await hit(enemy)).toBe(1);
 
       const klaxon = await add(session, p1, 'klaxon', LEFT, 0);
-      expect(await hit(enemy)).toBe(2);
+      expect(await hit(enemy)).toBe(3);
 
       await klaxon.destroy(klaxon);
       expect(new AbilityDamage(1).getFinalAmount(enemy)).toBe(1);
@@ -917,9 +917,9 @@ describe('Abyssian minions', () => {
         if (!crawlerFirst) await crawl();
         const damage = () => new AbilityDamage(1).getFinalAmount(enemy);
 
-        expect(damage()).toBe(4);
+        expect(damage()).toBe(6);
         await klaxons[0].destroy(klaxons[0]);
-        expect(damage()).toBe(3);
+        expect(damage()).toBe(4);
         await klaxons[1].destroy(klaxons[1]);
         expect(damage()).toBe(2);
       }
