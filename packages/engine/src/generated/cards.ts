@@ -190,6 +190,18 @@ export const cards = {
 "klaxon": "klaxon",
 "nightshroud": "nightshroud",
 "blood-siren": "blood-siren",
+"wraithling-swarm": "wraithling-swarm",
+"void-pulse": "void-pulse",
+"soulshatter-pact": "soulshatter-pact",
+"ritual-banishing": "ritual-banishing",
+"rite-of-the-undervault": "rite-of-the-undervault",
+"dark-seed": "dark-seed",
+"darkfire-sacrifice": "darkfire-sacrifice",
+"dark-transformation": "dark-transformation",
+"daemonic-lure": "daemonic-lure",
+"consuming-rebirth": "consuming-rebirth",
+"breath-of-the-unborn": "breath-of-the-unborn",
+"grasp-of-agony": "grasp-of-agony",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -405,7 +417,19 @@ export const collectableCards = {
 "gibbet": "gibbet",
 "klaxon": "klaxon",
 "nightshroud": "nightshroud",
-"blood-siren": "blood-siren"
+"blood-siren": "blood-siren",
+"wraithling-swarm": "wraithling-swarm",
+"void-pulse": "void-pulse",
+"soulshatter-pact": "soulshatter-pact",
+"ritual-banishing": "ritual-banishing",
+"rite-of-the-undervault": "rite-of-the-undervault",
+"dark-seed": "dark-seed",
+"darkfire-sacrifice": "darkfire-sacrifice",
+"dark-transformation": "dark-transformation",
+"daemonic-lure": "daemonic-lure",
+"consuming-rebirth": "consuming-rebirth",
+"breath-of-the-unborn": "breath-of-the-unborn",
+"grasp-of-agony": "grasp-of-agony"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1691,6 +1715,90 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "MINION",
     "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "wraithling-swarm",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "void-pulse",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "soulshatter-pact",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "ritual-banishing",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "rite-of-the-undervault",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "dark-seed",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "darkfire-sacrifice",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "dark-transformation",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "daemonic-lure",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "consuming-rebirth",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "breath-of-the-unborn",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "grasp-of-agony",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
   }
 ],
 "TUTORIAL": [
@@ -2119,6 +2227,18 @@ export const cardShortIds: Record<string, number> = {
 "klaxon": 221,
 "nightshroud": 222,
 "blood-siren": 223,
+"wraithling-swarm": 224,
+"void-pulse": 225,
+"soulshatter-pact": 226,
+"ritual-banishing": 227,
+"rite-of-the-undervault": 228,
+"dark-seed": 229,
+"darkfire-sacrifice": 230,
+"dark-transformation": 231,
+"daemonic-lure": 232,
+"consuming-rebirth": 233,
+"breath-of-the-unborn": 234,
+"grasp-of-agony": 235,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2372,5 +2492,17 @@ export const cardIdByShortId: Record<number, string> = {
 "220": "gibbet",
 "221": "klaxon",
 "222": "nightshroud",
-"223": "blood-siren"
+"223": "blood-siren",
+"224": "wraithling-swarm",
+"225": "void-pulse",
+"226": "soulshatter-pact",
+"227": "ritual-banishing",
+"228": "rite-of-the-undervault",
+"229": "dark-seed",
+"230": "darkfire-sacrifice",
+"231": "dark-transformation",
+"232": "daemonic-lure",
+"233": "consuming-rebirth",
+"234": "breath-of-the-unborn",
+"235": "grasp-of-agony"
 } as const;

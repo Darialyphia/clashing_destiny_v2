@@ -183,6 +183,18 @@ import { gibbet } from './core/minions/gibbet';
 import { klaxon } from './core/minions/klaxon';
 import { nightshroud } from './core/minions/nightshroud';
 import { bloodSiren } from './core/minions/blood-siren';
+import { wraithlingSwarm } from './core/spells/wraithling-swarm';
+import { voidPulse } from './core/spells/void-pulse';
+import { soulshatterPact } from './core/spells/soulshatter-pact';
+import { ritualBanishing } from './core/spells/ritual-banishing';
+import { riteOfTheUndervault } from './core/spells/rite-of-the-undervault';
+import { darkSeed } from './core/spells/dark-seed';
+import { darkfireSacrifice } from './core/spells/darkfire-sacrifice';
+import { darkTransformation } from './core/spells/dark-transformation';
+import { daemonicLure } from './core/spells/daemonic-lure';
+import { consumingRebirth } from './core/spells/consuming-rebirth';
+import { breathOfTheUnborn } from './core/spells/breath-of-the-unborn';
+import { graspOfAgony } from './core/spells/grasp-of-agony';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -370,6 +382,18 @@ export const coreSet: CardSet = {
     gibbet,
     klaxon,
     nightshroud,
-    bloodSiren
+    bloodSiren,
+    wraithlingSwarm,
+    voidPulse,
+    soulshatterPact,
+    ritualBanishing,
+    riteOfTheUndervault,
+    darkSeed,
+    darkfireSacrifice,
+    darkTransformation,
+    daemonicLure,
+    consumingRebirth,
+    breathOfTheUnborn,
+    graspOfAgony
   ]
 };
