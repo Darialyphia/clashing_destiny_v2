@@ -758,7 +758,7 @@
  ],
  "meta": {
   "app": "https://www.aseprite.org/",
-  "version": "1.3.18.6-x64",
+  "version": "1.3.18.7-x64",
   "image": "archon-spellbinder.png",
   "format": "RGBA8888",
   "size": { "w": 6720, "h": 80 },
@@ -773,6 +773,8 @@
   ],
   "layers": [
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" }
+  ],
+  "slices": [
   ]
  }
 }

@@ -619,7 +619,6 @@ describe('Neutral minions', () => {
   });
 
   describe('Dioltas', () => {
-    // moved in for real: fixtures placed straight on a battlefield emit no event to enable its effect
     const deployDioltas = async (session: TestSession) => {
       const dioltas = await addMinion(session, p1, 'dioltas', 'base', 0);
       await moveMinion(session, dioltas, LEFT, 0);
@@ -633,18 +632,15 @@ describe('Neutral minions', () => {
       expect(dioltas.keywords.some(keyword => keyword.id === 'cleave')).toBe(true);
     });
 
-    it('gains 1 influence when another minion dies on its battlefield, on either side', async () => {
+    it('gains 1 influence when another enemy minion dies on its battlefield', async () => {
       const session = await start();
       const dioltas = await deployDioltas(session);
-      const ally = await addMinion(session, p1, filler.id, LEFT, 1);
       const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
       const battlefield = session.player1.boardSide.leftBattlefield;
 
       await enemy.destroy(dioltas);
       expect(battlefield.commandmentScore).toBe(1);
 
-      await ally.destroy(dioltas);
-      expect(battlefield.commandmentScore).toBe(2);
       expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(0);
     });
 

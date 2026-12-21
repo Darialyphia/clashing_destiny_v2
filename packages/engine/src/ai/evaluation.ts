@@ -1,6 +1,7 @@
 import type { Game } from '..';
 import type { AnyCard } from '../card/entities/card.entity';
 import type { MinionCard } from '../card/entities/minion.entity';
+import type { DoubleAttackModifier } from '../modifier/modifiers/double-attack.modifier';
 import type { BoardSpace } from '../board/board-space.entity';
 import type { Player } from '../player/player.entity';
 import { CARD_LOCATIONS } from '../card/card.enums';
@@ -123,6 +124,16 @@ export const isEphemeral = (minion: MinionCard) =>
 
 export const getBackstab = (minion: MinionCard) =>
   minion.modifiers.get(KEYWORDS.BACKSTAB.id)?.stacks ?? 0;
+
+export const hasOverwhelm = (minion: MinionCard) =>
+  minion.modifiers.has(KEYWORDS.OVERWHELM.id);
+
+/**
+ * whether the minion's next attack readies it (Double Attack, not used yet this turn)
+ */
+export const willReadyAfterAttack = (minion: MinionCard) =>
+  (minion.modifiers.get(KEYWORDS.DOUBLE_ATTACK.id) as DoubleAttackModifier | undefined)
+    ?.willReadyAfterAttack ?? false;
 
 /**
  * what a minion threatens on top of its stats: Backstab, and the effects of its abilities (see getAbilityThreat)
@@ -621,7 +632,23 @@ const evaluateAttackBattlefieldSwing = (
   if (!zone) return 0;
 
   const prediction = predictCombat(attacker, target);
-  const removedAfterAttack = prediction.targetDies ? [attacker, target] : [attacker];
+  // readied by Double Attack, a surviving attacker can still score
+  const attackerIsRemoved = prediction.attackerDies || !willReadyAfterAttack(attacker);
+  const removedAfterAttack = [
+    ...(attackerIsRemoved ? [attacker] : []),
+    ...(prediction.targetDies ? [target] : [])
+  ];
+
+  // Overwhelm turns the damage left over from destroying the target into influence
+  const overwhelmed =
+    prediction.targetDies && hasOverwhelm(attacker)
+      ? prediction.damageToTarget - target.remainingHp
+      : 0;
+  if (overwhelmed > 0) {
+    return evaluateCommandmentGain(game, attacker.player, zone, overwhelmed, {
+      excluded: removedAfterAttack
+    });
+  }
 
   const swing = averageOverHiddenHand(
     assumeHiddenCommandment =>

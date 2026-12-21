@@ -28,7 +28,7 @@ const { claimableGifts, isClaiming, claimAll } = provideGiftsPage();
       :text="
         claimableGifts.length > 0
           ? `Redeem All (${claimableGifts.length})`
-          : 'All gifts claumed'
+          : 'All gifts claimed'
       "
       :disabled="claimableGifts.length === 0"
       :is-loading="isClaiming"

@@ -21,7 +21,7 @@ export class AttackerModifier extends Modifier<MinionCard> {
       name: KEYWORDS.ATTACKER.name,
       description: KEYWORDS.ATTACKER.description,
       mixins: [
-        new KeywordModifierMixin(game, KEYWORDS.DOUBLE_ATTACK),
+        new KeywordModifierMixin(game, KEYWORDS.ATTACKER),
         new MinionInterceptorModifierMixin(game, {
           key: 'atk',
           interceptor: value => {

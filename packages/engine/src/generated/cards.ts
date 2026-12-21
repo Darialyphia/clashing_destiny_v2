@@ -220,6 +220,16 @@ export const cards = {
 "betrayal": "betrayal",
 "choking-tendrils": "choking-tendrils",
 "punish": "punish",
+"egg": "egg",
+"phalanxar": "phalanxar",
+"veteran-silithar": "veteran-silithar",
+"young-silithar": "young-silithar",
+"makantor-warbeast": "makantor-warbeast",
+"silithar-elder": "silithar-elder",
+"omniseer": "omniseer",
+"spirit-harvester": "spirit-harvester",
+"vindicator": "vindicator",
+"vaath-the-immortal": "vaath-the-immortal",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -465,7 +475,16 @@ export const collectableCards = {
 "soul-grimoire": "soul-grimoire",
 "betrayal": "betrayal",
 "choking-tendrils": "choking-tendrils",
-"punish": "punish"
+"punish": "punish",
+"phalanxar": "phalanxar",
+"veteran-silithar": "veteran-silithar",
+"young-silithar": "young-silithar",
+"makantor-warbeast": "makantor-warbeast",
+"silithar-elder": "silithar-elder",
+"omniseer": "omniseer",
+"spirit-harvester": "spirit-harvester",
+"vindicator": "vindicator",
+"vaath-the-immortal": "vaath-the-immortal"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -1961,6 +1980,76 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "SECRET",
     "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "egg",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "phalanxar",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "veteran-silithar",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "young-silithar",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "makantor-warbeast",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "silithar-elder",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "omniseer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "spirit-harvester",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "vindicator",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "vaath-the-immortal",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
   }
 ],
 "TUTORIAL": [
@@ -2419,6 +2508,16 @@ export const cardShortIds: Record<string, number> = {
 "betrayal": 245,
 "choking-tendrils": 246,
 "punish": 247,
+"egg": 254,
+"phalanxar": 256,
+"veteran-silithar": 257,
+"young-silithar": 258,
+"makantor-warbeast": 259,
+"silithar-elder": 260,
+"omniseer": 261,
+"spirit-harvester": 262,
+"vindicator": 263,
+"vaath-the-immortal": 264,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2702,5 +2801,15 @@ export const cardIdByShortId: Record<number, string> = {
 "250": "field-of-broken-blades",
 "251": "aymara-oasis",
 "252": "the-solitary-spire",
-"253": "shrine-of-the-fallen"
+"253": "shrine-of-the-fallen",
+"254": "egg",
+"256": "phalanxar",
+"257": "veteran-silithar",
+"258": "young-silithar",
+"259": "makantor-warbeast",
+"260": "silithar-elder",
+"261": "omniseer",
+"262": "spirit-harvester",
+"263": "vindicator",
+"264": "vaath-the-immortal"
 } as const;

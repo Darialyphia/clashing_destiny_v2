@@ -68,8 +68,7 @@ export const KEYWORDS = {
   DOUBLE_ATTACK: {
     id: 'double-attack',
     name: 'Double Attack',
-    description:
-      'After combat resolution, if this minion is still alive it attacks again.',
+    description: 'The first time this minion attacks each turn, ready it.',
     aliases: []
   },
   ECHO: {

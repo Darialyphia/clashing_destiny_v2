@@ -213,6 +213,16 @@ import { soulGrimoire } from './core/artifacts/soul-grimoire';
 import { betrayal } from './core/secrets/betrayal';
 import { chokingTendrils } from './core/secrets/choking-tendrils';
 import { punish } from './core/secrets/punish';
+import { egg } from './core/minions/egg';
+import { phalanxar } from './core/minions/phalanxar';
+import { veteranSilithar } from './core/minions/veteran-silithar';
+import { youngSilithar } from './core/minions/young-silithar';
+import { makantorWarbeast } from './core/minions/makantor-warbeast';
+import { silitharElder } from './core/minions/silithar-elder';
+import { omniseer } from './core/minions/omniseer';
+import { spiritHarvester } from './core/minions/spirit-harvester';
+import { vindicator } from './core/minions/vindicator';
+import { vaathTheImmortal } from './core/minions/vaath-the-immortal';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -430,6 +440,16 @@ export const coreSet: CardSet = {
     soulGrimoire,
     betrayal,
     chokingTendrils,
-    punish
+    punish,
+    egg,
+    phalanxar,
+    veteranSilithar,
+    youngSilithar,
+    makantorWarbeast,
+    silitharElder,
+    omniseer,
+    spiritHarvester,
+    vindicator,
+    vaathTheImmortal
   ]
 };
