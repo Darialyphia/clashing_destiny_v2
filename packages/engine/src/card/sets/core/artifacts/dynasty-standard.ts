@@ -11,7 +11,6 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { LocationCard } from '../../../entities/location.entity';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { Modifier } from '../../../../modifier/modifier.entity';
 import type { Player } from '../../../../player/player.entity';

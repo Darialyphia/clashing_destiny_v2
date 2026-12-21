@@ -34,6 +34,7 @@ export const xenkaiArena: LocationBlueprint = {
               // a Location rotating out has no battlefield: it affects no one
               if (!card.battlefield) return false;
               if (!isMinion(candidate)) return false;
+              if (!card.battlefield!.has(candidate)) return false;
 
               const highestAttackOnBattlefield = Math.max(
                 ...card
@@ -42,9 +43,7 @@ export const xenkaiArena: LocationBlueprint = {
                   .filter(isMinion)
                   .map(minion => minion.atk)
               );
-              if (candidate.atk !== highestAttackOnBattlefield) return false;
-
-              return card.battlefield!.has(candidate);
+              return candidate.atk === highestAttackOnBattlefield;
             },
             getModifiers() {
               return [

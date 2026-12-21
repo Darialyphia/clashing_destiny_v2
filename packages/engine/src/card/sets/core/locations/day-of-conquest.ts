@@ -1,6 +1,6 @@
 import dedent from 'dedent';
 import type { LocationBlueprint } from '../../../card-blueprint';
-import { defaultCardArt } from '../../../card-utils';
+import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import type { LocationCard } from '../../../entities/location.entity';
@@ -33,10 +33,8 @@ export const dayOfConquest: LocationBlueprint = {
             isElligible(candidate) {
               // a Location rotating out has no battlefield: it affects no one
               if (!card.battlefield) return false;
-              return card
-                .battlefield!.allSpaces.map(space => space.card)
-                .filter(isDefined)
-                .some(c => c.equals(candidate));
+              if (!isMinion(candidate)) return false;
+              return card.battlefield.has(candidate);
             },
             getModifiers() {
               return [new AttackerModifier(game, card, { amount: CONFIG.ATTACKER })];

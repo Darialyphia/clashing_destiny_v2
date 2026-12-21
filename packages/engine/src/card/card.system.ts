@@ -13,7 +13,12 @@ import type {
 import { SpellCard } from './entities/spell.entity';
 import { MinionCard } from './entities/minion.entity';
 import { match } from 'ts-pattern';
-import { CARD_KINDS, CARD_LOCATIONS, type CardKind } from './card.enums';
+import {
+  CARD_KINDS,
+  CARD_LOCATIONS,
+  type CardKind,
+  type CardLocation
+} from './card.enums';
 import { GAME_EVENTS } from '../game/game.events';
 import { ArtifactCard } from './entities/artifact.entity';
 import { LocationCard } from './entities/location.entity';
@@ -51,13 +56,19 @@ export class CardSystem extends System<CardSystemOptions> {
     return this.cardMap.get(id) as T | undefined;
   }
 
+  getAllCardsInLocation(locations: CardLocation[]) {
+    return this.cards.filter(card => {
+      if (!card.location) return false;
+      return locations.includes(card.location);
+    });
+  }
+
   getAllCardsInPlay() {
-    return this.cards.filter(
-      card =>
-        card.location === CARD_LOCATIONS.BASE ||
-        card.location === CARD_LOCATIONS.LEFT_BATTLEFIELD ||
-        card.location === CARD_LOCATIONS.RIGHT_BATTLEFIELD
-    );
+    return this.getAllCardsInLocation([
+      CARD_LOCATIONS.BASE,
+      CARD_LOCATIONS.LEFT_BATTLEFIELD,
+      CARD_LOCATIONS.RIGHT_BATTLEFIELD
+    ]);
   }
 
   get cards() {

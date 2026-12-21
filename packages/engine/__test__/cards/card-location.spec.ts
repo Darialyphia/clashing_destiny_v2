@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { AnyCard } from '../../src/card/entities/card.entity';
+import type { MinionCard } from '../../src/card/entities/minion.entity';
 import { Game } from '../../src/game/game';
 import { GAME_PHASES } from '../../src/game/game.enums';
 import { Modifier } from '../../src/modifier/modifier.entity';
@@ -124,7 +125,7 @@ describe('card location', () => {
 
     // taken under control onto a battlefield of player 1, as Dominate Will does
     card.removeFromCurrentLocation();
-    const control = new Modifier<AnyCard>('test-control', session.game, card, {
+    const control = new Modifier<MinionCard>('test-control', session.game, card, {
       mixins: [
         new CardInterceptorModifierMixin(session.game, {
           key: 'player',

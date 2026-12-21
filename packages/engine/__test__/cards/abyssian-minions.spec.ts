@@ -390,7 +390,7 @@ describe('Abyssian minions', () => {
   });
 
   describe('Black Solus', () => {
-    it('has +1 Influence for each ally Wraithling at a battlefield', async () => {
+    it('has +1 Influence for each ally Wraithling at his battlefield', async () => {
       const session = await start();
       const solus = await add(session, p1, 'black-solus', LEFT, 0);
       const { atk, commandment } = solus;
@@ -399,11 +399,11 @@ describe('Abyssian minions', () => {
       await add(session, p1, 'wraithling', RIGHT, 0);
       await add(session, p1, 'wraithling', 'base', 0);
       await add(session, p2, 'wraithling', LEFT, 0);
-      expect(solus.commandment).toBe(commandment + 2);
+      expect(solus.commandment).toBe(commandment + 1);
       expect(solus.atk).toBe(atk);
 
       await here.destroy(here);
-      expect(solus.commandment).toBe(commandment + 1);
+      expect(solus.commandment).toBe(commandment);
     });
   });
 

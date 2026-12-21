@@ -128,7 +128,22 @@ export class Modifier<T extends ModifierTarget>
     if (options.stacks) {
       this._stacks = options.stacks;
     }
-    this.game.on('*', this.checkEnabled.bind(this));
+    this.checkEnabled = this.checkEnabled.bind(this);
+  }
+
+  async onInterceptorAdded(key: string) {
+    if (key !== 'isEnabled') return;
+
+    if (this.interceptors.isEnabled.listeners.length === 1) {
+      this.game.on('*', this.checkEnabled);
+    }
+  }
+
+  async onInterceptorRemoved(key: string) {
+    if (key !== 'isEnabled') return;
+    if (this.interceptors.isEnabled.listeners.length === 0) {
+      this.game.off('*', this.checkEnabled);
+    }
   }
 
   get isUnique() {
@@ -153,14 +168,15 @@ export class Modifier<T extends ModifierTarget>
 
   checkEnabled() {
     if (!this._isApplied) return;
-    if (this.isEnabled !== this._prevEnabled) {
-      if (this.isEnabled) {
+    const isEnabled = this.isEnabled;
+    if (isEnabled !== this._prevEnabled) {
+      if (isEnabled) {
         this.mixins.forEach(mixin => mixin.onApplied(this._target, this));
       } else {
         this.mixins.forEach(mixin => mixin.onRemoved(this._target, this));
       }
     }
-    this._prevEnabled = this.isEnabled;
+    this._prevEnabled = isEnabled;
   }
 
   addMixin(mixin: ModifierMixin<T>) {
