@@ -20,9 +20,17 @@ export class OverwhelmModifier extends Modifier<MinionCard> {
   constructor(
     game: Game,
     source: AnyCard,
-    { mixins }: { mixins?: ModifierMixin<MinionCard>[] } = {}
+    {
+      mixins,
+      modifierType
+    }: {
+      mixins?: ModifierMixin<MinionCard>[];
+      // for a source giving Overwhelm for a while (an aura, until the end of turn...): a type of its own,
+      // so that losing it never takes away the Overwhelm the minion has from elsewhere
+      modifierType?: string;
+    } = {}
   ) {
-    super(KEYWORDS.OVERWHELM.id, game, source, {
+    super(modifierType ?? KEYWORDS.OVERWHELM.id, game, source, {
       name: KEYWORDS.OVERWHELM.name,
       description: KEYWORDS.OVERWHELM.description,
       isUnique: true,
@@ -34,6 +42,7 @@ export class OverwhelmModifier extends Modifier<MinionCard> {
           handler: async event => {
             if (!event.data.card.equals(this.target)) return;
             if (!this.target.isOnBattlefield) return;
+            if (!this.isPrimary) return;
 
             for (const affected of event.data.affectedCards) {
               if (!isMinion(affected)) continue;
@@ -64,5 +73,15 @@ export class OverwhelmModifier extends Modifier<MinionCard> {
         ...(mixins ?? [])
       ]
     });
+  }
+
+  /**
+   * a minion with Overwhelm from several sources only gains the influence once: from the first of them
+   */
+  private get isPrimary() {
+    const primary = this.target.modifiers.list.find(
+      modifier => modifier instanceof OverwhelmModifier && modifier.isEnabled
+    );
+    return !!primary?.equals(this);
   }
 }

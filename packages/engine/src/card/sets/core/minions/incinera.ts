@@ -10,35 +10,10 @@ import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier'
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateAoeDamage, type BattlefieldZone } from '../../../../ai/evaluation';
 import { getMinionsAt, onEngageTrait } from '../../../../ai/minion-traits';
-import { AbilityDamage } from '../../../../utils/damage';
+import { AbilityDamage, splitDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
-import type { Game } from '../../../../game/game';
 
 const getBurn = (minion: MinionCard) => minion.modifiers.get(BurnModifier)?.stacks ?? 0;
-
-/**
- * splits the damage one point at a time, never assigning a target more than what destroys it
- */
-const splitDamage = async (
-  game: Game,
-  source: MinionCard,
-  targets: MinionCard[],
-  amount: number
-) => {
-  const assigned = new Map<MinionCard, number>();
-  for (let i = 0; i < amount; i++) {
-    const candidates = targets.filter(
-      target => target.isAlive && (assigned.get(target) ?? 0) < target.remainingHp
-    );
-    if (!candidates.length) break;
-    const target = candidates[game.rngSystem.nextInt(candidates.length - 1)];
-    assigned.set(target, (assigned.get(target) ?? 0) + 1);
-  }
-
-  for (const [target, damage] of assigned) {
-    await target.takeDamage(source, new AbilityDamage(damage));
-  }
-};
 
 export const incinera: MinionBlueprint = {
   id: 'incinera',

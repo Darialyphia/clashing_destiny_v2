@@ -1,6 +1,8 @@
 import type { Values } from '@game/shared';
 import type { AnyCard } from '../card/entities/card.entity';
 import type { Attacker, AttackTarget } from '../game/systems/combat.system';
+import type { MinionCard } from '../card/entities/minion.entity';
+import type { Game } from '../game/game';
 
 export const DAMAGE_TYPES = {
   COMBAT: 'COMBAT',
@@ -91,3 +93,27 @@ export class UnpreventableDamage extends Damage {
     return this.baseAmount;
   }
 }
+
+/**
+ * splits the damage one point at a time, never assigning a target more than what destroys it
+ */
+export const splitDamage = async (
+  game: Game,
+  source: MinionCard,
+  targets: MinionCard[],
+  amount: number
+) => {
+  const assigned = new Map<MinionCard, number>();
+  for (let i = 0; i < amount; i++) {
+    const candidates = targets.filter(
+      target => target.isAlive && (assigned.get(target) ?? 0) < target.remainingHp
+    );
+    if (!candidates.length) break;
+    const target = candidates[game.rngSystem.nextInt(candidates.length - 1)];
+    assigned.set(target, (assigned.get(target) ?? 0) + 1);
+  }
+
+  for (const [target, damage] of assigned) {
+    await target.takeDamage(source, new AbilityDamage(damage));
+  }
+};

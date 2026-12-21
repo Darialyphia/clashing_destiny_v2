@@ -1,5 +1,6 @@
 import type { MinionBlueprint } from '../../card/card-blueprint';
 import { CardEffectTriggeredEvent } from '../../card/card.events';
+import { MinionHatchedEvent } from '../../card/events/minion.events';
 import type { AnyCard } from '../../card/entities/card.entity';
 import type { MinionCard } from '../../card/entities/minion.entity';
 import type { Game } from '../../game/game';
@@ -62,5 +63,9 @@ export class HatchModifier extends Modifier<MinionCard> {
       egg.foilEffectId
     );
     await hatchling.playImmediatelyAt(space, { shouldExhaust: false });
+    await this.game.emit(
+      GAME_EVENTS.MINION_HATCHED,
+      new MinionHatchedEvent({ egg, card: hatchling })
+    );
   }
 }

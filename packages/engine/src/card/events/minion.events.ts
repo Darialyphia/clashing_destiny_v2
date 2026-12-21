@@ -9,7 +9,8 @@ export const MINION_EVENTS = {
   MINION_AFTER_HEAL: 'minion.after-heal',
   MINION_BEFORE_USE_ABILITY: 'minion.before-use-ability',
   MINION_AFTER_USE_ABILITY: 'minion.after-use-ability',
-  MINION_BACKSTAB: 'minion.backstab'
+  MINION_BACKSTAB: 'minion.backstab',
+  MINION_HATCHED: 'minion.hatched'
 } as const;
 export type MinionEvents = Values<typeof MINION_EVENTS>;
 
@@ -61,6 +62,21 @@ export class MinionBackstabEvent extends TypedSerializableEvent<
   }
 }
 
+/**
+ * an Egg hatched: card is the minion that came out of it, summoned where the Egg was
+ */
+export class MinionHatchedEvent extends TypedSerializableEvent<
+  { egg: MinionCard; card: MinionCard },
+  { egg: SerializedMinionCard; card: SerializedMinionCard }
+> {
+  serialize() {
+    return {
+      egg: this.data.egg.serialize(),
+      card: this.data.card.serialize()
+    };
+  }
+}
+
 export type MinionCardEventMap = {
   [MINION_EVENTS.MINION_BEFORE_USE_ABILITY]: MinionUsedAbilityEvent;
   [MINION_EVENTS.MINION_AFTER_USE_ABILITY]: MinionUsedAbilityEvent;
@@ -68,4 +84,5 @@ export type MinionCardEventMap = {
   [MINION_EVENTS.MINION_BEFORE_HEAL]: MinionCardHealEvent;
   [MINION_EVENTS.MINION_AFTER_HEAL]: MinionCardHealEvent;
   [MINION_EVENTS.MINION_BACKSTAB]: MinionBackstabEvent;
+  [MINION_EVENTS.MINION_HATCHED]: MinionHatchedEvent;
 };

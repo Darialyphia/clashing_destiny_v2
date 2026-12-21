@@ -32,7 +32,7 @@ export const silitharElder: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
   manaCost: 6,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.MAGMAR,

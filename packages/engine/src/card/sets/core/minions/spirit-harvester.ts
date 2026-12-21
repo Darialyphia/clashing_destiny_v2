@@ -66,7 +66,7 @@ export const spiritHarvester: MinionBlueprint = {
     death: 'sfx_f5_vindicator_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.COMMON,
   manaCost: 5,
   manaSupply: 2,
   level: 1,

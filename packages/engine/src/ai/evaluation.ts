@@ -125,8 +125,9 @@ export const isEphemeral = (minion: MinionCard) =>
 export const getBackstab = (minion: MinionCard) =>
   minion.modifiers.get(KEYWORDS.BACKSTAB.id)?.stacks ?? 0;
 
+// from any source: its own, an aura, an effect lasting the turn...
 export const hasOverwhelm = (minion: MinionCard) =>
-  minion.modifiers.has(KEYWORDS.OVERWHELM.id);
+  minion.keywordManager.keywords.includes(KEYWORDS.OVERWHELM);
 
 /**
  * whether the minion's next attack readies it (Double Attack, not used yet this turn)

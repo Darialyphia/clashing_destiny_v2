@@ -4,6 +4,7 @@ import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums
 import { FACTION_IDS } from '../../../factions/factions';
 import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import type { MinionCard } from '../../../entities/minion.entity';
+import type { Game } from '../../../../game/game';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
@@ -12,6 +13,7 @@ import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas
 import { onEnterTrait } from '../../../../ai/minion-traits';
 import {
   evaluateCommandmentGain,
+  evaluateStatBuff,
   hasOverwhelm,
   predictCombat,
   type BattlefieldZone
@@ -65,10 +67,9 @@ export const vaathTheImmortal: MinionBlueprint = {
             await minion.modifiers.add(
               new SimpleStatsBuffModifier('vaath-the-immortal', game, card, CONFIG.buff)
             );
-            // a minion with Overwhelm already keeps it: the one given here would only add to it
-            if (hasOverwhelm(minion)) continue;
             await minion.modifiers.add(
               new OverwhelmModifier(game, card, {
+                modifierType: 'vaath-overwhelm',
                 mixins: [new UntilEndOfTurnModifierMixin(game)]
               })
             );
@@ -80,26 +81,40 @@ export const vaathTheImmortal: MinionBlueprint = {
   async onPlay() {},
   aiHints: mergeMinionTraits(
     defaultAIMinion,
-    // the influence the ready allies on a battlefield would overwhelm with their best kill this turn
-    onEnterTrait((game, card) =>
-      card.player.minionsInBattlefield
-        .filter(ally => !ally.isExhausted && !hasOverwhelm(ally))
-        .reduce((total, ally) => {
-          const zone = ally.location as BattlefieldZone;
-          const gains = card.player.enemyMinions
-            .filter(enemy => enemy.location === zone && ally.canAttack(enemy))
-            .map(enemy => {
-              const prediction = predictCombat(ally, enemy);
-              if (!prediction.targetDies) return 0;
-              return evaluateCommandmentGain(
-                game,
-                card.player,
-                zone,
-                prediction.damageToTarget - enemy.remainingHp
-              );
-            });
-          return total + Math.max(0, ...gains);
-        }, 0)
+    onEnterTrait(
+      (game, card) => evaluateBuffs(game, card) + evaluateOverwhelmGains(game, card)
     )
   )
 };
+
+/**
+ * the buff on every minion already on the board (Vaath is not there yet)
+ */
+const evaluateBuffs = (game: Game, card: MinionCard) =>
+  card.player.minions.reduce(
+    (total, minion) => total + evaluateStatBuff(game, card.player, minion, CONFIG.buff),
+    0
+  );
+
+/**
+ * the influence the ready allies on a battlefield would overwhelm with their best kill this turn
+ */
+const evaluateOverwhelmGains = (game: Game, card: MinionCard) =>
+  card.player.minionsInBattlefield
+    .filter(ally => !ally.isExhausted && !hasOverwhelm(ally))
+    .reduce((total, ally) => {
+      const zone = ally.location as BattlefieldZone;
+      const gains = card.player.enemyMinions
+        .filter(enemy => enemy.location === zone && ally.canAttack(enemy))
+        .map(enemy => {
+          const prediction = predictCombat(ally, enemy);
+          if (!prediction.targetDies) return 0;
+          return evaluateCommandmentGain(
+            game,
+            card.player,
+            zone,
+            prediction.damageToTarget - enemy.remainingHp
+          );
+        });
+      return total + Math.max(0, ...gains);
+    }, 0);

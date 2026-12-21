@@ -223,6 +223,11 @@ import { omniseer } from './core/minions/omniseer';
 import { spiritHarvester } from './core/minions/spirit-harvester';
 import { vindicator } from './core/minions/vindicator';
 import { vaathTheImmortal } from './core/minions/vaath-the-immortal';
+import { catalystQuillbeast } from './core/minions/catalyst-quillbeast';
+import { elucidator } from './core/minions/elucidator';
+import { grimrock } from './core/minions/grimrock';
+import { molokiHuntress } from './core/minions/moloki-huntress';
+import { oropsisaur } from './core/minions/oropsisaur';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -450,6 +455,11 @@ export const coreSet: CardSet = {
     omniseer,
     spiritHarvester,
     vindicator,
-    vaathTheImmortal
+    vaathTheImmortal,
+    catalystQuillbeast,
+    elucidator,
+    grimrock,
+    molokiHuntress,
+    oropsisaur
   ]
 };

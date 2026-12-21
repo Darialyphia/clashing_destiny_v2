@@ -6,6 +6,7 @@ import { getHatchling, layEgg } from '../../src/card/egg-utils';
 import { youngSilithar } from '../../src/card/sets/core/minions/young-silithar';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
 import { GAME_EVENTS } from '../../src/game/game.events';
+import { hasOverwhelm } from '../../src/ai/evaluation';
 import { DoubleAttackModifier } from '../../src/modifier/modifiers/double-attack.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
@@ -19,6 +20,7 @@ type Zone = 'base' | typeof LEFT | typeof RIGHT;
 
 const filler = makeTestMinion({ id: 'test-filler', manaSupply: 2, maxHp: 4 });
 const wall = makeTestMinion({ id: 'test-wall', manaSupply: 2, maxHp: 20 });
+const brute = makeTestMinion({ id: 'test-brute', manaSupply: 2, atk: 3, maxHp: 20 });
 
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
@@ -32,7 +34,7 @@ describe('Magmar minions', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(filler, wall)
+      .withBlueprints(filler, wall, brute)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(deckOf(filler.id, 20))
       .withPlayer2Deck(deckOf(filler.id, 20))
@@ -389,20 +391,185 @@ describe('Magmar minions', () => {
   });
 
   describe('Vaath the Immortal', () => {
-    it('gives Overwhelm to its allies, and itself, until the end of the turn', async () => {
+    it('gives its minions +0/+1/+1, and Overwhelm until the end of the turn', async () => {
       const session = await start();
       const ally = await add(session, p1, filler.id, LEFT, 0);
       const enemy = await add(session, p2, filler.id, LEFT, 0);
+      const { atk, maxHp } = ally;
 
       const vaath = await play(session, 'vaath-the-immortal', 'base', 1);
 
-      expect(ally.modifiers.has('overwhelm')).toBe(true);
-      expect(vaath.modifiers.has('overwhelm')).toBe(true);
-      expect(enemy.modifiers.has('overwhelm')).toBe(false);
+      expect(ally.atk).toBe(atk + 1);
+      expect(ally.maxHp).toBe(maxHp + 1);
+      expect(hasOverwhelm(ally)).toBe(true);
+      // in base: it only overwhelms once at a battlefield
+      expect(vaath.modifiers.has('vaath-overwhelm')).toBe(true);
+      expect(hasOverwhelm(enemy)).toBe(false);
 
       await nextTurn(session);
-      expect(ally.modifiers.has('overwhelm')).toBe(false);
-      expect(vaath.modifiers.has('overwhelm')).toBe(false);
+      expect(hasOverwhelm(ally)).toBe(false);
+      expect(vaath.modifiers.has('vaath-overwhelm')).toBe(false);
+      expect(ally.atk).toBe(atk + 1);
+    });
+
+    it('leaves the Overwhelm a minion has of its own', async () => {
+      const session = await start();
+      const veteran = await add(session, p1, 'veteran-silithar', LEFT, 0);
+
+      await play(session, 'vaath-the-immortal', 'base', 1);
+      await nextTurn(session);
+
+      expect(hasOverwhelm(veteran)).toBe(true);
+    });
+  });
+
+  describe('Overwhelm from several sources', () => {
+    it('gains the influence once', async () => {
+      const session = await start();
+      const veteran = await add(session, p1, 'veteran-silithar', LEFT, 0);
+      // Vaath gives Overwhelm to a minion overwhelming already
+      await play(session, 'vaath-the-immortal', 'base', 0);
+      const enemy = await add(session, p2, filler.id, LEFT, 0);
+      await enemy.exhaust();
+
+      await attack(session, veteran, enemy);
+
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(
+        veteran.atk - filler.maxHp
+      );
+    });
+  });
+
+  describe('Grimrock', () => {
+    it('takes 1 less damage', async () => {
+      const session = await start();
+      const grimrock = await add(session, p1, 'grimrock', LEFT, 0);
+      const enemy = await add(session, p2, brute.id, LEFT, 0);
+
+      await attack(session, enemy, grimrock);
+
+      expect(grimrock.remainingHp).toBe(grimrock.maxHp - (enemy.atk - 1));
+    });
+
+    it('protects its allies on its battlefield', async () => {
+      const session = await start();
+      const grimrock = await add(session, p1, 'grimrock', LEFT, 0);
+      const ally = await add(session, p1, filler.id, LEFT, 1);
+      const elsewhere = await add(session, p1, filler.id, RIGHT, 0);
+      const enemy = await add(session, p2, wall.id, LEFT, 0);
+
+      expect(ally.canBeAttacked(enemy)).toBe(false);
+      expect(grimrock.canBeAttacked(enemy)).toBe(true);
+      expect(elsewhere.canBeAttacked(enemy)).toBe(true);
+    });
+  });
+
+  describe('Elucidator', () => {
+    it('makes the opponent Reserve a card when it enters', async () => {
+      const session = await start();
+      const reserved = session.getCardsInReserve(p2).length;
+
+      await play(session, 'elucidator', 'base', 0);
+
+      expect(session.getCardsInReserve(p2)).toHaveLength(reserved + 1);
+      expect(session.getCardsInReserve(p1)).toHaveLength(0);
+    });
+  });
+
+  describe('Catalyst Quillbeast', () => {
+    it('deals 2 damage split among the enemies on its battlefield when an allied Egg hatches', async () => {
+      const session = await start();
+      const quillbeast = await add(session, p1, 'catalyst-quillbeast', LEFT, 0);
+      const here = [
+        await add(session, p2, wall.id, LEFT, 0),
+        await add(session, p2, wall.id, LEFT, 1)
+      ];
+      const elsewhere = await add(session, p2, wall.id, RIGHT, 0);
+      await layEgg(session.game, quillbeast, youngSilithar);
+      await layEgg(session.game, elsewhere, youngSilithar);
+
+      await nextTurn(session);
+
+      const damageTaken = here.reduce(
+        (total, enemy) => total + enemy.maxHp - enemy.remainingHp,
+        0
+      );
+      expect(damageTaken).toBe(2);
+      expect(elsewhere.remainingHp).toBe(elsewhere.maxHp);
+      expect(quillbeast.remainingHp).toBe(quillbeast.maxHp);
+    });
+
+    it('does nothing from the base', async () => {
+      const session = await start();
+      const quillbeast = await add(session, p1, 'catalyst-quillbeast', 'base', 0);
+      const enemy = await add(session, p2, wall.id, LEFT, 0);
+      await layEgg(session.game, quillbeast, youngSilithar);
+
+      await nextTurn(session);
+
+      expect(minionsOf(session, 'young-silithar')).toHaveLength(1);
+      expect(enemy.remainingHp).toBe(enemy.maxHp);
+    });
+  });
+
+  describe('Oropsisaur', () => {
+    it('gains +0/+1/+2 at the start of each turn', async () => {
+      const session = await start();
+      const oropsisaur = await add(session, p1, 'oropsisaur', 'base', 0);
+
+      await nextTurn(session);
+      expect(oropsisaur.atk).toBe(oropsisaur.blueprint.atk + 1);
+      expect(oropsisaur.maxHp).toBe(oropsisaur.blueprint.maxHp + 2);
+
+      await nextTurn(session);
+      expect(oropsisaur.atk).toBe(oropsisaur.blueprint.atk + 2);
+      expect(oropsisaur.maxHp).toBe(oropsisaur.blueprint.maxHp + 4);
+    });
+  });
+
+  describe('Moloki Huntress', () => {
+    const layEggAt = (
+      session: TestSession,
+      source: MinionCard,
+      zone: Zone,
+      index: number
+    ) =>
+      layEgg(session.game, source, youngSilithar, {
+        space: session.getBoardSpace(p1, zone, index)
+      }) as Promise<MinionCard>;
+
+    it('makes an allied Egg destroyed on a battlefield gain 1 influence there', async () => {
+      const session = await start();
+      const huntress = await add(session, p1, 'moloki-huntress', 'base', 0);
+      const egg = await layEggAt(session, huntress, LEFT, 0);
+
+      await egg.destroy(egg);
+
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(1);
+    });
+
+    it('gives 1 more influence with each Huntress', async () => {
+      const session = await start();
+      const huntress = await add(session, p1, 'moloki-huntress', 'base', 0);
+      await add(session, p1, 'moloki-huntress', 'base', 1);
+      const egg = await layEggAt(session, huntress, LEFT, 0);
+
+      await egg.destroy(egg);
+
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(2);
+    });
+
+    it('gives nothing for an Egg destroyed in the base, or one that hatches', async () => {
+      const session = await start();
+      const huntress = await add(session, p1, 'moloki-huntress', 'base', 0);
+      const inBase = await layEggAt(session, huntress, 'base', 1);
+      await layEggAt(session, huntress, LEFT, 0);
+
+      await inBase.destroy(inBase);
+      await nextTurn(session);
+
+      expect(minionsOf(session, 'young-silithar', LEFT)).toHaveLength(1);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
     });
   });
 });

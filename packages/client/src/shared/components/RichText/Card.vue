@@ -13,7 +13,8 @@ const el = useTemplateRef('el') as Readonly<ShallowRef<HTMLSpanElement | null>>;
 const card = computed(() => {
   const text = el.value?.textContent || '';
   return Object.values(CARDS_DICTIONARY).find(card => {
-    return card.name === text;
+    const withStrippedPLural = text.replace(/s$/, '');
+    return card.name === text || card.name === withStrippedPLural;
   });
 });
 </script>

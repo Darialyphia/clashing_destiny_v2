@@ -30,7 +30,7 @@ export const phalanxar: MinionBlueprint = {
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
   manaCost: 3,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.MAGMAR,

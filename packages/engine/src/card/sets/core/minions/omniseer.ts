@@ -14,7 +14,7 @@ export const omniseer: MinionBlueprint = {
   id: 'omniseer',
   name: 'Omniseer',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> Your <rt-card>Eggs</rt-card> hatch now.
+  <rt-trigger>On Enter</rt-trigger> Hatch your <rt-card>Eggs</rt-card>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

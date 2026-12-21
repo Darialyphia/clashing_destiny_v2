@@ -230,6 +230,11 @@ export const cards = {
 "spirit-harvester": "spirit-harvester",
 "vindicator": "vindicator",
 "vaath-the-immortal": "vaath-the-immortal",
+"catalyst-quillbeast": "catalyst-quillbeast",
+"elucidator": "elucidator",
+"grimrock": "grimrock",
+"moloki-huntress": "moloki-huntress",
+"oropsisaur": "oropsisaur",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -484,7 +489,12 @@ export const collectableCards = {
 "omniseer": "omniseer",
 "spirit-harvester": "spirit-harvester",
 "vindicator": "vindicator",
-"vaath-the-immortal": "vaath-the-immortal"
+"vaath-the-immortal": "vaath-the-immortal",
+"catalyst-quillbeast": "catalyst-quillbeast",
+"elucidator": "elucidator",
+"grimrock": "grimrock",
+"moloki-huntress": "moloki-huntress",
+"oropsisaur": "oropsisaur"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2033,7 +2043,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "spirit-harvester",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "MAGMAR"
   },
@@ -2048,6 +2058,41 @@ export const cardsBySet: Record<string, CardSet> = {
     "id": "vaath-the-immortal",
     "collectable": true,
     "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "catalyst-quillbeast",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "elucidator",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "grimrock",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "moloki-huntress",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "oropsisaur",
+    "collectable": true,
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "MAGMAR"
   }
@@ -2518,6 +2563,11 @@ export const cardShortIds: Record<string, number> = {
 "spirit-harvester": 262,
 "vindicator": 263,
 "vaath-the-immortal": 264,
+"catalyst-quillbeast": 265,
+"elucidator": 266,
+"grimrock": 267,
+"moloki-huntress": 268,
+"oropsisaur": 269,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2811,5 +2861,10 @@ export const cardIdByShortId: Record<number, string> = {
 "261": "omniseer",
 "262": "spirit-harvester",
 "263": "vindicator",
-"264": "vaath-the-immortal"
+"264": "vaath-the-immortal",
+"265": "catalyst-quillbeast",
+"266": "elucidator",
+"267": "grimrock",
+"268": "moloki-huntress",
+"269": "oropsisaur"
 } as const;
