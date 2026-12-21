@@ -1,5 +1,8 @@
 import { Game, type GameOptions } from '../../src/game/game';
 import type { SerializedInput } from '../../src/input/input-system';
+import { GAME_EVENTS } from '../../src/game/game.events';
+import { GAME_PHASES } from '../../src/game/game.enums';
+import { AIMoveEvaluator } from '../../src/ai/ai-move-evaluator';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
 import { CARD_KINDS } from '../../src/card/card.enums';
 
@@ -52,4 +55,24 @@ export const playReplayGame = async (game: Game) => {
     type: 'surrender',
     payload: { playerId: REPLAY_PLAYER_IDS.player1 }
   });
+};
+
+// both players are played by the heuristic AI, one input at a time, each input settling before the next
+export const playWithAI = async (game: Game, maxInputs: number) => {
+  const cancelledPlays = new Set<string>();
+  game.on(GAME_EVENTS.TURN_START, () => cancelledPlays.clear());
+  game.on(GAME_EVENTS.CANCEL_PLAY, event => {
+    cancelledPlays.add(event.data.card.id);
+  });
+  const evaluators = Object.values(REPLAY_PLAYER_IDS).map(
+    id => new AIMoveEvaluator(game, id, { cancelledPlays })
+  );
+
+  for (let i = 0; i < maxInputs; i++) {
+    if (game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END) return;
+    const [activePlayer] = game.activePlayers;
+    const evaluator = evaluators.find(e => e.player.equals(activePlayer))!;
+    const [bestMove] = evaluator.getPossibleMoves();
+    await game.inputSystem.dispatchAndSettle(bestMove.input);
+  }
 };

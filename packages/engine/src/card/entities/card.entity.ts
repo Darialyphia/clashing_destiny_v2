@@ -1,6 +1,7 @@
 import { isFunction, type JSONObject, type MaybePromise } from '@game/shared';
 import type { Game } from '../../game/game';
 import type { Player } from '../../player/player.entity';
+import type { CardPosition } from '../components/card-manager.component';
 import { Interceptable } from '../../utils/interceptable';
 import type { CardBlueprint, CardSounds, MinionSounds, Targets } from '../card-blueprint';
 import {
@@ -132,6 +133,9 @@ export abstract class Card<
   /** the skin of the deck of the player who created it, even when another one takes it */
   readonly cardSkinId: string | null;
 
+  // where the card was last found, and among the zones of which controller
+  private lastPosition: { player: Player; position: CardPosition } | null = null;
+
   constructor(
     game: Game,
     player: Player,
@@ -229,8 +233,20 @@ export abstract class Card<
     return this.interceptors.shouldSwitchInitiativeAfterPlay.getValue(true, {});
   }
 
+  /**
+   * the zone of the card, among the zones of its controller
+   * cards also move without any event: where the card was last found is checked again at each read,
+   * and only searched again when it is no longer there or its controller changed
+   */
   get location() {
-    return this.player.cardManager.findCard(this.id)?.location;
+    const player = this.player;
+    const last = this.lastPosition;
+    if (last?.player.equals(player) && last.position.isStillThere()) {
+      return last.position.location;
+    }
+    const position = player.cardManager.locateCard(this.id);
+    this.lastPosition = position && { player, position };
+    return position?.location;
   }
 
   get tags() {

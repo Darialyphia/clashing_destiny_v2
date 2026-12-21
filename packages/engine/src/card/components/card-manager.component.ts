@@ -8,6 +8,15 @@ import { GAME_EVENTS } from '../../game/game.events';
 import { PlayerDrawEvent } from '../../player/player.events';
 import type { LocationCard } from '../entities/location.entity';
 import { GAME_PHASES } from '../../game/game.enums';
+import type { Battlefield } from '../../board/battlefield';
+import type { BoardSpace } from '../../board/board-space.entity';
+
+export type CardPosition = {
+  card: AnyCard;
+  location: CardLocation;
+  // whether the card is still at this exact place: its index in the hand or a deck, its pile, its board slot
+  isStillThere: () => boolean;
+};
 
 export type CardManagerComponentOptions = {
   maxHandSize: number;
@@ -100,39 +109,59 @@ export class CardManagerComponent {
     card: AnyCard;
     location: CardLocation;
   } | null {
-    const card = this.hand.find(card => card.id === id);
-    if (card) return { card, location: CARD_LOCATIONS.HAND };
+    const position = this.locateCard(id);
+    return position && { card: position.card, location: position.location };
+  }
 
-    const mainDeckCard = this.mainDeck.cards.find(card => card.id === id);
-    if (mainDeckCard) return { card: mainDeckCard, location: CARD_LOCATIONS.MAIN_DECK };
+  /**
+   * where a card is in the zones of this player, searched in every zone, with a check of that one place
+   * the check tells whether the card is still there without searching again: cards also move without any event
+   */
+  locateCard(id: string): CardPosition | null {
+    const inList = (location: CardLocation, getCards: () => readonly AnyCard[]) => {
+      const index = getCards().findIndex(card => card.id === id);
+      if (index === -1) return null;
+      return {
+        card: getCards()[index],
+        location,
+        isStillThere: () => getCards()[index]?.id === id
+      };
+    };
+    const inSet = (location: CardLocation, cards: ReadonlySet<AnyCard>) => {
+      for (const card of cards) {
+        if (card.id === id) return { card, location, isStillThere: () => cards.has(card) };
+      }
+      return null;
+    };
+    const inSlot = (location: CardLocation, getCard: () => AnyCard | null) => {
+      const card = getCard();
+      if (card?.id !== id) return null;
+      return { card, location, isStillThere: () => getCard()?.id === id };
+    };
+    const inBattlefield = (location: CardLocation, battlefield: Battlefield) =>
+      inSlot(location, () => battlefield.locationCard) ??
+      inSlot(location, () => battlefield.secretCard) ??
+      inSpaces(location, battlefield.spaces);
+    const inSpaces = (location: CardLocation, spaces: readonly BoardSpace[]) => {
+      for (const space of spaces) {
+        const position = inSlot(location, () => space.card);
+        if (position) return position;
+      }
+      return null;
+    };
+    const { boardSide } = this.player;
 
-    const discardPileCard = [...this.discardPile].find(card => card.id === id);
-    if (discardPileCard)
-      return { card: discardPileCard, location: CARD_LOCATIONS.DISCARD_PILE };
-
-    const banishPileCard = [...this.banishPile].find(card => card.id === id);
-    if (banishPileCard)
-      return { card: banishPileCard, location: CARD_LOCATIONS.BANISH_PILE };
-
-    const baseCard = this.player.boardSide.getCardInBase(id);
-    if (baseCard) return { card: baseCard, location: CARD_LOCATIONS.BASE };
-
-    const leftBattlefieldCard = this.player.boardSide.getCardInLeftBattlefield(id);
-    if (leftBattlefieldCard)
-      return { card: leftBattlefieldCard, location: CARD_LOCATIONS.LEFT_BATTLEFIELD };
-
-    const rightBattlefieldCard = this.player.boardSide.getCardInRightBattlefield(id);
-    if (rightBattlefieldCard)
-      return { card: rightBattlefieldCard, location: CARD_LOCATIONS.RIGHT_BATTLEFIELD };
-
-    const locationDeckCard = this.locationDeck.cards.find(card => card.id === id);
-    if (locationDeckCard)
-      return { card: locationDeckCard, location: CARD_LOCATIONS.LOCATION_DECK };
-
-    const reserveCard = [...this.reserve].find(card => card.id === id);
-    if (reserveCard) return { card: reserveCard, location: CARD_LOCATIONS.RESERVE };
-
-    return null;
+    return (
+      inList(CARD_LOCATIONS.HAND, () => this.hand) ??
+      inList(CARD_LOCATIONS.MAIN_DECK, () => this.mainDeck.cards) ??
+      inSet(CARD_LOCATIONS.DISCARD_PILE, this.discardPile) ??
+      inSet(CARD_LOCATIONS.BANISH_PILE, this.banishPile) ??
+      inSpaces(CARD_LOCATIONS.BASE, boardSide.base) ??
+      inBattlefield(CARD_LOCATIONS.LEFT_BATTLEFIELD, boardSide.leftBattlefield) ??
+      inBattlefield(CARD_LOCATIONS.RIGHT_BATTLEFIELD, boardSide.rightBattlefield) ??
+      inList(CARD_LOCATIONS.LOCATION_DECK, () => this.locationDeck.cards) ??
+      inSet(CARD_LOCATIONS.RESERVE, this.reserve)
+    );
   }
 
   getCardInHandAt(index: number) {
