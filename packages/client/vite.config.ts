@@ -169,6 +169,10 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url))
       }
     },
+    optimizeDeps: {
+      entries: ['index.html', 'src/**/*.vue', 'src/**/*.ts'],
+      include: ['@vueuse/core']
+    },
     server: {
       port: 3000
     }

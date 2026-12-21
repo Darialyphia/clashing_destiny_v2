@@ -14,7 +14,11 @@ export class PlayerSystem extends System<PlayerSystemOptions> {
       this.playerMap.set(p.id, player);
     });
 
-    await Promise.all([...this.playerMap.values()].map(player => player.init()));
+    const promises: Promise<void>[] = [];
+    for (const player of this.playerMap) {
+      promises.push(player[1].init());
+    }
+    await Promise.all(promises);
   }
 
   shutdown() {}

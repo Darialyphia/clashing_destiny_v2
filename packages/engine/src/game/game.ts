@@ -3,11 +3,7 @@ import { InputSystem, type SerializedInput } from '../input/input-system';
 import type { Player, PlayerOptions } from '../player/player.entity';
 import { RngSystem } from '../rng/rng.system';
 import { TypedSerializableEventEmitter } from '../utils/typed-emitter';
-import {
-  type BetterOmit,
-  type IndexedRecord,
-  type Serializable
-} from '@game/shared';
+import { type BetterOmit, type IndexedRecord, type Serializable } from '@game/shared';
 import {
   GameSnapshotSystem,
   type GameStateSnapshot,
@@ -214,10 +210,15 @@ export class Game implements Serializable<SerializedGame> {
     await this.gamePhaseSystem.startGame();
     // the opening mulligan runs in the input queue: the history starts once it waits for the players
     await this.inputSystem.untilSettled();
+    this.logger.log(`Input system settled in ${(performance.now() - now).toFixed(0)}ms`);
+    now = performance.now();
     if (this.options.history) {
       await this.inputSystem.applyHistory(this.options.history);
     }
+    this.logger.log(`History applied in ${(performance.now() - now).toFixed(0)}ms`);
+    now = performance.now();
     await this.snapshotSystem.takeSnapshot();
+    this.logger.log(`Snapshot taken in ${(performance.now() - now).toFixed(0)}ms`);
     this.logger.log(
       `%cGame ${this.id} initialized in ${(performance.now() - start).toFixed(0)}ms`,
       'color: blue; font-weight: bold;'

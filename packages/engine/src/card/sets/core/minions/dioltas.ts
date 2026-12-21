@@ -24,7 +24,7 @@ export const dioltas: MinionBlueprint = {
   name: 'Dioltas',
   description: dedent /*html*/ `
   <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> When another minion dies here, gain ${CONFIG.INFLUENCE_GAINED} influence here.
+  <rt-location locations="battlefield"></rt-location> When an enemy minion dies here, gain ${CONFIG.INFLUENCE_GAINED} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -63,7 +63,7 @@ export const dioltas: MinionBlueprint = {
               const dying = event.data.card;
               return (
                 isMinion(dying) &&
-                !dying.equals(card) &&
+                dying.isEnemy(card) &&
                 card.isOnSameBattlefieldAs(dying)
               );
             },
@@ -85,7 +85,7 @@ export const dioltas: MinionBlueprint = {
           new AIEvaluationInterceptorMixin(game, {
             key: 'destroy',
             interceptor(value, { player, target }) {
-              if (target.equals(card) || !card.isOnSameBattlefieldAs(target))
+              if (target.isAlly(card) || !card.isOnSameBattlefieldAs(target))
                 return value;
               // a flat estimate: projecting the battlefield would read the owner's hidden hand
               return (

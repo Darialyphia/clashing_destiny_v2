@@ -1,4 +1,5 @@
 import dedent from 'dedent';
+import { IntimidateModifier } from '../../../../modifier/modifiers/intimidate.modifier';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -18,6 +19,7 @@ export const klaxon: MinionBlueprint = {
   id: 'klaxon',
   name: 'Klaxon',
   description: dedent /*html*/ `
+  <rt-keyword>Intimidate</rt-keyword>
   <rt-location locations="battlefield"></rt-location> Enemies here have <rt-keyword>Vulnerable ${CONFIG.VULNERABLE}</rt-keyword>.
   `,
   collectable: true,
@@ -39,12 +41,13 @@ export const klaxon: MinionBlueprint = {
   factionId: FACTION_IDS.ABYSSIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
-  maxHp: 5,
+  atk: 3,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {
+    await card.modifiers.add(new IntimidateModifier(game, card));
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<MinionCard>('klaxon', game, card, {
         mixins: [

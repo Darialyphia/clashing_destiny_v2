@@ -104,8 +104,16 @@ export class Player
   }
 
   async init() {
+    let now = performance.now();
     await this.cardManager.init();
+    this.game.logger.log(
+      `[Player ${this.id}] Card manager initialized in ${(performance.now() - now).toFixed(0)}ms`
+    );
+    now = performance.now();
     this.manaManager.init();
+    this.game.logger.log(
+      `[Player ${this.id}] Mana manager initialized in ${(performance.now() - now).toFixed(0)}ms`
+    );
   }
 
   get victoryPoints() {

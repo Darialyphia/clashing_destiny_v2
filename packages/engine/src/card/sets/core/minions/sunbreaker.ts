@@ -8,6 +8,7 @@ import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier'
 import { FACTION_IDS } from '../../../factions/factions';
 import { onKillTrait } from '../../../../ai/minion-traits';
 import { evaluateCommandmentGain } from '../../../../ai/evaluation';
+import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 
 const CONFIG = {
   CLEAVE: 3,
@@ -18,7 +19,7 @@ export const sunbreaker: MinionBlueprint = {
   id: 'sunbreaker',
   name: 'Sunbreaker',
   description: dedent /*html*/ `
-  <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>.
+  <rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>, <rt-keyword>Vigilant</rt-keyword>.
   <rt-trigger>On Kill</rt-trigger> Gain ${CONFIG.INFLUENCE_GAINED} influence on this battlefield.
   `,
   collectable: true,
@@ -47,7 +48,7 @@ export const sunbreaker: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
-
+    await card.modifiers.add(new VigilantModifier(game, card));
     await card.modifiers.add(
       new OnKillModifier(game, card, {
         async handler() {
