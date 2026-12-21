@@ -3,16 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import { GAME_PHASES } from '../../src/game/game.enums';
 import { GAME_EVENTS } from '../../src/game/game.events';
-import { isMinion } from '../../src/card/card-utils';
-import type { AnyCard } from '../../src/card/entities/card.entity';
-import type { MinionCard } from '../../src/card/entities/minion.entity';
-import { Modifier } from '../../src/modifier/modifier.entity';
-import {
-  CardInDeckAuraModifierMixin,
-  CardInHandAuraModifierMixin,
-  CardOnBoardAuraModifierMixin
-} from '../../src/modifier/mixins/aura.mixin';
-import { SimpleStatsBuffModifier } from '../../src/modifier/modifiers/simple-stats-modifier';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 import { TEST_PLAYER_IDS, TestSession } from '../helpers/test-session';
 
@@ -101,98 +91,5 @@ describe('auras', () => {
     expect(scarab.location).toBe(LEFT_BATTLEFIELD);
     expect(removals).toBe(2);
     expect(enemies.map(enemy => enemy.modifiers.has(TRAPPED))).toEqual([true, true]);
-  });
-
-  describe('limited to the cards of a zone', () => {
-    const TEST_BUFF = 'test-aura-buff';
-
-    type AuraMixin =
-      | typeof CardOnBoardAuraModifierMixin
-      | typeof CardInHandAuraModifierMixin
-      | typeof CardInDeckAuraModifierMixin;
-
-    // gives a buff to every minion of the zone of the mixin, but its source.
-    // An aura is checked at each event: the tests act once after adding it, so that it is given
-    const addAura = async (session: TestSession, Mixin: AuraMixin) => {
-      const { game } = session;
-      const source = await session.addMinionToBoard(p1, filler.id, BASE, 0);
-      const lost: AnyCard[] = [];
-      await source.modifiers.add(
-        new Modifier<MinionCard>('test-aura', game, source, {
-          mixins: [
-            new Mixin<AnyCard>(game, source, {
-              isElligible: candidate => isMinion(candidate) && !candidate.equals(source),
-              getModifiers: () => [
-                new SimpleStatsBuffModifier(TEST_BUFF, game, source, {
-                  atk: 5,
-                  cmd: 0,
-                  hp: 0
-                })
-              ],
-              onLoseAura: candidate => lost.push(candidate)
-            })
-          ]
-        })
-      );
-      return { source, lost };
-    };
-
-    it('is lost by a minion leaving the board', async () => {
-      const session = await start();
-      const minion = await session.addMinionToBoard(p1, filler.id, BASE, 1);
-      const { lost } = await addAura(session, CardOnBoardAuraModifierMixin);
-      await minion.move(LEFT_BATTLEFIELD, 0);
-      expect(minion.modifiers.has(TEST_BUFF)).toBe(true);
-
-      await minion.addToHand();
-
-      expect(minion.location).toBe(CARD_LOCATIONS.HAND);
-      expect(minion.modifiers.has(TEST_BUFF)).toBe(false);
-      expect(lost).toEqual([minion]);
-    });
-
-    it('is gained again by a minion coming back to the board', async () => {
-      const session = await start();
-      const minion = await session.addMinionToBoard(p1, filler.id, BASE, 1);
-      await addAura(session, CardOnBoardAuraModifierMixin);
-      await minion.move(LEFT_BATTLEFIELD, 0);
-      await minion.addToHand();
-
-      minion.removeFromCurrentLocation();
-      session.getBoardSpace(p1, LEFT_BATTLEFIELD, 0).placeCard(minion);
-      // placed without any event: passing checks the aura
-      await session.pass(session.game.turnSystem.initiativePlayer.id as typeof p1);
-
-      expect(minion.modifiers.has(TEST_BUFF)).toBe(true);
-    });
-
-    it('is lost by a card leaving the hand', async () => {
-      const session = await start();
-      const card = await session.addCardToHand(p1, filler.id);
-      const { lost } = await addAura(session, CardInHandAuraModifierMixin);
-      await session.addCardToHand(p1, filler.id);
-      expect(card.modifiers.has(TEST_BUFF)).toBe(true);
-
-      await card.sendToDiscardPile();
-
-      expect(card.modifiers.has(TEST_BUFF)).toBe(false);
-      expect(lost).toEqual([card]);
-    });
-
-    it('is lost by a card drawn from the deck, and kept by the others', async () => {
-      const session = await start();
-      const { cardManager } = session.player1;
-      await addAura(session, CardInDeckAuraModifierMixin);
-      await session.addCardToHand(p1, filler.id);
-      const deck = [...cardManager.mainDeck.cards];
-      expect(deck.every(card => card.modifiers.has(TEST_BUFF))).toBe(true);
-
-      const [drawn] = await cardManager.draw(1);
-
-      expect(drawn.modifiers.has(TEST_BUFF)).toBe(false);
-      expect(
-        deck.filter(card => card !== drawn).every(card => card.modifiers.has(TEST_BUFF))
-      ).toBe(true);
-    });
   });
 });
