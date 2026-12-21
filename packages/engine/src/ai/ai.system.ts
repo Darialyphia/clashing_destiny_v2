@@ -118,10 +118,10 @@ export class AISystem {
     }
     if (!bestMove) return;
 
+    // waits even without a minimum duration: a snapshot taken right after this one, before the move is played,
+    // replaces this decision. Playing it at once would act twice on the same choice
     const elapsed = Date.now() - startedAt;
-    if (elapsed < this.minMoveDuration) {
-      await waitFor(this.minMoveDuration - elapsed);
-    }
+    await waitFor(Math.max(0, this.minMoveDuration - elapsed));
 
     // the game moved on while waiting, or the AI surrendered or was shut down
     if (decisionId !== this.decisionId || this.hasSurrendered) return;

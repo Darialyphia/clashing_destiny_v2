@@ -107,16 +107,15 @@ export class DrawPhase implements GamePhaseController, Serializable<EmptyObject>
       await this.setupLocationCards();
       await this.drawForTurn();
 
-      // this is in a setTimeout to not let the mulligan async interaction block game.initialize()
-      setTimeout(async () => {
+      // not awaited: the mulligan only ends once both players answered, game.initialize() must not wait for it.
+      // It runs in the input queue, so inputs sent before it ends wait for it, and the queue takes the snapshot of the main phase
+      void this.game.inputSystem.schedule(async () => {
         if (this.game.config.START_OF_GAME_MULLIGANED_CARDS > 0) {
           await this.mulligan(this.game.config.START_OF_GAME_MULLIGANED_CARDS, true);
         }
         await this.game.gamePhaseSystem.sendTransition(
           GAME_PHASE_TRANSITIONS.DRAWN_FOR_TURN
         );
-        // this runs outside of the input queue, so nothing else takes the snapshot of the main phase
-        await this.game.snapshotSystem.takeSnapshot();
       });
     } else {
       await this.rotateLocationCards();

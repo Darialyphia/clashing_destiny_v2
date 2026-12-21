@@ -71,6 +71,19 @@ describe('AISystem', () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  // the game can take snapshots one right after the other: playing a move for each would act twice
+  it('drops its move for a snapshot followed at once by another, even without a minimum duration', async () => {
+    const session = await start();
+    const ai = makeAI(session, { minMoveDuration: 0, moveTimeout: 5_000 });
+    const dispatch = vi.spyOn(session.game, 'dispatch');
+
+    const stale = reactToSnapshot(ai);
+    const latest = reactToSnapshot(ai);
+    await Promise.all([stale, latest]);
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
   it('surrenders when it plays no move before the timeout', async () => {
     const session = await start();
     const ai = makeAI(session, { minMoveDuration: 0, moveTimeout: 100 });

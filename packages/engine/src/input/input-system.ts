@@ -1,7 +1,6 @@
 import {
   assert,
   isDefined,
-  waitFor,
   type AnyFunction,
   type Constructor,
   type Nullable,
@@ -108,6 +107,12 @@ export class InputSystem extends System<never> {
 
   private nextInputId = 0;
 
+  // an unexpected error left the queue running: no input will run again
+  private isStuck = false;
+
+  // resolved the next time the game settles
+  private settledWaiters: Array<() => void> = [];
+
   get currentAction() {
     return this._currentAction;
   }
@@ -116,14 +121,50 @@ export class InputSystem extends System<never> {
     return isDefined(this.onUnpause);
   }
 
+  /**
+   * the game is done with the inputs it was sent: it waits for a player's choice, or has no input left to run
+   */
+  get isSettled() {
+    return this.isPaused || this.isStuck || (!this.isRunning && !this.queue.length);
+  }
+
+  /**
+   * resolves once the game is settled, right away if it already is
+   * an input does not always await what it starts: answering a choice resumes the input that asked for it
+   * without waiting for it to end
+   */
+  untilSettled() {
+    if (this.isSettled) return Promise.resolve();
+    return new Promise<void>(resolve => {
+      this.settledWaiters.push(resolve);
+    });
+  }
+
+  private notifySettled() {
+    if (!this.isSettled) return;
+    const waiters = this.settledWaiters;
+    this.settledWaiters = [];
+    waiters.forEach(resolve => resolve());
+  }
+
   initialize() {}
 
+  /**
+   * dispatches an input and resolves once the game settled
+   * an input answering a choice runs right away and is awaited; any other runs in the queue, whose promise
+   * only resolves after the choices the input asks for are answered: only the game settling is awaited
+   */
+  async dispatchAndSettle(input: SerializedInput) {
+    const answersChoice = this.isPaused;
+    const dispatched = this.dispatch(input);
+    if (answersChoice) await dispatched;
+    await this.untilSettled();
+  }
+
+  // each input runs once the previous one settled, as it did when it was played
   async applyHistory(rawHistory: SerializedInput[]) {
-    this.isRunning = false;
-    this._currentAction = null;
     for (const rawInput of rawHistory) {
-      void this.dispatch(rawInput);
-      await waitFor(20);
+      await this.dispatchAndSettle(rawInput);
     }
   }
 
@@ -155,6 +196,7 @@ export class InputSystem extends System<never> {
         this.onUnpause = null;
         resolve(data);
       };
+      this.notifySettled();
 
       void this.game.snapshotSystem.takeSnapshot();
     });
@@ -180,6 +222,7 @@ export class InputSystem extends System<never> {
       this.isRunning = false;
       await this.game.snapshotSystem.takeSnapshot();
       await this.game.emit(GAME_EVENTS.FLUSHED, new GameInputQueueFlushedEvent({}));
+      this.notifySettled();
     } catch (err) {
       await this.handleError(err);
     }
@@ -211,9 +254,11 @@ export class InputSystem extends System<never> {
       this._currentAction = null;
       await this.game.snapshotSystem.takeSnapshot();
     } else {
+      this.isStuck = true;
       await this.game.snapshotSystem.takeErrorSnapshot();
     }
     await this.game.emit(GAME_EVENTS.FLUSHED, new GameInputQueueFlushedEvent({}));
+    this.notifySettled();
   }
 
   async dispatch(input: SerializedInput) {

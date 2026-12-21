@@ -1,6 +1,5 @@
-import { vi } from 'vitest';
-import { Game } from '../../src/game/game';
-import { GAME_PHASES } from '../../src/game/game.enums';
+import { Game, type GameOptions } from '../../src/game/game';
+import type { SerializedInput } from '../../src/input/input-system';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
 import { CARD_KINDS } from '../../src/card/card.enums';
 
@@ -18,18 +17,20 @@ const buildDeck = () => {
 };
 
 // a real game with real decks, so the snapshots carry real patches
+export const replayGameOptions = (history: SerializedInput[] = []): GameOptions => ({
+  id: 'replay-test',
+  rngSeed: 'replay-seed',
+  overrides: { cardPool: CARDS_DICTIONARY },
+  players: [
+    { id: REPLAY_PLAYER_IDS.player1, name: 'Player 1', deck: { cards: buildDeck() } },
+    { id: REPLAY_PLAYER_IDS.player2, name: 'Player 2', deck: { cards: buildDeck() } }
+  ],
+  history,
+  enableSnapshots: true
+});
+
 export const setupReplayGame = async () => {
-  const game = new Game({
-    id: 'replay-test',
-    rngSeed: 'replay-seed',
-    overrides: { cardPool: CARDS_DICTIONARY },
-    players: [
-      { id: REPLAY_PLAYER_IDS.player1, name: 'Player 1', deck: { cards: buildDeck() } },
-      { id: REPLAY_PLAYER_IDS.player2, name: 'Player 2', deck: { cards: buildDeck() } }
-    ],
-    history: [],
-    enableSnapshots: true
-  });
+  const game = new Game(replayGameOptions());
   await game.initialize();
   return game;
 };
@@ -37,30 +38,16 @@ export const setupReplayGame = async () => {
 // mulligans, then surrenders once the first turn started.
 // Passing would end the turn, whose mulligan pauses the game inside the awaited input
 export const playReplayGame = async (game: Game) => {
-  // the mulligan starts in a timeout after the game initialized, and pauses the game while players choose
-  await vi.waitFor(
-    () => {
-      if (!game.inputSystem.isPaused) throw new Error('mulligan not started');
-    },
-    { timeout: 5000 }
-  );
-  await game.dispatch({
+  // the game initialized waiting for the opening mulligan
+  await game.inputSystem.dispatchAndSettle({
     type: 'chooseCards',
     payload: { playerId: REPLAY_PLAYER_IDS.player1, indices: [0, 1] }
   });
-  await game.dispatch({
+  // settles once the draw phase resolved, in the main phase
+  await game.inputSystem.dispatchAndSettle({
     type: 'chooseCards',
     payload: { playerId: REPLAY_PLAYER_IDS.player2, indices: [2] }
   });
-  // the draw phase resolves after the mulligan without being awaited
-  await vi.waitFor(
-    () => {
-      if (game.gamePhaseSystem.getState() !== GAME_PHASES.MAIN) {
-        throw new Error('still drawing');
-      }
-    },
-    { timeout: 5000 }
-  );
   await game.dispatch({
     type: 'surrender',
     payload: { playerId: REPLAY_PLAYER_IDS.player1 }

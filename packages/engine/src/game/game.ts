@@ -4,7 +4,6 @@ import type { Player, PlayerOptions } from '../player/player.entity';
 import { RngSystem } from '../rng/rng.system';
 import { TypedSerializableEventEmitter } from '../utils/typed-emitter';
 import {
-  waitFor,
   type BetterOmit,
   type IndexedRecord,
   type Serializable
@@ -213,8 +212,8 @@ export class Game implements Serializable<SerializedGame> {
 
     await this.emit(GAME_EVENTS.READY, new GameReadyEvent({}));
     await this.gamePhaseSystem.startGame();
-    // @FIXME startGame starts a non awaited Promise and this can cause race conditions with hisory replay expecting a different interaction state
-    await waitFor(200);
+    // the opening mulligan runs in the input queue: the history starts once it waits for the players
+    await this.inputSystem.untilSettled();
     if (this.options.history) {
       await this.inputSystem.applyHistory(this.options.history);
     }
