@@ -50,18 +50,17 @@ export class CardManagerComponent {
   }
 
   private async buildCards<T extends AnyCard>(cards: PlayerOptions['deck']['cards']) {
-    const result: T[] = [];
-    for (const card of cards) {
-      result.push(
-        await this.game.cardSystem.addCard<T>(
-          this.player,
-          card.blueprintId,
-          card.isFoil,
-          card.foilEffectId
-        )
-      );
-    }
-    return result;
+    return await Promise.all(
+      cards.map(
+        card =>
+          this.game.cardSystem.addCard(
+            this.player,
+            card.blueprintId,
+            card.isFoil,
+            card.foilEffectId
+          ) as Promise<T>
+      )
+    );
   }
 
   async init() {
@@ -129,7 +128,8 @@ export class CardManagerComponent {
     };
     const inSet = (location: CardLocation, cards: ReadonlySet<AnyCard>) => {
       for (const card of cards) {
-        if (card.id === id) return { card, location, isStillThere: () => cards.has(card) };
+        if (card.id === id)
+          return { card, location, isStillThere: () => cards.has(card) };
       }
       return null;
     };

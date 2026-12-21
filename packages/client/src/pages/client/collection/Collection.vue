@@ -1,43 +1,68 @@
 <script setup lang="ts">
-// import { domToPng } from 'modern-screenshot';
 import { useCollectionPage } from './useCollectionPage';
 import CollectionCard from './CollectionCard.vue';
-import { useIntersectionObserver } from '@vueuse/core';
+import { useElementSize } from '@vueuse/core';
+import { useVirtualizer } from '@tanstack/vue-virtual';
 import { domToPng } from 'modern-screenshot';
 
 const { cards, viewMode, isLoading } = useCollectionPage();
 
-const listRoot = useTemplateRef('card-list');
-const visibleCards = ref(new Set<string>());
-const cardElements = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-  cards.value; //read the ref to trigger reactivity;
+const scroller = useTemplateRef<HTMLDivElement>('scroller');
+const sizer = useTemplateRef<HTMLDivElement>('sizer');
+const probeRow = useTemplateRef<HTMLUListElement>('probe-row');
+const probeCard = useTemplateRef<HTMLLIElement>('probe-card');
 
-  if (!listRoot.value) return [];
-  return Array.from(
-    listRoot.value.querySelectorAll('li[data-collection-card-id]')
-  ) as HTMLLIElement[];
+// Card size depends on CSS (card scale, view mode, breakpoints), so rather than
+// duplicating that logic here we measure a hidden row holding a single card.
+const { width: listWidth } = useElementSize(sizer);
+const { width: cardWidth } = useElementSize(probeCard, undefined, {
+  box: 'border-box'
+});
+const { height: rowHeight } = useElementSize(probeRow, undefined, {
+  box: 'border-box'
 });
 
-useIntersectionObserver(
-  cardElements,
-  entries => {
-    entries.forEach(entry => {
-      const cardId = entry.target.getAttribute('data-collection-card-id');
-      if (!cardId) return;
-      if (entry.isIntersecting) {
-        visibleCards.value.add(cardId);
-      } else {
-        visibleCards.value.delete(cardId);
-      }
-    });
-  },
-  {
-    root: listRoot,
-    rootMargin: '1000px 0px',
-    threshold: 0
-  }
+const isMeasured = computed(
+  () => listWidth.value > 0 && cardWidth.value > 0 && rowHeight.value > 0
 );
+
+// Same column count `repeat(auto-fill, minmax(cardWidth, 1fr))` would produce
+const columns = computed(() => {
+  if (!isMeasured.value) return 1;
+  return Math.max(1, Math.floor((listWidth.value + 0.5) / cardWidth.value));
+});
+
+const rows = computed(() => {
+  const result: (typeof cards.value)[] = [];
+  for (let i = 0; i < cards.value.length; i += columns.value) {
+    result.push(cards.value.slice(i, i + columns.value));
+  }
+  return result;
+});
+
+const virtualizer = useVirtualizer(
+  computed(() => {
+    const size = rowHeight.value;
+    return {
+      // render nothing until we know the geometry, otherwise every row has a
+      // size of 0 and they would all be considered visible
+      count: isMeasured.value ? rows.value.length : 0,
+      getScrollElement: () => scroller.value,
+      estimateSize: () => size,
+      // the list starts below the scroller's padding-top
+      scrollMargin: sizer.value?.offsetTop ?? 0,
+      overscan: 2
+    };
+  })
+);
+
+// row sizes are cached by the virtualizer, flush them when the geometry changes
+watch([rowHeight, columns], () => {
+  virtualizer.value.measure();
+});
+
+const virtualRows = computed(() => virtualizer.value.getVirtualItems());
+const totalSize = computed(() => virtualizer.value.getTotalSize());
 
 const screenshot = async (id: string, e: MouseEvent) => {
   const card = (e.target as HTMLElement)
@@ -63,31 +88,47 @@ const isDev = import.meta.env.DEV;
   >
     <div v-if="isLoading" class="h-full flex items-center justify-center"></div>
     <div v-else-if="cards.length" class="h-full relative">
-      <ul
-        ref="card-list"
-        class="cards fancy-scrollbar h-full overflow-auto"
+      <div
+        ref="scroller"
+        class="scroller fancy-scrollbar h-full overflow-auto"
         id="collection-cards"
         :class="viewMode"
       >
-        <li
-          v-for="card in cards"
-          :key="card.id"
-          :data-collection-card-id="card.id"
-        >
-          <Transition>
-            <div v-if="visibleCards.has(card.id)">
-              <CollectionCard :card="card" />
-            </div>
-          </Transition>
-          <button
-            v-if="isDev"
-            @click="screenshot(card.id, $event)"
-            class="screenshot-button"
+        <ul ref="probe-row" class="row probe" aria-hidden="true">
+          <li ref="probe-card" />
+        </ul>
+
+        <div ref="sizer" class="sizer" :style="{ height: `${totalSize}px` }">
+          <!--
+            rows are placed with `top` rather than `transform`: a transform creates a stacking
+            context per row and breaks the z-index bump CardDetailsModal applies to the card's <li>
+          -->
+          <ul
+            v-for="row in virtualRows"
+            :key="row.key as number"
+            class="row"
+            :style="{
+              top: `${row.start - virtualizer.options.scrollMargin}px`,
+              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`
+            }"
           >
-            Screenshot
-          </button>
-        </li>
-      </ul>
+            <li
+              v-for="card in rows[row.index]"
+              :key="card.id"
+              :data-collection-card-id="card.id"
+            >
+              <CollectionCard :card="card" />
+              <button
+                v-if="isDev"
+                @click="screenshot(card.id, $event)"
+                class="screenshot-button"
+              >
+                Screenshot
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
 
       <div id="collection-card-details-portal" />
     </div>
@@ -96,19 +137,11 @@ const isDev = import.meta.env.DEV;
 </template>
 
 <style scoped lang="postcss">
-.cards {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(calc(var(--card-v3-width) * var(--card-scale)), 1fr)
-  );
-  column-gap: 0;
-  row-gap: var(--size-8);
-  justify-items: center;
+.scroller {
+  position: relative;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch; /* Enable smooth scrolling on iOS */
-  align-content: start;
   padding-inline: var(--size-4);
   padding-bottom: var(--size-4);
   padding-top: var(--size-6);
@@ -116,6 +149,23 @@ const isDev = import.meta.env.DEV;
     padding-inline-end: 0;
     padding-bottom: 0;
   }
+}
+
+.sizer {
+  position: relative;
+  width: 100%;
+}
+
+.row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  /* row gap of the old grid, kept inside the row so the measured row height includes it */
+  padding-bottom: var(--size-8);
+
   li {
     --pixel-scale: var(--card-scale);
     position: relative;
@@ -133,13 +183,17 @@ const isDev = import.meta.env.DEV;
       aspect-ratio: var(--card-small-ratio);
     }
   }
+}
 
-  &.compact {
-    li {
-      width: calc(var(--card-small-width) * var(--pixel-scale));
-      aspect-ratio: var(--card-small-ratio);
-    }
-  }
+.scroller.compact .row li {
+  width: calc(var(--card-small-width) * var(--pixel-scale));
+  aspect-ratio: var(--card-small-ratio);
+}
+
+.probe {
+  visibility: hidden;
+  pointer-events: none;
+  width: auto;
 }
 
 .card:not(.disabled):hover {

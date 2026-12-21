@@ -8,12 +8,13 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { Modifier } from '../../../../modifier/modifier.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { phoenixFire } from '../spells/phoenix-fire';
 
 export const lanternFox: MinionBlueprint = {
   id: 'lantern-fox',
   name: 'Lantern Fox',
   description: dedent /*html*/ `
-  When I take damage and survive, draw a spell.
+  When I take damage and survive, adda <rt-card>Phoenix Fire</rt-card> to your hand.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -48,7 +49,12 @@ export const lanternFox: MinionBlueprint = {
             filter: event => event.data.card.equals(card) && !event.data.isFatal,
             async handler() {
               if (!card.isOnBoard) return;
-              await card.player.cardManager.drawWithFilter(1, isSpell);
+              const pf = await card.player.generateCard(
+                phoenixFire.id,
+                card.isFoil,
+                card.foilEffectId
+              );
+              await card.player.cardManager.addToHand(pf);
             }
           })
         ]

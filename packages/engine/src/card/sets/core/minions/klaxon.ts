@@ -19,7 +19,7 @@ export const klaxon: MinionBlueprint = {
   id: 'klaxon',
   name: 'Klaxon',
   description: dedent /*html*/ `
-  <rt-keyword>Intimidate</rt-keyword>
+  <rt-keyword>Intimidate</rt-keyword>.
   <rt-location locations="battlefield"></rt-location> Enemies here have <rt-keyword>Vulnerable ${CONFIG.VULNERABLE}</rt-keyword>.
   `,
   collectable: true,
