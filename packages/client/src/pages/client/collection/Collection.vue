@@ -5,7 +5,7 @@ import { useElementSize } from '@vueuse/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { domToPng } from 'modern-screenshot';
 
-const { cards, viewMode, isLoading } = useCollectionPage();
+const { cards, viewMode, isLoading, deckFactionId } = useCollectionPage();
 
 const scroller = useTemplateRef<HTMLDivElement>('scroller');
 const sizer = useTemplateRef<HTMLDivElement>('sizer');
@@ -51,6 +51,8 @@ const virtualizer = useVirtualizer(
       estimateSize: () => size,
       // the list starts below the scroller's padding-top
       scrollMargin: sizer.value?.offsetTop ?? 0,
+      // scrolling to a row keeps that padding above it, like the first row
+      scrollPaddingStart: sizer.value?.offsetTop ?? 0,
       overscan: 2
     };
   })
@@ -60,6 +62,29 @@ const virtualizer = useVirtualizer(
 watch([rowHeight, columns], () => {
   virtualizer.value.measure();
 });
+
+// when a deck is opened, start the collection at the first card of its faction.
+// Done once: the player is free to scroll away afterwards. Runs after render so
+// the virtualizer already knows about the rows.
+const stopScrollToDeckFaction = watch(
+  [isMeasured, deckFactionId, cards],
+  () => {
+    if (!isMeasured.value || !deckFactionId.value) return;
+    stopScrollToDeckFaction();
+    const index = cards.value.findIndex(
+      ({ card }) =>
+        'factionId' in card && card.factionId === deckFactionId.value
+    );
+    if (index === -1) return;
+    // 'auto' jumps instantly, the scroller has no CSS scroll-behavior
+    virtualizer.value.scrollToIndex(Math.floor(index / columns.value), {
+      align: 'start',
+      behavior: 'auto'
+    });
+  },
+  // no `immediate`: nothing is measured before mount anyway
+  { flush: 'post' }
+);
 
 const virtualRows = computed(() => virtualizer.value.getVirtualItems());
 const totalSize = computed(() => virtualizer.value.getTotalSize());

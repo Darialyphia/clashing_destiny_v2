@@ -33,7 +33,7 @@ export const klaxon: MinionBlueprint = {
     death: 'sfx_f2_celestialphantom_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 5,
   manaSupply: 2,
   level: 2,

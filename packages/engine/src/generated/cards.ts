@@ -1713,7 +1713,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "nocturne",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "ABYSSIAN"
   },
@@ -1776,7 +1776,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "klaxon",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "ABYSSIAN"
   },

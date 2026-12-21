@@ -6,6 +6,7 @@ import type { AnyCard } from '../../../entities/card.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateCardsGained } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
 
 const CONFIG = {
   RESERVE_SIZE: 3
@@ -23,7 +24,7 @@ export const riteOfTheUndervault: SpellBlueprint = {
   id: 'rite-of-the-undervault',
   name: 'Rite of the Undervault',
   description: dedent /*html*/ `
-  <rt-keyword>Reserve</rt-keyword> cards until you have ${CONFIG.RESERVE_SIZE} in your Reserve.
+  <rt-keyword>Reserve</rt-keyword> cards until you have ${CONFIG.RESERVE_SIZE} in your Reserve, then give all cards in your reserve -1 Supply.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -50,8 +51,14 @@ export const riteOfTheUndervault: SpellBlueprint = {
       aiHints: { shouldPick: () => 1 }
     }),
   async onInit() {},
-  async onPlay(_game, card) {
+  async onPlay(game, card) {
     await card.player.cardManager.drawIntoReserve(getCardsToReserve(card));
+
+    for (const reservedCard of card.player.cardManager.reserve) {
+      await reservedCard.modifiers.add(
+        new SimpleSupplyModifier('rit-of-the-undervault', game, card, { amount: -1 })
+      );
+    }
   },
   aiHints: spellPersona((_game, card) =>
     evaluateCardsGained(card.player, card.player, getCardsToReserve(card))
