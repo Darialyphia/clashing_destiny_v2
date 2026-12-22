@@ -29,7 +29,10 @@ const supplyStatus = computed(() => {
     <div
       class="dual-text"
       :data-text="cost"
-      style="--dual-text-stroke-offset-y: calc(-2px * var(--pixel-scale))"
+      style="
+        --dual-text-stroke-offset-y: calc(-2px * var(--pixel-scale));
+        --dual-text-stroke: calc(1.5px * var(--pixel-scale));
+      "
     >
       {{ cost }}
     </div>
@@ -39,7 +42,10 @@ const supplyStatus = computed(() => {
       v-if="isDefined(manaSupply)"
       class="dual-text"
       :data-text="`+${manaSupply}`"
-      style="--dual-text-stroke-offset-y: calc(-2px * var(--pixel-scale))"
+      style="
+        --dual-text-stroke-offset-y: calc(-2px * var(--pixel-scale));
+        --dual-text-stroke: calc(1.5px * var(--pixel-scale));
+      "
     >
       +{{ manaSupply ?? 0 }}
     </div>

@@ -213,6 +213,10 @@ export class CombatSystem
   }
 
   private async reset() {
+    await this.game.emit(
+      COMBAT_EVENTS.COMBAT_ENDED,
+      new CombatEndedEvent({ attacker: this.attacker!, target: this.defender! })
+    );
     if (this.attacker!.shouldSwitchInitiativeAfterAttacking(this.defender!)) {
       await this.game.turnSystem.switchInitiative();
     }
@@ -442,6 +446,21 @@ export class AttackFizzledResolveCombatEvent extends TypedSerializableEvent<
   }
 }
 
+/**
+ * emitted once for every combat with a target, however it ends: resolved, fizzled or aborted
+ */
+export class CombatEndedEvent extends TypedSerializableEvent<
+  { attacker: Attacker; target: AttackTarget },
+  { attacker: string; target: string }
+> {
+  serialize() {
+    return {
+      attacker: this.data.attacker.id,
+      target: this.data.target.id
+    };
+  }
+}
+
 export class StrikeEvent extends TypedSerializableEvent<
   { defender: AttackTarget; attacker: Attacker },
   { defender: string; attacker: string }
@@ -462,6 +481,7 @@ export const COMBAT_EVENTS = {
   BEFORE_RESOLVE_COMBAT: 'combat.before-resolve-combat',
   AFTER_RESOLVE_COMBAT: 'combat.after-resolve-combat',
   ATTACK_FIZZLED: 'combat.attack-fizzled',
+  COMBAT_ENDED: 'combat.combat-ended',
   BEFORE_ATTACKER_STRIKES: 'combat.before-attacker-strikes',
   AFTER_ATTACKER_STRIKES: 'combat.after-attacker-strikes',
   BEFORE_DEFENDER_STRIKES: 'combat.before-defender-strikes',
@@ -477,6 +497,7 @@ export type CombatEventMap = {
   [COMBAT_EVENTS.BEFORE_RESOLVE_COMBAT]: BeforeResolveCombatEvent;
   [COMBAT_EVENTS.AFTER_RESOLVE_COMBAT]: AfterResolveCombatEvent;
   [COMBAT_EVENTS.ATTACK_FIZZLED]: AttackFizzledResolveCombatEvent;
+  [COMBAT_EVENTS.COMBAT_ENDED]: CombatEndedEvent;
   [COMBAT_EVENTS.BEFORE_ATTACKER_STRIKES]: StrikeEvent;
   [COMBAT_EVENTS.AFTER_ATTACKER_STRIKES]: StrikeEvent;
   [COMBAT_EVENTS.BEFORE_DEFENDER_STRIKES]: StrikeEvent;

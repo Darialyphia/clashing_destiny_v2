@@ -529,6 +529,8 @@ export type CombatPrediction = {
 export type CombatPredictionOptions = {
   // pretends the target has this much more hp, to evaluate effects like heals before they happen
   targetHpBonus?: number;
+  // pretends the target has this much more atk (or less), for effects changing it before it retaliates
+  targetAtkBonus?: number;
   // pretends the target is exhausted, to evaluate what exhausting it (by scoring...) exposes it to
   assumeTargetExhausted?: boolean;
 };
@@ -540,7 +542,11 @@ export type CombatPredictionOptions = {
 export const predictCombat = (
   attacker: MinionCard,
   target: MinionCard,
-  { targetHpBonus = 0, assumeTargetExhausted = false }: CombatPredictionOptions = {}
+  {
+    targetHpBonus = 0,
+    targetAtkBonus = 0,
+    assumeTargetExhausted = false
+  }: CombatPredictionOptions = {}
 ): CombatPrediction => {
   const targetHp = target.remainingHp + targetHpBonus;
   const isTargetExhausted = target.isExhausted || assumeTargetExhausted;
@@ -551,9 +557,9 @@ export const predictCombat = (
   const canRetaliate =
     attacker.canBeRetaliatedBy(target) &&
     (!isTargetExhausted || target.canRetaliateWhileExhausted(attacker));
-  const retaliationDamage = canRetaliate
-    ? new CombatDamage(target, attacker).getFinalAmount(attacker)
-    : 0;
+  const retaliation = new CombatDamage(target, attacker);
+  retaliation.addFlatModifier(Math.max(targetAtkBonus, -retaliation.baseAmount));
+  const retaliationDamage = canRetaliate ? retaliation.getFinalAmount(attacker) : 0;
 
   const attackerFirst = attacker.shouldDealDamageFirst && !target.shouldDealDamageFirst;
   const defenderFirst = target.shouldDealDamageFirst && !attacker.shouldDealDamageFirst;
@@ -597,9 +603,13 @@ const evaluateChipDamage = (game: Game, target: MinionCard, damage: number) => {
   );
 };
 
-const evaluateCombatTrade = (game: Game, attacker: MinionCard, target: MinionCard) => {
+const evaluateCombatTrade = (
+  game: Game,
+  attacker: MinionCard,
+  target: MinionCard,
+  prediction = predictCombat(attacker, target)
+) => {
   const player = attacker.player;
-  const prediction = predictCombat(attacker, target);
   const killValue = prediction.targetDies ? evaluateDestroy(game, player, target) : 0;
   // negative: losing the attacker
   const lossValue = prediction.attackerDies ? evaluateDestroy(game, player, attacker) : 0;
@@ -627,12 +637,12 @@ const evaluateCombatTrade = (game: Game, attacker: MinionCard, target: MinionCar
 const evaluateAttackBattlefieldSwing = (
   game: Game,
   attacker: MinionCard,
-  target: MinionCard
+  target: MinionCard,
+  prediction: CombatPrediction
 ) => {
   const zone = attacker.battlefield?.zone;
   if (!zone) return 0;
 
-  const prediction = predictCombat(attacker, target);
   // readied by Double Attack, a surviving attacker can still score
   const attackerIsRemoved = prediction.attackerDies || !willReadyAfterAttack(attacker);
   const removedAfterAttack = [
@@ -670,15 +680,18 @@ const evaluateAttackBattlefieldSwing = (
  * should not attack a minion with a similar or lower threat if it will suicide in the process
  * favors taking the least damage in return
  * also accounts for how the attack changes who wins the battlefield
+ * options describe what the attacker's own effects change before the strikes (On Attack...)
  */
 export const evaluateMinionThreatForAttack = (
   game: Game,
   attacker: MinionCard,
-  target: MinionCard
+  target: MinionCard,
+  options?: CombatPredictionOptions
 ) => {
+  const prediction = predictCombat(attacker, target, options);
   const value =
-    evaluateCombatTrade(game, attacker, target) +
-    evaluateAttackBattlefieldSwing(game, attacker, target);
+    evaluateCombatTrade(game, attacker, target, prediction) +
+    evaluateAttackBattlefieldSwing(game, attacker, target, prediction);
 
   const zone = attacker.battlefield?.zone;
   return zone ? applySecretRisk(attacker.player, zone, value) : value;

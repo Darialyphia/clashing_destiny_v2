@@ -12,7 +12,10 @@ const {} = defineProps<{
 <template>
   <div
     class="stats parallax"
-    style="--dual-text-stroke-offset-y: calc(-2px * var(--pixel-scale))"
+    style="
+      --dual-text-stroke-offset-y: calc(-2px * var(--pixel-scale));
+      --dual-text-stroke: calc(1.5px * var(--pixel-scale));
+    "
   >
     <div class="stat commandment" v-if="isDefined(commandment)">
       <div class="stat-value dual-text" :data-text="commandment">
