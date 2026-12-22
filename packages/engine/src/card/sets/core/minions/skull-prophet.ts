@@ -34,7 +34,7 @@ export const skullProphet: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

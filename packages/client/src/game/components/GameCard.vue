@@ -276,7 +276,11 @@ const onMouseLeave = () => {
           :repeat-animation="repeatAnimation"
           :card-skin-id="card.cardSkinId"
           @art-sequence-end="emit('artSequenceEnd', $event)"
-        />
+        >
+          <template #behind-art>
+            <slot name="behind-art" />
+          </template>
+        </SmallCard>
         <div
           v-if="abilityFx"
           :key="`fx-${abilityFx.id}`"

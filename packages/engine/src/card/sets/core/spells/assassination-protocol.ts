@@ -10,6 +10,7 @@ import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 
 const CONFIG = {
   BACKSTAB: 1
@@ -18,7 +19,7 @@ const CONFIG = {
 const getReplacementCandidates = (card: AnyCard, maxCost: number, exclude: MinionCard) =>
   card.player.cardManager.hand.filter(
     (candidate): candidate is MinionCard =>
-      isMinion(candidate) && !candidate.equals(exclude) && candidate.manaCost <= maxCost
+      isMinion(candidate) && !candidate.equals(exclude) && candidate.manaCost < maxCost
   );
 
 const isValidRecallTarget = (card: AnyCard, minion: MinionCard) =>
@@ -29,7 +30,7 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
   id: 'assassinationProtocol',
   name: 'Assassination Protocol',
   description: dedent /*html*/ `
-  Swap an ally minion at a battlefield with a minion in your hand with the same mana cost or less. Give it <rt-keyword>Backstab ${CONFIG.BACKSTAB}</rt-keyword>.
+  Swap an ally minion at a battlefield with a minion in your hand that costs less. Give it <rt-keyword>Backstab ${CONFIG.BACKSTAB}</rt-keyword> this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -108,7 +109,8 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
 
     await minion.modifiers.add(
       new BackstabModifier(game, card, {
-        amount: CONFIG.BACKSTAB
+        amount: CONFIG.BACKSTAB,
+        mixins: [new UntilEndOfTurnModifierMixin(game)]
       })
     );
   },

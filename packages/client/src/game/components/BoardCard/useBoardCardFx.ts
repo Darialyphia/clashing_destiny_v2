@@ -2,7 +2,12 @@ import { waitFor } from '@game/shared';
 import { until, usePreferredReducedMotion } from '@vueuse/core';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import type { CardViewModel } from '@game/engine/src/client/view-models/card.model';
-import { useFxEvent, useGameUi } from '../../composables/useGameClient';
+import {
+  useFxEvent,
+  useGameClient,
+  useGameState,
+  useGameUi
+} from '../../composables/useGameClient';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import {
   burstParticles,
@@ -230,10 +235,17 @@ export const useBoardCardFxEvents = (
     isScoring.value = false;
   });
 
+  // the scoring never resolved, for example the minion was moved away by a secret
+  const { client } = useGameClient();
+  const state = useGameState();
+  onUnmounted(
+    client.value.onUpdateCompleted(() => {
+      if (state.value.scoring.scoringCard !== card.id) isScoring.value = false;
+    })
+  );
+
   useFxEvent(FX_EVENTS.CARD_WAKE_UP, async event => {
     if (event.card !== card.id) return;
-    // in case the scoring never resolved
-    isScoring.value = false;
     card.update({ isExhausted: false });
   });
 

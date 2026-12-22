@@ -253,7 +253,11 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         :sprite-scale="shouldScaleSprite ? 1.5 : 1"
         :repeat-animation="shouldRepeat"
         @art-sequence-end="onAnimationSequenceEnd"
-      />
+      >
+        <template #behind-art>
+          <BoardCardKeywordFX :keywords="keywords" layer="behind-art" />
+        </template>
+      </GameCard>
     </InspectableCard>
 
     <BoardCardKeywordFX :keywords="keywords" layer="front" />

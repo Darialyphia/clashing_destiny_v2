@@ -197,6 +197,8 @@ const bumpClass = (stat: BumpedStat) =>
         class="foil-plate"
         :style="foilBackStyle"
       />
+      <!-- on the background of the card, behind its sprite and its stats -->
+      <slot name="behind-art" />
       <div
         class="art"
         v-if="sprite"

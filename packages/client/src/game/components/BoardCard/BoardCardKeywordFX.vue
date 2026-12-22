@@ -3,8 +3,8 @@ import type { BoardCardKeywords } from './useBoardCardKeywords';
 
 const { keywords, layer } = defineProps<{
   keywords: BoardCardKeywords;
-  /** behind the card, or in front of it */
-  layer: 'back' | 'front';
+  /** behind the card, on its background but behind its sprite, or in front of it */
+  layer: 'back' | 'behind-art' | 'front';
 }>();
 
 // where the loops start, so the cards with the same keyword don't move as one
@@ -37,6 +37,12 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
       </Transition>
       <Transition name="keyword">
         <div v-if="keywords.protector" class="protector" />
+      </Transition>
+    </template>
+
+    <template v-else-if="layer === 'behind-art'">
+      <Transition name="keyword">
+        <div v-if="keywords.vulnerable" class="vulnerable" />
       </Transition>
     </template>
 
@@ -249,6 +255,24 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
   width: calc(113 * var(--u));
   height: calc(93 * var(--u));
   background: url('@/assets/fx/keywords/rooted.png') 0 0 / 100% 100%;
+}
+
+/* blood running down from the top of the card behind the minion, and dripping below it */
+.vulnerable {
+  position: absolute;
+  left: calc(-4 * var(--u));
+  top: calc(-4 * var(--u));
+  width: calc(105 * var(--u));
+  height: calc(105 * var(--u));
+  background: url('@/assets/fx/keywords/vulnerable.png') 0 0 /
+    calc(3360 * var(--u)) 100%;
+  animation: vulnerable 2.6s calc(var(--phase) * -2.6s) steps(32) infinite;
+}
+
+@keyframes vulnerable {
+  to {
+    background-position-x: calc(-3360 * var(--u));
+  }
 }
 
 .burn {

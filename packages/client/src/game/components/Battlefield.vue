@@ -107,8 +107,7 @@ useFxEvent(FX_EVENTS.BATTLEFIELD_SCORED, async event => {
   const track = ui.value.DOMSelectors.victoryPoints(winner.id).element;
   // the slot of the point being won, or the whole track once it is full
   const target =
-    (track?.children[winner.victoryPoints] as HTMLElement | undefined) ??
-    track;
+    (track?.children[winner.victoryPoints] as HTMLElement | undefined) ?? track;
   const location = locationElement();
   if (!winnerCounter || !loserCounter || !target || !location) return;
 
@@ -138,6 +137,46 @@ useFxEvent(FX_EVENTS.TURN_END, async () => {
     location
   });
 });
+
+// the score is declared first: a secret can react to it, and it only resolves if the minion is still there
+const declaredCardId = ref<string | null>(null);
+useFxEvent(FX_EVENTS.BEFORE_SCORE, async event => {
+  if (!isThisBattlefield(event.battlefield)) return;
+  const card = state.value.entities[event.card] as CardViewModel;
+  const minion = ui.value.DOMSelectors.cardOnBoard(event.card).element;
+  const location = ui.value.DOMSelectors.cardOnBoard(
+    event.locationCard
+  ).element;
+  const board = ui.value.DOMSelectors.board.element;
+  if (!minion || !location || !board) return;
+
+  declaredCardId.value = event.card;
+  await scoringFx.value?.declare({
+    minion,
+    location,
+    board,
+    isAlly: card.player.equals(myPlayer.value)
+  });
+});
+
+const cancelDeclaredScore = () => {
+  declaredCardId.value = null;
+  scoringFx.value?.cancel();
+};
+useFxEvent(FX_EVENTS.CARD_BEFORE_DESTROY, event => {
+  if (event.card === declaredCardId.value) cancelDeclaredScore();
+});
+useFxEvent(FX_EVENTS.CARD_BEFORE_CHANGE_LOCATION, event => {
+  if (event.card === declaredCardId.value) cancelDeclaredScore();
+});
+// whatever else kept it from resolving, nothing stays declared once the scoring is over
+onUnmounted(
+  client.value.onUpdateCompleted(() => {
+    if (!declaredCardId.value) return;
+    if (state.value.scoring.scoringCard === declaredCardId.value) return;
+    cancelDeclaredScore();
+  })
+);
 
 // played before AFTER_SCORE so the scoring minion only shows as exhausted
 // once its influence has been transferred (see useBoardCardFx)
@@ -171,6 +210,7 @@ useFxEvent(FX_EVENTS.PRE_AFTER_SCORE, async event => {
   const scorerCounter = isMine ? myScoreEl.value : opponentScoreEl.value;
   const otherCounter = isMine ? opponentScoreEl.value : myScoreEl.value;
   if (minion && location && scorerCounter && otherCounter && scoringFx.value) {
+    declaredCardId.value = null;
     await scoringFx.value.play({
       minion,
       badge:
