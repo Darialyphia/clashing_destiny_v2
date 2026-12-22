@@ -32,6 +32,10 @@ See [ADR 0001](adr/0001-hand-based-mana.md) for why mana works this way.
 - **Loyalty X.** The card costs X more while it is Off-faction.
 - **Cost checks.** Effects that check a card's cost ("costing 3 or less") read its current cost, including Loyalty and any other cost modifier.
 
+## Keywords
+
+- **Overwhelm.** It applies to all combat damage the minion deals, attacking or retaliating. A minion that retaliates gains the influence even if the attack destroys it. An exhausted minion does not retaliate (unless it has Vigilant), so it gains nothing when attacked.
+
 ## Cards
 
 - **Soul Arbiter.** "Channel: cards in the opponent's hand cost 1 more." It applies to the cards in the opponent's hand when Channel triggers at end of turn, not to cards drawn later. The increase lasts until each card is played, even if Soul Arbiter dies, and stacks every turn Soul Arbiter channels.

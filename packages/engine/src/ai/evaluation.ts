@@ -449,6 +449,26 @@ const CONTESTED_SCORING_VALUE_MODIFIER = 0.5;
 const SECURED_SCORING_VALUE_MODIFIER = 0.25;
 
 /**
+ * the worth of commandment that does not change the projected outcome of a battlefield (negative for a loss)
+ * it still pressures the opponent, but less on a battlefield already projected as won
+ */
+const evaluateCommandmentPressure = (
+  game: Game,
+  player: Player,
+  zone: BattlefieldZone,
+  amount: number
+) => {
+  const isProjectedWon =
+    getProjectedBattlefieldOutcome(game, player, zone, {
+      assumeHiddenCommandment: true
+    }) > 0;
+  const modifier = isProjectedWon
+    ? SECURED_SCORING_VALUE_MODIFIER
+    : CONTESTED_SCORING_VALUE_MODIFIER;
+  return stats(amount) * modifier;
+};
+
+/**
  * the worth for a player of gaining commandment at a battlefield outside of scoring (effects gaining influence)
  * - if it changes the projected outcome of the battlefield: the outcome swing, which can be negative if the effect also removes minions
  * - otherwise it still pressures the opponent, but less on a battlefield already projected as won
@@ -472,14 +492,7 @@ export const evaluateCommandmentGain = (
   );
   if (swing !== 0) return swing * getBattlefieldWinValue(game, player);
 
-  const isProjectedWon =
-    getProjectedBattlefieldOutcome(game, player, zone, {
-      assumeHiddenCommandment: true
-    }) > 0;
-  const modifier = isProjectedWon
-    ? SECURED_SCORING_VALUE_MODIFIER
-    : CONTESTED_SCORING_VALUE_MODIFIER;
-  return stats(amount) * modifier;
+  return evaluateCommandmentPressure(game, player, zone, amount);
 };
 
 /**
@@ -650,11 +663,17 @@ const evaluateAttackBattlefieldSwing = (
     ...(prediction.targetDies ? [target] : [])
   ];
 
-  // Overwhelm turns the damage left over from destroying the target into influence
-  const overwhelmed =
+  // Overwhelm turns the damage left over from destroying a minion into influence, for the attack and the retaliation
+  const overwhelmedByAttacker =
     prediction.targetDies && hasOverwhelm(attacker)
       ? prediction.damageToTarget - target.remainingHp
       : 0;
+  const overwhelmedByTarget =
+    prediction.attackerDies && hasOverwhelm(target)
+      ? prediction.damageToAttacker - attacker.remainingHp
+      : 0;
+  // negative: the opponent gains more than the attacker's player
+  const overwhelmed = overwhelmedByAttacker - overwhelmedByTarget;
   if (overwhelmed > 0) {
     return evaluateCommandmentGain(game, attacker.player, zone, overwhelmed, {
       excluded: removedAfterAttack
@@ -665,12 +684,16 @@ const evaluateAttackBattlefieldSwing = (
     assumeHiddenCommandment =>
       getProjectedBattlefieldOutcome(game, attacker.player, zone, {
         excluded: removedAfterAttack,
+        commandmentBonus: overwhelmed,
         assumeHiddenCommandment
       }) -
       getProjectedBattlefieldOutcome(game, attacker.player, zone, {
         assumeHiddenCommandment
       })
   );
+  if (swing === 0 && overwhelmed < 0) {
+    return evaluateCommandmentPressure(game, attacker.player, zone, overwhelmed);
+  }
 
   return swing * getBattlefieldWinValue(game, attacker.player);
 };

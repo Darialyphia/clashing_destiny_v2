@@ -6,7 +6,7 @@ import { getHatchling, layEgg } from '../../src/card/egg-utils';
 import { youngSilithar } from '../../src/card/sets/core/minions/young-silithar';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
 import { GAME_EVENTS } from '../../src/game/game.events';
-import { hasOverwhelm } from '../../src/ai/evaluation';
+import { evaluateMinionThreatForAttack, hasOverwhelm } from '../../src/ai/evaluation';
 import { DoubleAttackModifier } from '../../src/modifier/modifiers/double-attack.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
@@ -19,6 +19,7 @@ const RIGHT = CARD_LOCATIONS.RIGHT_BATTLEFIELD;
 type Zone = 'base' | typeof LEFT | typeof RIGHT;
 
 const filler = makeTestMinion({ id: 'test-filler', manaSupply: 2, maxHp: 4 });
+const weakling = makeTestMinion({ id: 'test-weakling', manaSupply: 2, maxHp: 1 });
 const wall = makeTestMinion({ id: 'test-wall', manaSupply: 2, maxHp: 20 });
 const brute = makeTestMinion({ id: 'test-brute', manaSupply: 2, atk: 3, maxHp: 20 });
 
@@ -34,7 +35,7 @@ describe('Magmar minions', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(filler, wall, brute)
+      .withBlueprints(filler, weakling, wall, brute)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(deckOf(filler.id, 20))
       .withPlayer2Deck(deckOf(filler.id, 20))
@@ -420,6 +421,62 @@ describe('Magmar minions', () => {
       await nextTurn(session);
 
       expect(hasOverwhelm(veteran)).toBe(true);
+    });
+  });
+
+  describe('Overwhelm when retaliating', () => {
+    it('gains influence equal to the excess damage', async () => {
+      const session = await start();
+      const veteran = await add(session, p1, 'veteran-silithar', LEFT, 0);
+      const enemy = await add(session, p2, weakling.id, LEFT, 0);
+
+      await attack(session, enemy, veteran);
+
+      expect(enemy.isAlive).toBe(false);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(
+        veteran.atk - weakling.maxHp
+      );
+      expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(0);
+    });
+
+    it('gains influence even if the attack destroys it', async () => {
+      const session = await start();
+      const defender = await add(session, p1, 'gorehorn', LEFT, 0);
+      const attacker = await add(session, p2, 'gorehorn', LEFT, 0);
+      const excess = attacker.atk - defender.maxHp;
+
+      await attack(session, attacker, defender);
+
+      expect(attacker.isAlive).toBe(false);
+      expect(defender.isAlive).toBe(false);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(excess);
+      expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(excess);
+    });
+
+    it('does not gain influence while exhausted, as it does not retaliate', async () => {
+      const session = await start();
+      const veteran = await add(session, p1, 'veteran-silithar', LEFT, 0);
+      const enemy = await add(session, p2, weakling.id, LEFT, 0);
+      await veteran.exhaust();
+
+      await attack(session, enemy, veteran);
+
+      expect(enemy.isAlive).toBe(true);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
+    });
+
+    it('makes the AI less willing to attack into it', async () => {
+      const session = await start();
+      const veteran = await add(session, p1, 'veteran-silithar', LEFT, 0);
+      const enemy = await add(session, p2, weakling.id, LEFT, 0);
+      const withOverwhelm = evaluateMinionThreatForAttack(session.game, enemy, veteran);
+
+      await veteran.modifiers.remove('overwhelm');
+
+      expect(hasOverwhelm(veteran)).toBe(false);
+      expect(withOverwhelm).toBeLessThan(
+        evaluateMinionThreatForAttack(session.game, enemy, veteran)
+      );
     });
   });
 

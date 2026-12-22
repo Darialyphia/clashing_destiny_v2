@@ -207,7 +207,7 @@ export const KEYWORDS = {
     id: 'overwhelm',
     name: 'Overwhelm',
     description:
-      "When this attacks and destroy a minion at a battlefield, you gain influence on this minion's battlefield equal to the excess damage.",
+      'When this destroys a minion at a battlefield with combat damage, attacking or retaliating, you gain influence there equal to the excess damage.',
     aliases: []
   },
   PREDICT: {
