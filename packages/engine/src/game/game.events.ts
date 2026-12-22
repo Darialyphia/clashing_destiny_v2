@@ -4,6 +4,7 @@ import { InputError } from '../input/input-errors';
 import type { SerializedInput } from '../input/input-system';
 import { StarEvent, TypedSerializableEvent } from '../utils/typed-emitter';
 import type { SerializedGame } from './game';
+import type { BoardChanges } from './systems/board-changes';
 import {
   GAME_PHASE_EVENTS,
   INTERACTION_EVENTS,
@@ -138,6 +139,8 @@ export type SerializedStarEvent = Values<{
   [Name in Exclude<GameEventName, '*'>]: {
     eventName: Name;
     event: ReturnType<GameEventMap[Name]['serialize']>;
+    // what changed on the board since the previous event, for clients to show it as the event plays
+    changes?: BoardChanges;
   };
 }>;
 

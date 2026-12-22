@@ -22,6 +22,7 @@ import { AbilityViewModel } from '../view-models/ability.model';
 import { BoardSpaceViewModel } from '../view-models/board-space.model';
 import { CARD_LOCATIONS } from '../../card/card.enums';
 import { hashEntities } from '../../utils/state-hash';
+import type { BoardChanges } from '../../game/systems/board-changes';
 
 export type GameClientState = Override<
   SerializedOmniscientState | SerializedPlayerState,
@@ -171,6 +172,25 @@ export class ClientStateController {
   }
 
   async onEvent(event: SerializedStarEvent) {
+    await this.updateFromEvent(event);
+    // last: a summoned minion is placed with its stats at the end of the snapshot
+    if (event.changes) this.applyBoardChanges(event.changes);
+  }
+
+  // like every change made while events play, it is dropped for the snapshot's state once they are over
+  private applyBoardChanges({ minions, modifiers }: BoardChanges) {
+    for (const modifier of modifiers) {
+      this.state.entities[modifier.id] = this.buildViewModel(modifier);
+    }
+    for (const [id, changes] of Object.entries(minions)) {
+      const card = this.getCard(id);
+      if (!card) continue;
+      this.state.entities[id] = card.update(changes).clone();
+    }
+    this.state = { ...this.state };
+  }
+
+  private async updateFromEvent(event: SerializedStarEvent) {
     if (event.eventName === GAME_EVENTS.MINION_SUMMONED) {
       return this.onMinionSummoned(event);
     }

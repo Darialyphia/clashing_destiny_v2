@@ -17,6 +17,8 @@ import {
 import type { PatchBasedSnapshotDiff } from './patch-types';
 import { hashEntities } from '../../utils/state-hash';
 import type { Input } from '../../input/input';
+import { BoardChangeTracker, type BoardChanges } from './board-changes';
+import type { MinionSummonedEvent } from '../../card/events/minion.events';
 
 // Re-export types for convenience
 export type { SerializedOmniscientState, SerializedPlayerState, SnapshotDiff };
@@ -48,12 +50,17 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
 
   private eventsSinceLastSnapshot: GameStarEvent[] = [];
 
+  private boardChangeTracker!: BoardChangeTracker;
+
+  private boardChangesByEvent = new WeakMap<GameStarEvent, BoardChanges>();
+
   private nextId = 0;
 
   initialize({ enabled }: { enabled: boolean }): void {
     this.isEnabled = enabled;
     this.serializer = new GameSerializer(this.game);
     this.serializer.initialize();
+    this.boardChangeTracker = new BoardChangeTracker(this.game);
 
     const ignoredEvents: GameEventName[] = [
       GAME_EVENTS.NEW_SNAPSHOT,
@@ -69,12 +76,29 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
         if (ignoredEvents.includes(event.data.eventName)) return;
         if (!this.isEnabled) return;
         this.eventsSinceLastSnapshot.push(event);
+        this.trackBoardChanges(event);
       },
       100
     );
   }
 
   shutdown() {}
+
+  // events are only serialized with the snapshot, once the board may have changed again:
+  // what each one changed has to be read as it happens
+  private trackBoardChanges(event: GameStarEvent) {
+    const summoned =
+      event.data.eventName === GAME_EVENTS.MINION_SUMMONED
+        ? (event.data.event as MinionSummonedEvent).data.card
+        : undefined;
+    const changes = this.boardChangeTracker.next(summoned);
+    if (changes) this.boardChangesByEvent.set(event, changes);
+  }
+
+  private serializeEvent(event: GameStarEvent) {
+    const changes = this.boardChangesByEvent.get(event);
+    return changes ? { ...event.serialize(), changes } : event.serialize();
+  }
 
   /**
    * Drops the INPUT_START event of an input that got rejected during validation,
@@ -435,7 +459,7 @@ export class GameSnapshotSystem extends System<{ enabled: boolean }> {
       const events = this.eventsSinceLastSnapshot
         // @ts-expect-error
         .toSorted((a, b) => (a.data.event.__id - b.data.event.__id) as unknown as number)
-        .map((event: GameStarEvent) => event.serialize());
+        .map((event: GameStarEvent) => this.serializeEvent(event));
       const previousId = this.nextId - 1;
       const id = this.nextId++;
 
