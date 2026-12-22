@@ -572,4 +572,112 @@ describe('Magmar minions', () => {
       expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
     });
   });
+  describe('Mandrake', () => {
+    it('costs 1 less for each allied minion destroyed this game', async () => {
+      const session = await start();
+      const mandrake = await session.addCardToHand<MinionCard>(p1, 'mandrake');
+      const cost = mandrake.manaCost;
+      const ally = await add(session, p1, filler.id, LEFT, 0);
+      const enemy = await add(session, p2, filler.id, LEFT, 0);
+
+      await ally.destroy(ally);
+      await enemy.destroy(enemy);
+
+      expect(mandrake.manaCost).toBe(cost - 1);
+    });
+  });
+
+  describe('Unstable Leviathan', () => {
+    it('deals 4 damage to all other minions on its battlefield at the start of the turn', async () => {
+      const session = await start();
+      const leviathan = await add(session, p1, 'unstable-leviathan', LEFT, 0);
+      const ally = await add(session, p1, filler.id, LEFT, 1);
+      const enemy = await add(session, p2, wall.id, LEFT, 0);
+      const elsewhere = await add(session, p2, wall.id, RIGHT, 0);
+
+      await nextTurn(session);
+
+      expect(ally.isOnBoard).toBe(false);
+      expect(enemy.remainingHp).toBe(wall.maxHp - 4);
+      expect(elsewhere.remainingHp).toBe(wall.maxHp);
+      expect(leviathan.remainingHp).toBe(leviathan.maxHp);
+    });
+
+    it('does nothing from the base', async () => {
+      const session = await start();
+      await add(session, p1, 'unstable-leviathan', 'base', 0);
+      const ally = await add(session, p1, filler.id, 'base', 1);
+
+      await nextTurn(session);
+
+      expect(ally.remainingHp).toBe(filler.maxHp);
+    });
+  });
+
+  describe('Kujata', () => {
+    it('makes your minions cost 1 less from a battlefield, and damages them when they are played', async () => {
+      const session = await start();
+      const inHand = await session.addCardToHand<MinionCard>(p1, 'young-silithar');
+      const enemyCard = await session.addCardToHand<MinionCard>(p2, 'young-silithar');
+      await add(session, p1, 'kujata', LEFT, 0);
+
+      expect(inHand.manaCost).toBe(inHand.blueprint.manaCost - 1);
+      expect(enemyCard.manaCost).toBe(enemyCard.blueprint.manaCost);
+
+      const played = await play(session, 'young-silithar', 'base', 0);
+      expect(played.remainingHp).toBe(played.maxHp - 1);
+      expect(inHand.manaCost).toBe(inHand.blueprint.manaCost - 1);
+    });
+
+    it('does nothing from the base', async () => {
+      const session = await start();
+      const inHand = await session.addCardToHand<MinionCard>(p1, 'young-silithar');
+      await add(session, p1, 'kujata', 'base', 0);
+
+      expect(inHand.manaCost).toBe(inHand.blueprint.manaCost);
+      const played = await play(session, 'young-silithar', 'base', 1);
+      expect(played.remainingHp).toBe(played.maxHp);
+    });
+  });
+
+  describe('Earth Walker', () => {
+    it('has +0/+2/+2 while you have an Egg', async () => {
+      const session = await start();
+      const walker = await add(session, p1, 'earth-walker', LEFT, 0);
+      const { atk, maxHp } = walker;
+
+      const egg = (await layEgg(session.game, walker, youngSilithar)) as MinionCard;
+      expect(walker.atk).toBe(atk + 2);
+      expect(walker.maxHp).toBe(maxHp + 2);
+
+      await egg.destroy(egg);
+      expect(walker.atk).toBe(atk);
+      expect(walker.maxHp).toBe(maxHp);
+    });
+  });
+
+  describe('Lavalasher', () => {
+    it('makes every minion on a battlefield deal 2 damage to the minion in front of it, when it attacks', async () => {
+      const session = await start();
+      const lavalasher = await add(session, p1, 'lavalasher', LEFT, 0);
+      const target = await add(session, p2, wall.id, LEFT, 0);
+      const ally = await add(session, p1, filler.id, LEFT, 1);
+      const facingAlly = await add(session, p2, wall.id, LEFT, 1);
+      const alone = await add(session, p2, wall.id, LEFT, 2);
+      const otherAlly = await add(session, p1, filler.id, RIGHT, 0);
+      const otherEnemy = await add(session, p2, filler.id, RIGHT, 0);
+      const inBase = await add(session, p1, filler.id, 'base', 0);
+
+      await attack(session, lavalasher, target);
+
+      expect(target.remainingHp).toBe(wall.maxHp - 2 - lavalasher.atk);
+      expect(lavalasher.remainingHp).toBe(lavalasher.maxHp - 2 - target.atk);
+      expect(ally.remainingHp).toBe(filler.maxHp - 2);
+      expect(facingAlly.remainingHp).toBe(wall.maxHp - 2);
+      expect(alone.remainingHp).toBe(wall.maxHp);
+      expect(otherAlly.remainingHp).toBe(filler.maxHp - 2);
+      expect(otherEnemy.remainingHp).toBe(filler.maxHp - 2);
+      expect(inBase.remainingHp).toBe(filler.maxHp);
+    });
+  });
 });

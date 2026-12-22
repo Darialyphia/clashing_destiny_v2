@@ -1,6 +1,7 @@
 import { asClass } from 'awilix';
 import { DeckReadRepository, DeckRepository } from './repositories/deck.repository';
 import { GrantPremadeDeckUseCase } from './usecases/grantPremadeDeck';
+import { GrantStarterDecksUseCase } from './usecases/grantStarterDecks.usecase';
 import { DeckSubscribers } from './deck.subscribers';
 import { GetDecksUseCase } from './usecases/getDecks.usecase';
 import { DeckMapper } from './mappers/deck.mapper';
@@ -21,6 +22,9 @@ export const mutationDependencies = {
   [DeckSubscribers.INJECTION_KEY]: { resolver: asClass(DeckSubscribers), eager: true },
   [GrantPremadeDeckUseCase.INJECTION_KEY]: {
     resolver: asClass(GrantPremadeDeckUseCase)
+  },
+  [GrantStarterDecksUseCase.INJECTION_KEY]: {
+    resolver: asClass(GrantStarterDecksUseCase)
   },
   [CreateDeckUseCase.INJECTION_KEY]: { resolver: asClass(CreateDeckUseCase) },
   [UpdateDeckUseCase.INJECTION_KEY]: { resolver: asClass(UpdateDeckUseCase) },

@@ -235,6 +235,12 @@ export const cards = {
 "grimrock": "grimrock",
 "moloki-huntress": "moloki-huntress",
 "oropsisaur": "oropsisaur",
+"mandrake": "mandrake",
+"earth-walker": "earth-walker",
+"kujata": "kujata",
+"lavalasher": "lavalasher",
+"unstable-leviathan": "unstable-leviathan",
+"mirage-dancer": "mirage-dancer",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -494,7 +500,13 @@ export const collectableCards = {
 "elucidator": "elucidator",
 "grimrock": "grimrock",
 "moloki-huntress": "moloki-huntress",
-"oropsisaur": "oropsisaur"
+"oropsisaur": "oropsisaur",
+"mandrake": "mandrake",
+"earth-walker": "earth-walker",
+"kujata": "kujata",
+"lavalasher": "lavalasher",
+"unstable-leviathan": "unstable-leviathan",
+"mirage-dancer": "mirage-dancer"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2095,6 +2107,48 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "MINION",
     "factionId": "MAGMAR"
+  },
+  {
+    "id": "mandrake",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "earth-walker",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "kujata",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "lavalasher",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "unstable-leviathan",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "mirage-dancer",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VETRUVIAN"
   }
 ],
 "TUTORIAL": [
@@ -2568,6 +2622,12 @@ export const cardShortIds: Record<string, number> = {
 "grimrock": 267,
 "moloki-huntress": 268,
 "oropsisaur": 269,
+"mandrake": 270,
+"earth-walker": 271,
+"kujata": 272,
+"lavalasher": 273,
+"unstable-leviathan": 274,
+"mirage-dancer": 275,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2866,5 +2926,11 @@ export const cardIdByShortId: Record<number, string> = {
 "266": "elucidator",
 "267": "grimrock",
 "268": "moloki-huntress",
-"269": "oropsisaur"
+"269": "oropsisaur",
+"270": "mandrake",
+"271": "earth-walker",
+"272": "kujata",
+"273": "lavalasher",
+"274": "unstable-leviathan",
+"275": "mirage-dancer"
 } as const;

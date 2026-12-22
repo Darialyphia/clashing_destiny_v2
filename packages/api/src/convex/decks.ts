@@ -1,6 +1,7 @@
 import { CreateDeckUseCase } from './deck/usecases/createDeck.usecase';
 import { GetDecksUseCase } from './deck/usecases/getDecks.usecase';
 import { GrantPremadeDeckUseCase } from './deck/usecases/grantPremadeDeck';
+import { GrantStarterDecksUseCase } from './deck/usecases/grantStarterDecks.usecase';
 import { UpdateDeckUseCase } from './deck/usecases/updateDeck.usecase';
 import {
   internalMutationWithContainer,
@@ -34,6 +35,19 @@ export const grantPremadeDeck = internalMutationWithContainer({
       userId: arg.userId,
       premadeDeckId: arg.premadeDeckId
     });
+  }
+});
+
+export const grantStarterDecks = internalMutationWithContainer({
+  args: {
+    userId: v.id('users')
+  },
+  handler: async (ctx, arg) => {
+    const usecase = ctx.resolve<GrantStarterDecksUseCase>(
+      GrantStarterDecksUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ userId: arg.userId });
   }
 });
 

@@ -228,6 +228,12 @@ import { elucidator } from './core/minions/elucidator';
 import { grimrock } from './core/minions/grimrock';
 import { molokiHuntress } from './core/minions/moloki-huntress';
 import { oropsisaur } from './core/minions/oropsisaur';
+import { mandrake } from './core/minions/mandrake';
+import { earthWalker } from './core/minions/earth-walker';
+import { kujata } from './core/minions/kujata';
+import { lavalasher } from './core/minions/lavalasher';
+import { unstableLeviathan } from './core/minions/unstable-leviathan';
+import { mirageDancer } from './core/minions/mirage-dancer';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -460,6 +466,12 @@ export const coreSet: CardSet = {
     elucidator,
     grimrock,
     molokiHuntress,
-    oropsisaur
+    oropsisaur,
+    mandrake,
+    earthWalker,
+    kujata,
+    lavalasher,
+    unstableLeviathan,
+    mirageDancer
   ]
 };
