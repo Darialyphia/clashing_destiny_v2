@@ -2,6 +2,7 @@ import { useEventListener } from '@vueuse/core';
 import { useKeyboardControl } from '@/shared/composables/useKeyboardControl';
 import { useSettingsStore } from '@/shared/composables/useSettings';
 import { useGameUi, useMyPlayer, useOpponentPlayer } from './useGameClient';
+import { useIsGameCovered } from './useGameCover';
 
 export type InspectedPile = {
   playerId: string;
@@ -21,7 +22,13 @@ export const useInspectedPile = () => {
   const inspectedPile = ref<InspectedPile | null>(null);
   const isOpened = ref(false);
 
+  const isGameCovered = useIsGameCovered();
+  watch(isGameCovered, isCovered => {
+    if (isCovered) isOpened.value = false;
+  });
+
   const toggle = (playerId: string, pile: InspectedPile['pile']) => {
+    if (isGameCovered.value) return;
     const isSamePile =
       inspectedPile.value?.playerId === playerId &&
       inspectedPile.value.pile === pile;

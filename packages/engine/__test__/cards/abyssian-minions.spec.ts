@@ -261,7 +261,7 @@ describe('Abyssian minions', () => {
       await ally.destroy(ally);
     };
 
-    it('gains 1 influence wherever an ally dies at a battlefield, every time', async () => {
+    it('gains 1 influence at its own battlefield whenever an ally dies at any battlefield', async () => {
       const session = await start();
       await add(session, p1, 'shadow-dancer', LEFT, 0);
       const { leftBattlefield, rightBattlefield } = session.player1.boardSide;
@@ -270,8 +270,8 @@ describe('Abyssian minions', () => {
       await killAllyAt(session, LEFT, 1);
       await killAllyAt(session, RIGHT, 0);
 
-      expect(leftBattlefield.commandmentScore).toBe(2);
-      expect(rightBattlefield.commandmentScore).toBe(1);
+      expect(leftBattlefield.commandmentScore).toBe(3);
+      expect(rightBattlefield.commandmentScore).toBe(0);
     });
 
     it('ignores allies dying in base, and enemies', async () => {

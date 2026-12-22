@@ -59,7 +59,7 @@ export const soulGrimoire: ArtifactBlueprint = {
   },
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 1,
   level: 2,
   exp: 1,

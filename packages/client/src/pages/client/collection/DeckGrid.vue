@@ -5,12 +5,14 @@ import PageTitle from '@/shared/components/PageTitle.vue';
 import SelectableSounds from '@/shared/components/SelectableSounds.vue';
 import PlayerDeckCard from '@/player/components/PlayerDeckCard.vue';
 import FactionPicker from './FactionPicker.vue';
+import ImportDeckModal from './ImportDeckModal.vue';
 import { useCollectionPage } from './useCollectionPage';
 
 const { decks, createDeck, editDeck, isLoading } = useCollectionPage();
 
 // a deck's faction is chosen once, before any card can be added
 const isFactionPickerOpened = ref(false);
+const isImportModalOpened = ref(false);
 </script>
 
 <template>
@@ -44,6 +46,14 @@ const isFactionPickerOpened = ref(false);
             </button>
           </SelectableSounds>
         </li>
+        <li>
+          <SelectableSounds>
+            <button class="new-deck" @click="isImportModalOpened = true">
+              <Icon icon="mdi:import" class="new-deck-icon" />
+              <span class="new-deck-label">Import deck</span>
+            </button>
+          </SelectableSounds>
+        </li>
       </ul>
     </main>
 
@@ -51,6 +61,7 @@ const isFactionPickerOpened = ref(false);
       v-model:is-opened="isFactionPickerOpened"
       @select="createDeck"
     />
+    <ImportDeckModal v-model:is-opened="isImportModalOpened" />
   </div>
 </template>
 

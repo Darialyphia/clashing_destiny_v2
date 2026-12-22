@@ -6,14 +6,16 @@ import { useGameClient, useGameState } from '../composables/useGameClient';
 import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 import GameCard from './GameCard.vue';
 import InspectableCard from '@/card/components/InspectableCard.vue';
+import { useIsGameCovered } from '../composables/useGameCover';
 
 const { client, playerId } = useGameClient();
 const _isOpened = ref(false);
 const state = useGameState();
+const isGameCovered = useIsGameCovered();
 
 const isOpened = computed({
   get() {
-    return _isOpened.value && !isShowingBoard.value;
+    return _isOpened.value && !isShowingBoard.value && !isGameCovered.value;
   },
   set(value: boolean) {
     _isOpened.value = value;
@@ -187,7 +189,7 @@ const label = computed(() => {
   </UiModal>
   <Teleport to="body">
     <FancyButton
-      v-if="_isOpened || isShowingBoard"
+      v-if="!isGameCovered && (_isOpened || isShowingBoard)"
       class="board-toggle"
       :text="isShowingBoard ? 'Hide Board' : 'Show Board'"
       @click="isShowingBoard = !isShowingBoard"

@@ -20,9 +20,15 @@ import {
 } from '../../game/game.events';
 import { AbilityViewModel } from '../view-models/ability.model';
 import { BoardSpaceViewModel } from '../view-models/board-space.model';
-import { CARD_LOCATIONS } from '../../card/card.enums';
+import { CARD_LOCATIONS, type CardLocation } from '../../card/card.enums';
 import { hashEntities } from '../../utils/state-hash';
 import type { BoardChanges } from '../../game/systems/board-changes';
+
+const HIDDEN_LOCATIONS: Array<CardLocation | null | undefined> = [
+  CARD_LOCATIONS.HAND,
+  CARD_LOCATIONS.MAIN_DECK,
+  CARD_LOCATIONS.RESERVE
+];
 
 export type GameClientState = Override<
   SerializedOmniscientState | SerializedPlayerState,
@@ -332,9 +338,11 @@ export class ClientStateController {
     this.state = { ...this.state };
   }
 
+  // a card going back to the hand is still shown where it was until the snapshot ends:
+  // hiding it right away would flip it face down on the board
   private async onCardAfterHide(event: { event: SerializedEvent<'CARD_AFTER_HIDE'> }) {
     const card = this.getCard(event.event.card);
-    if (!card) return;
+    if (!card || !HIDDEN_LOCATIONS.includes(card.location)) return;
 
     this.state.entities[card.id] = card.update({ isRevealed: false }).clone();
     const owner = card.player;

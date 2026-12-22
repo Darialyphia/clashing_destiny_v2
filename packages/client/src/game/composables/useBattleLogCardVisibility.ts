@@ -14,6 +14,8 @@ export const useBattleLogCardVisibility = () => {
 
   // an opponent's card in hand or a face down secret
   const isHidden = (card: CardViewModel) => {
+    // already seen when it was logged, even if it went back to the hand since
+    if (card.isRevealed) return false;
     const current = resolve(card);
     return !current.isRevealed && current.player.id !== myPlayer.value?.id;
   };

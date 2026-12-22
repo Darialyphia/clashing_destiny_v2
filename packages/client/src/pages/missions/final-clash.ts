@@ -544,11 +544,10 @@ export const finalClashTutorial: TutorialMission = {
             }
           },
           {
-            text: 'Then so will you, Commander. You wait in our <b>RESERVE</b>, and join the hand next turn. Finish this turn as you see fit.',
+            text: 'Then so will you, Commander. You wait in our <b>RESERVE</b>, and join the hand next turn.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
-            canManuallyAdvance: false,
-            advanceCondition: () => false,
+            canManuallyAdvance: true,
             hideDuringOpponentInitiative: true,
             onEnter(ctx) {
               highlight(
@@ -557,6 +556,18 @@ export const finalClashTutorial: TutorialMission = {
                   ctx.game.playerSystem.player1.id
                 ).element
               );
+            }
+          },
+          {
+            text: 'Finish this turn as you see fit.',
+            speaker: SPEAKERS.lieutenant,
+            anchor: LIEUTENANT_CORNER,
+            canManuallyAdvance: false,
+            advanceCondition: () => false,
+            hideDuringOpponentInitiative: true,
+            onEnter(ctx) {
+              // free play: nothing dims the board
+              highlight(ctx, null);
             }
           }
         ]

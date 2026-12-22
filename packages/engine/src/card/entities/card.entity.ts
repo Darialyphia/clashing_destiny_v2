@@ -653,6 +653,8 @@ export abstract class Card<
   async addToHand(index?: number) {
     await this.changeLocation(CARD_LOCATIONS.HAND, async () => {
       await this.player.cardManager.addToHand(this, index);
+      // a card played earlier is hidden from the opponent again
+      await this.hide();
       await this.game.emit(
         CARD_EVENTS.CARD_ADD_TO_HAND,
         new CardAddToHandevent({ card: this, index: index ?? null })

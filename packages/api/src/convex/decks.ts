@@ -53,12 +53,26 @@ export const grantStarterDecks = internalMutationWithContainer({
 
 export const create = mutationWithContainer({
   args: {
-    factionId: DECK_FACTION_VALIDATOR
+    factionId: DECK_FACTION_VALIDATOR,
+    // set when the deck is imported from a deck code
+    name: v.optional(v.string()),
+    cards: v.optional(
+      v.array(
+        v.object({
+          cardId: v.id('cards'),
+          copies: v.number()
+        })
+      )
+    )
   },
   handler: async (ctx, arg) => {
     const usecase = ctx.resolve<CreateDeckUseCase>(CreateDeckUseCase.INJECTION_KEY);
 
-    return usecase.execute({ factionId: arg.factionId });
+    return usecase.execute({
+      factionId: arg.factionId,
+      name: arg.name,
+      cards: arg.cards
+    });
   }
 });
 

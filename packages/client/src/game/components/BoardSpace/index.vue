@@ -8,7 +8,9 @@ import { useCellTargeting } from '../../composables/useCellTargeting';
 import { useBoardCardDragSelection } from './useBoardSpaceDragSelection';
 import { useBoardSpaceArrowPath } from './useBoardSpaceArrowPath';
 import { useCardMoveFx } from '../../composables/useCardMoveFx';
+import { useCardSummonFx } from '../../composables/useCardSummonFx';
 import Arrow from '../Arrow.vue';
+import SummonFX from './SummonFX.vue';
 import type { BoardSpaceViewModel } from '@game/engine/src/client/view-models/board-space.model';
 import { useCellHighlights } from '../../composables/useCellHighlights';
 import BoardCard from '../BoardCard/index.vue';
@@ -30,6 +32,10 @@ const { canMoveTo, canAttack, canSelectUnit, cannotSelectReason } =
 const dragSelection = useBoardCardDragSelection(cell, canSelectUnit);
 const { path, pathColor } = useBoardSpaceArrowPath(cell);
 const { isMovingUnit } = useCardMoveFx(cell);
+const summonFx = useTemplateRef('summonFx');
+const { isSummoningUnit } = useCardSummonFx(cell, card =>
+  summonFx.value?.play(card)
+);
 
 const handleMouseup = async (e: MouseEvent) => {
   if (e.button !== 0) return;
@@ -75,7 +81,7 @@ onUnmounted(onMouseLeave);
       'is-targeted': isTargeted && !client.isPlayingFx,
       'can-move-to': canMoveTo && !client.isPlayingFx,
       'can-attack': canAttack && !client.isPlayingFx,
-      'is-moving-unit': isMovingUnit
+      'is-moving-unit': isMovingUnit || isSummoningUnit
     }"
     ref="root"
     @mouseup="handleMouseup"
@@ -83,8 +89,11 @@ onUnmounted(onMouseLeave);
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
   >
+    <SummonFX ref="summonFx" />
+    <!-- keyed: a minion summoned where another was just destroyed must not reuse its burnt card -->
     <BoardCard
       v-if="cell.card"
+      :key="cell.card.id"
       :card="cell.card"
       :is-shaking="dragSelection.isShaking.value"
     />

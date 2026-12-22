@@ -12,6 +12,11 @@ const { mutate: leaveMatchmaking, isLoading: isLeavingMatchmaking } =
 const { mutate: leaveLobby, isLoading: isLeavingLobby } = useLeaveLobby();
 
 const route = useRoute();
+
+const LOBBY_STATUS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame'];
+const isLobbyStatusVisible = computed(
+  () => !LOBBY_STATUS_HIDDEN_ROUTES.includes(route.name as string)
+);
 </script>
 
 <template>
@@ -40,7 +45,7 @@ const route = useRoute();
   </Transition>
   <Transition>
     <div
-      v-if="me?.currentLobby && route.name !== 'Lobby'"
+      v-if="me?.currentLobby && isLobbyStatusVisible"
       class="lobby-status surface"
     >
       <div class="lobby-icon" />

@@ -291,6 +291,18 @@ describe('Burn', () => {
       expect(getStats(zephyr)).toEqual(stats);
     });
 
+    it('stays empowered when moving on the board, but not after leaving it', async () => {
+      const session = await start();
+      const zephyr = await session.addMinionToBoard(p1, 'zephyr', 'base', 0);
+      await zephyr.modifiers.add(new EmpoweredModifier(session.game, zephyr));
+
+      await zephyr.move(LEFT, 0);
+      expect(zephyr.modifiers.has(EmpoweredModifier)).toBe(true);
+
+      await zephyr.addToHand();
+      expect(zephyr.modifiers.has(EmpoweredModifier)).toBe(false);
+    });
+
     it('reserves a card at the end of every turn, only while empowered', async () => {
       const session = await start();
       const zephyr = await session.addMinionToBoard(p1, 'zephyr', 'base', 0);

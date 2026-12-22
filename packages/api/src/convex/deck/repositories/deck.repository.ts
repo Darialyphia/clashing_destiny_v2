@@ -86,12 +86,23 @@ export class DeckRepository {
     return new Deck(deckDoc._id, deckDoc);
   }
 
-  async create(ownerId: UserId, factionId: DeckFactionId) {
+  async create(
+    ownerId: UserId,
+    {
+      factionId,
+      name = DEFAULT_DECK_NAME,
+      cards = []
+    }: {
+      factionId: DeckFactionId;
+      name?: string;
+      cards?: Array<{ cardId: CardId; copies: number }>;
+    }
+  ) {
     const deckDocId = await this.ctx.db.insert('decks', {
-      name: DEFAULT_DECK_NAME,
+      name,
       ownerId: ownerId,
       factionId,
-      cards: []
+      cards
     });
 
     const deckDoc = await this.ctx.db.get(deckDocId);

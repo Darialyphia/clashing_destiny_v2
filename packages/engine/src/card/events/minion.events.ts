@@ -38,14 +38,18 @@ export class MinionUsedAbilityEvent extends TypedSerializableEvent<
   }
 }
 
+/**
+ * isPlayed is false for a minion put on the board by an effect instead of being played
+ */
 export class MinionSummonedEvent extends TypedSerializableEvent<
-  { card: MinionCard; position: BoardSpace },
-  { card: SerializedMinionCard; position: SerializedBoardSpace }
+  { card: MinionCard; position: BoardSpace; isPlayed: boolean },
+  { card: SerializedMinionCard; position: SerializedBoardSpace; isPlayed: boolean }
 > {
   serialize() {
     return {
       card: this.data.card.serialize(),
-      position: this.data.position.serialize()
+      position: this.data.position.serialize(),
+      isPlayed: this.data.isPlayed
     };
   }
 }

@@ -11,7 +11,7 @@ import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { isDefined } from '@game/shared';
 import { useResponsive } from '@/shared/composables/useResponsive';
-import { useIsGameIntroPlaying } from '../composables/useGameIntro';
+import { useIsGameCovered } from '../composables/useGameCover';
 
 const { client, playerId } = useGameClient();
 const state = useGameState();
@@ -20,11 +20,11 @@ const _isOpened = ref(
 );
 
 // the mulligan starts as soon as the game is ready: it waits for the versus screen to be gone
-const isIntroPlaying = useIsGameIntroPlaying();
+const isGameCovered = useIsGameCovered();
 
 const isOpened = computed({
   get() {
-    return _isOpened.value && !isShowingBoard.value && !isIntroPlaying.value;
+    return _isOpened.value && !isShowingBoard.value && !isGameCovered.value;
   },
   set(value: boolean) {
     _isOpened.value = value;
@@ -189,7 +189,7 @@ const handleCardClick = (index: number, event: MouseEvent) => {
   </UiModal>
   <Teleport to="body">
     <FancyButton
-      v-if="_isOpened || isShowingBoard"
+      v-if="!isGameCovered && (_isOpened || isShowingBoard)"
       class="board-toggle"
       :text="isShowingBoard ? 'Hide Board' : 'Show Board'"
       @click="isShowingBoard = !isShowingBoard"

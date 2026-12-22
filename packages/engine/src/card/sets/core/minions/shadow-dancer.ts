@@ -23,7 +23,7 @@ export const shadowDancer: MinionBlueprint = {
   id: 'shadow-dancer',
   name: 'Shadow Dancer',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> While I am ready When an ally dies at a battlefield, gain ${CONFIG.INFLUENCE_GAINED} influence there.
+  <rt-location locations="battlefield"></rt-location> While I am ready, when an ally dies at a battlefield, gain ${CONFIG.INFLUENCE_GAINED} influence at my location.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -63,8 +63,8 @@ export const shadowDancer: MinionBlueprint = {
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.CARD_BEFORE_DESTROY,
             filter: event => canTriggerEffect(event.data.card),
-            async handler(event) {
-              const { battlefield } = event.data.card as MinionCard;
+            async handler() {
+              const { battlefield } = card;
               if (!battlefield) return;
 
               await game.emit(

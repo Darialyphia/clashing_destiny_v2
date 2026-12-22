@@ -7,11 +7,8 @@ import type {
   ValidatableCard,
   ValidatableDeck
 } from '@game/engine/src/card/validators/deck.validator';
-import {
-  cardShortIds,
-  cardIdByShortId
-} from '@game/engine/src/generated/cards';
 import { nanoid } from 'nanoid';
+import { encodeDeckCode } from './deck-code';
 
 export type DeckBuilderCardPool = Array<CardBlueprint>;
 
@@ -31,50 +28,6 @@ export type DeckBuilderDeck = ValidatableDeck<DeckBuilderCardMeta> & {
   cardSkinId?: string | null;
 };
 export class DeckBuilderViewModel {
-  /**
-   * Decode a deck code string into deck data
-   * Format: base64(name~copies:card.card|copies:card~copies:card.card)
-   */
-  static decodeDeckCode(deckCode: string): {
-    name: string;
-    cards: Array<{ blueprintId: string; copies: number }>;
-  } {
-    try {
-      const decoded = atob(deckCode);
-      const [name, mainEncoded] = decoded.split('~');
-
-      const decodeDeckList = (encoded: string) => {
-        if (!encoded) return [];
-
-        const cards: Array<{ blueprintId: string; copies: number }> = [];
-        const groups = encoded.split('|');
-
-        for (const group of groups) {
-          const [copiesStr, cardsStr] = group.split(':');
-          const copies = parseInt(copiesStr, 10);
-          const shortIds = cardsStr.split('.').map(id => parseInt(id, 10));
-
-          for (const shortId of shortIds) {
-            const blueprintId = cardIdByShortId[shortId];
-            if (blueprintId) {
-              cards.push({ blueprintId, copies });
-            }
-          }
-        }
-
-        return cards;
-      };
-
-      return {
-        name: name || 'Imported Deck',
-        cards: decodeDeckList(mainEncoded)
-      };
-    } catch (error) {
-      console.error('Failed to decode deck code:', error);
-      throw new Error('Invalid deck code format');
-    }
-  }
-
   private _deck: DeckBuilderDeck = {
     id: nanoid(4),
     name: 'New Deck',
@@ -221,31 +174,7 @@ export class DeckBuilderViewModel {
   }
 
   get deckCode() {
-    // Optimized deck code format:
-    // Group cards by copy count for better compression
-    // Format: name|{copies}:{card,card}|{copies}:{card}|...
-
-    const encodeDeckList = (cards: typeof this._deck.cards) => {
-      // Group by copy count
-      const grouped = new Map<number, number[]>();
-      for (const card of cards) {
-        const shortId = cardShortIds[card.blueprintId];
-        const existing = grouped.get(card.copies) || [];
-        existing.push(shortId);
-        grouped.set(card.copies, existing);
-      }
-
-      // Format: copies:card,card,card
-      return Array.from(grouped.entries())
-        .map(([copies, cardIds]) => `${copies}:${cardIds.join('.')}`)
-        .join('|');
-    };
-
-    const mainEncoded = encodeDeckList(this._deck.cards);
-
-    const deckString = `${this._deck.name}~${mainEncoded}`;
-
-    return btoa(deckString);
+    return encodeDeckCode(this._deck);
   }
 
   get mainDeckSize() {

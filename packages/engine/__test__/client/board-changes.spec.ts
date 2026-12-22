@@ -8,6 +8,7 @@ import type { CardViewModel } from '../../src/client/view-models/card.model';
 import { GAME_PHASES } from '../../src/game/game.enums';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import { SimpleAttackBuffModifier } from '../../src/modifier/modifiers/simple-attack-buff.modifier';
+import type { SerializedPlayer } from '../../src/player/player.entity';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 import { TEST_PLAYER_IDS, TestSession, type TestPlayerId } from '../helpers/test-session';
@@ -130,6 +131,55 @@ describe('board changes shown as events play', () => {
       expect(resync).not.toHaveBeenCalled();
     }
   );
+
+  it('tells a minion summoned by an effect from a played one', async () => {
+    const { session, createClient } = await setup();
+    const { client, catchUp } = await createClient();
+    const summons: Array<[string, boolean]> = [];
+    client.fx.on(FX_EVENTS.MINION_SUMMONED, event => {
+      summons.push([event.card.id, event.isPlayed]);
+    });
+
+    const generate = () => session.player1.generateCard<MinionCard>(filler.id, false);
+    const [played, summoned] = [await generate(), await generate()];
+    await played.playAt(session.getBoardSpace(p1, 'base', 0));
+    await summoned.playImmediatelyAt(session.getBoardSpace(p1, 'base', 1), {
+      shouldExhaust: false
+    });
+    await session.game.snapshotSystem.takeSnapshot();
+    await catchUp();
+
+    expect(summons).toEqual([
+      [played.id, true],
+      [summoned.id, false]
+    ]);
+  });
+
+  it('hides a card returned to hand once it has left the board', async () => {
+    const { session, createClient } = await setup(p1);
+    const enemy = await session.addMinionToBoard(p2, fighter.id, LEFT, 0);
+    await enemy.reveal();
+    const { client, resync, shown, catchUp } = await createClient();
+    const slot = () =>
+      (client.state.entities[p2].serialize() as SerializedPlayer).hand.find(
+        card => card.cardId === enemy.id
+      );
+    expect(shown(enemy).isRevealed).toBe(true);
+
+    const whileReturning: boolean[] = [];
+    client.fx.on(FX_EVENTS.CARD_AFTER_CHANGE_LOCATION, () => {
+      whileReturning.push(shown(enemy).isRevealed);
+    });
+    await enemy.addToHand();
+    await session.game.snapshotSystem.takeSnapshot();
+    await catchUp();
+
+    expect(enemy.isRevealed).toBe(false);
+    expect(whileReturning).toEqual([true]);
+    expect(slot()).toMatchObject({ isRevealed: false });
+    expect(shown(enemy)?.isRevealed ?? false).toBe(false);
+    expect(resync).not.toHaveBeenCalled();
+  });
 
   it('shows hp and exhaustion when they change', async () => {
     const { session, createClient } = await setup();

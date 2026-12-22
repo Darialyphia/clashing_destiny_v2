@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { useElementBounding } from '@vueuse/core';
-import { useTutorial } from '../../pages/client/tutorial/useTutorial';
+import {
+  useIsCurrentTextBoxHidden,
+  useTutorial
+} from '../../pages/client/tutorial/useTutorial';
 
 const { client } = useTutorial();
+// the highlight belongs to its text box, so it hides with it
+const isHidden = useIsCurrentTextBoxHidden();
 
 const rect = useElementBounding(
   computed(() => client.value.ui.highlightedElement)
@@ -13,7 +18,7 @@ const RECT_PADDING = 15;
 <template>
   <div
     class="highlight"
-    v-if="client.ui.highlightedElement"
+    v-if="client.ui.highlightedElement && !isHidden"
     :style="{
       '--left': `${rect.left.value - RECT_PADDING}`,
       '--top': `${rect.top.value - RECT_PADDING}`,

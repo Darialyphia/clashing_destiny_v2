@@ -507,7 +507,10 @@ export class MinionCard extends Card<
     await this.move(space.position.zone, space.position.index);
   }
 
-  private async summon(position: BoardSpace, shouldExhaust = false) {
+  private async summon(
+    position: BoardSpace,
+    { isPlayed, shouldExhaust = false }: { isPlayed: boolean; shouldExhaust?: boolean }
+  ) {
     await this.removeFromCurrentLocation();
     position.placeCard(this);
     if (this.hasSummoningSickness || shouldExhaust) {
@@ -517,7 +520,7 @@ export class MinionCard extends Card<
 
     await this.game.emit(
       MINION_EVENTS.MINION_SUMMONED,
-      new MinionSummonedEvent({ card: this, position })
+      new MinionSummonedEvent({ card: this, position, isPlayed })
     );
   }
 
@@ -543,7 +546,7 @@ export class MinionCard extends Card<
   async playAt(position: BoardSpace) {
     await this.resolve(async () => {
       await this.reveal();
-      await this.summon(position);
+      await this.summon(position, { isPlayed: true });
     });
   }
 
@@ -552,7 +555,7 @@ export class MinionCard extends Card<
   // this is useful when summoning minions as part of another card effect
   async playImmediatelyAt(position: BoardSpace, { shouldExhaust = true }) {
     await this.reveal();
-    await this.summon(position, shouldExhaust);
+    await this.summon(position, { isPlayed: false, shouldExhaust });
     this.updatePlayedAt();
   }
 

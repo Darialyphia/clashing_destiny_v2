@@ -10,10 +10,12 @@ import GameCard from './GameCard.vue';
 import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import CardText from '@/card/components/CardText.vue';
+import { useIsGameCovered } from '../composables/useGameCover';
 
 const { client, playerId } = useGameClient();
 const _isOpened = ref(false);
 const state = useGameState();
+const isGameCovered = useIsGameCovered();
 
 const needAnswer = computed(() => {
   return (
@@ -26,6 +28,7 @@ const isOpened = computed({
     return (
       _isOpened.value &&
       !isShowingBoard.value &&
+      !isGameCovered.value &&
       client.value.isActive() &&
       needAnswer.value
     );
@@ -116,7 +119,7 @@ const choices = computed(() => {
   </UiModal>
   <Teleport to="body">
     <FancyButton
-      v-if="_isOpened || isShowingBoard"
+      v-if="!isGameCovered && (_isOpened || isShowingBoard)"
       class="board-toggle"
       :text="isShowingBoard ? 'Hide Board' : 'Show Board'"
       @click="isShowingBoard = !isShowingBoard"

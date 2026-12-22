@@ -14,6 +14,7 @@ import {
 } from '@game/engine/src/tutorial/v2/tutorial';
 import { GAME_PHASES } from '@game/engine/src/game/game.enums';
 import { useFxAdapter } from '@/game/composables/useFxAdapter';
+import { provideGameCover } from '@/game/composables/useGameCover';
 import {
   provideGameClient,
   useGameState,
@@ -156,7 +157,11 @@ export const provideTutorial = (options: UseTutorialOptions) => {
       setTimeout(() => {
         currentStepError.value = null;
       }, 3000);
+      return;
     }
+    // the player acted: the highlight has served its purpose. Left to the next text box to clear,
+    // it would dim the board during the animations, the opponent's turn, or a whole free play
+    client.value.ui.highlightedElement = null;
   });
   // @ts-expect-error
   window.__debugGame = () => {
@@ -232,6 +237,8 @@ export const provideTutorial = (options: UseTutorialOptions) => {
   };
 
   provide(TUTORIAL_INJECTION_KEY, ctx);
+  // a choice the game still waits for, like the next turn's replace, would block the retry button
+  provideGameCover(ctx.isCurrentStepFailed);
 
   return ctx;
 };

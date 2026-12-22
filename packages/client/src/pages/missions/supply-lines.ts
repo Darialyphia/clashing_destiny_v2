@@ -607,7 +607,8 @@ export const supplyLinesTutorial: TutorialMission = {
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
-              highlight(ctx, manaElement(ctx));
+              // free play: nothing dims the board
+              highlight(ctx, null);
             }
           }
         ]

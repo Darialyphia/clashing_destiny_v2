@@ -1,7 +1,7 @@
 import { GAME_STATUS, type GameInfos, type GameStatus } from '@game/api';
 import type { Nullable } from '@game/shared';
 import type { VersusPlayer } from '../components/VersusScreen.vue';
-import { provideGameIntro } from './useGameIntro';
+import { provideGameCover } from './useGameCover';
 
 const STATUS_TEXTS: Partial<Record<GameStatus, string>> = {
   [GAME_STATUS.INITIALIZING]: 'Preparing the battle',
@@ -27,7 +27,7 @@ export const useVersusScreen = ({
 }) => {
   const isGameReady = ref(false);
   const isVisible = ref(true);
-  provideGameIntro(isVisible);
+  provideGameCover(isVisible);
 
   // a new game gets its own versus screen
   watch(gameId, (newId, oldId) => {

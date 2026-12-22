@@ -6,6 +6,7 @@ import {
   DeckBuilderViewModel,
   type DeckBuilderCardMeta
 } from '@/card/deck-builder.model';
+import type { DeckImport } from '@/card/deck-code';
 import { StandardDeckValidator } from '@game/engine/src/card/validators/standard.validator';
 import type { Ref, InjectionKey } from 'vue';
 import { keyBy } from 'lodash-es';
@@ -54,6 +55,9 @@ export type CollectionContext = CardListContext & {
   playCardAddDeniedSound: () => void;
   decks: Ref<UserDeck[]>;
   createDeck: (factionId: DeckFactionId) => void;
+  /** creates a deck from a deck code, then opens it */
+  importDeck: (deck: DeckImport) => Promise<void>;
+  isCreatingDeck: Ref<boolean>;
   editDeck: (id: DeckId) => void;
   stopEditingDeck: () => void;
   saveDeck: () => void;
@@ -188,10 +192,12 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
   };
 
   const isEditingDeck = computed(() => isDefined(selectedDeckId.value));
-  const { mutate: createDeck } = useCreateDeck(({ deckId }) => {
-    selectedDeckId.value = deckId as DeckId;
-    deckBuilder.value.reset();
-  });
+  const { mutate: createDeck, isLoading: isCreatingDeck } = useCreateDeck(
+    ({ deckId }) => {
+      selectedDeckId.value = deckId as DeckId;
+      deckBuilder.value.reset();
+    }
+  );
   const { mutate: saveDeck, isLoading: isSavingDeck } = useUpdateDeck(() => {
     selectedDeckId.value = null;
     deckBuilder.value.reset();
@@ -335,6 +341,15 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
     decks,
     cardScale: ref([isSmallViewport ? 1 : 2]),
     createDeck: factionId => createDeck({ factionId }),
+    importDeck: async ({ factionId, name, cards }) => {
+      if (!(await createDeck({ factionId, name, cards }))) {
+        addToast({
+          title: 'Your deck could not be imported',
+          variant: 'error'
+        });
+      }
+    },
+    isCreatingDeck,
     editDeck: id => {
       selectedDeckId.value = id;
     },
