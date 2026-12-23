@@ -11,7 +11,7 @@ import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier
 
 const CONFIG = {
   LOYALTY: 1,
-  INFLUENCE_LOST: 1
+  INFLUENCE_LOST: 2
 };
 
 const getFreeAllySpace = (card: AnyCard, minion: MinionCard) => {
@@ -44,7 +44,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
   manaCost: 7,
-  manaSupply: 2,
+  manaSupply: 1,
   level: 3,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
