@@ -242,6 +242,7 @@ export const cards = {
 "unstable-leviathan": "unstable-leviathan",
 "mirage-dancer": "mirage-dancer",
 "kitsune-duelist": "kitsune-duelist",
+"dawnbell-warden": "dawnbell-warden",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -508,7 +509,8 @@ export const collectableCards = {
 "lavalasher": "lavalasher",
 "unstable-leviathan": "unstable-leviathan",
 "mirage-dancer": "mirage-dancer",
-"kitsune-duelist": "kitsune-duelist"
+"kitsune-duelist": "kitsune-duelist",
+"dawnbell-warden": "dawnbell-warden"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2158,6 +2160,13 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "MINION",
     "factionId": "SONGHAI"
+  },
+  {
+    "id": "dawnbell-warden",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "LYONAR"
   }
 ],
 "TUTORIAL": [
@@ -2638,6 +2647,7 @@ export const cardShortIds: Record<string, number> = {
 "unstable-leviathan": 274,
 "mirage-dancer": 275,
 "kitsune-duelist": 276,
+"dawnbell-warden": 277,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2943,5 +2953,6 @@ export const cardIdByShortId: Record<number, string> = {
 "273": "lavalasher",
 "274": "unstable-leviathan",
 "275": "mirage-dancer",
-"276": "kitsune-duelist"
+"276": "kitsune-duelist",
+"277": "dawnbell-warden"
 } as const;

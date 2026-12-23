@@ -21,6 +21,13 @@ export const mirageDancer: MinionBlueprint = {
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/mirage-dancer'),
+  sounds: {
+    play: 'sfx_spell_ghostlightning',
+    attack: 'sfx_f6_voiceofthewind_attack_impact',
+    dealDamage: 'sfx_neutral_prophetofthewhite_impact',
+    takeDamage: 'sfx_neutral_prophetofthewhite_hit',
+    death: 'sfx_neutral_prophetofthewhite_death'
+  },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
   manaCost: 4,

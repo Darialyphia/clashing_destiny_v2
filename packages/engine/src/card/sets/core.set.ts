@@ -235,6 +235,7 @@ import { lavalasher } from './core/minions/lavalasher';
 import { unstableLeviathan } from './core/minions/unstable-leviathan';
 import { mirageDancer } from './core/minions/mirage-dancer';
 import { kitsuneDuelist } from './core/minions/kitsune-duelist';
+import { dawnbellWarden } from './core/minions/dawnbell-warden';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -474,6 +475,7 @@ export const coreSet: CardSet = {
     lavalasher,
     unstableLeviathan,
     mirageDancer,
-    kitsuneDuelist
+    kitsuneDuelist,
+    dawnbellWarden
   ]
 };
