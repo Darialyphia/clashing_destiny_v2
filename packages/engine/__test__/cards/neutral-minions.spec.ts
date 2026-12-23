@@ -747,4 +747,158 @@ describe('Neutral minions', () => {
       expect(eligibility).toEqual([true, false, false]);
     });
   });
+
+  describe('Skywing', () => {
+    const selectSpace = (
+      session: TestSession,
+      zone: 'base' | typeof LEFT | typeof RIGHT,
+      index: number
+    ) =>
+      session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: session.getBoardSpace(p1, zone, index).id }
+      });
+
+    const waitForState = (
+      session: TestSession,
+      state: (typeof INTERACTION_STATES)[keyof typeof INTERACTION_STATES]
+    ) =>
+      vi.waitFor(() => {
+        expect(session.game.interaction.getState()).toBe(state);
+        // the state changes slightly before the game accepts an answer
+        expect(session.game.inputSystem.isPaused).toBe(true);
+      });
+
+    const moveAlly = async (
+      session: TestSession,
+      ally: MinionCard,
+      zone: 'base' | typeof LEFT | typeof RIGHT,
+      index: number
+    ) => {
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await selectCard(session, p1, ally);
+      await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await selectSpace(session, zone, index);
+      await vi.waitFor(() => expect(ally.location).toBe(zone));
+    };
+
+    it('moves up to 5 times, the same minion more than once if wanted', async () => {
+      const session = await start();
+      const first = await addMinion(session, p1, filler.id, 'base', 1);
+      const second = await addMinion(session, p1, filler.id, LEFT, 0);
+
+      await playMinion(session, p1, 'skywing', 0, async () => {
+        await moveAlly(session, first, LEFT, 1);
+        await moveAlly(session, second, RIGHT, 0);
+        await moveAlly(session, first, 'base', 1);
+        await moveAlly(session, first, RIGHT, 1);
+        await moveAlly(session, second, 'base', 2);
+      });
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(first.location).toBe(RIGHT);
+      expect(second.location).toBe(CARD_LOCATIONS.BASE);
+    });
+
+    it('must move an ally once, then may stop', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+
+      await playMinion(session, p1, 'skywing', 0, async () => {
+        await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+        const { ctx } = session.game.interaction.getContext<'selecting_cards_on_board'>();
+        expect(ctx.canCancel).toBe(false);
+        expect(ctx.canCommitSelection).toBe(false);
+
+        await moveAlly(session, ally, RIGHT, 0);
+        await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+        await session.cancelInteraction(p1);
+      });
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(ally.location).toBe(RIGHT);
+    });
+
+    it('only offers its other ally minions that can move', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      const rooted = await addMinion(session, p1, filler.id, LEFT, 1);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      await rooted.modifiers.add(new RootedModifier(session.game, rooted));
+      let eligibility: boolean[] = [];
+
+      await playMinion(session, p1, 'skywing', 0, async () => {
+        await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+        const { ctx } = session.game.interaction.getContext<'selecting_cards_on_board'>();
+        const self = session.getBoardSpace(p1, 'base', 0).card!;
+        eligibility = [ally, rooted, enemy, self].map(card => ctx.isElligible(card, []));
+        await moveAlly(session, ally, 'base', 1);
+        await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+        await session.cancelInteraction(p1);
+      });
+
+      expect(eligibility).toEqual([true, false, false, false]);
+    });
+
+    it('does nothing without another ally', async () => {
+      const session = await start();
+      const skywing = await playMinion(session, p1, 'skywing', 0);
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(skywing.location).toBe(CARD_LOCATIONS.BASE);
+    });
+  });
+
+  describe('Lodestar', () => {
+    it('moves its allies at both battlefields to the base when it channels in base', async () => {
+      const session = await start();
+      await playMinion(session, p1, 'lodestar', 0);
+      const left = await addMinion(session, p1, filler.id, LEFT, 0);
+      const right = await addMinion(session, p1, filler.id, RIGHT, 2);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      await passToNextTurn(session);
+
+      expect(left.location).toBe(CARD_LOCATIONS.BASE);
+      expect(right.location).toBe(CARD_LOCATIONS.BASE);
+      expect(enemy.location).toBe(LEFT);
+    });
+
+    it('leaves the allies that do not fit in the base', async () => {
+      const session = await start();
+      await playMinion(session, p1, 'lodestar', 0);
+      for (let i = 1; i < 5; i++) await addMinion(session, p1, filler.id, 'base', i);
+      const allies = [
+        await addMinion(session, p1, filler.id, LEFT, 0),
+        await addMinion(session, p1, filler.id, LEFT, 1)
+      ];
+
+      await passToNextTurn(session);
+
+      expect(allies.map(ally => ally.location)).toEqual([CARD_LOCATIONS.BASE, LEFT]);
+    });
+
+    it('does nothing when it is exhausted', async () => {
+      const session = await start();
+      const lodestar = await playMinion(session, p1, 'lodestar', 0);
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      await lodestar.exhaust();
+
+      await passToNextTurn(session);
+
+      expect(ally.location).toBe(LEFT);
+    });
+
+    it('does nothing at a battlefield', async () => {
+      const session = await start();
+      const lodestar = await playMinion(session, p1, 'lodestar', 0);
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      await moveMinion(session, lodestar, LEFT, 1);
+
+      await passToNextTurn(session);
+
+      expect(lodestar.location).toBe(LEFT);
+      expect(ally.location).toBe(LEFT);
+    });
+  });
 });

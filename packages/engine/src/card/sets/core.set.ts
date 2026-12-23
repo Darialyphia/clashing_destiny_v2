@@ -247,6 +247,8 @@ import { chrysalisBurst } from './core/spells/chrysalis-burst';
 import { dampeningWave } from './core/spells/dampening-wave';
 import { eggMorph } from './core/spells/egg-morph';
 import { flashReincarnation } from './core/spells/flash-reincarnation';
+import { skywing } from './core/minions/skywing';
+import { lodestar } from './core/minions/lodestar';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -498,6 +500,8 @@ export const coreSet: CardSet = {
     chrysalisBurst,
     dampeningWave,
     eggMorph,
-    flashReincarnation
+    flashReincarnation,
+    skywing,
+    lodestar
   ]
 };

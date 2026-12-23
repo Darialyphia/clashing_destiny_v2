@@ -12,7 +12,6 @@ import { windDervish } from './wind-dervish';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
 const CONFIG = {
   DERVISHES_MOVED: 2
@@ -37,7 +36,7 @@ export const zirixStarstrider: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 6,
+  manaCost: 7,
   manaSupply: 2,
   level: 3,
   exp: 1,

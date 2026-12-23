@@ -307,4 +307,63 @@ describe.each([
       expect(reserve).not.toHaveBeenCalled();
     });
   });
+
+  describe('Whistling Woods', () => {
+    it("moves the player's first attacker here to their base, once per turn", async () => {
+      const session = await start('whistling-woods');
+      const first = await add(session, player, sturdy.id, LEFT, 0);
+      const second = await add(session, player, sturdy.id, LEFT, 1);
+      const target = await add(session, opponent, scorer.id, LEFT, 0);
+      await refreshAuras(first);
+
+      await attack(session, first, target);
+      expect(first.location).toBe(CARD_LOCATIONS.BASE);
+
+      await attack(session, second, target);
+      expect(second.isExhausted).toBe(true);
+      expect(second.location).toBe(LEFT);
+
+      // the location rotates to the other battlefield
+      await endTurn(session);
+      const third = await add(session, player, sturdy.id, RIGHT, 0);
+      const otherTarget = await add(session, opponent, sturdy.id, RIGHT, 0);
+      await attack(session, third, otherTarget);
+      expect(third.location).toBe(CARD_LOCATIONS.BASE);
+    });
+
+    it('counts each player separately', async () => {
+      const session = await start('whistling-woods');
+      const mine = await add(session, player, sturdy.id, LEFT, 0);
+      const target = await add(session, player, sturdy.id, LEFT, 1);
+      const theirs = await add(session, opponent, sturdy.id, LEFT, 0);
+      await refreshAuras(mine);
+
+      await attack(session, mine, theirs);
+      await attack(session, theirs, target);
+
+      expect(mine.location).toBe(CARD_LOCATIONS.BASE);
+      expect(theirs.location).toBe(CARD_LOCATIONS.BASE);
+    });
+
+    it('is not used up by an attacker without room in its base', async () => {
+      const session = await start('whistling-woods');
+      const inBase: MinionCard[] = [];
+      for (let i = 0; i < 6; i++) {
+        inBase.push(
+          (await session.addMinionToBoard(player, sturdy.id, 'base', i)) as MinionCard
+        );
+      }
+      const first = await add(session, player, sturdy.id, LEFT, 0);
+      const second = await add(session, player, sturdy.id, LEFT, 1);
+      const target = await add(session, opponent, scorer.id, LEFT, 0);
+      await refreshAuras(first);
+
+      await attack(session, first, target);
+      expect(first.location).toBe(LEFT);
+
+      await inBase[0].destroy(inBase[0]);
+      await attack(session, second, target);
+      expect(second.location).toBe(CARD_LOCATIONS.BASE);
+    });
+  });
 });

@@ -254,6 +254,8 @@ export const cards = {
 "dampening-wave": "dampening-wave",
 "egg-morph": "egg-morph",
 "flash-reincarnation": "flash-reincarnation",
+"skywing": "skywing",
+"lodestar": "lodestar",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -532,7 +534,9 @@ export const collectableCards = {
 "chrysalis-burst": "chrysalis-burst",
 "dampening-wave": "dampening-wave",
 "egg-morph": "egg-morph",
-"flash-reincarnation": "flash-reincarnation"
+"flash-reincarnation": "flash-reincarnation",
+"skywing": "skywing",
+"lodestar": "lodestar"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2266,6 +2270,20 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "MAGMAR"
+  },
+  {
+    "id": "skywing",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "lodestar",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   }
 ],
 "TUTORIAL": [
@@ -2758,6 +2776,8 @@ export const cardShortIds: Record<string, number> = {
 "dampening-wave": 286,
 "egg-morph": 287,
 "flash-reincarnation": 288,
+"skywing": 289,
+"lodestar": 290,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3075,5 +3095,7 @@ export const cardIdByShortId: Record<number, string> = {
 "285": "chrysalis-burst",
 "286": "dampening-wave",
 "287": "egg-morph",
-"288": "flash-reincarnation"
+"288": "flash-reincarnation",
+"289": "skywing",
+"290": "lodestar"
 } as const;
