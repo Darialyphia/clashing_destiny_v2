@@ -21,6 +21,7 @@ export const makeTestMinion = ({
   manaCost = 1,
   factionId = FACTION_IDS.NEUTRAL,
   maxHp = 1,
+  atk = 1,
   onInit = async () => {}
 }: {
   id: string;
@@ -28,6 +29,7 @@ export const makeTestMinion = ({
   manaCost?: number;
   factionId?: FactionId;
   maxHp?: number;
+  atk?: number;
   onInit?: MinionBlueprint['onInit'];
 }): MinionBlueprint => ({
   id,
@@ -45,7 +47,7 @@ export const makeTestMinion = ({
   factionId,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
+  atk,
   maxHp,
   commandment: 0,
   canPlay: () => true,
@@ -55,6 +57,7 @@ export const makeTestMinion = ({
   aiHints: {
     shouldPlay: () => 1,
     shouldAttack: () => 1,
+    shouldScore: () => 1,
     shouldMove: () => 1,
     getAbilityThreat: () => 0,
     shouldSummonAt: () => 0,
@@ -95,7 +98,7 @@ export const makeTestSecret = (
     return { cancelled: false, result: { cards: [], spaces: [], effect: null } };
   },
   trigger: { eventName: CARD_EVENTS.CARD_AFTER_DESTROY, filter: () => false },
-  aiHints: { shouldPlay: () => 1 }
+  aiHints: { shouldPlay: () => 1, shouldPlaceAt: () => 1 }
 });
 
 /** An Artifact with no effect. */

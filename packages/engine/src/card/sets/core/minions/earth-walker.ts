@@ -11,14 +11,14 @@ import { defaultAIMinion } from '../../../../ai/hint-personas';
 import { egg } from './egg';
 
 const CONFIG = {
-  buff: { cmd: 0, atk: 2, hp: 2 }
+  buff: { cmd: 1, atk: 1, hp: 0 }
 };
 
 export const earthWalker: MinionBlueprint = {
   id: 'earth-walker',
   name: 'Earth Walker',
   description: dedent /*html*/ `
-  While you have an <rt-card>Egg</rt-card>, I have ${formatStatsBuff(CONFIG.buff)}.
+  While you control an <rt-card>Egg</rt-card>, I have ${formatStatsBuff(CONFIG.buff)}.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

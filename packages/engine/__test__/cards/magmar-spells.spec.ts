@@ -493,7 +493,7 @@ describe('Magmar spells', () => {
   });
 
   describe('Plasma Storm', () => {
-    it('destroys the minions with 3 attack or less, in the bases too', async () => {
+    it('destroys the minions with 2 attack or less, in the bases too', async () => {
       const session = await start();
       const victims = [
         await add(session, p1, 'base', 0),
@@ -766,7 +766,11 @@ describe('Magmar spells', () => {
     const addToHand = (session: TestSession, playerId: TestPlayerId, id: string) =>
       session.addCardToHand<MinionCard>(playerId, id);
 
-    const playMinion = async (session: TestSession, minion: MinionCard, index: number) => {
+    const playMinion = async (
+      session: TestSession,
+      minion: MinionCard,
+      index: number
+    ) => {
       await giveInitiativeTo(session, p1);
       const playing = session.declarePlay(p1, minion.id);
       await waitForSelection(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
@@ -784,7 +788,9 @@ describe('Magmar spells', () => {
       const enemyCard = await addToHand(session, p2, costly.id);
       await cast(session, 'flash-reincarnation');
       const second = await addToHand(session, p1, costly.id);
-      expect([first, second, enemyCard].map(minion => minion.manaCost)).toEqual([3, 3, 5]);
+      expect([first, second, enemyCard].map(minion => minion.manaCost)).toEqual([
+        3, 3, 5
+      ]);
 
       await playMinion(session, first, 0);
       expect(damageTaken(first)).toBe(2);

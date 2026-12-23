@@ -8,7 +8,7 @@ import { evaluateDestroy } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 
 const CONFIG = {
-  MAX_ATTACK: 3
+  MAX_ATTACK: 2
 };
 
 const getVictims = (card: AnyCard) =>
