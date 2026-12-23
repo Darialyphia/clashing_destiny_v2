@@ -2,22 +2,48 @@ import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
-import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import {
+  CARD_SETS,
+  CARD_KINDS,
+  RARITIES,
+  CARD_SPEED,
+  CARD_LOCATIONS
+} from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
+import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateMinionSummoned } from '../../../../ai/evaluation';
-import { windDervish } from './wind-dervish';
 
-const getEmptySpaceHere = (card: MinionCard) =>
-  card.battlefield?.spaces.find(space => space.isEmpty);
+const getEmptySpaceOnOtherBattlefield = (card: MinionCard) => {
+  if (!card.isOnBattlefield) return;
+  const { leftBattlefield, rightBattlefield } = card.player.boardSide;
+  const otherBattlefield =
+    card.location === CARD_LOCATIONS.LEFT_BATTLEFIELD
+      ? rightBattlefield
+      : leftBattlefield;
+
+  return otherBattlefield.spaces.find(space => space.isEmpty);
+};
+
+// false for the copies it summons. An On Attack effect given by another card doesn't count
+const canSummonCopy = (card: MinionCard) =>
+  card.modifiers.list.some(
+    modifier => modifier instanceof OnAttackModifier && modifier.sources.has(card)
+  );
 
 export const mirageDancer: MinionBlueprint = {
   id: 'mirage-dancer',
   name: 'Mirage Dancer',
   description: dedent /*html*/ `
-  <rt-trigger>On Attack</rt-trigger> Summon a <rt-card>Wind Dervish</rt-card> here.
+  <rt-trigger>On Attack</rt-trigger> Summon a copy of me with <rt-keyword>Ephemeral</rt-keyword> on the other battlefield without this effect.
   `,
+  dynamicDescription(_game, card) {
+    if (canSummonCopy(card as MinionCard)) return this.description as string;
+    return dedent /*html*/ `
+  <rt-keyword>Ephemeral</rt-keyword>.
+  `;
+  },
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/mirage-dancer'),
@@ -46,26 +72,28 @@ export const mirageDancer: MinionBlueprint = {
     await card.modifiers.add(
       new OnAttackModifier(game, card, {
         async handler() {
-          const space = getEmptySpaceHere(card);
+          const space = getEmptySpaceOnOtherBattlefield(card);
           if (!space) return;
 
-          const dervish = await card.player.generateCard<MinionCard>(
-            windDervish.id,
+          const copy = await card.player.generateCard<MinionCard>(
+            card.blueprintId,
             card.isFoil,
             card.foilEffectId
           );
-          await dervish.playImmediatelyAt(space, { shouldExhaust: false });
+          await copy.modifiers.remove(OnAttackModifier);
+          await copy.modifiers.add(new EphemeralModifier(game, card));
+          await copy.playImmediatelyAt(space, { shouldExhaust: false });
         }
       })
     );
   },
   async onPlay() {},
   aiHints: mergeMinionTraits(defaultAIMinion, {
-    // the Dervish is Ephemeral: it is only around this turn
+    // the copy is Ephemeral: it is only around this turn
     shouldAttack: (_game, card, _target, base) =>
-      getEmptySpaceHere(card)
+      canSummonCopy(card) && getEmptySpaceOnOtherBattlefield(card)
         ? base +
-          evaluateMinionSummoned(card.player, card.player, windDervish, {
+          evaluateMinionSummoned(card.player, card.player, card.blueprint, {
             thisTurnOnly: true
           })
         : base
