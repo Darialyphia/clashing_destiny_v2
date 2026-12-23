@@ -15,7 +15,7 @@ import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-bo
 import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
-  EMPOWERED_BUFF: { cmd: 1, atk: 1, hp: 1 },
+  EMPOWERED_BUFF: { cmd: 1, atk: 1, hp: 2 },
   CARDS_RESERVED: 1
 };
 
