@@ -17,7 +17,7 @@ export const theAmberPass: LocationBlueprint = {
   collectable: true,
   name: 'The Amber Pass',
   description: dedent /*html*/ `
-  When a secret is revealed at this battlefield, its owner gains ${CONFIG.INFLUENCE_GAINED} influence here.
+  When a secret is revealed at this battlefield, its owner gains ${CONFIG.INFLUENCE_GAINED} influence here and draw 1 card.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -33,6 +33,7 @@ export const theAmberPass: LocationBlueprint = {
             filter: event => event.data.card.location === card.location,
             async handler(event) {
               await event.data.card.battlefield?.gainScore(CONFIG.INFLUENCE_GAINED);
+              await event.data.card.player.cardManager.draw(1);
             }
           })
         ]

@@ -20,6 +20,7 @@ import DraggedCard from './DraggedCard.vue';
 import { useEventListener, usePageLeave } from '@vueuse/core';
 import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 import CombatArrows from './CombatArrows.vue';
+import AttackDeclarationFX from './AttackDeclarationFX.vue';
 import TurnIndicator from './TurnIndicator.vue';
 import RearrangeCardsModal from './RearrangeCardsModal.vue';
 import InteractionCard from './InteractionCard.vue';
@@ -140,6 +141,7 @@ const isDraw = computed(() => winners.value.length > 1);
     <TriggeredSecret />
     <ChooseCardModal />
     <CombatArrows />
+    <AttackDeclarationFX />
     <ScoringArrow />
     <InteractionArrows />
     <AnswerQuestionModal />

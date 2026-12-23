@@ -10,6 +10,7 @@ import ScoreColumn from '../ScoreColumn.vue';
 import type { PlayerClockState } from '@/game/composables/useGameSocket';
 import Battlefield from '../Battlefield.vue';
 import BattlefieldTremorFX from '../BattlefieldTremorFX.vue';
+import InitiativeShade from '../InitiativeShade.vue';
 import ReserveZone from '../ReserveZone.vue';
 
 const { clocks } = defineProps<{
@@ -31,6 +32,7 @@ const opponent = useOpponentPlayer();
       class="right-ground"
       :battlefield="myPlayer.rightBattlefield"
     />
+    <InitiativeShade />
 
     <div class="left-location">
       <Battlefield :battlefield="myPlayer.leftBattlefield" />

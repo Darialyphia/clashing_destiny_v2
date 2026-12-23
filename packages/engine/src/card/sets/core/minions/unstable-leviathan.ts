@@ -82,7 +82,7 @@ export const unstableLeviathan: MinionBlueprint = {
   factionId: FACTION_IDS.MAGMAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 7,
+  atk: 6,
   maxHp: 7,
   commandment: 1,
   canPlay: () => true,

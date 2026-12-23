@@ -2,25 +2,28 @@
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import gsap from 'gsap';
 import { waitFor } from '@game/shared';
+import DeclarationBeam from './DeclarationBeam.vue';
+import {
+  buildBeamPath,
+  DECLARATION_COLORS,
+  DECLARE_DURATION,
+  getCenter,
+  glowFilter,
+  LIFT_SCALE,
+  LIFT_Y,
+  liftMinion,
+  neutralFilter
+} from './declarationFx';
 
 const MAX_MOTES = 6;
 const CHARGE_DURATION = 0.25;
 // a declared minion is already lifted: it only has to swell its influence
 const DECLARED_CHARGE_DURATION = 0.15;
-const LIFT_Y = -10;
-const LIFT_SCALE = 1.08;
-// in ms: long enough to read who is scoring and where before anything reacts to it
-const DECLARE_DURATION = 500;
-const LIFT_DURATION = 250;
 const MOTE_STAGGER = 0.07;
 const MOTE_TRAVEL_DURATION = 0.45;
-const ALLY_COLOR = '240, 220, 86';
-const ENEMY_COLOR = '255, 107, 107';
 
 const side = ref<'ally' | 'enemy'>('ally');
-const color = computed(() =>
-  side.value === 'ally' ? ALLY_COLOR : ENEMY_COLOR
-);
+const color = computed(() => DECLARATION_COLORS[side.value]);
 const gainText = ref('');
 
 const ringEl = useTemplateRef('ring');
@@ -31,16 +34,6 @@ const moteEls = useTemplateRef<HTMLElement[]>('motes');
 
 const scoreSound = useSoundEffect('score');
 
-const getCenter = (el: HTMLElement) => {
-  const rect = el.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-};
-
-const neutralFilter = () =>
-  `brightness(1) drop-shadow(0 0 0px rgba(${color.value}, 0))`;
-const glowFilter = (brightness: number, blur: number) =>
-  `brightness(${brightness}) drop-shadow(0 0 ${blur}px rgba(${color.value}, 1))`;
-
 // --- declaring: the minion is about to score, secrets may still react to it --------------
 
 const declareSound = useSoundEffect('valid-drop');
@@ -48,27 +41,7 @@ const declareSound = useSoundEffect('valid-drop');
 const beamPath = ref<string | null>(null);
 // the beam leaves differently when the score never happens
 const isCancelled = ref(false);
-let lift: Animation | undefined;
-
-/** A slight arc from the minion to the location, in `board`'s coordinates like every arrow. */
-const buildBeamPath = (
-  minion: HTMLElement,
-  location: HTMLElement,
-  board: HTMLElement
-) => {
-  const origin = board.getBoundingClientRect();
-  const from = getCenter(minion);
-  const to = getCenter(location);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const bend = 0.15;
-  const at = (x: number, y: number) =>
-    `${Math.round(x - origin.left)},${Math.round(y - origin.top)}`;
-  return `M${at(from.x, from.y)} Q${at(
-    (from.x + to.x) / 2 - dy * bend,
-    (from.y + to.y) / 2 + dx * bend
-  )} ${at(to.x, to.y)}`;
-};
+let lift: ReturnType<typeof liftMinion> | undefined;
 
 /**
  * Shows that the minion tries to score: it lifts and aims at the location. It stays that way
@@ -85,27 +58,12 @@ const declare = async ({
   board: HTMLElement;
   isAlly: boolean;
 }) => {
-  lift?.cancel();
+  lift?.drop();
   side.value = isAlly ? 'ally' : 'enemy';
   isCancelled.value = false;
   beamPath.value = buildBeamPath(minion, location, board);
   declareSound.value?.play();
-  // not `transform`: a hit's knockback animates it while the minion is lifted
-  lift = minion.animate(
-    [
-      { translate: '0px 0px', scale: 1, filter: neutralFilter() },
-      {
-        translate: `0px ${LIFT_Y}px`,
-        scale: LIFT_SCALE,
-        filter: glowFilter(1.4, 10)
-      }
-    ],
-    {
-      duration: LIFT_DURATION,
-      easing: 'cubic-bezier(0.2, 0.8, 0.3, 1.2)',
-      fill: 'forwards'
-    }
-  );
+  lift = liftMinion(minion, color.value);
   await waitFor(DECLARE_DURATION);
 };
 
@@ -115,13 +73,10 @@ const cancel = () => {
   isCancelled.value = true;
   beamPath.value = null;
 
-  const current = lift;
+  void lift?.settle();
   lift = undefined;
-  if (!current) return;
-  current.reverse();
-  current.finished.then(() => current.cancel()).catch(() => {});
 };
-onUnmounted(() => lift?.cancel());
+onUnmounted(() => lift?.drop());
 
 /** Hands the minion over to gsap in the pose it was declared in. */
 const takeOverDeclaration = (minion: HTMLElement) => {
@@ -130,9 +85,9 @@ const takeOverDeclaration = (minion: HTMLElement) => {
   gsap.set(minion, {
     y: LIFT_Y,
     scale: LIFT_SCALE,
-    filter: glowFilter(1.4, 10)
+    filter: glowFilter(color.value, 1.4, 10)
   });
-  lift?.cancel();
+  lift?.drop();
   lift = undefined;
   return true;
 };
@@ -201,11 +156,11 @@ const play = ({
     if (!isDeclared) {
       tl.fromTo(
         minion,
-        { filter: neutralFilter() },
+        { filter: neutralFilter(color.value) },
         {
           y: LIFT_Y,
           scale: LIFT_SCALE,
-          filter: glowFilter(1.4, 10),
+          filter: glowFilter(color.value, 1.4, 10),
           duration: chargeDuration,
           ease: 'power2.out'
         },
@@ -297,7 +252,7 @@ const play = ({
       {
         y: 0,
         scale: 1,
-        filter: neutralFilter(),
+        filter: neutralFilter(color.value),
         duration: settleDuration,
         ease: 'power2.inOut'
       },
@@ -322,10 +277,10 @@ const play = ({
     // absorb: the location recoils away from the scoring side when the first mote hits
     tl.fromTo(
       location,
-      { y: 0, filter: neutralFilter() },
+      { y: 0, filter: neutralFilter(color.value) },
       {
         y: isAlly ? -6 : 6,
-        filter: glowFilter(1.6, 12),
+        filter: glowFilter(color.value, 1.6, 12),
         duration: 0.08,
         ease: 'power2.out',
         immediateRender: false
@@ -373,7 +328,11 @@ const play = ({
     if (!isTakingTheLead) {
       tl.to(
         location,
-        { filter: neutralFilter(), duration: 0.5, ease: 'power2.out' },
+        {
+          filter: neutralFilter(color.value),
+          duration: 0.5,
+          ease: 'power2.out'
+        },
         lastLandAt
       );
       return;
@@ -383,12 +342,20 @@ const play = ({
     tl.addLabel('lead', lastLandAt);
     tl.to(
       location,
-      { filter: glowFilter(1.5, 24), duration: 0.15, ease: 'power2.out' },
+      {
+        filter: glowFilter(color.value, 1.5, 24),
+        duration: 0.15,
+        ease: 'power2.out'
+      },
       'lead'
     );
     tl.to(
       location,
-      { filter: neutralFilter(), duration: 0.8, ease: 'power2.inOut' },
+      {
+        filter: neutralFilter(color.value),
+        duration: 0.8,
+        ease: 'power2.inOut'
+      },
       'lead+=0.5'
     );
     tl.fromTo(
@@ -459,18 +426,11 @@ defineExpose({ declare, cancel, play });
     <div ref="gain" class="gain">{{ gainText }}</div>
   </div>
 
-  <Teleport to="#arrows" defer>
-    <Transition :name="isCancelled ? 'beam-cancelled' : 'beam'">
-      <svg
-        v-if="beamPath"
-        class="beam"
-        :style="{ '--fx-color': `rgb(${color})` }"
-      >
-        <path class="glow" :d="beamPath" pathLength="100" />
-        <path class="flow" :d="beamPath" />
-      </svg>
-    </Transition>
-  </Teleport>
+  <DeclarationBeam
+    :path="beamPath"
+    :color="color"
+    :is-cancelled="isCancelled"
+  />
 
   <Teleport to="body">
     <div class="motes" :style="{ '--fx-color': `rgb(${color})` }">
@@ -590,61 +550,7 @@ defineExpose({ declare, cancel, play });
   opacity: 0;
 }
 
-@keyframes beam-draw {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes beam-flow {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-
-.beam {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-
-  path {
-    fill: none;
-    stroke-linecap: round;
-  }
-  .glow {
-    stroke: var(--fx-color);
-    stroke-width: 9px;
-    stroke-dasharray: 100;
-    opacity: 0.55;
-    filter: drop-shadow(0 0 6px var(--fx-color));
-    animation: beam-draw 0.3s ease-out both;
-  }
-  .flow {
-    stroke: white;
-    stroke-width: 4px;
-    stroke-dasharray: 10 14;
-    animation:
-      beam-flow 0.45s linear infinite,
-      beam-appear 0.2s 0.2s both;
-  }
-}
-@keyframes beam-appear {
-  from {
-    opacity: 0;
-  }
-}
-.beam-leave-active,
-.beam-cancelled-leave-active {
-  transition: opacity 0.35s ease-in;
-}
-.beam-leave-to,
-.beam-cancelled-leave-to {
-  opacity: 0;
-}
 /* a score that never happens loses its color before it fades */
-.beam-cancelled-leave-active,
 .target-cancelled-leave-active {
   filter: grayscale(1) brightness(0.7);
 }

@@ -40,8 +40,8 @@ export const elucidator: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 5,
-  maxHp: 6,
-  commandment: 2,
+  maxHp: 5,
+  commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

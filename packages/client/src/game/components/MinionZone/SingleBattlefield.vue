@@ -9,6 +9,7 @@ import BoardCard from '../BoardCard/index.vue';
 import ScoreColumn from '../ScoreColumn.vue';
 import Battlefield from '../Battlefield.vue';
 import BattlefieldTremorFX from '../BattlefieldTremorFX.vue';
+import InitiativeShade from '../InitiativeShade.vue';
 import ReserveZone from '../ReserveZone.vue';
 
 const ui = useGameUi();
@@ -26,6 +27,7 @@ const opponent = useOpponentPlayer();
       class="ground"
       :battlefield="myPlayer.leftBattlefield"
     />
+    <InitiativeShade />
 
     <div class="left-location">
       <Battlefield :battlefield="myPlayer.leftBattlefield" />
