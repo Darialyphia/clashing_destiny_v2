@@ -2150,7 +2150,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "mirage-dancer",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },

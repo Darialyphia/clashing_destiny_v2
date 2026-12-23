@@ -8,12 +8,12 @@
 import { add, cross, dot, lerp, mul, norm, sub, TAU } from './vectors.mjs';
 import { COVERAGE_WEIGHTS, RAMPS, TONE_OFFSETS } from './palette.mjs';
 
-// the canvas every frame is drawn on, and where the model's origin is on it
+// the canvas every frame is drawn on
 export const WIDTH = 130;
 export const HEIGHT = 130;
-const ORIGIN_X = 15;
-const ORIGIN_Y = 31;
-// where the feet stand in the model: it puts them on the row the game expects, 15px above the bottom
+// where the model's origin is on the canvas, and how large a unit of the model is, in pixels
+const DEFAULT_VIEW = { x: 15, y: 31, zoom: 1 };
+// where the feet stand in the model. The default view puts them 15px above the bottom, like most sprites of the game
 export const GROUND = 82.6;
 
 const SCALE = 4;
@@ -27,12 +27,13 @@ const LIGHT = norm([-0.5, -0.72, 0.5]);
 export const lit = normal => 0.5 + 0.5 * dot(normal, LIGHT);
 
 // the most a fragment can move itself toward the viewer
-const MAX_DEPTH_BIAS = 5;
+const MAX_DEPTH_BIAS = 7;
 
 export class Buffer3D {
   /** camera: how much depth moves things down the screen, seen from slightly above */
-  constructor(camera = 0.15) {
+  constructor(camera = 0.15, view = DEFAULT_VIEW) {
     this.camera = camera;
+    this.view = view;
     // nothing is drawn below this height
     this.floor = 1e9;
     this.depth = new Float32Array(BUFFER_WIDTH * BUFFER_HEIGHT).fill(NOTHING_BEHIND);
@@ -41,6 +42,12 @@ export class Buffer3D {
     this.part = new Int16Array(BUFFER_WIDTH * BUFFER_HEIGHT);
     // height under which a part is crumbling to dust, null when it is whole: see crumble()
     this.dissolveHeight = () => null;
+  }
+
+  /** a point of the model on the canvas */
+  project([x, y, z = 0]) {
+    const { view, camera } = this;
+    return [view.x + x * view.zoom, view.y + (y + z * camera) * view.zoom];
   }
 }
 
@@ -51,7 +58,9 @@ const crumble = (buffer, part, x, y, fragment) => {
   const noise =
     Math.sin(Math.floor(x / SCALE / 2) * 12.9898 + Math.floor(y / SCALE / 2) * 78.233) *
     43758.5453;
-  const edge = (y + 0.5) / SCALE - ORIGIN_Y + (noise - Math.floor(noise) - 0.5) * 9;
+  const { view } = buffer;
+  const edge =
+    ((y + 0.5) / SCALE - view.y) / view.zoom + (noise - Math.floor(noise) - 0.5) * 9;
   if (edge < height) return null;
   return edge < height + 7 ? ['sand', fragment[1] + 0.1, 0] : fragment;
 };
@@ -59,13 +68,14 @@ const crumble = (buffer, part, x, y, fragment) => {
 /**
  * draws a triangle of vertices { p: position, n: normal, u: [u, v] }
  * shade(uv, normal) returns [material, tone, depth bias = 0], or null for a hole
+ * over: a part it covers even when that part is nearer
  */
-export const triangle = (buffer, A, B, C, part, shade) => {
-  const [p, q, r] = [A, B, C].map(({ p: [x, y, z] }) => [
-    (x + ORIGIN_X) * SCALE,
-    (y + z * buffer.camera + ORIGIN_Y) * SCALE,
-    z
-  ]);
+export const triangle = (buffer, A, B, C, part, shade, over = null) => {
+  const [p, q, r] = [A, B, C].map(({ p: point }) => {
+    const [x, y] = buffer.project(point);
+    return [x * SCALE, y * SCALE, point[2]];
+  });
+  const floor = buffer.project([0, buffer.floor])[1] * SCALE;
   const area = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
   if (Math.abs(area) < 1e-6) return;
 
@@ -84,8 +94,9 @@ export const triangle = (buffer, A, B, C, part, shade) => {
 
       const at = y * BUFFER_WIDTH + x;
       const z = wa * p[2] + wb * q[2] + wc * r[2];
-      if (z <= buffer.depth[at] - MAX_DEPTH_BIAS) continue;
-      if (py > (buffer.floor + ORIGIN_Y) * SCALE) continue;
+      const isOver = over !== null && buffer.part[at] === over;
+      if (!isOver && z <= buffer.depth[at] - MAX_DEPTH_BIAS) continue;
+      if (py > floor) continue;
 
       const mix = (a, b, c) => wa * a + wb * b + wc * c;
       const normal = norm([0, 1, 2].map(k => mix(A.n[k], B.n[k], C.n[k])));
@@ -93,7 +104,7 @@ export const triangle = (buffer, A, B, C, part, shade) => {
       const shaded = shade(uv, normal);
       if (!shaded) continue;
       const depth = z + (shaded[2] || 0);
-      if (depth <= buffer.depth[at]) continue;
+      if (!isOver && depth <= buffer.depth[at]) continue;
       const fragment = crumble(buffer, part, x, y, shaded);
       if (!fragment) continue;
 
@@ -106,7 +117,16 @@ export const triangle = (buffer, A, B, C, part, shade) => {
 };
 
 /** a surface of columns x rows vertices, closed on itself when it wraps */
-export const surface = (buffer, vertices, columns, rows, part, shade, wraps = false) => {
+export const surface = (
+  buffer,
+  vertices,
+  columns,
+  rows,
+  part,
+  shade,
+  wraps = false,
+  over = null
+) => {
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < (wraps ? columns : columns - 1); i++) {
       const next = (i + 1) % columns;
@@ -114,8 +134,8 @@ export const surface = (buffer, vertices, columns, rows, part, shade, wraps = fa
       const b = vertices[j * columns + next];
       const c = vertices[(j + 1) * columns + i];
       const d = vertices[(j + 1) * columns + next];
-      triangle(buffer, a, b, c, part, shade);
-      triangle(buffer, b, d, c, part, shade);
+      triangle(buffer, a, b, c, part, shade, over);
+      triangle(buffer, b, d, c, part, shade, over);
     }
   }
 };
@@ -384,16 +404,20 @@ const light = ({ material, tone, depth, part }) => {
   return levels;
 };
 
-/** hand drawn pixels: rows of palette letters */
-const drawStamp = ({ material, depth, part, raw }, stamp) => {
+/**
+ * hand drawn pixels: rows of palette letters, from left and top pixels away from a point of the model
+ * over: a part it covers even when that part is nearer
+ */
+const drawStamp = ({ material, depth, part, raw }, stamp, buffer) => {
+  const { left = 0, top = 0 } = stamp;
+  const [x, y] = buffer.project([stamp.x, stamp.y]).map(Math.round);
   stamp.rows.forEach((row, j) => {
     [...row].forEach((letter, i) => {
       if (letter === '.') return;
-      const q = indexOf(
-        Math.round(stamp.x) + i + ORIGIN_X,
-        Math.round(stamp.y) + j + ORIGIN_Y
-      );
-      if (q < 0 || (material[q] && depth[q] > stamp.z)) return;
+      const q = indexOf(x + left + i, y + top + j);
+      if (q < 0) return;
+      const isHidden = material[q] && depth[q] > stamp.z && part[q] !== stamp.over;
+      if (isHidden) return;
       material[q] = 'raw';
       raw[q] = letter;
       depth[q] = stamp.z;
@@ -413,19 +437,19 @@ const drawContours = ({ material, depth, part, raw }, pixels) => {
       if (q < 0 || !material[q] || part[q] === part[k] || isEffect(material[q])) continue;
       gap = Math.max(gap, depth[q] - depth[k]);
     }
-    if (gap > 3) result[k] = '#';
+    if (gap > 5) result[k] = '#';
     else if (gap > 1.3) result[k] = RAMPS[material[k]][4];
   });
   return result;
 };
 
 /** the pixels a line goes through, without the doubled corners that make it look thick */
-const traceLine = (points, camera) => {
+const traceLine = (points, buffer) => {
   const steps = [];
   for (let i = 0; i < points.length - 1; i++) {
     const [a, b] = [points[i], points[i + 1]];
-    const [ax, ay] = [a.p[0] + ORIGIN_X, a.p[1] + a.p[2] * camera + ORIGIN_Y];
-    const [bx, by] = [b.p[0] + ORIGIN_X, b.p[1] + b.p[2] * camera + ORIGIN_Y];
+    const [ax, ay] = buffer.project(a.p);
+    const [bx, by] = buffer.project(b.p);
     const count = Math.max(
       1,
       Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 3)
@@ -458,9 +482,10 @@ const traceLine = (points, camera) => {
  */
 const drawLine = ({ material, depth, part, raw }, pixels, line, buffer) => {
   const ramp = RAMPS[line.m || 'trim'];
-  for (const { x, y, z, tone } of traceLine(line.pts, buffer.camera)) {
+  const floor = buffer.project([0, buffer.floor])[1];
+  for (const { x, y, z, tone } of traceLine(line.pts, buffer)) {
     const k = indexOf(x, y);
-    if (k < 0 || y > buffer.floor + ORIGIN_Y) continue;
+    if (k < 0 || y > floor) continue;
     const isOverAnotherPart = line.part != null && part[k] !== line.part;
     const tolerance = isOverAnotherPart ? 0.2 : (line.tol ?? 1.3);
     if (material[k] && depth[k] > z + tolerance) continue;
@@ -492,7 +517,7 @@ export const toPixels = (buffer, { stamps = [], lines = [] } = {}) => {
   const image = sample(buffer);
   removeCrumbs(image);
   const levels = light(image);
-  for (const stamp of stamps) drawStamp(image, stamp);
+  for (const stamp of stamps) drawStamp(image, stamp, buffer);
   const flat = image.material.map((material, k) =>
     material ? image.raw[k] || RAMPS[material][levels[k]] : '.'
   );

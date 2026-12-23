@@ -57,14 +57,9 @@ const metal = x => METAL_BANDS.find(([limit]) => x < limit)[1];
 
 /**
  * the great bell, from its crown toward its mouth
- * flash: a flat effect material over all of it. isHot: lit from the inside. clap: moves the clapper
+ * flash: a flat effect material over all of it. isHot: lit from the inside
  */
-export const drawBell = (
-  scene,
-  crown,
-  direction,
-  { flash, isHot, clap = [0, 0] } = {}
-) => {
+export const drawBell = (scene, crown, direction, { flash, isHot } = {}) => {
   const { buffer } = scene;
   const view = [0, -buffer.camera, 1];
   let right = cross(direction, view);
@@ -91,11 +86,8 @@ export const drawBell = (
       const dy = Math.abs((t - 0.47) * BELL_LENGTH);
       if (dx + dy < 2) return ['rune', 0.9];
       if (dx + dy < 3.3) return ['band', 0.75];
-      if ((dx < 0.55 || dy < 0.5) && dx + dy < 5.6) return ['band', 0.7];
+      if ((dx < 0.65 || dy < 0.6) && dx + dy < 5) return ['band', 0.7];
     }
-    const isBetween = (from, to) => t > from && t < to;
-    if (isBetween(0.2, 0.27) || isBetween(0.66, 0.73)) return ['band', tone + 0.06];
-    if (isBetween(0.27, 0.31) || isBetween(0.73, 0.77)) return ['bellD', tone - 0.2];
     if (t > 0.93) return ['band', tone + 0.12];
     return ['bell', tone];
   };
@@ -110,20 +102,21 @@ export const drawBell = (
   } else {
     const around = (angle, radius) =>
       add(mul(right, Math.cos(angle) * radius), mul(front, Math.sin(angle) * radius));
-    artLine(
-      scene,
-      Array.from({ length: 31 }, (_, i) =>
-        add(at(1), around((i / 30) * TAU, LIP_RADIUS))
-      ),
-      i => add(around((i / 30) * TAU, 1), [0, -0.5, 0]),
-      { m: 'rim', tol: 1.2, light: -0.05, isBell: true }
-    );
-    const clapper = add(at(1.1), add(mul(right, clap[0]), mul(front, clap[1])));
-    ball(buffer, clapper, [2.7, 2.7, 2.7], PARTS.clapper, shaded('gold'));
+    // the lip is white where it faces up, and dark along the bottom
+    const lip = Array.from({ length: 31 }, (_, i) => around((i / 30) * TAU, 1));
+    const lipAt = i => add(at(1), mul(lip[i % 30], LIP_RADIUS));
+    const isUp = i => lip[i % 30][1] + lip[i % 30][2] * buffer.camera < 0;
+    for (let i = 0; i < 30; i++) {
+      const m = isUp(i) || isUp(i + 1) ? 'rim' : 'bellIn';
+      artLine(scene, [lipAt(i), lipAt(i + 1)], add(lip[i], [0, -0.5, 0]), {
+        ...{ m, tol: 1.2, light: m === 'rim' ? -0.05 : -0.2, isBell: true }
+      });
+    }
+    ball(buffer, at(1.1), [2.7, 2.7, 2.7], PARTS.clapper, shaded('gold'));
   }
   ball(buffer, sub(crown, direction), [2.1, 2.1, 2.1], PARTS.bell, (_, n) => [
     flash || 'band',
-    lit(n)
+    lit(n) - 0.15
   ]);
 };
 
@@ -170,7 +163,6 @@ export const drawFlail = (scene, k, options = {}) => {
   drawBell(scene, k.bell, k.bellDirection, options);
 };
 
-/** a round shield with a sun on it, on the left forearm */
 export const drawShield = (scene, k) => {
   const forward = norm(
     add(mul(k.chestForward, 0.95), add(mul(k.chestRight, -0.5), [0, -0.1, 0]))
@@ -215,12 +207,12 @@ export const drawShield = (scene, k) => {
       const x = Math.cos(turn * TAU) * t;
       const y = Math.sin(turn * TAU) * t;
       const fromCenter = Math.abs(x) + Math.abs(y);
-      if (fromCenter < 0.2) return ['eye', 1];
+      if (fromCenter < 0.24) return ['eye', 1];
       if (fromCenter < 0.4) return ['gold', light + 0.05];
       if (t > 0.84) return ['gold', light - 0.1];
       const isOnRay = Math.abs(x) < 0.085 || Math.abs(y) < 0.085;
       if (isOnRay && t < 0.72) return ['gold', light - 0.05];
-      return ['coat', light - 0.02 + (x + y < 0 ? 0.1 : -0.1)];
+      return ['shield', light - 0.06 + (x + y < 0 ? 0.08 : -0.1)];
     },
     true
   );
@@ -229,6 +221,6 @@ export const drawShield = (scene, k) => {
     scene,
     angles.map(angle => at(angle, radius, 0)),
     i => add(around(angles[i]), mul(forward, 0.4)),
-    { m: 'rim', tol: 1.6, light: -0.05 }
+    { m: 'rim', tol: 1.6, light: -0.14 }
   );
 };

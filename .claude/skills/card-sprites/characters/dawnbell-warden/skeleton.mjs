@@ -14,8 +14,7 @@ import { add, DEG, mul, norm, rotY, sub, vlerp } from '../../lib/vectors.mjs';
 export const BASE = {
   ...{ px: 52, py: 61.5, pz: 0, nx: 3.5, ny: -15.5, nz: 0.5, hx: 0, hy: 0 },
   ...{ pyaw: 48, cyaw: 74, hyaw: 20, spin: 0, cam: 0.18 },
-  // the shield is held high: lower, it hides the influence of the card on the board
-  ...{ rhx: -18, rhy: -10, rhz: 3, lhx: 16, lhy: -6, lhz: 7, rel: 0.5, lel: 1 },
+  ...{ rhx: -18, rhy: -10, rhz: 3, lhx: 14.4, lhy: 1, lhz: 7, rel: 0.5, lel: 1 },
   ...{ rfx: 36, rfy: 82, rfz: 5, lfx: 68, lfy: 82, lfz: -4 },
   ...{ ra: -146, rt: 0, aim: 0, ca: 92, ct: 20, cl: 14, cs: 0 },
   ...{ bx: null, by: null, bz: 0, bdx: 0, bdy: 0 }
@@ -50,9 +49,11 @@ export const skeleton = pose => {
 
   // side is 1 for the right, -1 for the left
   const arm = (side, x, y, z, elbowDrop) => {
+    // the shoulder follows a raised arm
+    const lift = Math.min(1, Math.max(0, -y / 10));
     const shoulder = add(
-      add(neck, mul(up, -2.4)),
-      mul(chestRight, side * SHOULDER_WIDTH)
+      add(neck, mul(up, -2.4 + lift * 4)),
+      mul(chestRight, side * (SHOULDER_WIDTH + lift * 3.4))
     );
     const pole = add(
       mul(chestRight, side * 0.7),

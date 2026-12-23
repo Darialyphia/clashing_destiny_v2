@@ -36,12 +36,6 @@ export const keyframes = keys => t => {
   return mixPoses(a, b, EASINGS[easing]((t - from) / (to - from)));
 };
 
-/** the value of a looping list at a time: moves in whole pixels, without in-betweens */
-export const stepped = (values, t) => {
-  const length = values.length;
-  return values[((Math.floor(t + 1e-6) % length) + length) % length];
-};
-
 /** a gust that loops a number of times over a clip. speed is negative toward the back */
 export const breeze =
   (loops, frames, speed = -0.24, strength = 0.13) =>
@@ -53,34 +47,6 @@ export const breeze =
       strength * 0.8 * Math.sin(phase + p[1] * 0.2)
     ];
   };
-
-const freeze = cloth =>
-  Object.fromEntries(
-    Object.entries(cloth).map(([name, sheet]) => {
-      const vertices = sheet.vertices();
-      return [name, { rows: sheet.rows, vertices: () => vertices }];
-    })
-  );
-
-/** the frozen cloth carried along by the body: fully where it is attached, not at all at its hem */
-const carry = (frozen, dx, dy) =>
-  Object.fromEntries(
-    Object.entries(frozen).map(([name, { rows, vertices }]) => [
-      name,
-      {
-        rows,
-        vertices: () => {
-          const all = vertices();
-          const columns = all.length / rows;
-          return all.map((vertex, n) => {
-            const follow = 1 - Math.floor(n / columns) / (rows - 1);
-            const [x, y, z] = vertex.p;
-            return { ...vertex, p: [x + dx * follow, y + dy * follow, z] };
-          });
-        }
-      }
-    ])
-  );
 
 export const saveCloth = cloth =>
   Object.fromEntries(
@@ -112,7 +78,7 @@ export const createAnimator = (model, readyCloth) => {
   };
 
   const drawFrame = (frame, pose, cloth, decorate) => {
-    const scene = { buffer: new Buffer3D(pose.cam), lines: [], stamps: [] };
+    const scene = { buffer: new Buffer3D(pose.cam, model.view), lines: [], stamps: [] };
     // the ground: nothing goes below the feet
     scene.buffer.floor = Math.ceil(GROUND);
     const skeleton = model.skeleton(pose);
@@ -122,13 +88,22 @@ export const createAnimator = (model, readyCloth) => {
     return toPixels(scene.buffer, scene);
   };
 
+  /** the cloth of a pose held for some frames, once it is at rest in the wind */
+  const settle = (pose, wind, frames) => {
+    const skeleton = model.skeleton(pose);
+    const cloth = model.makeCloth(skeleton);
+    for (let i = 0; i < SETTLING_STEPS; i++) model.stepCloth(cloth, skeleton, wind(0));
+    for (let step = 1; step <= frames * SUBSTEPS; step++) {
+      model.stepCloth(cloth, skeleton, wind(step / SUBSTEPS));
+    }
+    return cloth;
+  };
+
   /**
-   * renders frames of a pose over time
+   * renders frames of a pose over time, starting with the cloth as breathing leaves it
    * - wind: see breeze
-   * - fromReady: starts with the cloth as breathing leaves it, so the clip follows on from it
    * - warmupLoops: plays the clip this many times before recording, for loops
-   * - hold: the cloth keeps each drawing for this many frames, which reads as pixel art rather than 3D
-   * - settleFrom: from this frame, brings the cloth back to where breathing starts
+   * - settleFrom: from this frame, brings the cloth back to where it started
    * - clothOptions(t): given to the model's stepCloth
    * - decorate(frame, scene, skeleton): options for the model's draw, and effects: [scene => void] drawn over it
    */
@@ -136,40 +111,17 @@ export const createAnimator = (model, readyCloth) => {
     frames,
     poseAt,
     wind,
-    {
-      fromReady = false,
-      warmupLoops = 0,
-      hold = 0,
-      settleFrom = null,
-      clothOptions = () => ({}),
-      decorate
-    } = {}
+    { warmupLoops = 0, settleFrom = null, clothOptions = () => ({}), decorate } = {}
   ) => {
-    const skeletonAt = t => model.skeleton(poseAt(t));
-    const cloth = fromReady ? loadReadyCloth() : model.makeCloth(skeletonAt(0));
-    if (!fromReady) {
-      for (let i = 0; i < SETTLING_STEPS; i++) {
-        model.stepCloth(cloth, skeletonAt(0), wind(0));
-      }
-    }
+    const cloth = loadReadyCloth();
     const ready = settleFrom == null ? null : loadReadyCloth();
-
     const rendered = [];
-    let held = null;
     for (let loop = warmupLoops; loop >= 0; loop--) {
       for (let frame = 0; frame < frames; frame++) {
-        if (loop === 0) {
-          const pose = poseAt(frame);
-          let drawn = cloth;
-          if (hold) {
-            if (frame % hold === 0) held = { cloth: freeze(cloth), pose };
-            drawn = carry(held.cloth, pose.px - held.pose.px, pose.py - held.pose.py);
-          }
-          rendered.push(drawFrame(frame, pose, drawn, decorate));
-        }
+        if (loop === 0) rendered.push(drawFrame(frame, poseAt(frame), cloth, decorate));
         for (let step = 1; step <= SUBSTEPS; step++) {
           const t = frame + step / SUBSTEPS;
-          model.stepCloth(cloth, skeletonAt(t), wind(t), clothOptions(t));
+          model.stepCloth(cloth, model.skeleton(poseAt(t)), wind(t), clothOptions(t));
           if (ready && t > settleFrom) {
             pullToward(cloth, ready, Math.min(1, 0.03 + (t - settleFrom) * 0.05));
           }
@@ -179,5 +131,5 @@ export const createAnimator = (model, readyCloth) => {
     return { frames: rendered, cloth };
   };
 
-  return { animate };
+  return { animate, settle };
 };

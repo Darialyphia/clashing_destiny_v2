@@ -5,7 +5,7 @@ description: Create or change the animated sprite of a minion card. Use when a c
 
 A character is a posable 3D model, with simulated cloth, that `sprite.mjs` renders down to pixel art. A stance or a camera angle is then a few numbers to change, and every frame keeps the same volumes and light. Run it from the repo root; `--help` lists every command.
 
-To change a character that already has a folder in `characters/`, first `render` it and `check` it untouched. When `check` says it differs from the installed sprite, the user retouched that one by hand: ask before replacing it. Then start at the step your change touches.
+To change a character that already has a folder in `characters/`, first `render` it and `check` it untouched. When `check` says it differs from the installed sprite, the user retouched that one by hand: see [Retouched by hand](#retouched-by-hand). Then start at the step your change touches.
 
 1. **Study the siblings.** Take the 3 or 4 cards of the same faction and role, and zoom on their `.png` in `packages/client/src/assets/cards/minions`. Done when you can state for this set: head size against body height, the palette of each material, where the light comes from, and what makes each silhouette recognisable.
 
@@ -34,12 +34,22 @@ To change a character that already has a folder in `characters/`, first `render`
 
 ## Animation
 
-- **Breathing and idle** are subtle: about 12 frames, rigid parts moving by whole pixels one after the other (torso, then head, then arms), and cloth holding each drawing for 3 frames (`hold`). Smoother than that reads as 3D rather than pixel art.
+- **Breathing and idle** are subtle: about 12 frames, rigid parts moving by whole pixels one after the other (torso, then head, then arms), and cloth holding each drawing for 3 frames. Smoother than that reads as 3D rather than pixel art. Make them with the **puppet** (`lib/puppet.mjs`, used by `ready.mjs`): the ready drawing cut into parts that shift, so every pixel stays one that was chosen.
 - **Attack**: the damage lands when the clip ends, so a shorter clip feels snappier. Spend the frames unevenly: a held wind-up, 1 frame for the swing itself, a held impact, a quick return to the ready pose.
 - **Smears** are big torn crescents that live 3 or 4 frames: solid, shattering, cooling, shards. Give each one a thick leading edge and a direction that follows the weapon.
 - **Particles** come from a cause (feet pushing off, the weapon hitting the ground) and each one moves, shrinks and cools.
-- **Every clip but breathing** starts from the cloth that breathing leaves (`fromReady`), so the change from one to the other doesn't jump.
+- **The other clips** are rendered from the model and start from the cloth that breathing returns (`settle`). The attack also begins and ends on the ready drawing itself, so the change from one to the other doesn't jump.
 - **Death** ends on an empty or nearly empty canvas.
+
+## Retouched by hand
+
+The user repaints the first breathing frame in the `.aseprite`, and that drawing then decides everything: silhouette, light, proportions, position on the canvas. Before replacing the installed files, ask unless the user requested the redraw, and copy them to `out/<card-id>/` (git-ignored). Read the frame from the `.aseprite`: the `.png` may be older.
+
+1. Copy the drawing into `ready.mjs` as rows of palette letters, with the map of its parts. Done when breathing, idle and the ends of the attack have it as their first frame with 0 pixels of difference.
+2. Fit the model to it: `view` in `model.mjs` for scale and position, then the volumes and ramps, comparing both side by side. Done when switching between the drawing and the model's ready pose shows no change of silhouette or light that you can name.
+3. Render the other clips again from step 4 on.
+
+When `check` complains about the drawing itself, such as the influence number it covers, tell the user and keep their composition.
 
 ## Drawing
 

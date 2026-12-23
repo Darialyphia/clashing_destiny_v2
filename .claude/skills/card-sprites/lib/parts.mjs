@@ -97,12 +97,13 @@ export const plate = (scene, center, out, forward, up, shape, part, dim = 0) => 
 
 /**
  * a domed plate: a band of ellipsoid around out, from a pitch down to another (90 is the top), with a pointed hem
- * shape: radius, height, from, to, tip, and hasGem
+ * shape: radius, height, from, to, tip, hasGem, and rim: the material of its edge
  */
 export const dome = (scene, center, out, forward, up, shape, part, dim = 0) => {
   const columns = 21;
   const rows = 10;
   const { radius, height, from, to, tip = 0, hasGem = false } = shape;
+  const { rim = dim > 0.15 ? 'rimD' : 'rim' } = shape;
 
   const at = (s, t) => {
     const a = s * 104 * DEG;
@@ -140,7 +141,7 @@ export const dome = (scene, center, out, forward, up, shape, part, dim = 0) => {
       p,
       t: lit(n) + 0.08 - dim * 0.7
     })),
-    m: dim > 0.15 ? 'rimD' : 'rim',
+    m: rim,
     tol: 1.4
   });
 };

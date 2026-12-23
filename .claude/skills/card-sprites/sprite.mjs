@@ -215,8 +215,8 @@ const isSamePicture = (frame, picture) => {
   return true;
 };
 
-// the last row of the feet's outline: 15px above the bottom, like most sprites of the game
-const FOOT_ROW = HEIGHT - 16;
+// how many empty rows most sprites of the game have under their feet
+const ROWS_UNDER_FEET = { min: 13, max: 17 };
 // where a card on the board shows the number of its influence, behind the sprite
 const BADGE = {
   left: WIDTH / 2 + 18,
@@ -265,11 +265,12 @@ const check = id => {
     console.log(`${clip}: ${frames.length} frames, ${frames.length * DURATION}ms`);
   }
 
-  for (const clip of ['breathing', 'idle']) {
-    const rows = [...new Set(rendered[clip].map(getLowestRow))];
-    if (rows.some(row => row !== FOOT_ROW)) {
-      problems.push(`${clip}: the feet end on row ${rows}, not ${FOOT_ROW}`);
-    }
+  const footRows = [...rendered.breathing, ...rendered.idle].map(getLowestRow);
+  const rowsUnderFeet = [...new Set(footRows)].map(row => HEIGHT - 1 - row);
+  if (rowsUnderFeet.length > 1) problems.push('the feet move in breathing or idle');
+  const { min, max } = ROWS_UNDER_FEET;
+  if (rowsUnderFeet.some(count => count < min || count > max)) {
+    problems.push(`${rowsUnderFeet} empty rows under the feet, not ${min} to ${max}`);
   }
   const coverage = getBadgeCoverage(rendered.breathing[0]);
   if (coverage > MAX_BADGE_COVERAGE) {

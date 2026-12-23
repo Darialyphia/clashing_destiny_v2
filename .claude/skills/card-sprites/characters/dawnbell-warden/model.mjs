@@ -52,7 +52,7 @@ const draw = (
   if (hasBody) {
     drawHalo(scene, k);
     drawBody(scene, k);
-    drawCloth(scene, cloth);
+    drawCloth(scene, cloth, k);
   }
   if (hasShield) drawShield(scene, k);
   if (hasFlail) drawFlail(scene, k, bell);
@@ -60,4 +60,8 @@ const draw = (
   if (scene.dust?.body != null) crumbleDetails(scene, scene.dust);
 };
 
-export const model = { BASE, skeleton, makeCloth, stepCloth, draw };
+// the size and position the user gave it: 111 pixels for 130 units
+const ZOOM = 111 / 130;
+const view = { x: 13 + 15 * ZOOM, y: 19 + 31 * ZOOM, zoom: ZOOM };
+
+export const model = { BASE, view, skeleton, makeCloth, stepCloth, draw };

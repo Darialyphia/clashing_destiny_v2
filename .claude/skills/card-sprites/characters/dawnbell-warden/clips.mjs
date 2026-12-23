@@ -1,8 +1,17 @@
-import { breeze, keyframes, stepped } from '../../lib/animation.mjs';
-import { burst, crescent, ring, shards, SMEAR, spark } from '../../lib/effects.mjs';
+import { breeze, keyframes } from '../../lib/animation.mjs';
+import {
+  burst,
+  crescent,
+  ring,
+  shards,
+  SMEAR,
+  spark,
+  SPARKS
+} from '../../lib/effects.mjs';
 import { DEG, hash, lerp, norm, TAU } from '../../lib/vectors.mjs';
 import { drawBell } from './gear.mjs';
 import { turnToDust } from './model.mjs';
+import { readyPuppet } from './ready.mjs';
 import { BASE, skeleton } from './skeleton.mjs';
 
 // the ready pose with the bell at its own position, so that it can be moved freely
@@ -13,38 +22,48 @@ const READY = (() => {
 const pose = changes => ({ ...READY, ...changes });
 
 /**
- * Breathing and idle: whole pixels only, one body part after the other, and cloth that holds its drawings
+ * Breathing and idle: the drawing itself, moved by whole pixels, one body part after the other
  */
 
 const CALM_FRAMES = 12;
+// the cloth keeps each of its drawings this long: smoother reads as 3D rather than pixel art
+const CLOTH_HOLD = 3;
 
-const breathing = ({ animate }) => {
+/** cloth that ripples from where it hangs (reach 0) to its tips (reach 1), and starts from its drawn position */
+const ripple = (frame, reach, amount) => {
+  const swing = (Math.floor(frame / CLOTH_HOLD) * CLOTH_HOLD) / CALM_FRAMES;
+  const lag = reach * 1.8;
+  return Math.round(amount * reach * (Math.sin(swing * TAU + lag) - Math.sin(lag)));
+};
+const reachOf = (from, to, at) => Math.min(1, Math.max(0, (at - from) / (to - from)));
+const calmCloth = (frame, y) => ({
+  C: x => [0, y + ripple(frame, reachOf(62, 46, x), 1.1)],
+  P: (_, row) => [ripple(frame, reachOf(102, 111, row), 0.7), y]
+});
+
+const breathing = ({ settle }) => {
   const torso = [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0];
   const head = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0];
   const arm = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0];
   const shield = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0];
-  const bell = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0];
+  const bell = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0];
   const clapper = [0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0];
-  const poseAt = t => {
-    // everything hangs from the pelvis: take its movement away from what doesn't follow yet
-    const y = stepped(torso, t);
-    return {
-      ...BASE,
-      py: BASE.py + y,
-      hy: stepped(head, t) - y,
-      rhy: BASE.rhy + stepped(arm, t) - y,
-      lhy: BASE.lhy + stepped(shield, t) - y,
-      bdy: stepped(bell, t) - stepped(arm, t)
-    };
-  };
-  return animate(CALM_FRAMES, poseAt, breeze(1, CALM_FRAMES), {
-    warmupLoops: 4,
-    hold: 3,
-    decorate: frame => ({ clap: [clapper[frame], 0] })
-  });
+  const frames = Array.from({ length: CALM_FRAMES }, (_, frame) =>
+    readyPuppet({
+      ...calmCloth(frame, torso[frame]),
+      T: [0, torso[frame]],
+      H: [0, head[frame]],
+      A: [0, arm[frame]],
+      S: [0, shield[frame]],
+      B: [0, bell[frame]],
+      K: [clapper[frame], bell[frame]]
+    })
+  );
+  // the clips made with the model start from the cloth at rest
+  return { frames, cloth: settle(BASE, breeze(1, CALM_FRAMES), CALM_FRAMES * 4) };
 };
 
-const idle = ({ animate }) => {
+const idle = () => {
   const torso = [0, 0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0];
   const head = [0, 0, 0, 0, 1, 1, 2, 2, 2, 1, 1, 0];
   const arm = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0];
@@ -52,32 +71,30 @@ const idle = ({ animate }) => {
   const shieldX = [0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0];
   const bellX = [0, 0, 0, 1, 1, 1, 0, 0, -1, -1, -1, 0];
   const clapper = [0, 0, 1, 1, 2, 2, 1, 0, -1, -2, -1, 0];
+  // a glint on the tallest ray of the halo
   const glint = { 4: 1, 5: 2, 6: 2, 7: 1 };
-  const poseAt = t => {
-    const y = stepped(torso, t);
-    return {
-      ...BASE,
-      py: BASE.py + y,
-      hy: stepped(head, t) - y,
-      rhy: BASE.rhy + stepped(arm, t) - y,
-      lhy: BASE.lhy + stepped(shield, t) - y,
-      lhx: BASE.lhx + stepped(shieldX, t),
-      bdx: stepped(bellX, t)
+  const frames = Array.from({ length: CALM_FRAMES }, (_, frame) => {
+    const size = glint[frame];
+    const glintStamp = {
+      rows: SPARKS[size - 1],
+      x: 72 - size,
+      y: 67 + head[frame] - size
     };
-  };
-  const glintOnCrown =
-    (frame, [x, y, z]) =>
-    scene =>
-      spark(scene, x - 2.4, y - 18.4 + (z - 5) * BASE.cam, glint[frame]);
-  return animate(CALM_FRAMES, poseAt, breeze(1, CALM_FRAMES), {
-    fromReady: true,
-    warmupLoops: 1,
-    hold: 3,
-    decorate: (frame, _, { head: position }) => ({
-      clap: [clapper[frame], 0],
-      effects: glint[frame] ? [glintOnCrown(frame, position)] : []
-    })
+    return readyPuppet(
+      {
+        ...calmCloth(frame, torso[frame]),
+        T: [0, torso[frame]],
+        H: [0, head[frame]],
+        A: [0, arm[frame]],
+        S: [shieldX[frame], shield[frame]],
+        // the chain hangs still, the bell swings under it
+        B: (_, y) => [y > 74 ? bellX[frame] : 0, arm[frame]],
+        K: [bellX[frame] + clapper[frame], arm[frame]]
+      },
+      size ? [glintStamp] : []
+    );
   });
+  return { frames };
 };
 
 /**
@@ -125,7 +142,6 @@ const run = ({ animate }) => {
     });
   };
   return animate(frames, poseAt, breeze(1, frames, -0.62, 0.2), {
-    fromReady: true,
     warmupLoops: 3
   });
 };
@@ -151,7 +167,7 @@ const hit = ({ animate }) => {
     [1, reeling, 'out'],
     [3, recovering]
   ]);
-  return animate(3, poseAt, breeze(2, 14, 0.1, 0.1), { fromReady: true });
+  return animate(3, poseAt, breeze(2, 14, 0.1, 0.1));
 };
 
 /**
@@ -293,8 +309,8 @@ const gather = progress => scene => {
 };
 const glint = size => scene => spark(scene, 4, 58, size);
 const dustKick = age => scene =>
-  shards(scene, 34, 81, 7, age, {
-    ...{ from: -175, to: -120, minSpeed: 3, maxSpeed: 7, size: 2.4, seed: 9 }
+  shards(scene, 34, 81, 5, age, {
+    ...{ from: -175, to: -120, minSpeed: 5, maxSpeed: 10, size: 1.7, seed: 9 }
   });
 const debris = age => scene =>
   shards(scene, IMPACT[0], 78, 14, age, { minSpeed: 5, maxSpeed: 11, size: 3.6 });
@@ -413,13 +429,15 @@ const spinFlare = t => {
   return t < 7.6 ? 1 : Math.max(0, 1 - (t - 7.6) / 1.6);
 };
 
-const attack = ({ animate }) =>
-  animate(19, attackPose, breeze(2, 14), {
-    fromReady: true,
+const attack = ({ animate }) => {
+  const { frames } = animate(19, attackPose, breeze(2, 14), {
     settleFrom: 15.5,
     clothOptions: t => ({ flare: spinFlare(t) }),
     decorate: frame => ({ effects: attackEffects[frame], ...attackBell[frame] })
   });
+  // it starts and ends on the drawing
+  return { frames: [readyPuppet(), ...frames.slice(1, -1), readyPuppet()] };
+};
 
 /**
  * Death: she drops the bell and falls to her knees, it tolls once, both turn to dust
@@ -513,7 +531,6 @@ const deathRings = {
 
 const death = ({ animate }) =>
   animate(17, deathPose, breeze(2, 14, -0.1, 0.05), {
-    fromReady: true,
     decorate(frame, scene) {
       if (frame >= LANDED) {
         turnToDust(scene, {

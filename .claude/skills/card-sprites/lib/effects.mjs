@@ -241,11 +241,12 @@ export const shards = (
   }
 };
 
-const SPARKS = [
+/** by size, from 1 to 3 */
+export const SPARKS = [
   ['.W.', 'WEW', '.W.'],
   ['..W..', '..E..', 'WEWEW', '..E..', '..W..'],
   ['...W...', '...W...', '..WEW..', 'WWEWEWW', '..WEW..', '...W...', '...W...']
 ];
-/** a four pointed star, of size 1 to 3 */
+/** a four pointed star */
 export const spark = ({ stamps }, x, y, size, z = 60) =>
-  stamps.push({ rows: SPARKS[size - 1], x: x - size, y: y - size, z });
+  stamps.push({ rows: SPARKS[size - 1], x, y, left: -size, top: -size, z });
