@@ -54,7 +54,9 @@ export const godPalmBlackTiger: MinionBlueprint = {
     await card.modifiers.add(
       new OnKillModifier(game, card, {
         async handler() {
-          await card.wakeUp();
+          await game.inputSystem.schedule(async () => {
+            await card.wakeUp();
+          });
         }
       })
     );
