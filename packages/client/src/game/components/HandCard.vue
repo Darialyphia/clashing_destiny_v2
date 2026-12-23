@@ -200,6 +200,8 @@ const onMouseleave = () => {
       inset: 0;
       box-shadow: inset 0 0 20px 5px var(--cyan-4);
       z-index: 1;
+      /* the card underneath must receive mouseenter, otherwise it is raised without being scaled up */
+      pointer-events: none;
     }
     &:before {
       content: 'Fleeting';
@@ -216,6 +218,7 @@ const onMouseleave = () => {
       color: var(--cyan-4);
       z-index: 2;
       background: hsla(0 0% 0% / 0.45);
+      pointer-events: none;
       filter: none;
       border: solid 1px var(--cyan-4);
       font-style: italic;
