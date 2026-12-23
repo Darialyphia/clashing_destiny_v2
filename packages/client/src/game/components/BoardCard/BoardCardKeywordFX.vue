@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import type { BoardCardKeywords } from './useBoardCardKeywords';
 
-const { keywords, layer } = defineProps<{
+const { keywords, layer, phase } = defineProps<{
   keywords: BoardCardKeywords;
   /** behind the card, on its background but behind its sprite, or in front of it */
   layer: 'back' | 'behind-art' | 'front';
+  /**
+   * where the loops start, from 0 to 1: different for each card, so the ones with the same keyword don't move as one,
+   * but the same for every layer of a card, as an effect can be drawn on several of them
+   */
+  phase: number;
 }>();
-
-// where the loops start, so the cards with the same keyword don't move as one
-const phase = Math.random();
 
 const EPHEMERAL_WISP_COUNT = 16;
 // spread over the card by index, so they don't move around when the component renders again
@@ -44,6 +46,9 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
       <Transition name="keyword">
         <div v-if="keywords.vulnerable" class="vulnerable" />
       </Transition>
+      <Transition name="keyword">
+        <div v-if="keywords.stunned" class="stunned" />
+      </Transition>
     </template>
 
     <template v-else>
@@ -61,6 +66,9 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
         </Transition>
         <Transition name="keyword">
           <div v-if="keywords.burn > 0" class="burn" />
+        </Transition>
+        <Transition name="keyword">
+          <div v-if="keywords.stunned" class="stunned" />
         </Transition>
         <!-- its looping animation never ends, so Vue cannot tell when the pop is over -->
         <Transition name="shield" :duration="350">
@@ -272,6 +280,28 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
 @keyframes vulnerable {
   to {
     background-position-x: calc(-3360 * var(--u));
+  }
+}
+
+/* stars circling the minion's head: the far half of the circle behind its sprite, the near half in front of it */
+.stunned {
+  position: absolute;
+  left: calc(-12 * var(--u));
+  top: 0;
+  width: calc(122 * var(--u));
+  height: calc(48 * var(--u));
+  background: url('@/assets/fx/keywords/stunned.png') 0 0 /
+    calc(2440 * var(--u)) 200%;
+  animation: stunned 1.2s calc(var(--phase) * -1.2s) steps(20) infinite;
+
+  .front & {
+    background-position-y: 100%;
+  }
+}
+
+@keyframes stunned {
+  to {
+    background-position-x: calc(-2440 * var(--u));
   }
 }
 

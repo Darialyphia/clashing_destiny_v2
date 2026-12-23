@@ -243,6 +243,12 @@ export const cards = {
 "mirage-dancer": "mirage-dancer",
 "kitsune-duelist": "kitsune-duelist",
 "dawnbell-warden": "dawnbell-warden",
+"tremor": "tremor",
+"razorskin": "razorskin",
+"plasma-storm": "plasma-storm",
+"overload": "overload",
+"natural-selection": "natural-selection",
+"kinetic-equilibrium": "kinetic-equilibrium",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -510,7 +516,13 @@ export const collectableCards = {
 "unstable-leviathan": "unstable-leviathan",
 "mirage-dancer": "mirage-dancer",
 "kitsune-duelist": "kitsune-duelist",
-"dawnbell-warden": "dawnbell-warden"
+"dawnbell-warden": "dawnbell-warden",
+"tremor": "tremor",
+"razorskin": "razorskin",
+"plasma-storm": "plasma-storm",
+"overload": "overload",
+"natural-selection": "natural-selection",
+"kinetic-equilibrium": "kinetic-equilibrium"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2167,6 +2179,48 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "MINION",
     "factionId": "LYONAR"
+  },
+  {
+    "id": "tremor",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "razorskin",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "plasma-storm",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "overload",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "natural-selection",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "kinetic-equilibrium",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
   }
 ],
 "TUTORIAL": [
@@ -2648,6 +2702,12 @@ export const cardShortIds: Record<string, number> = {
 "mirage-dancer": 275,
 "kitsune-duelist": 276,
 "dawnbell-warden": 277,
+"tremor": 278,
+"razorskin": 279,
+"plasma-storm": 280,
+"overload": 281,
+"natural-selection": 282,
+"kinetic-equilibrium": 283,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -2954,5 +3014,11 @@ export const cardIdByShortId: Record<number, string> = {
 "274": "unstable-leviathan",
 "275": "mirage-dancer",
 "276": "kitsune-duelist",
-"277": "dawnbell-warden"
+"277": "dawnbell-warden",
+"278": "tremor",
+"279": "razorskin",
+"280": "plasma-storm",
+"281": "overload",
+"282": "natural-selection",
+"283": "kinetic-equilibrium"
 } as const;

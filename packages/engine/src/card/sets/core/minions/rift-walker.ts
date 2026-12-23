@@ -4,6 +4,7 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { OnMoveModifier } from '../../../../modifier/modifiers/on-move.modifier';
+import { swapBattlefieldEffects } from '../../../../modifier/modifiers/battlefield-effect.modifier';
 import type { Game } from '../../../../game/game';
 import { FACTION_IDS } from '../../../factions/factions';
 
@@ -21,6 +22,8 @@ const swapLocations = async (game: Game) => {
   right.removeFromCurrentLocation();
   left.player.boardSide.rightBattlefield.locationCard = left;
   right.player.boardSide.leftBattlefield.locationCard = right;
+
+  await swapBattlefieldEffects(left, right);
 
   await left.play();
   await right.play();

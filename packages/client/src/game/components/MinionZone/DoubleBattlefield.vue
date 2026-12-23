@@ -9,6 +9,7 @@ import BoardCard from '../BoardCard/index.vue';
 import ScoreColumn from '../ScoreColumn.vue';
 import type { PlayerClockState } from '@/game/composables/useGameSocket';
 import Battlefield from '../Battlefield.vue';
+import BattlefieldTremorFX from '../BattlefieldTremorFX.vue';
 import ReserveZone from '../ReserveZone.vue';
 
 const { clocks } = defineProps<{
@@ -22,6 +23,15 @@ const opponent = useOpponentPlayer();
 
 <template>
   <div class="minions-zone" :id="ui.DOMSelectors.boardInner.id">
+    <BattlefieldTremorFX
+      class="left-ground"
+      :battlefield="myPlayer.leftBattlefield"
+    />
+    <BattlefieldTremorFX
+      class="right-ground"
+      :battlefield="myPlayer.rightBattlefield"
+    />
+
     <div class="left-location">
       <Battlefield :battlefield="myPlayer.leftBattlefield" />
     </div>
@@ -165,6 +175,16 @@ const opponent = useOpponentPlayer();
     scale: 0.5;
     transform-origin: center;
   }
+}
+
+.left-ground {
+  top: 114px;
+  left: 98px;
+}
+
+.right-ground {
+  top: 114px;
+  left: 794px;
 }
 
 .left-location {

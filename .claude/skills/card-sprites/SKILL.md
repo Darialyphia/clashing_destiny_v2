@@ -56,4 +56,5 @@ When `check` complains about the drawing itself, such as the influence number it
 - Flat shapes moved around by a script look stiff however many you add. Depth comes from overlaps: a shoulder in front of the chest, a cape behind both, each with its own shadow.
 - Keep the head as small as on the siblings, and hide the face behind a mask, a hood or a shadow: at this size a drawn face turns into a cartoon.
 - Colors are the letters of `lib/palette.mjs`, sampled from the Lyonar sprites. Another faction adds its own colors and ramps there, sampled from its own sprites.
+- Water is painted by `lib/water.mjs` (`kozui-aquamancer` is the example): `stream` for ribbons, waves and jets, `createDrift` to make a stream the user drew flow with its own pixels. It goes in two layers, behind and in front of the body.
 - When a limb pokes through cloth, give the cloth a depth bias (the third value a shade function returns).

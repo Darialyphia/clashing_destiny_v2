@@ -8,6 +8,7 @@ import type { Player } from '../player/player.entity';
 import { AIEvaluationInterceptorMixin } from './ai-evaluation-interceptor.mixin';
 import {
   BATTLEFIELD_ZONES,
+  canStillAct,
   evaluateRecurringEffect,
   evaluateStatBuff,
   evaluateWastedEffect,
@@ -181,9 +182,7 @@ export const countAlliesAtRisk = (card: MinionCard) =>
     const threatened = getMinionsAt(card.player, zone).filter(
       ally => !ally.equals(card) && isThreatenedOnBattlefield(ally, zone)
     );
-    const attackers = getMinionsAt(card.player.opponent, zone).filter(
-      enemy => !enemy.isExhausted
-    );
+    const attackers = getMinionsAt(card.player.opponent, zone).filter(canStillAct);
     return total + Math.min(threatened.length, attackers.length);
   }, 0);
 

@@ -8,6 +8,7 @@ import BoardSpace from '../BoardSpace/index.vue';
 import BoardCard from '../BoardCard/index.vue';
 import ScoreColumn from '../ScoreColumn.vue';
 import Battlefield from '../Battlefield.vue';
+import BattlefieldTremorFX from '../BattlefieldTremorFX.vue';
 import ReserveZone from '../ReserveZone.vue';
 
 const ui = useGameUi();
@@ -21,6 +22,11 @@ const opponent = useOpponentPlayer();
     :id="ui.DOMSelectors.boardInner.id"
     :class="{ 'has-reserve': ui.displayedElements.reserveZone }"
   >
+    <BattlefieldTremorFX
+      class="ground"
+      :battlefield="myPlayer.leftBattlefield"
+    />
+
     <div class="left-location">
       <Battlefield :battlefield="myPlayer.leftBattlefield" />
     </div>
@@ -114,6 +120,11 @@ const opponent = useOpponentPlayer();
     scale: 0.5;
     transform-origin: center;
   }
+}
+
+.ground {
+  top: 114px;
+  left: 448px;
 }
 
 .left-location {

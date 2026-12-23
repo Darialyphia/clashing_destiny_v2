@@ -30,6 +30,7 @@ export const useBoardCardKeywords = (card: Ref<CardViewModel>) =>
       vigilant: has(KEYWORDS.VIGILANT),
       ephemeral: has(KEYWORDS.EPHEMERAL),
       rooted: has(KEYWORDS.ROOTED),
+      stunned: has(KEYWORDS.STUNNED),
       // read from the card's keywords: when it comes from an aura, the modifier has a type of its own
       vulnerable:
         card.value.isRevealed &&

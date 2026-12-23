@@ -103,10 +103,18 @@ const applySecretRisk = (player: Player, zone: BattlefieldZone, value: number) =
 
 const EXHAUSTED_THREAT_MODIFIER = 0.5;
 const IN_BASE_THREAT_MODIFIER = 0.75;
+
+export const isStunned = (minion: MinionCard) =>
+  minion.modifiers.has(KEYWORDS.STUNNED.id);
+
+// whether a minion can still attack, score or move by itself this turn
+export const canStillAct = (minion: MinionCard) =>
+  !minion.isExhausted && !isStunned(minion);
+
 // how much of its stats a minion can bring to bear right now
 const getThreatModifier = (minion: MinionCard) => {
   let modifier = 1;
-  if (minion.isExhausted) {
+  if (!canStillAct(minion)) {
     modifier *= EXHAUSTED_THREAT_MODIFIER;
   }
   if (minion.location === CARD_LOCATIONS.BASE) {
@@ -209,10 +217,10 @@ export const evaluateDestroy = (game: Game, player: Player, target: MinionCard) 
  */
 
 /**
- * the worth for a player of a minion being exhausted: the threat it loses by being unable to act this turn
+ * the worth for a player of a minion being exhausted or stunned: the threat it loses by being unable to act this turn
  */
 export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) => {
-  if (minion.isExhausted) return 0;
+  if (!canStillAct(minion)) return 0;
   const lostThreat =
     evaluateMinionThreatOnBoard(game, minion) * (1 - EXHAUSTED_THREAT_MODIFIER);
   return fromPerspectiveOf(minion.player.opponent, player, lostThreat);
@@ -222,7 +230,7 @@ export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) 
  * the worth for a player of readying an exhausted minion: the threat it gets back by being able to act this turn
  */
 export const evaluateReady = (game: Game, player: Player, minion: MinionCard) => {
-  if (!minion.isExhausted) return 0;
+  if (!minion.isExhausted || isStunned(minion)) return 0;
   const exhaustedThreat = evaluateMinionThreatOnBoard(game, minion);
   const regainedThreat = exhaustedThreat / EXHAUSTED_THREAT_MODIFIER - exhaustedThreat;
   return fromPerspectiveOf(minion.player, player, regainedThreat);
@@ -290,7 +298,7 @@ export const evaluateMinionSummoned = (
  */
 
 const canScoreOnBattlefieldThisTurn = (minion: MinionCard, zone: BattlefieldZone) => {
-  if (minion.isExhausted) return false;
+  if (!canStillAct(minion)) return false;
   if (minion.location === zone) return true;
   return (
     minion.canMoveManually &&
@@ -609,11 +617,11 @@ const evaluateChipDamage = (game: Game, target: MinionCard, damage: number) => {
   const chipModifier =
     CHIP_DAMAGE_BASE_VALUE_MODIFIER +
     CHIP_DAMAGE_REMAINING_TURNS_VALUE_MODIFIER * getRemainingTurnsRatio(game);
-  return (
-    (damage / target.remainingHp) *
-    evaluateMinionThreatOnBoard(game, target) *
-    chipModifier
-  );
+  const threat = evaluateMinionThreatOnBoard(game, target);
+  const value = (damage / target.remainingHp) * threat * chipModifier;
+  // damage frees a stunned minion, which gets back the threat it lost
+  const isFreed = damage > 0 && isStunned(target) && !target.isExhausted;
+  return isFreed ? value - (threat / EXHAUSTED_THREAT_MODIFIER - threat) : value;
 };
 
 const evaluateCombatTrade = (
@@ -940,7 +948,7 @@ export const evaluateExhaustionExposure = (game: Game, minion: MinionCard) => {
   if (!zone || minion.isExhausted) return 0;
 
   const opensAKill = minion.player.enemyMinions.some(enemy => {
-    if (enemy.location !== zone || enemy.isExhausted || !minion.canBeAttacked(enemy)) {
+    if (enemy.location !== zone || !canStillAct(enemy) || !minion.canBeAttacked(enemy)) {
       return false;
     }
     if (!predictCombat(enemy, minion, { assumeTargetExhausted: true }).targetDies) {
@@ -1025,7 +1033,7 @@ export const isThreatenedOnBattlefield = (
   minion.player.enemyMinions.some(
     enemy =>
       enemy.location === zone &&
-      !enemy.isExhausted &&
+      canStillAct(enemy) &&
       minion.canBeAttacked(enemy) &&
       predictCombat(enemy, minion, { targetHpBonus: hpBonus }).targetDies
   );

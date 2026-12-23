@@ -25,7 +25,28 @@ export const PALETTE = {
   // ivory: weapons and smears
   E: 'FFF3A4',
   G: 'E8C583',
-  O: 'B09066'
+  O: 'B09066',
+  // water, from its glints to its depths: Kozui, Aquamancer
+  h: 'DAF2FA',
+  g: '9EEAFF',
+  a: '00B9FF',
+  b: '0084DB',
+  c: '007AAB',
+  d: '005793',
+  e: '1352A0',
+  f: '0D366B',
+  // the shadows of an azure cloth
+  i: '3D2E93',
+  // dark hair
+  x: '495179',
+  y: '333959',
+  z: '20243C',
+  // skin
+  q: 'E6DCCE',
+  s: 'F5CEA7',
+  t: 'ECAA8F',
+  r: 'E28676',
+  p: '804C49'
 };
 
 /** a material's colors for each light level, from the brightest to the darkest */
@@ -55,6 +76,12 @@ export const RAMPS = {
   eye: 'CCCCU',
   sand: 'WEEGO',
   glow: 'WEGOB',
+  suit: 'hCUIi',
+  boot: 'CUUIi',
+  sash: 'wwvvi',
+  scarf: 'UIIii',
+  hand: 'qsstr',
+  hair: 'xxxyz',
   // effects are flat: the same color at every light level, named fx + the color's letter
   fxW: 'WWWWW',
   fxE: 'EEEEE',
@@ -79,7 +106,10 @@ export const TONE_OFFSETS = {
   coat: -0.02,
   cape: 0.02,
   mantle: -0.05,
-  band: -0.04
+  band: -0.04,
+  suit: -0.13,
+  boot: -0.13,
+  scarf: -0.05
 };
 
 export const toRgb = letter =>

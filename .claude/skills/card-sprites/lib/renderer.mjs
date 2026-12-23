@@ -407,6 +407,7 @@ const light = ({ material, tone, depth, part }) => {
 /**
  * hand drawn pixels: rows of palette letters, from left and top pixels away from a point of the model
  * over: a part it covers even when that part is nearer
+ * inside: only drawn over something, never past the silhouette
  */
 const drawStamp = ({ material, depth, part, raw }, stamp, buffer) => {
   const { left = 0, top = 0 } = stamp;
@@ -417,7 +418,7 @@ const drawStamp = ({ material, depth, part, raw }, stamp, buffer) => {
       const q = indexOf(x + left + i, y + top + j);
       if (q < 0) return;
       const isHidden = material[q] && depth[q] > stamp.z && part[q] !== stamp.over;
-      if (isHidden) return;
+      if (isHidden || (stamp.inside && !material[q])) return;
       material[q] = 'raw';
       raw[q] = letter;
       depth[q] = stamp.z;

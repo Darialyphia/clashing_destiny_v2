@@ -236,6 +236,12 @@ import { unstableLeviathan } from './core/minions/unstable-leviathan';
 import { mirageDancer } from './core/minions/mirage-dancer';
 import { kitsuneDuelist } from './core/minions/kitsune-duelist';
 import { dawnbellWarden } from './core/minions/dawnbell-warden';
+import { tremor } from './core/spells/tremor';
+import { razorskin } from './core/spells/razorskin';
+import { plasmaStorm } from './core/spells/plasma-storm';
+import { overload } from './core/spells/overload';
+import { naturalSelection } from './core/spells/natural-selection';
+import { kineticEquilibrium } from './core/spells/kinetic-equilibrium';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -476,6 +482,12 @@ export const coreSet: CardSet = {
     unstableLeviathan,
     mirageDancer,
     kitsuneDuelist,
-    dawnbellWarden
+    dawnbellWarden,
+    tremor,
+    razorskin,
+    plasmaStorm,
+    overload,
+    naturalSelection,
+    kineticEquilibrium
   ]
 };

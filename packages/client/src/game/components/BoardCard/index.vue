@@ -166,6 +166,7 @@ const shouldScaleSprite = computed(() => {
 const isHovered = computed(() => ui.value.hoveredCard?.equals(card));
 
 const keywords = useBoardCardKeywords(computed(() => card));
+const keywordFxPhase = Math.random();
 
 const battleLogHighlight = useBattleLogHighlight();
 
@@ -214,7 +215,8 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         'is-targetable': isTargetable,
         'is-attackable': canAttack,
         'is-stealthed': keywords.stealth,
-        'is-ephemeral': keywords.ephemeral
+        'is-ephemeral': keywords.ephemeral,
+        'is-stunned': keywords.stunned
       }
     ]"
     :style="[
@@ -225,7 +227,11 @@ onUnmounted(() => dropTargetHover.leave(card.id));
     @mouseenter="onMouseenter"
     @mouseleave="onMouseleave"
   >
-    <BoardCardKeywordFX :keywords="keywords" layer="back" />
+    <BoardCardKeywordFX
+      :keywords="keywords"
+      layer="back"
+      :phase="keywordFxPhase"
+    />
 
     <Transition>
       <div v-if="card.hasMovedThisTurn" class="moved-badge">
@@ -255,12 +261,20 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         @art-sequence-end="onAnimationSequenceEnd"
       >
         <template #behind-art>
-          <BoardCardKeywordFX :keywords="keywords" layer="behind-art" />
+          <BoardCardKeywordFX
+            :keywords="keywords"
+            layer="behind-art"
+            :phase="keywordFxPhase"
+          />
         </template>
       </GameCard>
     </InspectableCard>
 
-    <BoardCardKeywordFX :keywords="keywords" layer="front" />
+    <BoardCardKeywordFX
+      :keywords="keywords"
+      layer="front"
+      :phase="keywordFxPhase"
+    />
 
     <BoardCardPlayFX ref="playFx" :landing-sound="landingSound" />
 
@@ -358,6 +372,11 @@ onUnmounted(() => dropTargetHover.leave(card.id));
 
   &.is-stealthed:deep(.art) {
     opacity: 0.8;
+  }
+
+  /* exhausted minions are already darker than this */
+  &.is-stunned:not(.is-exhausted):deep(.art) {
+    filter: saturate(55%) brightness(65%);
   }
 
   &.is-ephemeral:deep(.art) {

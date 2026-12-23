@@ -35,7 +35,10 @@ See [ADR 0001](adr/0001-hand-based-mana.md) for why mana works this way.
 ## Keywords
 
 - **Overwhelm.** It applies to all combat damage the minion deals, attacking or retaliating. A minion that retaliates gains the influence even if the attack destroys it. An exhausted minion does not retaliate (unless it has Vigilant), so it gains nothing when attacked.
+- **Stunned.** A Stunned minion cannot move, attack, score or use abilities for the rest of the turn. It is not exhausted: it still retaliates, and effects can still move it. Any damage it actually takes ends it; damage reduced to 0 (Shield, Tough) does not.
 
 ## Cards
 
+- **Natural Selection.** It looks at both players' minions at the battlefield. When several are tied for the lowest Attack, the player who cast it picks one of them.
 - **Soul Arbiter.** "Channel: cards in the opponent's hand cost 1 more." It applies to the cards in the opponent's hand when Channel triggers at end of turn, not to cards drawn later. The increase lasts until each card is played, even if Soul Arbiter dies, and stacks every turn Soul Arbiter channels.
+- **Tremor.** It affects both players' minions. Each one goes to its own player's base; when there is not enough room, the leftmost ones move and the others stay where they are. For the rest of the turn, any minion moving to that battlefield takes 2 damage as it arrives, before it can act there, whoever owns it and whether it moves by itself or because of an effect. Minions summoned there did not move and take no damage. The effect belongs to the battlefield: it stays there when Locations are swapped. Two Tremors on the same battlefield add up.

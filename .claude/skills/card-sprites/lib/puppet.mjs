@@ -21,7 +21,7 @@ const keyOf = (x, y) => y * WIDTH + x;
 const isInside = (x, y) => x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT;
 
 /** the black outline is never moved, it is drawn again around the result */
-const outline = pixels => {
+export const outline = pixels => {
   const result = pixels.slice();
   for (let y = 0; y < HEIGHT; y++) {
     for (let x = 0; x < WIDTH; x++) {

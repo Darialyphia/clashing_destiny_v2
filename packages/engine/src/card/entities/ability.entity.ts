@@ -86,7 +86,7 @@ export class Ability<T extends AbilityOwner>
     );
   }
 
-  get unusableReason() {
+  get unusableReason(): string | null {
     if (this._isSealed) return 'Ability is sealed';
 
     if (!this.canPayManaCost) return 'Not enough mana';
@@ -100,7 +100,7 @@ export class Ability<T extends AbilityOwner>
 
     if (this.card.isExhausted) return 'Card is exhausted';
 
-    return this.blueprint.canUse(this.game, this.card) ? null : 'Ability cannot be used';
+    return this.card.canUseAbility(this.abilityId) ? null : 'Ability cannot be used';
   }
 
   private async resolveEffect(onResolved?: () => MaybePromise<void>) {
@@ -178,7 +178,8 @@ export class Ability<T extends AbilityOwner>
       id: this.id,
       entityType: 'ability',
       abilityId: this.abilityId,
-      canUse: this.canUse,
+      // also accounts for what prevents the card from using its abilities
+      canUse: this.card.canUseAbility(this.abilityId),
       description: this.blueprint.description,
       label: this.blueprint.label,
       manaCost: this.manaCost,

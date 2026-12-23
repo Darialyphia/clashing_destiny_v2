@@ -320,7 +320,8 @@ export const KEYWORDS = {
   STUNNED: {
     id: 'stunned',
     name: 'Stunned',
-    description: 'This minion is exhausted and does not ready at the start of next turn.',
+    description:
+      'This minion cannot move, attack, score or use abilities this turn. Taking damage removes this effect.',
     aliases: ['Stun']
   },
   TOUGH: {
