@@ -38,17 +38,22 @@ export class GameEventModifierMixin<
     return this.options.eventName;
   }
 
+  /**
+   * whether the handler already ran as many times as it can this turn
+   */
+  get isUsedUp() {
+    return (
+      isDefined(this.options.frequencyPerGameTurn) &&
+      this.occurencesThisGameTurn >= this.options.frequencyPerGameTurn
+    );
+  }
+
   private wrappedHandler(event: EventMapWithStarEvent<GameEventMap>[TEvent]) {
     if (this.options.filter && !this.options.filter(event)) {
       return;
     }
 
-    if (
-      isDefined(this.options.frequencyPerGameTurn) &&
-      this.occurencesThisGameTurn >= this.options.frequencyPerGameTurn
-    ) {
-      return;
-    }
+    if (this.isUsedUp) return;
 
     this.occurencesThisPlayerTurn++;
     this.occurencesThisGameTurn++;

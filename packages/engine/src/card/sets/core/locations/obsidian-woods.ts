@@ -2,6 +2,7 @@ import dedent from 'dedent';
 import type { LocationBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
+import type { AnyCard } from '../../../entities/card.entity';
 import type { LocationCard } from '../../../entities/location.entity';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GAME_EVENTS } from '../../../../game/game.events';
@@ -15,7 +16,7 @@ export const obsidianWoods: LocationBlueprint = {
   collectable: true,
   name: 'Obsidian Woods',
   description: dedent /*html*/ `
-    When a minion moves here, exhaust it.
+    <rt-timing>Once per turn per player</rt-timing> When a minion moves here, exhaust it.
   `,
   setId: CARD_SETS.CORE,
   rarity: RARITIES.COMMON,
@@ -23,22 +24,39 @@ export const obsidianWoods: LocationBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   async onInit(game, card) {
+    // each player has their own use every turn, so their minions are counted separately
+    const makeExhaustMixin = (isCounted: (minion: AnyCard) => boolean) =>
+      new GameEventModifierMixin<typeof GAME_EVENTS.CARD_AFTER_MOVE, LocationCard>(game, {
+        eventName: GAME_EVENTS.CARD_AFTER_MOVE,
+        frequencyPerGameTurn: 1,
+        // a minion that is already exhausted does not use the effect up
+        filter: ({ data: { card: minion, to } }) =>
+          isMinion(minion) &&
+          isCounted(minion) &&
+          !minion.isExhausted &&
+          to.position.zone === card.location,
+        async handler(event) {
+          await event.data.card.exhaust();
+        }
+      });
+    const exhaustAlly = makeExhaustMixin(minion => minion.isAlly(card));
+    const exhaustEnemy = makeExhaustMixin(minion => minion.isEnemy(card));
+
     await card.modifiers.add(
       new WhileOnBattlefieldModifier<LocationCard>('obsidian-woods', game, card, {
         mixins: [
-          new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.CARD_AFTER_MOVE,
-            filter: event =>
-              isMinion(event.data.card) && event.data.to.position.zone === card.location,
-            async handler(event) {
-              await event.data.card.exhaust();
-            }
-          }),
+          exhaustAlly,
+          exhaustEnemy,
           new AIEvaluationInterceptorMixin(game, {
             key: 'move',
             interceptor(value, { player, minion, space }) {
-              if (space.position.zone !== card.location) return value;
-              return evaluateMoveIntoExhaustion(game, player, minion, value);
+              if (space.position.zone !== card.location || minion.isExhausted) {
+                return value;
+              }
+              const { isUsedUp } = minion.isAlly(card) ? exhaustAlly : exhaustEnemy;
+              return isUsedUp
+                ? value
+                : evaluateMoveIntoExhaustion(game, player, minion, value);
             }
           })
         ]

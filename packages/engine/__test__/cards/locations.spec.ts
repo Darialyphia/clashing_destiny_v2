@@ -366,4 +366,79 @@ describe.each([
       expect(second.location).toBe(CARD_LOCATIONS.BASE);
     });
   });
+
+  describe('Obsidian Woods', () => {
+    const addToBase = (session: TestSession, playerId: TestPlayerId, index: number) =>
+      session.addMinionToBoard(playerId, sturdy.id, 'base', index) as Promise<MinionCard>;
+
+    const move = async (
+      session: TestSession,
+      minion: MinionCard,
+      zone: BattlefieldZone,
+      index: number
+    ) => {
+      const playerId = minion.player.id as TestPlayerId;
+      await giveInitiativeTo(session, playerId);
+      await session.move(playerId, minion.id, zone, index);
+      expect(minion.location).toBe(zone);
+    };
+
+    it("exhausts the player's first minion moving here, once per turn", async () => {
+      const session = await start('obsidian-woods');
+      const minions: MinionCard[] = [];
+      for (let i = 0; i < 3; i++) minions.push(await addToBase(session, player, i));
+      const [first, second, third] = minions;
+
+      await move(session, first, LEFT, 0);
+      await move(session, second, LEFT, 1);
+      expect(first.isExhausted).toBe(true);
+      expect(second.isExhausted).toBe(false);
+
+      // the location rotates to the other battlefield
+      await endTurn(session);
+      await move(session, third, RIGHT, 0);
+      expect(third.isExhausted).toBe(true);
+    });
+
+    it('counts each player separately', async () => {
+      const session = await start('obsidian-woods');
+      const mine = await addToBase(session, player, 0);
+      const theirs = await addToBase(session, opponent, 0);
+
+      await move(session, mine, LEFT, 0);
+      await move(session, theirs, LEFT, 0);
+
+      expect(mine.isExhausted).toBe(true);
+      expect(theirs.isExhausted).toBe(true);
+    });
+
+    it('is not used up by a minion that is already exhausted', async () => {
+      const session = await start('obsidian-woods');
+      const exhausted = await addToBase(session, player, 0);
+      const ready = await addToBase(session, player, 1);
+      await exhausted.exhaust();
+
+      await exhausted.moveToSpace(session.getBoardSpace(player, LEFT, 0));
+      await move(session, ready, LEFT, 1);
+
+      expect(ready.isExhausted).toBe(true);
+    });
+
+    it('only discourages the AI from moving here while it can still exhaust', async () => {
+      const session = await start('obsidian-woods');
+      const first = await addToBase(session, player, 0);
+      const second = await addToBase(session, player, 1);
+      await refreshAuras(first);
+      const evaluateMove = () =>
+        session.game.aiEvaluation.evaluate('move', 100, {
+          player: second.player,
+          minion: second,
+          space: session.getBoardSpace(player, LEFT, 1)
+        });
+
+      expect(evaluateMove()).toBeLessThan(0);
+      await move(session, first, LEFT, 0);
+      expect(evaluateMove()).toBe(100);
+    });
+  });
 });
