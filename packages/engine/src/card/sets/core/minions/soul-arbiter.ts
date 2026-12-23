@@ -34,7 +34,7 @@ export const soulArbiter: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,
