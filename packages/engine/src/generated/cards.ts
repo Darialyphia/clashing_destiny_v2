@@ -249,6 +249,11 @@ export const cards = {
 "overload": "overload",
 "natural-selection": "natural-selection",
 "kinetic-equilibrium": "kinetic-equilibrium",
+"amplification": "amplification",
+"chrysalis-burst": "chrysalis-burst",
+"dampening-wave": "dampening-wave",
+"egg-morph": "egg-morph",
+"flash-reincarnation": "flash-reincarnation",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -522,7 +527,12 @@ export const collectableCards = {
 "plasma-storm": "plasma-storm",
 "overload": "overload",
 "natural-selection": "natural-selection",
-"kinetic-equilibrium": "kinetic-equilibrium"
+"kinetic-equilibrium": "kinetic-equilibrium",
+"amplification": "amplification",
+"chrysalis-burst": "chrysalis-burst",
+"dampening-wave": "dampening-wave",
+"egg-morph": "egg-morph",
+"flash-reincarnation": "flash-reincarnation"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2221,6 +2231,41 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "MAGMAR"
+  },
+  {
+    "id": "amplification",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "chrysalis-burst",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "dampening-wave",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "egg-morph",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "flash-reincarnation",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
   }
 ],
 "TUTORIAL": [
@@ -2708,6 +2753,11 @@ export const cardShortIds: Record<string, number> = {
 "overload": 281,
 "natural-selection": 282,
 "kinetic-equilibrium": 283,
+"amplification": 284,
+"chrysalis-burst": 285,
+"dampening-wave": 286,
+"egg-morph": 287,
+"flash-reincarnation": 288,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3020,5 +3070,10 @@ export const cardIdByShortId: Record<number, string> = {
 "280": "plasma-storm",
 "281": "overload",
 "282": "natural-selection",
-"283": "kinetic-equilibrium"
+"283": "kinetic-equilibrium",
+"284": "amplification",
+"285": "chrysalis-burst",
+"286": "dampening-wave",
+"287": "egg-morph",
+"288": "flash-reincarnation"
 } as const;

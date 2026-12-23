@@ -52,6 +52,12 @@ export class CardSystem extends System<CardSystemOptions> {
     return card;
   }
 
+  getBlueprints<T extends CardBlueprint>(
+    predicate: (blueprint: CardBlueprint) => blueprint is T
+  ): T[] {
+    return Object.values(this.cardPool).filter(predicate);
+  }
+
   getCardById<T extends AnyCard = AnyCard>(id: string) {
     return this.cardMap.get(id) as T | undefined;
   }

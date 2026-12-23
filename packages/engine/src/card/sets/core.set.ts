@@ -242,6 +242,11 @@ import { plasmaStorm } from './core/spells/plasma-storm';
 import { overload } from './core/spells/overload';
 import { naturalSelection } from './core/spells/natural-selection';
 import { kineticEquilibrium } from './core/spells/kinetic-equilibrium';
+import { amplification } from './core/spells/amplification';
+import { chrysalisBurst } from './core/spells/chrysalis-burst';
+import { dampeningWave } from './core/spells/dampening-wave';
+import { eggMorph } from './core/spells/egg-morph';
+import { flashReincarnation } from './core/spells/flash-reincarnation';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -488,6 +493,11 @@ export const coreSet: CardSet = {
     plasmaStorm,
     overload,
     naturalSelection,
-    kineticEquilibrium
+    kineticEquilibrium,
+    amplification,
+    chrysalisBurst,
+    dampeningWave,
+    eggMorph,
+    flashReincarnation
   ]
 };

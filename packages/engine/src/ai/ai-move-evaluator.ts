@@ -277,7 +277,11 @@ export class AIMoveEvaluator {
               type: 'declareAttack',
               payload: { playerId, attackerId: minion.id, targetId: target.id }
             },
-            score: minion.blueprint.aiHints.shouldAttack(this.game, minion, target)
+            score: this.game.aiEvaluation.evaluate(
+              'attack',
+              minion.blueprint.aiHints.shouldAttack(this.game, minion, target),
+              { player: minion.player, attacker: minion, target }
+            )
           });
         }
       }

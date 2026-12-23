@@ -247,9 +247,11 @@ export class Modifier<T extends ModifierTarget>
       new ModifierLifecycleEvent(this)
     );
     this._isApplied = false;
-    this.mixins.forEach(mixin => {
-      mixin.onRemoved(this._target, this);
-    });
+    // an aura takes back what it gave asynchronously: the modifier is only removed once that is done
+    const cleanups = this.mixins
+      .map((mixin): unknown => mixin.onRemoved(this._target, this))
+      .filter(cleanup => cleanup instanceof Promise);
+    if (cleanups.length) await Promise.all(cleanups);
     await this.game.emit(
       MODIFIER_EVENTS.MODIFIER_AFTER_REMOVED,
       new ModifierLifecycleEvent(this)

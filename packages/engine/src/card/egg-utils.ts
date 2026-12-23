@@ -8,6 +8,7 @@ import { HatchModifier } from '../modifier/modifiers/hatch.modifier';
 import { OnDeathModifier } from '../modifier/modifiers/on-death.modifier';
 import type { Player } from '../player/player.entity';
 import type { MinionBlueprint } from './card-blueprint';
+import type { AnyCard } from './entities/card.entity';
 import type { MinionCard } from './entities/minion.entity';
 import { egg } from './sets/core/minions/egg';
 
@@ -28,7 +29,7 @@ export const getHatchling = (card: MinionCard) =>
  */
 export const layEgg = async (
   game: Game,
-  source: MinionCard,
+  source: AnyCard,
   blueprint: MinionBlueprint,
   { player = source.player, space }: { player?: Player; space?: BoardSpace } = {}
 ) => {

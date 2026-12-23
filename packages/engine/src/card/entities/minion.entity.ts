@@ -287,12 +287,20 @@ export class MinionCard extends Card<
     if (this.game.combatSystem.isDefenderRetaliating) return false;
     if (this.game.combatSystem.state !== COMBAT_STEPS.REACTION) return false;
 
+    return this.wouldRetaliateAgainst(target);
+  }
+
+  /**
+   * whether the minion would retaliate if it was attacked, whatever the state of the combat
+   */
+  wouldRetaliateAgainst(
+    attacker: AttackTarget,
+    { isExhausted = this._isExhausted }: { isExhausted?: boolean } = {}
+  ): boolean {
     return this.interceptors.canRetaliate.getValue(
-      !!this.game.combatSystem.attacker?.canBeRetaliatedBy(this) &&
-        (!this._isExhausted || this.canRetaliateWhileExhausted(target)),
-      {
-        attacker: target
-      }
+      attacker.canBeRetaliatedBy(this) &&
+        (!isExhausted || this.canRetaliateWhileExhausted(attacker)),
+      { attacker }
     );
   }
 

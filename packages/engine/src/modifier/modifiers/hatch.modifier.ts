@@ -24,7 +24,7 @@ export class HatchModifier extends Modifier<MinionCard> {
   ) {
     super(HATCH_MODIFIER_TYPE, game, source, {
       name: `Egg of ${options.blueprint.name}`,
-      description: `At the start of the next turn, I hatch into a ${options.blueprint.name}.`,
+      description: `At the start of the next turn, I hatch into ${options.blueprint.name}.`,
       isUnique: true,
       mixins: [
         new GameEventModifierMixin(game, {
@@ -53,7 +53,7 @@ export class HatchModifier extends Modifier<MinionCard> {
       GAME_EVENTS.CARD_EFFECT_TRIGGERED,
       new CardEffectTriggeredEvent({
         card: egg,
-        message: `The Egg hatches into a ${this.blueprint.name}.`
+        message: `The Egg hatches into ${this.blueprint.name}.`
       })
     );
     await egg.sendToBanishPile();

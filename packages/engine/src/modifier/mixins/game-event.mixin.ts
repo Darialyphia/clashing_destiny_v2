@@ -4,16 +4,17 @@ import type { Game } from '../../game/game';
 import { GAME_EVENTS, type GameEventMap } from '../../game/game.events';
 import type { EventMapWithStarEvent } from '../../utils/typed-emitter';
 import { ModifierMixin } from '../modifier-mixin';
-import type { Modifier } from '../modifier.entity';
+import type { Modifier, ModifierTarget } from '../modifier.entity';
 
 export class GameEventModifierMixin<
-  TEvent extends keyof EventMapWithStarEvent<GameEventMap>
-> extends ModifierMixin<AnyCard> {
+  TEvent extends keyof EventMapWithStarEvent<GameEventMap>,
+  TTarget extends ModifierTarget = AnyCard
+> extends ModifierMixin<TTarget> {
   private occurencesThisPlayerTurn = 0;
 
   private occurencesThisGameTurn = 0;
 
-  private modifier!: Modifier<AnyCard>;
+  private modifier!: Modifier<TTarget>;
 
   constructor(
     game: Game,
@@ -21,7 +22,7 @@ export class GameEventModifierMixin<
       eventName: TEvent;
       handler: (
         event: EventMapWithStarEvent<GameEventMap>[TEvent],
-        modifier: Modifier<AnyCard>
+        modifier: Modifier<TTarget>
       ) => void;
       filter?: (event: EventMapWithStarEvent<GameEventMap>[TEvent]) => boolean;
       frequencyPerGameTurn?: number;
@@ -59,7 +60,7 @@ export class GameEventModifierMixin<
     this.occurencesThisGameTurn = 0;
   }
 
-  onApplied(target: AnyCard, modifier: Modifier<AnyCard>): void {
+  onApplied(target: TTarget, modifier: Modifier<TTarget>): void {
     this.modifier = modifier;
     this.game.on(
       this.options.eventName,

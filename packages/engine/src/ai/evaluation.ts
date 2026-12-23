@@ -575,9 +575,9 @@ export const predictCombat = (
   const backstab = isTargetExhausted && !target.isExhausted ? getBackstab(attacker) : 0;
   const attackerDamage =
     new CombatDamage(attacker, target).getFinalAmount(target) + backstab;
-  const canRetaliate =
-    attacker.canBeRetaliatedBy(target) &&
-    (!isTargetExhausted || target.canRetaliateWhileExhausted(attacker));
+  const canRetaliate = target.wouldRetaliateAgainst(attacker, {
+    isExhausted: isTargetExhausted
+  });
   const retaliation = new CombatDamage(target, attacker);
   retaliation.addFlatModifier(Math.max(targetAtkBonus, -retaliation.baseAmount));
   const retaliationDamage = canRetaliate ? retaliation.getFinalAmount(attacker) : 0;

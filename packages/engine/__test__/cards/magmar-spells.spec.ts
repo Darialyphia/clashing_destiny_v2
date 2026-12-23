@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { evaluateDamage, evaluateMinionMovementReward } from '../../src/ai/evaluation';
+import {
+  evaluateDamage,
+  evaluateMinionMovementReward,
+  predictCombat
+} from '../../src/ai/evaluation';
 import type { BoardSpace } from '../../src/board/board-space.entity';
 import { KEYWORDS } from '../../src/card/card-keywords';
 import type { MinionBlueprint } from '../../src/card/card-blueprint';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
+import { getHatchling } from '../../src/card/egg-utils';
+import { FACTION_IDS } from '../../src/card/factions/factions';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SpellCard } from '../../src/card/entities/spell.entity';
@@ -13,6 +19,7 @@ import {
   type InteractionState
 } from '../../src/game/game.enums';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
+import { SimpleStatsBuffModifier } from '../../src/modifier/modifiers/simple-stats-modifier';
 import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
@@ -41,6 +48,7 @@ const makeMinion = (
 const filler = makeMinion('test-filler', 2, 4);
 const weak = makeMinion('test-weak', 1, 2);
 const strong = makeMinion('test-strong', 4, 6);
+const costly = { ...makeMinion('test-costly', 3, 6), manaCost: 5 };
 const caster = makeMinion('test-caster', 2, 4, [
   {
     id: ABILITY_ID,
@@ -70,7 +78,7 @@ describe('Magmar spells', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(filler, weak, strong, caster)
+      .withBlueprints(filler, weak, strong, costly, caster)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(deckOf(filler.id, 20))
       .withPlayer2Deck(deckOf(filler.id, 20))
@@ -536,6 +544,284 @@ describe('Magmar spells', () => {
         filler.atk
       ]);
       expect(doomed.isOnBoard).toBe(false);
+    });
+  });
+
+  describe('Amplification', () => {
+    it('gives a damaged ally +0/+2/+3 for good', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await hurt(ally, 1);
+      await cast(session, 'amplification', ally);
+      expect(ally.atk).toBe(filler.atk + 2);
+      expect(ally.maxHp).toBe(filler.maxHp + 3);
+      expect(ally.remainingHp).toBe(filler.maxHp + 2);
+      await nextTurn(session);
+      expect(ally.atk).toBe(filler.atk + 2);
+    });
+
+    it('needs a damaged ally', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await hurt(enemy, 1);
+      const spell = await session.addCardToHand<SpellCard>(p1, 'amplification');
+      expect(spell.blueprint.canPlay(session.game, spell)).toBe(false);
+      await hurt(ally, 1);
+      expect(spell.blueprint.canPlay(session.game, spell)).toBe(true);
+    });
+  });
+
+  describe('Chrysalis Burst', () => {
+    const eggsOf = (session: TestSession) =>
+      session.player1.minions.filter(minion => minion.blueprintId === 'egg');
+
+    it('summons 3 Eggs in the base, hatching into Magmar minions next turn', async () => {
+      const session = await start();
+      await cast(session, 'chrysalis-burst');
+      const eggs = eggsOf(session);
+      expect(eggs.map(egg => egg.location)).toEqual(Array(3).fill(CARD_LOCATIONS.BASE));
+      const hatchlings = eggs.map(egg => getHatchling(egg)!);
+      expect(
+        hatchlings.every(
+          hatchling => hatchling.collectable && hatchling.factionId === FACTION_IDS.MAGMAR
+        )
+      ).toBe(true);
+
+      await nextTurn(session);
+      expect(eggsOf(session)).toEqual([]);
+      expect(session.player1.minions.map(minion => minion.blueprintId).sort()).toEqual(
+        hatchlings.map(hatchling => hatchling.id).sort()
+      );
+    });
+
+    it('tells which minion each Egg hatches into', async () => {
+      const session = await start();
+      await cast(session, 'chrysalis-burst');
+      for (const egg of eggsOf(session)) {
+        expect(egg.serialize().description).toContain(
+          `I hatch into <rt-card>${getHatchling(egg)!.name}</rt-card>.`
+        );
+      }
+      const emptyEgg = await add(session, p1, LEFT, 0, 'egg');
+      expect(emptyEgg.serialize().description).toBe(emptyEgg.description);
+    });
+
+    it('only summons the Eggs there is room for', async () => {
+      const session = await start();
+      const slots = session.player1.boardSide.base.length;
+      for (let i = 0; i < slots - 1; i++) await add(session, p1, 'base', i);
+      const partial = await evaluatePlay(session, 'chrysalis-burst');
+      expect(partial).toBeGreaterThan(0);
+      await cast(session, 'chrysalis-burst');
+      expect(eggsOf(session)).toHaveLength(1);
+
+      const spell = await session.addCardToHand<SpellCard>(p1, 'chrysalis-burst');
+      expect(spell.blueprint.canPlay(session.game, spell)).toBe(false);
+    });
+  });
+
+  describe('Dampening Wave', () => {
+    const attack = async (
+      session: TestSession,
+      playerId: TestPlayerId,
+      attacker: MinionCard,
+      target: MinionCard
+    ) => {
+      await giveInitiativeTo(session, playerId);
+      await session.dispatch({
+        type: 'declareAttack',
+        payload: { playerId, attackerId: attacker.id, targetId: target.id }
+      });
+      await vi.waitFor(() => expect(damageTaken(target)).toBe(attacker.atk));
+      await vi.waitFor(() => expect(attacker.isExhausted).toBe(true));
+    };
+
+    it('takes 1 influence from all other minions there when the minion attacks, for good', async () => {
+      const session = await start();
+      const attacker = await add(session, p1, LEFT, 0);
+      const ally = await add(session, p1, LEFT, 1);
+      const target = await add(session, p2, LEFT, 0);
+      const elsewhere = await add(session, p2, RIGHT, 0);
+      const all = [attacker, ally, target, elsewhere];
+      await cast(session, 'dampening-wave', attacker);
+      expect(all.map(minion => minion.commandment)).toEqual([1, 1, 1, 1]);
+
+      await attack(session, p1, attacker, target);
+      expect(all.map(minion => minion.commandment)).toEqual([1, 0, 0, 1]);
+      await nextTurn(session);
+      expect(all.map(minion => minion.commandment)).toEqual([1, 0, 0, 1]);
+    });
+
+    it('can be given to an enemy, and does nothing when it is the one attacked', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'dampening-wave', enemy);
+      await attack(session, p1, ally, enemy);
+      expect([ally.commandment, enemy.commandment]).toEqual([1, 1]);
+    });
+
+    it('is worth it for the AI on an ally that can attack, with more enemies than allies there', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      expect(await evaluatePlay(session, 'dampening-wave')).toBe(0);
+      await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'dampening-wave')).toBeGreaterThan(0);
+      await ally.exhaust();
+      expect(await evaluatePlay(session, 'dampening-wave')).toBe(0);
+    });
+
+    it('counts in what an attack is worth for the AI', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const target = await add(session, p2, LEFT, 0);
+      const evaluateAttack = () =>
+        session.game.aiEvaluation.evaluate('attack', 0, {
+          player: session.player1,
+          attacker: ally,
+          target
+        });
+      expect(evaluateAttack()).toBe(0);
+      await cast(session, 'dampening-wave', ally);
+      expect(evaluateAttack()).toBeGreaterThan(0);
+      await add(session, p1, LEFT, 1);
+      await add(session, p1, LEFT, 2);
+      expect(evaluateAttack()).toBeLessThan(0);
+    });
+  });
+
+  describe('Egg Morph', () => {
+    it('turns an enemy into an Egg of itself where it was, for its controller', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 1);
+      const space = enemy.position!;
+      await hurt(enemy, 1);
+      await cast(session, 'egg-morph', enemy);
+      expect(enemy.isOnBoard).toBe(false);
+      const egg = space.card as MinionCard;
+      expect(egg.blueprintId).toBe('egg');
+      expect(egg.player.id).toBe(p2);
+
+      await nextTurn(session);
+      const hatchling = space.card as MinionCard;
+      expect(hatchling.blueprintId).toBe(filler.id);
+      expect(hatchling.player.id).toBe(p2);
+      expect(damageTaken(hatchling)).toBe(0);
+    });
+
+    it('does not trigger On Destroyed', async () => {
+      const session = await start();
+      const silithar = await add(session, p1, LEFT, 0, 'young-silithar');
+      await cast(session, 'egg-morph', silithar);
+      expect(session.player1.minions).toHaveLength(1);
+      expect(getHatchling(session.player1.minions[0])!.id).toBe('young-silithar');
+    });
+
+    it('hatches an Egg right away, ready to act', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const space = ally.position!;
+      await ally.exhaust();
+      await cast(session, 'egg-morph', ally);
+      await cast(session, 'egg-morph', space.card as MinionCard);
+      const hatchling = space.card as MinionCard;
+      expect(hatchling.blueprintId).toBe(filler.id);
+      expect(hatchling.isExhausted).toBe(false);
+    });
+
+    it('tells the AI that Structures, like Eggs, do not retaliate', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0, strong.id);
+      expect(predictCombat(ally, enemy).damageToAttacker).toBe(strong.atk);
+      const structure = await add(session, p2, LEFT, 1, 'windstorm-obelysk');
+      await structure.modifiers.add(
+        new SimpleStatsBuffModifier('test-atk', session.game, structure, {
+          cmd: 0,
+          atk: 3,
+          hp: 0
+        })
+      );
+      expect(predictCombat(ally, structure).damageToAttacker).toBe(0);
+    });
+
+    it('cannot target an Egg with nothing to hatch into', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0, 'egg');
+      const spell = await session.addCardToHand<SpellCard>(p1, 'egg-morph');
+      expect(spell.blueprint.canPlay(session.game, spell)).toBe(false);
+    });
+
+    it('is worth it for the AI on a ready enemy, not on a ready ally', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0);
+      expect(await evaluatePlay(session, 'egg-morph')).toBeLessThan(0);
+      await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'egg-morph')).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Flash Reincarnation', () => {
+    const addToHand = (session: TestSession, playerId: TestPlayerId, id: string) =>
+      session.addCardToHand<MinionCard>(playerId, id);
+
+    const playMinion = async (session: TestSession, minion: MinionCard, index: number) => {
+      await giveInitiativeTo(session, p1);
+      const playing = session.declarePlay(p1, minion.id);
+      await waitForSelection(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: session.getBoardSpace(p1, 'base', index).id }
+      });
+      await playing;
+      expect(minion.location).toBe(CARD_LOCATIONS.BASE);
+    };
+
+    it('makes the next minion cost 2 less and take 2 damage, and only that one', async () => {
+      const session = await start();
+      const first = await addToHand(session, p1, costly.id);
+      const enemyCard = await addToHand(session, p2, costly.id);
+      await cast(session, 'flash-reincarnation');
+      const second = await addToHand(session, p1, costly.id);
+      expect([first, second, enemyCard].map(minion => minion.manaCost)).toEqual([3, 3, 5]);
+
+      await playMinion(session, first, 0);
+      expect(damageTaken(first)).toBe(2);
+      expect(second.manaCost).toBe(5);
+      await playMinion(session, second, 1);
+      expect(damageTaken(second)).toBe(0);
+    });
+
+    it('adds up when several are played', async () => {
+      const session = await start();
+      const minion = await addToHand(session, p1, costly.id);
+      await cast(session, 'flash-reincarnation');
+      await cast(session, 'flash-reincarnation');
+      expect(minion.manaCost).toBe(1);
+      await playMinion(session, minion, 0);
+      expect(damageTaken(minion)).toBe(4);
+    });
+
+    it('is lost at the end of the turn', async () => {
+      const session = await start();
+      const minion = await addToHand(session, p1, costly.id);
+      await cast(session, 'flash-reincarnation');
+      await nextTurn(session);
+      expect(minion.manaCost).toBe(5);
+      await playMinion(session, minion, 0);
+      expect(damageTaken(minion)).toBe(0);
+    });
+
+    it('is only worth it for the AI with a minion that survives and that it can afford', async () => {
+      const session = await start();
+      const hand = session.player1.cardManager.hand;
+      for (const card of [...hand]) await card.sendToBanishPile();
+      expect(await evaluatePlay(session, 'flash-reincarnation')).toBe(0);
+      await addToHand(session, p1, weak.id);
+      expect(await evaluatePlay(session, 'flash-reincarnation')).toBe(0);
+      await addToHand(session, p1, costly.id);
+      expect(await evaluatePlay(session, 'flash-reincarnation')).toBeGreaterThan(0);
     });
   });
 });

@@ -14,6 +14,13 @@ export const egg: MinionBlueprint = {
   description: dedent /*html*/ `
   <rt-keyword>Structure</rt-keyword>. At the start of the next turn, I hatch.
   `,
+  dynamicDescription(_game, card) {
+    const hatchling = card.modifiers.get(HatchModifier)?.blueprint;
+    if (!hatchling) return this.description as string;
+    return dedent /*html*/ `
+  <rt-keyword>Structure</rt-keyword>. At the start of the next turn, I hatch into <rt-card>${hatchling.name}</rt-card>.
+  `;
+  },
   collectable: false,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/egg'),

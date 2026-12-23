@@ -8,13 +8,17 @@ import type { AfterDeclareAttackTargetEvent } from '../../game/systems/combat.sy
 import { GameEventModifierMixin } from '../mixins/game-event.mixin';
 import { KeywordModifierMixin } from '../mixins/keyword.mixin';
 import type { ModifierMixin } from '../modifier-mixin';
-import { Modifier } from '../modifier.entity';
+import { Modifier, type ModifierOptions } from '../modifier.entity';
 
 export class OnAttackModifier extends Modifier<MinionCard> {
   constructor(
     game: Game,
     source: AnyCard,
-    private options: {
+    // the name, description, icon and group are for an effect given by another card, to tell players what it does
+    private options: Pick<
+      ModifierOptions<MinionCard>,
+      'name' | 'description' | 'icon' | 'groupKey'
+    > & {
       mixins?: ModifierMixin<MinionCard>[];
       handler: (
         event: AfterDeclareAttackTargetEvent,
@@ -23,8 +27,10 @@ export class OnAttackModifier extends Modifier<MinionCard> {
     }
   ) {
     super(KEYWORDS.ON_ATTACK.id, game, source, {
-      name: KEYWORDS.ON_ATTACK.name,
-      description: KEYWORDS.ON_ATTACK.description,
+      name: options.name ?? KEYWORDS.ON_ATTACK.name,
+      description: options.description ?? KEYWORDS.ON_ATTACK.description,
+      icon: options.icon,
+      groupKey: options.groupKey,
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.ON_ATTACK),
         new GameEventModifierMixin(game, {
