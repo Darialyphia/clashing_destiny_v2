@@ -68,7 +68,8 @@ export const KEYWORDS = {
   DOUBLE_ATTACK: {
     id: 'double-attack',
     name: 'Double Attack',
-    description: 'The first time this minion attacks each turn, ready it.',
+    description:
+      'The first time this minion attacks each turn, ready it. It cannot score or use abilities for the rest of that turn.',
     aliases: []
   },
   ECHO: {

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MinionBlueprint } from '../../src/card/card-blueprint';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
@@ -22,6 +23,25 @@ const filler = makeTestMinion({ id: 'test-filler', manaSupply: 2, maxHp: 4 });
 const weakling = makeTestMinion({ id: 'test-weakling', manaSupply: 2, maxHp: 1 });
 const wall = makeTestMinion({ id: 'test-wall', manaSupply: 2, maxHp: 20 });
 const brute = makeTestMinion({ id: 'test-brute', manaSupply: 2, atk: 3, maxHp: 20 });
+const caster: MinionBlueprint = {
+  ...makeTestMinion({ id: 'test-caster', manaSupply: 2, maxHp: 20 }),
+  abilities: [
+    {
+      id: 'test-ability',
+      description: '',
+      label: '',
+      canUse: () => true,
+      getTargets: async () => ({
+        cancelled: false,
+        result: { cards: [], spaces: [], effect: null }
+      }),
+      manaCost: 0,
+      shouldExhaust: true,
+      onResolve: async () => {},
+      aiHints: { shouldUse: () => 0 }
+    }
+  ]
+};
 
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
@@ -35,7 +55,7 @@ describe('Magmar minions', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(filler, weakling, wall, brute)
+      .withBlueprints(filler, weakling, wall, brute, caster)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(deckOf(filler.id, 20))
       .withPlayer2Deck(deckOf(filler.id, 20))
@@ -147,6 +167,38 @@ describe('Magmar minions', () => {
       await nextTurn(session);
       await attack(session, kiri, enemy);
       expect(kiri.isExhausted).toBe(false);
+    });
+
+    it('prevents scoring and using abilities after the first attack, until the end of the turn', async () => {
+      const session = await start();
+      const minion = await add(session, p1, caster.id, LEFT, 0);
+      const enemy = await add(session, p2, wall.id, LEFT, 0);
+      await minion.modifiers.add(new DoubleAttackModifier(session.game, minion));
+      const abilityId = caster.abilities[0].id;
+
+      await giveInitiativeTo(session, p1);
+      expect(minion.canScore).toBe(true);
+      expect(minion.canUseAbility(abilityId)).toBe(true);
+
+      await attack(session, minion, enemy);
+      await giveInitiativeTo(session, p1);
+      expect(minion.isExhausted).toBe(false);
+      expect(minion.canMoveManually).toBe(true);
+      expect(minion.potentialAttackTargets).toHaveLength(1);
+      expect(minion.canScore).toBe(false);
+      expect(minion.canUseAbility(abilityId)).toBe(false);
+
+      // readied again by another effect
+      await attack(session, minion, enemy);
+      await minion.wakeUp();
+      await giveInitiativeTo(session, p1);
+      expect(minion.canScore).toBe(false);
+      expect(minion.canUseAbility(abilityId)).toBe(false);
+
+      await nextTurn(session);
+      await giveInitiativeTo(session, p1);
+      expect(minion.canScore).toBe(true);
+      expect(minion.canUseAbility(abilityId)).toBe(true);
     });
   });
 

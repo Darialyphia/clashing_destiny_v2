@@ -137,12 +137,16 @@ export const getBackstab = (minion: MinionCard) =>
 export const hasOverwhelm = (minion: MinionCard) =>
   minion.keywordManager.keywords.includes(KEYWORDS.OVERWHELM);
 
+const getDoubleAttack = (minion: MinionCard) =>
+  minion.modifiers.get(KEYWORDS.DOUBLE_ATTACK.id) as DoubleAttackModifier | undefined;
+
 /**
  * whether the minion's next attack readies it (Double Attack, not used yet this turn)
  */
-export const willReadyAfterAttack = (minion: MinionCard) =>
-  (minion.modifiers.get(KEYWORDS.DOUBLE_ATTACK.id) as DoubleAttackModifier | undefined)
-    ?.willReadyAfterAttack ?? false;
+export const willReadyAfterAttack = (minion: MinionCard) => {
+  const doubleAttack = getDoubleAttack(minion);
+  return !!doubleAttack && !doubleAttack.hasAttackedThisTurn;
+};
 
 /**
  * what a minion threatens on top of its stats: Backstab, and the effects of its abilities (see getAbilityThreat)
@@ -299,6 +303,8 @@ export const evaluateMinionSummoned = (
 
 const canScoreOnBattlefieldThisTurn = (minion: MinionCard, zone: BattlefieldZone) => {
   if (!canStillAct(minion)) return false;
+  // readied by Double Attack: it can attack again, but not score
+  if (getDoubleAttack(minion)?.hasAttackedThisTurn) return false;
   if (minion.location === zone) return true;
   return (
     minion.canMoveManually &&
@@ -653,7 +659,7 @@ const evaluateCombatTrade = (
 
 /**
  * how an attack changes the projected outcome of the battlefield it happens on
- * the attacker is exhausted (or destroyed) afterwards so it cannot score anymore, and a destroyed target cannot either
+ * the attacker cannot score anymore afterwards (exhausted, destroyed, or readied by Double Attack), and a destroyed target cannot either
  */
 const evaluateAttackBattlefieldSwing = (
   game: Game,
@@ -664,12 +670,7 @@ const evaluateAttackBattlefieldSwing = (
   const zone = attacker.battlefield?.zone;
   if (!zone) return 0;
 
-  // readied by Double Attack, a surviving attacker can still score
-  const attackerIsRemoved = prediction.attackerDies || !willReadyAfterAttack(attacker);
-  const removedAfterAttack = [
-    ...(attackerIsRemoved ? [attacker] : []),
-    ...(prediction.targetDies ? [target] : [])
-  ];
+  const removedAfterAttack = [attacker, ...(prediction.targetDies ? [target] : [])];
 
   // Overwhelm turns the damage left over from destroying a minion into influence, for the attack and the retaliation
   const overwhelmedByAttacker =

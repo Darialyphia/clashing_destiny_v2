@@ -34,6 +34,7 @@ See [ADR 0001](adr/0001-hand-based-mana.md) for why mana works this way.
 
 ## Keywords
 
+- **Double Attack.** After its first attack each turn, the minion is readied, but it cannot score or use abilities for the rest of the turn, even if another effect readies it again. It can still move and attack. Before attacking, it can score or use abilities as usual.
 - **Overwhelm.** It applies to all combat damage the minion deals, attacking or retaliating. A minion that retaliates gains the influence even if the attack destroys it. An exhausted minion does not retaliate (unless it has Vigilant), so it gains nothing when attacked.
 - **Stunned.** A Stunned minion cannot move, attack, score or use abilities for the rest of the turn. It is not exhausted: it still retaliates, and effects can still move it. Any damage it actually takes ends it; damage reduced to 0 (Shield, Tough) does not.
 
