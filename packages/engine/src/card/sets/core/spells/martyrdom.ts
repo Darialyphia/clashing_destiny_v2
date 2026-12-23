@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleAllyMinionTargetRules,
+  singleMinionTargetRules
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -25,7 +29,7 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   id: 'martyrdom',
   name: 'Martyrdom',
   description: dedent /*html*/ `
-  Destroy an ally minion at a battlefield. You gain influence here equal to the minion's attack.
+  Destroy a minion at a battlefield. Its controller gains influence here equal to the minion's attack.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,13 +46,13 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card, isTarget),
+  canPlay: (game, card) => singleMinionTargetRules.canPlay(game, card, isTarget),
   getTargets: (game, card) =>
-    singleAllyMinionTargetRules.getTargets({
+    singleMinionTargetRules.getTargets({
       game,
       card,
       predicate: isTarget,
-      timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(
+      timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(
         game,
         card,
         isTarget

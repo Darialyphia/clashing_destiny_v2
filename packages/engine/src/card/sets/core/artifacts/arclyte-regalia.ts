@@ -49,7 +49,7 @@ export const arclyteRegalia: ArtifactBlueprint = {
       id: 'arclyte-regalia-equip',
       label: 'Equip',
       description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +${CONFIG.COMMANDMENT_BUFF}/+0/+0 and "<rt-timing>Start of turn</rt-timing> the next time this takes damage, prevent ${CONFIG.DAMAGE_PREVENTED} of that damage.".
+      <rt-keyword>Equip</rt-keyword>: Give the equipped minion +${CONFIG.COMMANDMENT_BUFF}/+0/+0 and <br/> "<rt-timing>Start of turn</rt-timing>The next time this takes damage, prevent ${CONFIG.DAMAGE_PREVENTED} of that damage.".
       `,
       manaCost: 1,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),

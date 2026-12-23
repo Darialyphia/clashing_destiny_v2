@@ -32,8 +32,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   id: 'dominateWill',
   name: 'Dominate Will',
   description: dedent /*html*/ `
-  <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
-  Take control of an enemy minion at a battlefield and place it on your side of the same battlefield. You lose ${CONFIG.INFLUENCE_LOST} influence here.
+  Take control of an enemy minion at a battlefield, exhaust it, and place it on your side of the same battlefield. You lose ${CONFIG.INFLUENCE_LOST} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -44,7 +43,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
   manaCost: 7,
-  manaSupply: 1,
+  manaSupply: 2,
   level: 3,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
@@ -67,9 +66,7 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
         shouldPick: () => 1
       }
     }),
-  async onInit(game, card) {
-    await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
-  },
+  async onInit() {},
   async onPlay(game, card, targets) {
     const [target] = targets.cards;
     if (!target) return;

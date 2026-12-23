@@ -46,8 +46,9 @@ export const useCellHighlights = (cell: Ref<BoardSpaceViewModel>) => {
     if (!cell.value.card) return null;
     if (cell.value.card.player.id !== playerId.value) return null;
     if (!client.value.isActive()) return 'You are not the active player !';
+    // in the middle of an interaction the card is clicked as a target, not to be selected
+    if (state.value.interaction.state !== INTERACTION_STATES.IDLE) return null;
     if (cell.value.card.isExhausted) return 'This card is exhausted !';
-    if (state.value.interaction.state !== INTERACTION_STATES.IDLE) return ''; // no need to show reason when in the middle of an interaction
     if (state.value.phase.state === GAME_PHASES.MAIN) {
       if (state.value.effectChain) return 'Cannot act during effect chain';
       if (state.value.combat.step !== COMBAT_STEPS.DECLARE_ATTACKER) {

@@ -29,7 +29,11 @@ const cell = useEntity<BoardSpaceViewModel>(cellId);
 const { isTargetable, isTargeted } = useCellTargeting(cell);
 const { canMoveTo, canAttack, canSelectUnit, cannotSelectReason } =
   useCellHighlights(cell);
-const dragSelection = useBoardCardDragSelection(cell, canSelectUnit);
+const dragSelection = useBoardCardDragSelection(
+  cell,
+  canSelectUnit,
+  cannotSelectReason
+);
 const { path, pathColor } = useBoardSpaceArrowPath(cell);
 const { isMovingUnit } = useCardMoveFx(cell);
 const summonFx = useTemplateRef('summonFx');
@@ -101,11 +105,11 @@ onUnmounted(onMouseLeave);
       <Transition name="cannot-select-msg">
         <div
           ref="errorMessage"
-          v-if="dragSelection.isShowingMessage.value && cannotSelectReason"
+          v-if="dragSelection.message.value"
           :style="floatingStyles"
           class="cannot-select-msg"
         >
-          {{ cannotSelectReason }}
+          {{ dragSelection.message.value }}
         </div>
       </Transition>
     </Teleport>

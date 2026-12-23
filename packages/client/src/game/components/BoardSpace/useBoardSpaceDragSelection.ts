@@ -1,9 +1,5 @@
 import type { ComputedRef } from 'vue';
-import {
-  useGameClient,
-  useGameState,
-  useGameUi
-} from '../../composables/useGameClient';
+import { useGameState, useGameUi } from '../../composables/useGameClient';
 import type { BoardSpaceViewModel } from '@game/engine/src/client/view-models/board-space.model';
 import { INTERACTION_STATES } from '@game/engine/src/game/game.enums';
 
@@ -13,26 +9,28 @@ const MESSAGE_DURATION_MS = 2000;
 
 export const useBoardCardDragSelection = (
   cell: Ref<BoardSpaceViewModel>,
-  canSelectUnit: ComputedRef<boolean>
+  canSelectUnit: ComputedRef<boolean>,
+  cannotSelectReason: ComputedRef<string | null>
 ) => {
   const ui = useGameUi();
   const state = useGameState();
-  const { playerId } = useGameClient();
 
   let startX = 0;
   let startY = 0;
 
   const isShaking = ref(false);
-  const isShowingMessage = ref(false);
+  // the reason at the time of the click: the click itself can change the game state,
+  // eg. picking a target hands priority to the opponent
+  const message = ref<string | null>(null);
   let shakeTimeout: ReturnType<typeof setTimeout> | null = null;
   let messageTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  const triggerShake = () => {
+  const triggerShake = (reason: string) => {
     if (shakeTimeout) clearTimeout(shakeTimeout);
     if (messageTimeout) clearTimeout(messageTimeout);
 
     isShaking.value = true;
-    isShowingMessage.value = true;
+    message.value = reason;
 
     shakeTimeout = setTimeout(() => {
       isShaking.value = false;
@@ -40,7 +38,7 @@ export const useBoardCardDragSelection = (
     }, SHAKE_DURATION_MS);
 
     messageTimeout = setTimeout(() => {
-      isShowingMessage.value = false;
+      message.value = null;
       messageTimeout = null;
     }, MESSAGE_DURATION_MS);
   };
@@ -56,9 +54,9 @@ export const useBoardCardDragSelection = (
   };
 
   const onMousedown = (e: MouseEvent) => {
+    if (e.button !== 0) return;
     if (!canSelectUnit.value) {
-      const isOwnCard = cell.value.card?.player.id === playerId.value;
-      if (isOwnCard) triggerShake();
+      if (cannotSelectReason.value) triggerShake(cannotSelectReason.value);
       return;
     }
     startX = e.clientX;
@@ -83,6 +81,6 @@ export const useBoardCardDragSelection = (
         isShaking.value &&
         state.value.interaction.state === INTERACTION_STATES.IDLE
     ),
-    isShowingMessage
+    message
   };
 };

@@ -1,5 +1,4 @@
 import { KEYWORDS } from '../../card/card-keywords';
-import { isSpell } from '../../card/card-utils';
 import type { AnyCard } from '../../card/entities/card.entity';
 import type { MinionCard } from '../../card/entities/minion.entity';
 import type { Game } from '../../game/game';
@@ -7,7 +6,7 @@ import { GAME_EVENTS } from '../../game/game.events';
 import { GameEventModifierMixin } from '../mixins/game-event.mixin';
 import { MinionInterceptorModifierMixin } from '../mixins/interceptor.mixin';
 import { KeywordModifierMixin } from '../mixins/keyword.mixin';
-import { RemoveOnDestroyedMixin } from '../mixins/remove-on-destroyed';
+import { RemoveOnLeaveBoardModifierMixin } from '../mixins/remove-on-destroyed';
 import { Modifier } from '../modifier.entity';
 
 export class BurnModifier<T extends MinionCard> extends Modifier<T> {
@@ -20,7 +19,7 @@ export class BurnModifier<T extends MinionCard> extends Modifier<T> {
       stacks,
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.BURN),
-        new RemoveOnDestroyedMixin(game),
+        new RemoveOnLeaveBoardModifierMixin(game),
         new MinionInterceptorModifierMixin(game, {
           key: 'canScore',
           interceptor: value => {

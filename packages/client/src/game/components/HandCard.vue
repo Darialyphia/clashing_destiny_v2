@@ -29,16 +29,16 @@ const DRAG_THRESHOLD_PX = 30;
 const isShaking = ref(false);
 const violationWarning = ref('');
 
-// const playViolationAnimation = () => {
-//   isShaking.value = true;
-//   violationWarning.value =
-//     card?.unplayableReason || 'You cannot play this card.';
+const playViolationAnimation = () => {
+  isShaking.value = true;
+  violationWarning.value =
+    card?.unplayableReason || 'You cannot play this card.';
 
-//   setTimeout(() => {
-//     violationWarning.value = '';
-//     isShaking.value = false;
-//   }, 2500);
-// };
+  setTimeout(() => {
+    violationWarning.value = '';
+    isShaking.value = false;
+  }, 2500);
+};
 
 const dragStartSound = useSoundEffect('card-drag-start');
 
@@ -58,7 +58,7 @@ const onMouseDown = (e: MouseEvent) => {
   if (!card) return;
   if (!client.value.isActive()) return;
 
-  // if (!card.canPlay) return playViolationAnimation();
+  if (!card.canPlay) return playViolationAnimation();
 
   ui.value.select(card);
   startY = e.clientY;
