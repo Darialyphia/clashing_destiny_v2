@@ -14,6 +14,16 @@ export class CardSnapshotRepository {
       .unique();
   }
 
+  /** The day cards started being recorded, null if they never were. */
+  async getFirstDay() {
+    const first = await this.ctx.db
+      .query('cardSnapshots')
+      .withIndex('by_added_on')
+      .first();
+
+    return first?.addedOn ?? null;
+  }
+
   async create(input: { cardId: string; addedOn: number; snapshot: StoredCardSnapshot }) {
     await this.ctx.db.insert('cardSnapshots', input);
   }

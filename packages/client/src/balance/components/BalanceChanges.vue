@@ -13,6 +13,7 @@ import { useConvexQuery } from '@/convex/composables';
 import { summarizeCardChange } from '../card-change-summary';
 import { cardVersion } from '../card-version';
 import CardChangeItem from './CardChangeItem.vue';
+import LazyCard from './LazyCard.vue';
 import { useDayjs } from '@/shared/composables/useDayjs';
 
 const { data: recentChanges } = useConvexQuery(
@@ -24,7 +25,7 @@ const dayjs = useDayjs();
 
 const days = computed(() =>
   (recentChanges.value ?? [])
-    .map(({ day, changes }) => ({
+    .map(({ day, changes, newCards }) => ({
       id: String(day),
       label: dayjs(day).format('L'),
       changes: changes
@@ -39,9 +40,13 @@ const days = computed(() =>
             summary: summarizeCardChange(before, after)
           };
         })
+        .filter(isDefined),
+      newCards: newCards
+        .map(({ cardId, snapshot }) => cardVersion(cardId, snapshot))
         .filter(isDefined)
     }))
-    .filter(day => day.changes.length > 0)
+    .map(day => ({ ...day, count: day.changes.length + day.newCards.length }))
+    .filter(day => day.count > 0)
 );
 
 // opening a day closes the one above it: without this, the list would stay scrolled to the middle of the opened day
@@ -64,7 +69,7 @@ const scrollToOpenedDay = () => {
     class="balance-changes"
     aria-labelledby="balance-changes-title"
   >
-    <h2 id="balance-changes-title">Balance changes</h2>
+    <h2 id="balance-changes-title">Card changes</h2>
 
     <AccordionRoot
       as-child
@@ -79,14 +84,30 @@ const scrollToOpenedDay = () => {
             <AccordionTrigger class="day-trigger">
               {{ day.label }}
               <span class="count">
-                {{ day.changes.length }}
-                {{ day.changes.length === 1 ? 'card' : 'cards' }}
+                {{ day.count }}
+                {{ day.count === 1 ? 'card' : 'cards' }}
               </span>
               <Icon icon="radix-icons:chevron-down" class="chevron" />
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionContent class="day-content">
-            <ul>
+            <template v-if="day.newCards.length">
+              <h3 class="section-title">New cards</h3>
+              <ul class="new-cards">
+                <li v-for="card in day.newCards" :key="card.id">
+                  <LazyCard :blueprint="card" :label="card.name" />
+                </li>
+              </ul>
+            </template>
+
+            <!-- the title only tells them apart from the new cards -->
+            <h3
+              v-if="day.newCards.length && day.changes.length"
+              class="section-title"
+            >
+              Balance changes
+            </h3>
+            <ul v-if="day.changes.length" class="changes">
               <CardChangeItem
                 v-for="change in day.changes"
                 :key="change.cardId"
@@ -163,10 +184,24 @@ h2 {
   }
 }
 
-.day-content > ul {
+.section-title {
+  padding: var(--size-4) var(--size-5) 0;
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-6);
+}
+
+.changes {
   display: flex;
   flex-direction: column;
   gap: var(--size-7);
+  padding-block: var(--size-4) var(--size-6);
+}
+
+.new-cards {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: space-evenly;
+  row-gap: var(--size-5);
   padding-block: var(--size-4) var(--size-6);
 }
 </style>

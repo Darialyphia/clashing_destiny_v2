@@ -11,10 +11,10 @@ export type RecordCardsInput = {
 };
 
 /**
- * Compares the cards being deployed to the ones of the previous deploy, and records those that changed.
+ * Compares the cards being deployed to the ones of the previous deploy, and records those that changed or were added.
  *
- * Changes add up over a day: only the difference between the start and the end of it is kept, so a change that is
- * reverted the same day disappears, and so do the adjustments made to a card on the day it is added to the game.
+ * Changes add up over a day: only the difference between the start and the end of it is kept. A change that is reverted
+ * the same day disappears, and a card that is adjusted on the day it is added is only recorded as a new card.
  */
 export class RecordCardsUseCase implements UseCase<RecordCardsInput, void> {
   static INJECTION_KEY = 'recordCardsUseCase' as const;
@@ -28,18 +28,28 @@ export class RecordCardsUseCase implements UseCase<RecordCardsInput, void> {
 
   async execute({ cards }: RecordCardsInput) {
     const today = startOfUtcDay(Date.now());
+    // The first time cards are recorded, they are all unknown but not new. They come in several batches, so it lasts for the
+    // whole day rather than until there is a snapshot.
+    const firstDay = await this.ctx.cardSnapshotRepo.getFirstDay();
+    const isFirstDay = firstDay === null || firstDay === today;
 
     for (const { cardId, snapshot } of cards) {
       const previous = await this.ctx.cardSnapshotRepo.getByCardId(cardId);
       if (!previous) {
         await this.ctx.cardSnapshotRepo.create({ cardId, addedOn: today, snapshot });
+        if (!isFirstDay) {
+          await this.ctx.cardChangeRepo.create({
+            cardId,
+            day: today,
+            before: null,
+            after: snapshot
+          });
+        }
         continue;
       }
       if (isEqual(previous.snapshot, snapshot)) continue;
 
       await this.ctx.cardSnapshotRepo.update(previous._id, snapshot);
-      if (previous.addedOn === today) continue;
-
       await this.recordChange(today, cardId, previous.snapshot, snapshot);
     }
   }
@@ -51,8 +61,10 @@ export class RecordCardsUseCase implements UseCase<RecordCardsInput, void> {
     after: StoredCardSnapshot
   ) {
     const recorded = await this.ctx.cardChangeRepo.getByDayAndCardId(day, cardId);
+    // null if the card was added today
+    const before = recorded ? recorded.before : previous;
 
-    if (!hasBalanceChange(recorded?.before ?? previous, after)) {
+    if (before && !hasBalanceChange(before, after)) {
       if (recorded) await this.ctx.cardChangeRepo.delete(recorded._id);
       return;
     }
@@ -62,6 +74,6 @@ export class RecordCardsUseCase implements UseCase<RecordCardsInput, void> {
       return;
     }
 
-    await this.ctx.cardChangeRepo.create({ cardId, day, before: previous, after });
+    await this.ctx.cardChangeRepo.create({ cardId, day, before, after });
   }
 }

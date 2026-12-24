@@ -37,7 +37,7 @@ type ChangeRow = {
   _id: string;
   cardId: string;
   day: number;
-  before: StoredCardSnapshot;
+  before: StoredCardSnapshot | null;
   after: StoredCardSnapshot;
   isHidden: boolean;
 };
@@ -48,6 +48,8 @@ const setup = () => {
   let nextId = 0;
 
   const cardSnapshotRepo = {
+    getFirstDay: async () =>
+      snapshots.length ? Math.min(...snapshots.map(row => row.addedOn)) : null,
     getByCardId: async (cardId: string) =>
       snapshots.find(row => row.cardId === cardId) ?? null,
     create: async (input: Omit<SnapshotRow, '_id'>) => {
@@ -143,11 +145,21 @@ describe('hasBalanceChange', () => {
 });
 
 describe('card changes', () => {
-  it('records nothing the first time a card is seen', async () => {
+  it('records nothing the first time cards are recorded', async () => {
     const { deploy, recentChanges } = setup();
+    // cards are sent in several batches
     await deploy('2026-12-20T10:00:00Z', { ifrit: ifrit() });
+    await deploy('2026-12-20T10:00:01Z', { elder: ifrit({ name: 'Elder' }) });
 
     expect(await recentChanges()).toEqual([]);
+  });
+
+  it('records changes from the day cards are first recorded', async () => {
+    const { deploy, recentChanges } = setup();
+    await deploy('2026-12-20T10:00:00Z', { ifrit: ifrit() });
+    await deploy('2026-12-20T11:00:00Z', { ifrit: ifrit({ maxHp: 5 }) });
+
+    expect((await recentChanges())[0].changes).toHaveLength(1);
   });
 
   it('collapses the changes made to a card over a day', async () => {
@@ -161,7 +173,8 @@ describe('card changes', () => {
         day: day('2026-12-21'),
         changes: [
           { cardId: 'ifrit', before: ifrit(), after: ifrit({ maxHp: 5, atk: 5 }) }
-        ]
+        ],
+        newCards: []
       }
     ]);
   });
@@ -186,23 +199,54 @@ describe('card changes', () => {
         day: day('2026-12-22'),
         changes: [
           { cardId: 'ifrit', before: ifrit({ maxHp: 5 }), after: ifrit({ maxHp: 4 }) }
-        ]
+        ],
+        newCards: []
       },
       {
         day: day('2026-12-21'),
-        changes: [{ cardId: 'ifrit', before: ifrit(), after: ifrit({ maxHp: 5 }) }]
+        changes: [{ cardId: 'ifrit', before: ifrit(), after: ifrit({ maxHp: 5 }) }],
+        newCards: []
       }
     ]);
   });
 
-  it('ignores the adjustments made to a card on the day it is added', async () => {
+  it('records a new card once, as of the end of the day it is added', async () => {
     const { deploy, recentChanges } = setup();
+    const elder = ifrit({ name: 'Elder' });
     await deploy('2026-12-20T10:00:00Z', { ifrit: ifrit() });
-    await deploy('2026-12-20T11:00:00Z', { ifrit: ifrit({ maxHp: 5 }) });
-    expect(await recentChanges()).toEqual([]);
+    await deploy('2026-12-21T10:00:00Z', { ifrit: ifrit(), elder });
+    await deploy('2026-12-21T11:00:00Z', { elder: { ...elder, maxHp: 5 } });
+    // back to how it was added: it is still a new card
+    await deploy('2026-12-21T12:00:00Z', { elder });
 
-    await deploy('2026-12-21T10:00:00Z', { ifrit: ifrit({ maxHp: 4 }) });
-    expect((await recentChanges())[0].changes[0].before.maxHp).toBe(5);
+    expect(await recentChanges()).toEqual([
+      {
+        day: day('2026-12-21'),
+        changes: [],
+        newCards: [{ cardId: 'elder', snapshot: elder }]
+      }
+    ]);
+  });
+
+  it('records the changes made to a new card from the next day', async () => {
+    const { deploy, recentChanges } = setup();
+    const elder = ifrit({ name: 'Elder' });
+    await deploy('2026-12-20T10:00:00Z', { ifrit: ifrit() });
+    await deploy('2026-12-21T10:00:00Z', { elder });
+    await deploy('2026-12-22T10:00:00Z', { elder: { ...elder, maxHp: 5 } });
+
+    expect(await recentChanges()).toEqual([
+      {
+        day: day('2026-12-22'),
+        changes: [{ cardId: 'elder', before: elder, after: { ...elder, maxHp: 5 } }],
+        newCards: []
+      },
+      {
+        day: day('2026-12-21'),
+        changes: [],
+        newCards: [{ cardId: 'elder', snapshot: elder }]
+      }
+    ]);
   });
 
   it('lists the last 14 days, today included', async () => {

@@ -39,14 +39,17 @@ export const balanceSchemas = {
     // midnight UTC of the day the card was first seen
     addedOn: v.number(),
     snapshot: CARD_SNAPSHOT_VALIDATOR
-  }).index('by_card_id', ['cardId']),
+  })
+    .index('by_card_id', ['cardId'])
+    .index('by_added_on', ['addedOn']),
 
   // one row per card and day, however many times the card changed that day
   cardChanges: defineTable({
     cardId: v.string(),
     // midnight UTC
     day: v.number(),
-    before: CARD_SNAPSHOT_VALIDATOR,
+    // null for a card that was added that day
+    before: v.union(CARD_SNAPSHOT_VALIDATOR, v.null()),
     after: CARD_SNAPSHOT_VALIDATOR,
     // set by hand from the dashboard, for a change that isn't worth showing to players, like a typo
     isHidden: v.boolean()

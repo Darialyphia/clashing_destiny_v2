@@ -76,6 +76,7 @@ export type { GetProfileOutput as Profile } from './convex/profile/usecases/getP
 export type { MatchHistoryEntry } from './convex/profile/usecases/getMatchHistory.usecase';
 export type {
   CardChange,
+  NewCard,
   GetRecentCardChangesOutput as RecentCardChanges
 } from './convex/balance/usecases/getRecentCardChanges.usecase';
 export { ONLINE_ROOM_ID } from './convex/presence/presence.constants';

@@ -32,7 +32,7 @@ export class CardChangeRepository {
   async create(input: {
     cardId: string;
     day: number;
-    before: StoredCardSnapshot;
+    before: StoredCardSnapshot | null;
     after: StoredCardSnapshot;
   }) {
     await this.ctx.db.insert('cardChanges', { ...input, isHidden: false });
