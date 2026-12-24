@@ -213,6 +213,9 @@ import { soulGrimoire } from './core/artifacts/soul-grimoire';
 import { betrayal } from './core/secrets/betrayal';
 import { chokingTendrils } from './core/secrets/choking-tendrils';
 import { punish } from './core/secrets/punish';
+import { manaBurn } from './core/secrets/mana-burn';
+import { mindSteal } from './core/secrets/mind-steal';
+import { predation } from './core/secrets/predation';
 import { egg } from './core/minions/egg';
 import { phalanxar } from './core/minions/phalanxar';
 import { veteranSilithar } from './core/minions/veteran-silithar';
@@ -474,6 +477,9 @@ export const coreSet: CardSet = {
     betrayal,
     chokingTendrils,
     punish,
+    manaBurn,
+    mindSteal,
+    predation,
     egg,
     phalanxar,
     veteranSilithar,

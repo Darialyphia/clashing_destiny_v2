@@ -79,6 +79,7 @@ export class CombatSystem
   private _attacker: Attacker | null = null;
   private _defender: AttackTarget | null = null;
   isDefenderRetaliating = false;
+  private isAttackFromEffect = false;
 
   private stateMachine = new CombatStateMachine();
 
@@ -123,6 +124,16 @@ export class CombatSystem
       COMBAT_EVENTS.AFTER_DECLARE_ATTACK,
       new AfterDeclareAttackEvent({ attacker })
     );
+  }
+
+  /**
+   * a regular attack, except that an effect makes it happen instead of a player spending their action on it:
+   * it leaves the initiative as it is
+   */
+  async attackFromEffect(attacker: Attacker, target: AttackTarget) {
+    this.isAttackFromEffect = true;
+    await this.declareAttacker(attacker);
+    await this.declareAttackTarget(target);
   }
 
   get canDefenderRetaliate() {
@@ -217,12 +228,16 @@ export class CombatSystem
       COMBAT_EVENTS.COMBAT_ENDED,
       new CombatEndedEvent({ attacker: this.attacker!, target: this.defender! })
     );
-    if (this.attacker!.shouldSwitchInitiativeAfterAttacking(this.defender!)) {
+    if (
+      !this.isAttackFromEffect &&
+      this.attacker!.shouldSwitchInitiativeAfterAttacking(this.defender!)
+    ) {
       await this.game.turnSystem.switchInitiative();
     }
     this._attacker = null;
     this._defender = null;
     this.isDefenderRetaliating = false;
+    this.isAttackFromEffect = false;
   }
 
   private async abortCombat() {

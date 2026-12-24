@@ -220,6 +220,9 @@ export const cards = {
 "betrayal": "betrayal",
 "choking-tendrils": "choking-tendrils",
 "punish": "punish",
+"mana-burn": "mana-burn",
+"mind-steal": "mind-steal",
+"predation": "predation",
 "egg": "egg",
 "phalanxar": "phalanxar",
 "veteran-silithar": "veteran-silithar",
@@ -509,6 +512,9 @@ export const collectableCards = {
 "betrayal": "betrayal",
 "choking-tendrils": "choking-tendrils",
 "punish": "punish",
+"mana-burn": "mana-burn",
+"mind-steal": "mind-steal",
+"predation": "predation",
 "phalanxar": "phalanxar",
 "veteran-silithar": "veteran-silithar",
 "young-silithar": "young-silithar",
@@ -2048,6 +2054,27 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "ABYSSIAN"
   },
   {
+    "id": "mana-burn",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "mind-steal",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SECRET",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "predation",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "MAGMAR"
+  },
+  {
     "id": "egg",
     "collectable": false,
     "rarity": "token",
@@ -2805,6 +2832,9 @@ export const cardShortIds: Record<string, number> = {
 "betrayal": 245,
 "choking-tendrils": 246,
 "punish": 247,
+"mana-burn": 298,
+"mind-steal": 299,
+"predation": 300,
 "egg": 254,
 "phalanxar": 256,
 "veteran-silithar": 257,
@@ -3174,5 +3204,8 @@ export const cardIdByShortId: Record<number, string> = {
 "294": "entropic-gaze",
 "295": "vaaths-brutality",
 "296": "homeostatic-rebuke",
-"297": "bellow"
+"297": "bellow",
+"298": "mana-burn",
+"299": "mind-steal",
+"300": "predation"
 } as const;

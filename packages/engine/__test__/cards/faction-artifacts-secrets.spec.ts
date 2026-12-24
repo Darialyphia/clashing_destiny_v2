@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CARD_LOCATIONS } from '../../src/card/card.enums';
+import { CARD_KINDS, CARD_LOCATIONS } from '../../src/card/card.enums';
+import { CardAfterPlayEvent } from '../../src/card/card.events';
 import type { ArtifactCard } from '../../src/card/entities/artifact.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SecretCard } from '../../src/card/entities/secret.entity';
@@ -10,6 +11,7 @@ import {
   INTERACTION_STATES,
   SCORING_STEPS
 } from '../../src/game/game.enums';
+import { GAME_EVENTS } from '../../src/game/game.events';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
@@ -715,6 +717,268 @@ describe('Faction artifacts and secrets', () => {
 
       await add(session, p2, BASE);
       expect(shouldPlay()).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Mana Burn', () => {
+    const score = async (session: TestSession, minion: MinionCard) => {
+      const playerId = minion.player.id as TestPlayerId;
+      await giveInitiativeTo(session, playerId);
+      await session.dispatch({
+        type: 'score',
+        payload: { playerId, minionId: minion.id }
+      });
+    };
+
+    it.each([
+      { mana: 8, left: 6, hp: 8 },
+      { mana: 1, left: 0, hp: 9 }
+    ])(
+      'burns up to 2 of the $mana mana left, and deals that much damage',
+      async ({ mana, left, hp }) => {
+        const session = await start();
+        const enemy = await add(session, p2, LEFT);
+        const secret = await setSecret(session, 'mana-burn');
+        session.player2.manaManager.set(mana);
+
+        await score(session, enemy);
+
+        expect(session.player2.mana).toBe(left);
+        expect(enemy.remainingHp).toBe(hp);
+        expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(3);
+        expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      }
+    );
+
+    it('can destroy the enemy, which has scored by then', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
+      await enemy.takeDamage(enemy, new AbilityDamage(1));
+      await setSecret(session, 'mana-burn');
+      session.player2.manaManager.set(5);
+
+      await score(session, enemy);
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.game.scoringSystem.state).toBe(SCORING_STEPS.DECLARE_SCORING);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('stays hidden when the opponent has no mana left, or scores elsewhere', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT);
+      const elsewhere = await add(session, p2, RIGHT);
+      const secret = await setSecret(session, 'mana-burn');
+
+      session.player2.manaManager.set(5);
+      await score(session, elsewhere);
+      expect(session.player2.mana).toBe(5);
+
+      session.player2.manaManager.set(0);
+      await score(session, enemy);
+
+      expect(secret.location).toBe(LEFT);
+      expect(enemy.remainingHp).toBe(10);
+    });
+
+    it('is worth placing for the AI where an enemy is, while its owner has mana', async () => {
+      const session = await start();
+      await add(session, p2, LEFT);
+      const secret = await session.addCardToHand<SecretCard>(p1, 'mana-burn');
+      const valueAt = (zone: typeof LEFT | typeof RIGHT) =>
+        secret.blueprint.aiHints.shouldPlaceAt(session.game, secret, zone);
+
+      session.player2.manaManager.set(3);
+      expect(valueAt(LEFT)).toBeGreaterThan(0);
+      expect(valueAt(RIGHT)).toBe(0);
+
+      session.player2.manaManager.set(0);
+      expect(valueAt(LEFT)).toBe(0);
+    });
+  });
+
+  describe('Mind Steal', () => {
+    const playMinion = async (
+      session: TestSession,
+      playerId: TestPlayerId,
+      index = 0,
+      blueprintId = fragile.id
+    ) => {
+      const minion = await session.addCardToHand<MinionCard>(playerId, blueprintId);
+      await giveInitiativeTo(session, playerId);
+      const playing = session.declarePlay(playerId, minion.id);
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(
+          INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+        )
+      );
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId, id: session.getBoardSpace(playerId, BASE, index).id }
+      });
+      await playing;
+      expect(minion.location).toBe(BASE);
+      return minion;
+    };
+    const getCopies = (session: TestSession) =>
+      session.player1.cardManager.hand.filter(card => card.blueprintId === fragile.id);
+
+    it('adds a copy of the card the opponent plays to the hand', async () => {
+      const session = await start();
+      const secret = await setSecret(session, 'mind-steal');
+
+      const played = await playMinion(session, p2);
+
+      const [copy, ...others] = getCopies(session);
+      expect(others).toHaveLength(0);
+      expect(copy.id).not.toBe(played.id);
+      expect(copy.player.id).toBe(p1);
+      expect(played.player.id).toBe(p2);
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('only triggers once', async () => {
+      const session = await start();
+      await setSecret(session, 'mind-steal');
+
+      await playMinion(session, p2);
+      await playMinion(session, p2, 1);
+
+      expect(getCopies(session)).toHaveLength(1);
+    });
+
+    it('ignores the cards of its owner, and Locations coming into play', async () => {
+      const session = await start();
+      const secret = await setSecret(session, 'mind-steal');
+
+      await playMinion(session, p1);
+      const location = session.game.cardSystem
+        .getAllCardsInPlay()
+        .find(card => card.kind === CARD_KINDS.LOCATION && card.player.id === p2);
+      if (!location) throw new Error('player 2 has no Location in play');
+      await session.game.emit(
+        GAME_EVENTS.CARD_AFTER_PLAY,
+        new CardAfterPlayEvent({ card: location })
+      );
+
+      expect(secret.location).toBe(LEFT);
+    });
+
+    it('stays hidden while the hand is full', async () => {
+      const session = await start();
+      const secret = await setSecret(session, 'mind-steal');
+      while (!session.player1.cardManager.isHandFull) {
+        await session.addCardToHand(p1, fighter.id);
+      }
+
+      await playMinion(session, p2);
+
+      expect(secret.location).toBe(LEFT);
+      expect(getCopies(session)).toHaveLength(0);
+    });
+  });
+
+  describe('Predation', () => {
+    const moveInto = async (
+      session: TestSession,
+      enemy: MinionCard,
+      attacker: MinionCard
+    ) => {
+      await giveInitiativeTo(session, p2);
+      const moving = session.move(p2, enemy.id, LEFT, 0);
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(
+          INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
+        )
+      );
+      await session.dispatch({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1, cardId: attacker.id }
+      });
+      await moving;
+    };
+
+    it('makes the chosen ally attack: the enemy retaliates, the ally is exhausted', async () => {
+      const session = await start();
+      const other = await add(session, p1, LEFT);
+      const ally = await add(session, p1, LEFT, 1);
+      const enemy = await add(session, p2, BASE);
+      const secret = await setSecret(session, 'predation');
+
+      await moveInto(session, enemy, ally);
+
+      expect(enemy.remainingHp).toBe(7);
+      expect(enemy.isExhausted).toBe(false);
+      expect(ally.remainingHp).toBe(7);
+      expect(ally.isExhausted).toBe(true);
+      expect(other.remainingHp).toBe(10);
+      expect(other.isExhausted).toBe(false);
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expectCombatOver(session);
+    });
+
+    it('hands the initiative over once, for the move', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, BASE);
+      await setSecret(session, 'predation');
+
+      await moveInto(session, enemy, ally);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+
+      // the attacks declared afterwards hand it over as usual
+      await ally.wakeUp();
+      await attack(session, ally, enemy);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p2);
+    });
+
+    it('can destroy both minions', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, fragile.id);
+      const enemy = await add(session, p2, BASE, 0, fragile.id);
+      await setSecret(session, 'predation');
+
+      await moveInto(session, enemy, ally);
+
+      expect(ally.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expectCombatOver(session);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('stays hidden without a ready ally there, or when moving elsewhere', async () => {
+      const session = await start();
+      await add(session, p1, RIGHT);
+      const exhausted = await add(session, p1, LEFT);
+      await exhausted.exhaust();
+      const first = await add(session, p2, BASE);
+      const second = await add(session, p2, BASE, 1);
+      const secret = await setSecret(session, 'predation');
+
+      await giveInitiativeTo(session, p2);
+      await session.move(p2, first.id, LEFT, 0);
+      await giveInitiativeTo(session, p2);
+      await session.move(p2, second.id, RIGHT, 0);
+
+      expect(secret.location).toBe(LEFT);
+      expect(first.remainingHp).toBe(10);
+      expect(second.remainingHp).toBe(10);
+    });
+
+    it('is worth placing for the AI where a ready ally wins against an enemy', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const secret = await session.addCardToHand<SecretCard>(p1, 'predation');
+      const valueAt = (zone: typeof LEFT | typeof RIGHT) =>
+        secret.blueprint.aiHints.shouldPlaceAt(session.game, secret, zone);
+      expect(valueAt(LEFT)).toBe(0);
+
+      await add(session, p2, BASE, 0, fragile.id);
+      expect(valueAt(LEFT)).toBeGreaterThan(0);
+      expect(valueAt(RIGHT)).toBe(0);
+
+      await ally.exhaust();
+      expect(valueAt(LEFT)).toBe(0);
     });
   });
 

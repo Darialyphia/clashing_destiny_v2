@@ -52,6 +52,7 @@ export class SecretCard extends Card<
       options
     );
     this.wrappedHandler = this.wrappedHandler.bind(this);
+    this.onLeaveBoard = this.onLeaveBoard.bind(this);
   }
 
   get upfrontCost(): number {
@@ -165,12 +166,7 @@ export class SecretCard extends Card<
 
   async onLeaveBoard(event: CardChangeLocationEvent) {
     if (!event.data.card.equals(this)) return;
-    if (
-      this.location !== CARD_LOCATIONS.LEFT_BATTLEFIELD &&
-      this.location !== CARD_LOCATIONS.RIGHT_BATTLEFIELD
-    ) {
-      return;
-    }
+    if (this.isOnBoard) return;
 
     this.game.off(this.blueprint.trigger.eventName, this.wrappedHandler as any);
     this.game.off(CARD_EVENTS.CARD_AFTER_CHANGE_LOCATION, this.onLeaveBoard);
