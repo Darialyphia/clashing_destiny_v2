@@ -12,6 +12,7 @@ import { giftSchemas } from './gift/gift.schemas';
 import { cosmeticSchemas } from './cosmetic/cosmetic.schemas';
 import { currencySchemas } from './currency/currency.schemas';
 import { tutorialSchemas } from './tutorial/tutorial.schemas';
+import { balanceSchemas } from './balance/balance.schemas';
 
 export default defineSchema({
   ...authSchemas,
@@ -25,5 +26,6 @@ export default defineSchema({
   ...giftSchemas,
   ...cosmeticSchemas,
   ...currencySchemas,
-  ...tutorialSchemas
+  ...tutorialSchemas,
+  ...balanceSchemas
 });

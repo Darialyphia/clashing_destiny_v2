@@ -10,6 +10,8 @@
 
 import type * as auth from "../auth.js";
 import type * as auth_passwordReset from "../auth/passwordReset.js";
+import type * as balance from "../balance.js";
+import type * as balance_hasBalanceChange from "../balance/hasBalanceChange.js";
 import type * as card_boosterPackPurchase from "../card/boosterPackPurchase.js";
 import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
@@ -73,6 +75,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   "auth/passwordReset": typeof auth_passwordReset;
+  balance: typeof balance;
+  "balance/hasBalanceChange": typeof balance_hasBalanceChange;
   "card/boosterPackPurchase": typeof card_boosterPackPurchase;
   "card/cardCopies": typeof card_cardCopies;
   cards: typeof cards;

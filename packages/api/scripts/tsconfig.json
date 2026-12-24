@@ -1,0 +1,9 @@
+{
+  // the scripts run on node with the sources of the engine, which need a more recent lib than what Convex supports
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "dom"]
+  },
+  "include": ["./**/*"],
+  "exclude": []
+}

@@ -26,6 +26,7 @@ import * as tutorialProviders from '../tutorial/tutorial.providers';
 import * as profileProviders from '../profile/profile.providers';
 import * as emailProviders from '../email/email.providers';
 import * as presenceProviders from '../presence/presence.providers';
+import * as balanceProviders from '../balance/balance.providers';
 
 export type Dependency<T> = { resolver: Resolver<T>; eager?: boolean };
 export type DependenciesMap = Record<string, Dependency<any>>;
@@ -70,7 +71,8 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
     ...shopProviders.queryDependencies,
     ...tutorialProviders.queryDependencies,
     ...profileProviders.queryDependencies,
-    ...presenceProviders.queryDependencies
+    ...presenceProviders.queryDependencies,
+    ...balanceProviders.queryDependencies
   } as const satisfies DependenciesMap;
 
   return deps;
@@ -109,7 +111,8 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     ...shopProviders.mutationDependencies,
     ...tutorialProviders.mutationDependencies,
     ...profileProviders.mutationDependencies,
-    ...emailProviders.mutationDependencies
+    ...emailProviders.mutationDependencies,
+    ...balanceProviders.mutationDependencies
   } as const satisfies DependenciesMap;
 
   return deps;

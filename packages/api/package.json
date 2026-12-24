@@ -6,15 +6,17 @@
     "dev": "convex dev",
     "predev": "convex dev --run init --until-success",
     "codegen": "convex codegen",
-    "deploy": "convex deploy && npx convex run migrations:runAll --prod",
+    "deploy": "convex deploy && npx convex run migrations:runAll --prod && npm run record-cards -- --prod",
+    "record-cards": "tsx ./scripts/record-cards.ts",
     "convex": "convex",
     "migrate": "convex run migrations:runAll",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit && tsc --noEmit --project scripts",
     "test": "vitest"
   },
   "devDependencies": {
     "@game/tsconfig": "*",
     "eslint-config-daria": "*",
+    "tsx": "^4.20.6",
     "vitest": "^2.1.9"
   },
   "dependencies": {

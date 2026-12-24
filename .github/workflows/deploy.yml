@@ -4,6 +4,10 @@ on:
     branches:
       - main
 
+# one at a time, or an older deploy could finish last and record its cards as the latest ones
+concurrency:
+  group: deploy
+
 jobs:
   deploy-convex:
     runs-on: ubuntu-latest

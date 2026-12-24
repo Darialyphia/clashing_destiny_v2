@@ -7,6 +7,7 @@ import { useGifts } from '@/player/composables/useGifts.js';
 import PlayerCurrencies from '@/player/components/PlayerCurrencies.vue';
 import BoosterPacksLink from '@/card/components/pack/BoosterPacksLink.vue';
 import SettingsMenu from '@/player/components/SettingsMenu.vue';
+import BalanceChanges from '@/balance/components/BalanceChanges.vue';
 
 const emit = defineEmits<{ enterOverworld: [] }>();
 
@@ -25,6 +26,8 @@ const unclaimedGiftsCount = computed(() => {
     <MainMenu />
 
     <BoosterPacksLink />
+
+    <BalanceChanges class="balance-changes" />
 
     <PlayerBadge
       v-if="me"
@@ -84,6 +87,18 @@ const unclaimedGiftsCount = computed(() => {
     filter: brightness(1.3);
   }
 }
+/* between the currencies and the overworld button, next to the side menu */
+.balance-changes {
+  position: absolute;
+  top: var(--size-11);
+  right: calc(var(--size-8) + var(--size-11));
+  max-height: calc(100dvh - var(--size-11) - var(--size-12));
+  /* it would cover the menu and the booster packs */
+  @media (width < 78rem) {
+    display: none;
+  }
+}
+
 .gifts {
   width: 32px;
   height: 32px;
