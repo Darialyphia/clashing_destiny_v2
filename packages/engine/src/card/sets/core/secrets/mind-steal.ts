@@ -21,7 +21,7 @@ export const mindSteal = defineSecretBlueprint({
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.EPIC,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 2,
   level: 3,
   exp: 1,
