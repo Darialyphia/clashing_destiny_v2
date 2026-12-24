@@ -274,6 +274,12 @@ import { trinityOath } from './core/spells/trinity-oath';
 import { lastingJudgment } from './core/spells/lasting-judgment';
 import { divineBond } from './core/spells/divine-bond';
 import { beamShock } from './core/spells/beam-shock';
+import { accumulonimbus } from './core/spells/accumulonimbus';
+import { burdenOfKnowledge } from './core/spells/burden-of-knowledge';
+import { divineSpark } from './core/spells/divine-spark';
+import { equalityConstraint } from './core/spells/equality-constraint';
+import { innerOasis } from './core/spells/inner-oasis';
+import { rashasCurse } from './core/spells/rashas-curse';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -552,6 +558,12 @@ export const coreSet: CardSet = {
     substitution,
     sunstrike,
     trinityOath,
-    twilightReiki
+    twilightReiki,
+    accumulonimbus,
+    burdenOfKnowledge,
+    divineSpark,
+    equalityConstraint,
+    innerOasis,
+    rashasCurse
   ]
 };

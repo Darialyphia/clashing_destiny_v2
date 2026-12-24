@@ -281,6 +281,12 @@ export const cards = {
 "sunstrike": "sunstrike",
 "trinity-oath": "trinity-oath",
 "twilight-reiki": "twilight-reiki",
+"accumulonimbus": "accumulonimbus",
+"burden-of-knowledge": "burden-of-knowledge",
+"divine-spark": "divine-spark",
+"equality-constraint": "equality-constraint",
+"inner-oasis": "inner-oasis",
+"rashas-curse": "rashas-curse",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -586,7 +592,13 @@ export const collectableCards = {
 "substitution": "substitution",
 "sunstrike": "sunstrike",
 "trinity-oath": "trinity-oath",
-"twilight-reiki": "twilight-reiki"
+"twilight-reiki": "twilight-reiki",
+"accumulonimbus": "accumulonimbus",
+"burden-of-knowledge": "burden-of-knowledge",
+"divine-spark": "divine-spark",
+"equality-constraint": "equality-constraint",
+"inner-oasis": "inner-oasis",
+"rashas-curse": "rashas-curse"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2509,6 +2521,48 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "SONGHAI"
+  },
+  {
+    "id": "accumulonimbus",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "burden-of-knowledge",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "divine-spark",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "equality-constraint",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "inner-oasis",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "rashas-curse",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VETRUVIAN"
   }
 ],
 "TUTORIAL": [
@@ -3028,6 +3082,12 @@ export const cardShortIds: Record<string, number> = {
 "sunstrike": 313,
 "trinity-oath": 314,
 "twilight-reiki": 315,
+"accumulonimbus": 316,
+"burden-of-knowledge": 317,
+"divine-spark": 318,
+"equality-constraint": 319,
+"inner-oasis": 320,
+"rashas-curse": 321,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3372,5 +3432,11 @@ export const cardIdByShortId: Record<number, string> = {
 "312": "substitution",
 "313": "sunstrike",
 "314": "trinity-oath",
-"315": "twilight-reiki"
+"315": "twilight-reiki",
+"316": "accumulonimbus",
+"317": "burden-of-knowledge",
+"318": "divine-spark",
+"319": "equality-constraint",
+"320": "inner-oasis",
+"321": "rashas-curse"
 } as const;
