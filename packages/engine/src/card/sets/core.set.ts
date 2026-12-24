@@ -259,6 +259,9 @@ import { homeostaticRebuke } from './core/spells/homeostatic-rebuke';
 import { bellow } from './core/spells/bellow';
 import { skywing } from './core/minions/skywing';
 import { lodestar } from './core/minions/lodestar';
+import { adamantineClaws } from './core/artifacts/adamantine-claws';
+import { godhammer } from './core/artifacts/godhammer';
+import { rageReactor } from './core/artifacts/rage-reactor';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -522,6 +525,9 @@ export const coreSet: CardSet = {
     homeostaticRebuke,
     bellow,
     skywing,
-    lodestar
+    lodestar,
+    adamantineClaws,
+    godhammer,
+    rageReactor
   ]
 };

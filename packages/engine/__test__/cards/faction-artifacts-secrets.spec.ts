@@ -11,6 +11,7 @@ import {
   INTERACTION_STATES,
   SCORING_STEPS
 } from '../../src/game/game.enums';
+import { getHatchling } from '../../src/card/egg-utils';
 import { GAME_EVENTS } from '../../src/game/game.events';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
@@ -439,6 +440,237 @@ describe('Faction artifacts and secrets', () => {
 
       await addToDiscardPile(session, 'blood-siren');
       expect(grimoire.canUseAbility(abilityId)).toBe(true);
+    });
+  });
+
+  describe('Adamantine Claws', () => {
+    it('gives 1 more attack for each durability lost', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const claws = await equip(session, 'adamantine-claws', ally);
+      expect(ally.atk).toBe(4);
+
+      await ally.takeDamage(ally, new AbilityDamage(1));
+      expect(ally.atk).toBe(5);
+      await ally.takeDamage(ally, new AbilityDamage(1));
+      expect(ally.atk).toBe(6);
+      await claws.gainDurability(1);
+      expect(ally.atk).toBe(5);
+
+      await claws.loseDurability(2);
+      expect(claws.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(ally.atk).toBe(3);
+    });
+
+    it('retaliates with the attack gained from being attacked', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT);
+      await equip(session, 'adamantine-claws', ally);
+
+      await attack(session, enemy, ally);
+
+      expect(ally.remainingHp).toBe(7);
+      expect(enemy.remainingHp).toBe(5);
+    });
+
+    it('retaliates without the bonus when the attack breaks it', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT);
+      const claws = await equip(session, 'adamantine-claws', ally);
+      await claws.loseDurability(2);
+
+      await attack(session, enemy, ally);
+
+      expect(claws.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(enemy.remainingHp).toBe(7);
+    });
+
+    it('keeps its bonus when equipped to another minion', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const other = await add(session, p1, LEFT, 1);
+      const claws = await equip(session, 'adamantine-claws', ally);
+      await claws.loseDurability(1);
+
+      await giveInitiativeTo(session, p1);
+      const using = session.useAbility(p1, claws.id, 'adamantine-claws-equip');
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(
+          INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
+        )
+      );
+      await session.dispatch({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1, cardId: other.id }
+      });
+      await using;
+
+      expect([ally.atk, other.atk]).toEqual([3, 5]);
+    });
+
+    it('describes its current bonus', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const claws = await equip(session, 'adamantine-claws', ally);
+      await claws.loseDurability(1);
+
+      expect(
+        ally.modifiers.get('adamantine-claws-atk-buff')?.serialize().description
+      ).toBe('+2 attack');
+    });
+  });
+
+  describe('Godhammer', () => {
+    const getEggs = (session: TestSession) =>
+      session.player1.minions.filter(minion => minion.blueprintId === 'egg');
+
+    const setup = async (victimId = fragile.id) => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const victim = await add(session, p2, LEFT, 0, victimId);
+      const hammer = await equip(session, 'godhammer', ally);
+      return { session, ally, victim, hammer };
+    };
+
+    it('lays an Egg of the destroyed minion, hatching for its owner', async () => {
+      const { session, ally, victim } = await setup();
+      expect(ally.atk).toBe(5);
+
+      await attack(session, ally, victim);
+
+      expect(victim.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getEggs(session).map(egg => egg.location)).toEqual([BASE]);
+
+      await nextTurn(session);
+      expect(getEggs(session)).toEqual([]);
+      const hatchlings = session.player1.minions.filter(
+        minion => minion.blueprintId === fragile.id
+      );
+      expect(hatchlings).toHaveLength(1);
+      expect(hatchlings[0].isExhausted).toBe(false);
+      expect(hatchlings[0].remainingHp).toBe(3);
+    });
+
+    it('lays an Egg of the same minion when it destroys an Egg', async () => {
+      const { session, ally, victim } = await setup('young-silithar');
+      await victim.destroy(victim);
+      const [enemyEgg] = session.player2.minions;
+      expect(enemyEgg.blueprintId).toBe('egg');
+
+      await attack(session, ally, enemyEgg);
+
+      const [egg] = getEggs(session);
+      expect(getHatchling(egg)?.id).toBe('young-silithar');
+    });
+
+    it('lays nothing when it kills by retaliating', async () => {
+      const { session, ally, victim } = await setup();
+
+      await attack(session, victim, ally);
+
+      expect(victim.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getEggs(session)).toEqual([]);
+    });
+
+    it('lays nothing when the retaliation breaks it', async () => {
+      const { session, ally, victim, hammer } = await setup();
+      await hammer.loseDurability(1);
+
+      await attack(session, ally, victim);
+
+      expect(victim.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(hammer.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getEggs(session)).toEqual([]);
+    });
+
+    it('makes the AI value the kills that lay an Egg', async () => {
+      const { session, ally, victim, hammer } = await setup();
+      const evaluateAttack = () =>
+        session.game.aiEvaluation.evaluate('attack', 0, {
+          player: session.player1,
+          attacker: ally,
+          target: victim
+        });
+      expect(evaluateAttack()).toBeGreaterThan(0);
+
+      await hammer.loseDurability(1);
+      expect(evaluateAttack()).toBe(0);
+    });
+  });
+
+  it.each(['dynasty-standard', 'soul-grimoire', 'rage-reactor'])(
+    'readies %s at the start of the turn',
+    async blueprintId => {
+      const session = await start();
+      const artifact = await addArtifact(session, blueprintId);
+      await artifact.exhaust();
+
+      await nextTurn(session);
+
+      expect(artifact.isExhausted).toBe(false);
+    }
+  );
+
+  describe('Rage Reactor', () => {
+    const abilityId = 'rage-reactor-ability';
+    const overheat = async (session: TestSession, reactor: ArtifactCard) => {
+      await giveInitiativeTo(session, p1);
+      const using = session.useAbility(p1, reactor.id, abilityId);
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(
+          INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+        )
+      );
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: session.getBoardSpace(p1, LEFT, 0).id }
+      });
+      await using;
+    };
+
+    it('damages every minion there and gives mana for the surviving allies', async () => {
+      const session = await start();
+      const survivor = await add(session, p1, LEFT);
+      const shielded = await add(session, p1, LEFT, 1);
+      await shielded.modifiers.add(new ShieldModifier(session.game, shielded));
+      const dying = await add(session, p1, LEFT, 2, fragile.id);
+      await dying.takeDamage(dying, new AbilityDamage(2));
+      const enemy = await add(session, p2, LEFT);
+      const elsewhere = await add(session, p1, RIGHT);
+      const reactor = await addArtifact(session, 'rage-reactor');
+      const { mana } = session.player1;
+      const gainMana = vi.spyOn(session.player1, 'gainMana');
+
+      await overheat(session, reactor);
+
+      expect(survivor.remainingHp).toBe(9);
+      expect(shielded.remainingHp).toBe(10);
+      expect(dying.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(enemy.remainingHp).toBe(9);
+      expect(elsewhere.remainingHp).toBe(10);
+      // it costs 1 mana, given back by the only ally that was damaged and survived
+      expect(gainMana.mock.calls).toEqual([[1]]);
+      expect(session.player1.mana).toBe(mana);
+      expect(reactor.remainingDurability).toBe(2);
+      expect(reactor.isExhausted).toBe(true);
+    });
+
+    it('needs a minion at a battlefield, and is destroyed after 3 uses', async () => {
+      const session = await start();
+      const reactor = await addArtifact(session, 'rage-reactor');
+      await giveInitiativeTo(session, p1);
+      expect(reactor.canUseAbility(abilityId)).toBe(false);
+
+      await add(session, p1, LEFT);
+      expect(reactor.canUseAbility(abilityId)).toBe(true);
+
+      for (let i = 0; i < 3; i++) {
+        await overheat(session, reactor);
+        await nextTurn(session);
+      }
+      expect(reactor.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
   });
 

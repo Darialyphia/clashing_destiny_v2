@@ -198,7 +198,7 @@ export class Player
   }
 
   get allCardsInPlay() {
-    return [...this.minionsInBase, ...this.minionsInBattlefield].filter(isDefined);
+    return this.boardSide.allSpaces.map(space => space.card).filter(isDefined);
   }
 
   get enemyMinions() {

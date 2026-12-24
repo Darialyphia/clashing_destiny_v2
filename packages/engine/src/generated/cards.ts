@@ -266,6 +266,9 @@ export const cards = {
 "bellow": "bellow",
 "skywing": "skywing",
 "lodestar": "lodestar",
+"adamantine-claws": "adamantine-claws",
+"godhammer": "godhammer",
+"rage-reactor": "rage-reactor",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -556,7 +559,10 @@ export const collectableCards = {
 "homeostatic-rebuke": "homeostatic-rebuke",
 "bellow": "bellow",
 "skywing": "skywing",
-"lodestar": "lodestar"
+"lodestar": "lodestar",
+"adamantine-claws": "adamantine-claws",
+"godhammer": "godhammer",
+"rage-reactor": "rage-reactor"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2374,6 +2380,27 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "legendary",
     "kind": "MINION",
     "factionId": "NEUTRAL"
+  },
+  {
+    "id": "adamantine-claws",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "godhammer",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "ARTIFACT",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "rage-reactor",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "MAGMAR"
   }
 ],
 "TUTORIAL": [
@@ -2878,6 +2905,9 @@ export const cardShortIds: Record<string, number> = {
 "bellow": 297,
 "skywing": 289,
 "lodestar": 290,
+"adamantine-claws": 301,
+"godhammer": 302,
+"rage-reactor": 303,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3207,5 +3237,8 @@ export const cardIdByShortId: Record<number, string> = {
 "297": "bellow",
 "298": "mana-burn",
 "299": "mind-steal",
-"300": "predation"
+"300": "predation",
+"301": "adamantine-claws",
+"302": "godhammer",
+"303": "rage-reactor"
 } as const;
