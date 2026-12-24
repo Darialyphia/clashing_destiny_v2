@@ -287,6 +287,12 @@ export const cards = {
 "equality-constraint": "equality-constraint",
 "inner-oasis": "inner-oasis",
 "rashas-curse": "rashas-curse",
+"shadow-blossom": "shadow-blossom",
+"corporeal-cadence": "corporeal-cadence",
+"deathfire-crescendo": "deathfire-crescendo",
+"nether-summoning": "nether-summoning",
+"shadow-nova": "shadow-nova",
+"void-steal": "void-steal",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -598,7 +604,13 @@ export const collectableCards = {
 "divine-spark": "divine-spark",
 "equality-constraint": "equality-constraint",
 "inner-oasis": "inner-oasis",
-"rashas-curse": "rashas-curse"
+"rashas-curse": "rashas-curse",
+"shadow-blossom": "shadow-blossom",
+"corporeal-cadence": "corporeal-cadence",
+"deathfire-crescendo": "deathfire-crescendo",
+"nether-summoning": "nether-summoning",
+"shadow-nova": "shadow-nova",
+"void-steal": "void-steal"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2563,6 +2575,48 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "VETRUVIAN"
+  },
+  {
+    "id": "shadow-blossom",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "corporeal-cadence",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "deathfire-crescendo",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "nether-summoning",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "shadow-nova",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "void-steal",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "ABYSSIAN"
   }
 ],
 "TUTORIAL": [
@@ -3088,6 +3142,12 @@ export const cardShortIds: Record<string, number> = {
 "equality-constraint": 319,
 "inner-oasis": 320,
 "rashas-curse": 321,
+"shadow-blossom": 322,
+"corporeal-cadence": 323,
+"deathfire-crescendo": 324,
+"nether-summoning": 325,
+"shadow-nova": 326,
+"void-steal": 327,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3438,5 +3498,11 @@ export const cardIdByShortId: Record<number, string> = {
 "318": "divine-spark",
 "319": "equality-constraint",
 "320": "inner-oasis",
-"321": "rashas-curse"
+"321": "rashas-curse",
+"322": "shadow-blossom",
+"323": "corporeal-cadence",
+"324": "deathfire-crescendo",
+"325": "nether-summoning",
+"326": "shadow-nova",
+"327": "void-steal"
 } as const;

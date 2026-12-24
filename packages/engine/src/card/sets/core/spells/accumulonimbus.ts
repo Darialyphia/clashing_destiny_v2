@@ -91,7 +91,7 @@ export const accumulonimbus: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 3,
   exp: 1,

@@ -280,6 +280,12 @@ import { divineSpark } from './core/spells/divine-spark';
 import { equalityConstraint } from './core/spells/equality-constraint';
 import { innerOasis } from './core/spells/inner-oasis';
 import { rashasCurse } from './core/spells/rashas-curse';
+import { shadowBlossom } from './core/spells/shadow-blossom';
+import { corporealCadence } from './core/spells/corporeal-cadence';
+import { deathfireCrescendo } from './core/spells/deathfire-crescendo';
+import { netherSummoning } from './core/spells/nether-summoning';
+import { shadowNova } from './core/spells/shadow-nova';
+import { voidSteal } from './core/spells/void-steal';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -564,6 +570,12 @@ export const coreSet: CardSet = {
     divineSpark,
     equalityConstraint,
     innerOasis,
-    rashasCurse
+    rashasCurse,
+    shadowBlossom,
+    corporealCadence,
+    deathfireCrescendo,
+    netherSummoning,
+    shadowNova,
+    voidSteal
   ]
 };

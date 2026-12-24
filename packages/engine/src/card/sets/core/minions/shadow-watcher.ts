@@ -59,19 +59,23 @@ export const shadowWatcher: MinionBlueprint = {
             eventName: GAME_EVENTS.CARD_AFTER_DESTROY,
             filter: event => isAllyOfMine(event.data.card),
             async handler() {
-              await game.emit(
-                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-                new CardEffectTriggeredEvent({
-                  card,
-                  message: 'Shadow Watcher grows stronger.'
-                })
-              );
-              await card.modifiers.add(
-                new SimpleStatsBuffModifier('shadow-watcher-buff', game, card, {
-                  isUnique: false,
-                  ...CONFIG.BUFF
-                })
-              );
+              // scheduling makes sure it doew grow in the middle of an AOE resolving
+              await game.inputSystem.schedule(async () => {
+                if (!card.isOnBoard) return;
+                await game.emit(
+                  GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                  new CardEffectTriggeredEvent({
+                    card,
+                    message: 'Shadow Watcher grows stronger.'
+                  })
+                );
+                await card.modifiers.add(
+                  new SimpleStatsBuffModifier('shadow-watcher-buff', game, card, {
+                    isUnique: false,
+                    ...CONFIG.BUFF
+                  })
+                );
+              });
             }
           }),
           // losing another ally is softened by the stats it gives me

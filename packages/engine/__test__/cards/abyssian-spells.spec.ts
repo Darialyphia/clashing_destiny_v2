@@ -601,4 +601,254 @@ describe('Abyssian spells', () => {
       );
     });
   });
+
+  const influenceOf = (session: TestSession) => [
+    session.player1.boardSide.leftBattlefield.commandmentScore,
+    session.player2.boardSide.leftBattlefield.commandmentScore
+  ];
+
+  const addToDiscard = async (session: TestSession, blueprintId: string) => {
+    const card = await session.addCardToHand<MinionCard>(p1, blueprintId);
+    await card.sendToDiscardPile();
+    return card;
+  };
+
+  describe('Shadow Blossom', () => {
+    it('hits 3 times, the same minion or different ones', async () => {
+      const session = await start();
+      const ally = await add(session, p1, 'base', 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'shadow-blossom', enemy, ally, enemy);
+      expect([ally, enemy].map(damageTaken)).toEqual([1, 2]);
+    });
+
+    it.each([
+      ['cancelling', { type: 'cancelInteraction', payload: { playerId: p1 } }],
+      ['running out of time', { type: 'interactionTimeout', payload: { playerId: p1 } }]
+    ] as const)('stops after a hit when %s', async (_name, input) => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      const spell = await session.addCardToHand<SpellCard>(p1, 'shadow-blossom');
+      await giveInitiativeTo(session, p1);
+      const playing = session.declarePlay(p1, spell.id);
+      const selection = await waitForSelection(session, undefined);
+      await session.dispatch({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1, cardId: enemy.id }
+      });
+      await waitForSelection(session, selection);
+      await session.dispatch(input);
+      await playing;
+      expect(damageTaken(enemy)).toBe(1);
+      expect(spell.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.interaction.state).toBe(INTERACTION_STATES.IDLE);
+    });
+
+    it('stops when there is no minion left', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, 'wraithling');
+      await cast(session, 'shadow-blossom', enemy);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('makes the AI split the hits to destroy the most, and spare its allies', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, 'wraithling');
+      const healthy = await add(session, p2, LEFT, 0);
+      const first = await add(session, p2, LEFT, 1);
+      const second = await add(session, p2, LEFT, 2);
+      await hurt(first, 2);
+      await hurt(second, 3);
+      const picked = await castWithAI(session, 'shadow-blossom');
+      expect(picked.sort()).toEqual([first.id, first.id, second.id].sort());
+      expect(damageTaken(healthy)).toBe(0);
+    });
+  });
+
+  describe('Corporeal Cadence', () => {
+    it('damages a minion and readies it, ally or enemy', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      for (const minion of [ally, enemy]) {
+        await minion.exhaust();
+        await cast(session, 'corporeal-cadence', minion);
+        expect(damageTaken(minion)).toBe(2);
+        expect(minion.isExhausted).toBe(false);
+      }
+    });
+
+    it('destroys a minion with 2 Health or less', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      await hurt(enemy, 2);
+      await cast(session, 'corporeal-cadence', enemy);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('makes the AI ready an ally that survives it, or finish off an enemy', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, 'lilithe-blightchaser');
+      const frail = await add(session, p1, LEFT, 1, 'wraithling');
+      const enemy = await add(session, p2, LEFT, 0, 'lilithe-blightchaser');
+      for (const minion of [ally, frail, enemy]) await minion.exhaust();
+      expect(await castWithAI(session, 'corporeal-cadence')).toEqual([ally.id]);
+
+      await hurt(enemy, 3);
+      expect(await castWithAI(session, 'corporeal-cadence')).toEqual([enemy.id]);
+    });
+  });
+
+  describe('Deathfire Crescendo', () => {
+    it('is cast again as long as it kills a minion there', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, 'wraithling');
+      const enemies = await Promise.all(
+        [0, 1, 2].map(index => add(session, p2, LEFT, index))
+      );
+      const away = await add(session, p2, RIGHT, 0, 'wraithling');
+      await hurt(enemies[0], 2);
+      await cast(session, 'deathfire-crescendo', spaceAt(session, LEFT));
+      // the Wraithling dies first, then the 2 Health enemy, then nobody
+      expect(ally.isOnBoard).toBe(false);
+      expect(enemies[0].isOnBoard).toBe(false);
+      expect(enemies.slice(1).map(damageTaken)).toEqual([3, 3]);
+      expect(away.isOnBoard).toBe(true);
+    });
+
+    it('stops when nobody dies', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await hurt(enemy, 2);
+      await cast(session, 'deathfire-crescendo', spaceAt(session, LEFT));
+      expect([ally, enemy].map(damageTaken)).toEqual([1, 3]);
+    });
+
+    it('makes an ally Shadow Watcher grow only once it is over', async () => {
+      const session = await start();
+      const watcher = await add(session, p1, LEFT, 0, 'shadow-watcher');
+      await add(session, p1, LEFT, 1, 'wraithling');
+      await cast(session, 'deathfire-crescendo', spaceAt(session, LEFT));
+      expect(watcher.isOnBoard).toBe(false);
+    });
+
+    it('makes the AI see the whole chain', async () => {
+      const session = await start();
+      for (const [index, damage] of [3, 2, 1].entries()) {
+        await hurt(await add(session, p2, LEFT, index), damage);
+        await add(session, p2, RIGHT, index);
+      }
+      expect(await evaluatePlay(session, 'deathfire-crescendo')).toBeGreaterThan(0);
+      await castWithAI(session, 'deathfire-crescendo');
+      expect(
+        session.player2.minions.filter(minion => minion.location === LEFT)
+      ).toHaveLength(0);
+    });
+  });
+
+  describe('Nether Summoning', () => {
+    it('puts a minion costing up to 2 more in the place of the destroyed one, ready', async () => {
+      const session = await start();
+      const sacrifice = await add(session, p1, LEFT, 1, 'wraithling');
+      const watcher = await addToDiscard(session, 'shadow-watcher');
+      await addToDiscard(session, 'furiosa');
+      await cast(session, 'nether-summoning', sacrifice);
+      expect(sacrifice.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(spaceAt(session, LEFT, 1).card?.id).toBe(watcher.id);
+      expect(watcher.isExhausted).toBe(false);
+    });
+
+    it('lets the player choose, and never brings back the destroyed minion', async () => {
+      const session = await start();
+      const sacrifice = await add(session, p1, LEFT, 0, 'shadow-watcher');
+      await addToDiscard(session, 'wraithling');
+      const best = await addToDiscard(session, 'klaxon');
+      expect(await castWithAI(session, 'nether-summoning')).toHaveLength(2);
+      expect(spaceAt(session, LEFT, 0).card?.id).toBe(best.id);
+      expect(sacrifice.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('needs something to summon', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, 'wraithling');
+      const spell = await session.addCardToHand<SpellCard>(p1, 'nether-summoning');
+      await addToDiscard(session, 'furiosa');
+      expect(spell.canPlay()).toBe(false);
+      await addToDiscard(session, 'shadow-watcher');
+      expect(spell.canPlay()).toBe(true);
+    });
+  });
+
+  describe('Void Steal', () => {
+    it('moves 1 influence from each enemy to the ally facing it, this turn only', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, 'klaxon');
+      const enemy = await add(session, p2, LEFT, 0, 'klaxon');
+      const alone = await add(session, p1, LEFT, 1, 'klaxon');
+      const unopposed = await add(session, p2, LEFT, 2, 'klaxon');
+      const away = await add(session, p2, RIGHT, 0, 'klaxon');
+      await add(session, p1, RIGHT, 0, 'klaxon');
+      const influences = () =>
+        [ally, enemy, alone, unopposed, away].map(minion => minion.commandment);
+
+      await cast(session, 'void-steal', spaceAt(session, LEFT));
+      expect(influences()).toEqual([3, 1, 2, 2, 2]);
+      await cast(session, 'void-steal', spaceAt(session, LEFT));
+      expect(influences()).toEqual([4, 0, 2, 2, 2]);
+      await nextTurn(session);
+      expect(influences()).toEqual([2, 2, 2, 2, 2]);
+    });
+
+    it('needs an ally facing an enemy with influence to steal', async () => {
+      const session = await start();
+      const spell = await session.addCardToHand<SpellCard>(p1, 'void-steal');
+      await add(session, p1, LEFT, 0, 'klaxon');
+      await add(session, p2, LEFT, 1, 'klaxon');
+      await add(session, p1, RIGHT, 0, 'klaxon');
+      await add(session, p2, RIGHT, 0, 'egg');
+      expect(spell.canPlay()).toBe(false);
+      await add(session, p2, LEFT, 0, 'klaxon');
+      expect(spell.canPlay()).toBe(true);
+    });
+
+    it('is only worth it for the AI while the minions can still score', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, 'klaxon');
+      const enemy = await add(session, p2, LEFT, 0, 'klaxon');
+      expect(await evaluatePlay(session, 'void-steal')).toBeGreaterThan(0);
+      await ally.exhaust();
+      await enemy.exhaust();
+      expect(await evaluatePlay(session, 'void-steal')).toBeLessThanOrEqual(0);
+    });
+  });
+
+  describe('Shadow Nova', () => {
+    it('turns the influence there into damage to all enemies there', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemies = await Promise.all(
+        [0, 1].map(index => add(session, p2, LEFT, index))
+      );
+      const away = await add(session, p2, RIGHT, 0);
+      await session.player1.boardSide.leftBattlefield.gainScore(3);
+      await session.player2.boardSide.leftBattlefield.gainScore(4);
+      await cast(session, 'shadow-nova', spaceAt(session, LEFT));
+      expect(influenceOf(session)).toEqual([0, 4]);
+      expect([...enemies, ally, away].map(damageTaken)).toEqual([3, 3, 0, 0]);
+    });
+
+    it('needs influence, and the AI does not waste it', async () => {
+      const session = await start();
+      const spell = await session.addCardToHand<SpellCard>(p1, 'shadow-nova');
+      expect(spell.canPlay()).toBe(false);
+      await session.player1.boardSide.leftBattlefield.gainScore(4);
+      expect(spell.canPlay()).toBe(true);
+      expect(await evaluatePlay(session, 'shadow-nova')).toBeLessThanOrEqual(0);
+      await session.player2.boardSide.leftBattlefield.gainScore(9);
+      await add(session, p2, LEFT, 0);
+      await add(session, p2, LEFT, 1);
+      expect(await evaluatePlay(session, 'shadow-nova')).toBeGreaterThan(0);
+    });
+  });
 });
