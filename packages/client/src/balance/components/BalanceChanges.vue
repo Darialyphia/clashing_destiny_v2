@@ -10,6 +10,7 @@ import {
   AccordionTrigger
 } from 'reka-ui';
 import { useConvexQuery } from '@/convex/composables';
+import { summarizeCardChange } from '../card-change-summary';
 import { cardVersion } from '../card-version';
 import CardChangeItem from './CardChangeItem.vue';
 import { useDayjs } from '@/shared/composables/useDayjs';
@@ -31,12 +32,30 @@ const days = computed(() =>
           const beforeCard = cardVersion(cardId, before);
           const afterCard = cardVersion(cardId, after);
           if (!beforeCard || !afterCard) return null;
-          return { cardId, before: beforeCard, after: afterCard };
+          return {
+            cardId,
+            before: beforeCard,
+            after: afterCard,
+            summary: summarizeCardChange(before, after)
+          };
         })
         .filter(isDefined)
     }))
     .filter(day => day.changes.length > 0)
 );
+
+// opening a day closes the one above it: without this, the list would stay scrolled to the middle of the opened day
+const list = useTemplateRef('list');
+const scrollToOpenedDay = () => {
+  // the content of the closed day is removed a few ticks later, but before the next frame
+  requestAnimationFrame(() => {
+    const openedDay = list.value?.querySelector(':scope > [data-state="open"]');
+    if (!list.value || !openedDay) return;
+    list.value.scrollTop +=
+      openedDay.getBoundingClientRect().top -
+      list.value.getBoundingClientRect().top;
+  });
+};
 </script>
 
 <template>
@@ -48,33 +67,37 @@ const days = computed(() =>
     <h2 id="balance-changes-title">Balance changes</h2>
 
     <AccordionRoot
+      as-child
       type="single"
       collapsible
       :default-value="days[0].id"
-      class="days fancy-scrollbar"
+      @update:model-value="scrollToOpenedDay"
     >
-      <AccordionItem v-for="day in days" :key="day.id" :value="day.id">
-        <AccordionHeader class="day-header">
-          <AccordionTrigger class="day-trigger">
-            {{ day.label }}
-            <span class="count">
-              {{ day.changes.length }}
-              {{ day.changes.length === 1 ? 'card' : 'cards' }}
-            </span>
-            <Icon icon="radix-icons:chevron-down" class="chevron" />
-          </AccordionTrigger>
-        </AccordionHeader>
-        <AccordionContent class="day-content">
-          <ul>
-            <CardChangeItem
-              v-for="change in day.changes"
-              :key="change.cardId"
-              :before="change.before"
-              :after="change.after"
-            />
-          </ul>
-        </AccordionContent>
-      </AccordionItem>
+      <div ref="list" class="days fancy-scrollbar">
+        <AccordionItem v-for="day in days" :key="day.id" :value="day.id">
+          <AccordionHeader class="day-header">
+            <AccordionTrigger class="day-trigger">
+              {{ day.label }}
+              <span class="count">
+                {{ day.changes.length }}
+                {{ day.changes.length === 1 ? 'card' : 'cards' }}
+              </span>
+              <Icon icon="radix-icons:chevron-down" class="chevron" />
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionContent class="day-content">
+            <ul>
+              <CardChangeItem
+                v-for="change in day.changes"
+                :key="change.cardId"
+                :before="change.before"
+                :after="change.after"
+                :summary="change.summary"
+              />
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </div>
     </AccordionRoot>
   </section>
 </template>
@@ -143,7 +166,7 @@ h2 {
 .day-content > ul {
   display: flex;
   flex-direction: column;
-  gap: var(--size-4);
-  padding-block: var(--size-4);
+  gap: var(--size-7);
+  padding-block: var(--size-4) var(--size-6);
 }
 </style>
