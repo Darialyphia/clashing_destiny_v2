@@ -1131,6 +1131,19 @@ describe('Magmar spells', () => {
       expect(enemy.modifiers.has('bellow-blocked')).toBe(false);
     });
 
+    it('is not held by a Structure', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, 'egg');
+      const enemy = await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'bellow')).toBe(0);
+      await cast(session, 'bellow');
+      expect(enemy.canScore).toBe(true);
+      const ally = await add(session, p1, LEFT, 1);
+      expect(enemy.canScore).toBe(false);
+      await ally.exhaust();
+      expect(enemy.canScore).toBe(true);
+    });
+
     it('is only worth it for the AI with a ready ally to hold the battlefield', async () => {
       const session = await start();
       await add(session, p2, LEFT, 0);

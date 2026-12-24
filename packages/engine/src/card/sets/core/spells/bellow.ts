@@ -1,5 +1,6 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
+import { KEYWORDS } from '../../../card-keywords';
 import { battlefieldTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { AnyCard } from '../../../entities/card.entity';
@@ -23,8 +24,12 @@ import {
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
 
+// the ones holding the battlefield: Structures (Eggs...) do not scare anyone
 const getReadyAllies = (card: AnyCard, zone: BattlefieldZone) =>
-  getMinionsAt(card.player, zone).filter(minion => !minion.isExhausted);
+  getMinionsAt(card.player, zone).filter(
+    minion =>
+      !minion.isExhausted && !minion.keywordManager.keywords.includes(KEYWORDS.STRUCTURE)
+  );
 
 const getBlockedEnemies = (card: AnyCard, zone: BattlefieldZone) =>
   getMinionsAt(card.player.opponent, zone).filter(canStillAct);
@@ -63,7 +68,7 @@ const makeBellowEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) => {
 
   return new BattlefieldEffectModifier('bellow', game, card, {
     name: 'Bellow',
-    description: `This turn, ${card.player.opponent.name}'s minions cannot score here while ${card.player.name} has a ready minion here.`,
+    description: `This turn, ${card.player.opponent.name}'s minions cannot score here while ${card.player.name} has a ready non-Structure minion here.`,
     icon: 'icons/keyword-fearsome',
     mixins: [
       new CardAuraModifierMixin<MinionCard>(game, card, {
@@ -72,7 +77,7 @@ const makeBellowEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) => {
           new Modifier<MinionCard>('bellow-blocked', game, card, {
             name: 'Bellow',
             description:
-              'I cannot score this turn while my opponent has a ready minion here.',
+              'I cannot score this turn while my opponent has a ready non-Structure minion here.',
             icon: 'icons/keyword-cannot',
             mixins: [
               new MinionInterceptorModifierMixin(game, {
@@ -107,7 +112,7 @@ export const bellow: SpellBlueprint = {
   id: 'bellow',
   name: 'Bellow',
   description: dedent /*html*/ `
-  This turn, enemy minions at target battlefield cannot score while you have a ready minion here.
+  This turn, enemy minions at target battlefield cannot score while you have a ready non-<rt-keyword>Structure</rt-keyword> minion here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

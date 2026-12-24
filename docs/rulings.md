@@ -41,7 +41,7 @@ See [ADR 0001](adr/0001-hand-based-mana.md) for why mana works this way.
 
 ## Cards
 
-- **Bellow.** It also stops enemy minions that move or are summoned there later in the turn. It only holds while one of the caster's minions there is not exhausted: it stops holding when the last one is exhausted, dies or leaves, and holds again if one is readied. A Stunned minion or an Egg is not exhausted, so either one keeps it up. The effect stays on the battlefield when Locations are swapped.
+- **Bellow.** It also stops enemy minions that move or are summoned there later in the turn. It only holds while one of the caster's minions there, other than Structures (such as Eggs), is not exhausted: it stops holding when the last one is exhausted, dies or leaves, and holds again if one is readied. A Stunned minion is not exhausted, so it keeps it up. The effect stays on the battlefield when Locations are swapped.
 - **Bloodrage.** Any damage the minion actually takes uses the effect up, even while it is ready; damage reduced to 0 (Shield, Tough) does not. During a combat, the minion is readied once the combat is over, so it can attack, take the retaliation and act again. Two of them on the same minion do not add up.
 - **Chrysalis Burst.** Each Egg picks its minion at random among all collectable Magmar minions, so the same one can come up twice. Eggs without room in the base are not summoned.
 - **Dampening Wave.** It can target any minion. Whenever that minion attacks, all other minions at its battlefield lose 1 influence (minimum 0), allies and the attack's target included, before combat damage. The effect and the loss both last as long as each minion stays on the board, and add up.
