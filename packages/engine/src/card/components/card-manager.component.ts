@@ -96,6 +96,14 @@ export class CardManagerComponent {
     return this.hand.length >= this.options.maxHandSize;
   }
 
+  /**
+   * the room left in the hand, once a card about to be played has left it
+   */
+  getRoomInHand(playedCard?: AnyCard) {
+    const cards = this.hand.filter(card => !playedCard || !card.equals(playedCard));
+    return Math.max(0, this.options.maxHandSize - cards.length);
+  }
+
   get remainingCardsInMainDeck() {
     return this.mainDeck.remaining;
   }

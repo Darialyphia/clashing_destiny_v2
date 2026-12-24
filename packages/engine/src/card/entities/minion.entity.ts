@@ -411,6 +411,12 @@ export class MinionCard extends Card<
     }
   }
 
+  // recalled with no room in its owner's hand, it stays where it is rather than being lost
+  override async addToHand(index?: number) {
+    if (this.isOnBoard && this.owner.cardManager.isHandFull) return;
+    await super.addToHand(index);
+  }
+
   async heal(heal: number) {
     await this.game.emit(
       MINION_EVENTS.MINION_BEFORE_HEAL,

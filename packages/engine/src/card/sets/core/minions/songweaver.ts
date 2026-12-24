@@ -15,12 +15,13 @@ const CONFIG = {
   CARDS_DRAWN: 2
 };
 
-// "an ally minion" never includes Songweaver itself
-const isNot = (card: AnyCard) => (minion: MinionCard) => !minion.equals(card);
+// "an ally minion" never includes Songweaver itself, and the hand of its owner needs room for it
+const isRecallable = (card: AnyCard) => (minion: MinionCard) =>
+  !minion.equals(card) && minion.owner.cardManager.getRoomInHand(card) > 0;
 
 const recallAlly: MinionTargeting = {
   getCandidates: (game, card) =>
-    singleAllyMinionTargetRules.getCandidates(game, card, isNot(card)),
+    singleAllyMinionTargetRules.getCandidates(game, card, isRecallable(card)),
   // the drawn cards, and the ally back in hand for the turns to come, for its place on the board
   evaluate: (game, card, target) =>
     evaluateCardsGained(card.player, card.player, CONFIG.CARDS_DRAWN) +
@@ -61,7 +62,7 @@ export const songweaver: MinionBlueprint = {
     await card.modifiers.add(
       new OnEnterModifier(game, card, {
         async handler() {
-          const predicate = isNot(card);
+          const predicate = isRecallable(card);
           if (!singleAllyMinionTargetRules.canPlay(game, card, predicate)) return;
 
           const targetResult = await singleAllyMinionTargetRules.getTargets({

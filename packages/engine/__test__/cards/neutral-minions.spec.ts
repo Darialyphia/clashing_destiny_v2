@@ -746,6 +746,23 @@ describe('Neutral minions', () => {
       expect(songweaver.location).toBe(CARD_LOCATIONS.BASE);
       expect(eligibility).toEqual([true, false, false]);
     });
+
+    it('recalls nothing when it enters with a full hand, and no minion is lost', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      const songweaver = await session.addCardToHand<MinionCard>(p1, 'songweaver');
+      await songweaver.removeFromCurrentLocation();
+      while (!session.player1.cardManager.isHandFull) {
+        await session.addCardToHand(p1, filler.id);
+      }
+
+      await songweaver.playImmediatelyAt(session.getBoardSpace(p1, 'base', 0), {});
+      expect(songweaver.location).toBe(CARD_LOCATIONS.BASE);
+      expect(ally.location).toBe(LEFT);
+
+      await ally.addToHand();
+      expect(ally.location).toBe(LEFT);
+    });
   });
 
   describe('Skywing', () => {

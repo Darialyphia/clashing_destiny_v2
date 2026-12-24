@@ -13,14 +13,14 @@ const { before, after, summary } = defineProps<{
 </script>
 
 <template>
-  <li class="card-change">
+  <div class="card-change">
     <div class="cards">
       <LazyCard :blueprint="before" :label="`${before.name}, before`" />
       <Icon icon="radix-icons:arrow-right" class="arrow" aria-hidden="true" />
       <LazyCard :blueprint="after" :label="`${after.name}, after`" />
     </div>
     <CardChangeSummary :summary="summary" />
-  </li>
+  </div>
 </template>
 
 <style scoped lang="postcss">
@@ -28,6 +28,12 @@ const { before, after, summary } = defineProps<{
   display: flex;
   flex-direction: column;
   gap: var(--size-2);
+  /* two cards and the arrow between them, so that the text stays below the cards */
+  width: calc(
+    2 * var(--card-v3-width) * var(--pixel-scale) + var(--arrow-space, 3.5rem)
+  );
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .cards {

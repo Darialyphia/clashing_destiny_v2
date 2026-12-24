@@ -1,125 +1,115 @@
 <script setup lang="ts">
-import { api } from '@game/api';
-import { isDefined } from '@game/shared';
-import { Icon } from '@iconify/vue';
-import {
-  AccordionContent,
-  AccordionHeader,
-  AccordionItem,
-  AccordionRoot,
-  AccordionTrigger
-} from 'reka-ui';
-import { useConvexQuery } from '@/convex/composables';
-import { summarizeCardChange } from '../card-change-summary';
-import { cardVersion } from '../card-version';
+import { useSnapCarousel } from '@/shared/composables/useSnapCarousel';
+import FancyButton from '@/ui/components/FancyButton.vue';
+import { useCardChangeDays } from '../useCardChangeDays';
 import CardChangeItem from './CardChangeItem.vue';
+import CardChangesModal from './CardChangesModal.vue';
 import LazyCard from './LazyCard.vue';
-import { useDayjs } from '@/shared/composables/useDayjs';
 
-const { data: recentChanges } = useConvexQuery(
-  api.balance.recentCardChanges,
-  {}
-);
+const days = useCardChangeDays();
 
-const dayjs = useDayjs();
+// only the latest day is showcased, the others are in the modal
+const latestDay = computed(() => days.value.at(0));
+const slides = computed(() => {
+  if (!latestDay.value) return [];
+  const { changes, newCards } = latestDay.value;
+  return [
+    ...changes.map(change => ({
+      id: change.cardId,
+      change,
+      newCard: null
+    })),
+    ...newCards.map(newCard => ({ id: newCard.id, change: null, newCard }))
+  ];
+});
 
-const days = computed(() =>
-  (recentChanges.value ?? [])
-    .map(({ day, changes, newCards }) => ({
-      id: String(day),
-      label: dayjs(day).format('L'),
-      changes: changes
-        .map(({ cardId, before, after }) => {
-          const beforeCard = cardVersion(cardId, before);
-          const afterCard = cardVersion(cardId, after);
-          if (!beforeCard || !afterCard) return null;
-          return {
-            cardId,
-            before: beforeCard,
-            after: afterCard,
-            summary: summarizeCardChange(before, after)
-          };
-        })
-        .filter(isDefined),
-      newCards: newCards
-        .map(({ cardId, snapshot }) => cardVersion(cardId, snapshot))
-        .filter(isDefined)
-    }))
-    .map(day => ({ ...day, count: day.changes.length + day.newCards.length }))
-    .filter(day => day.count > 0)
-);
+const track = useTemplateRef('track');
+const { activeIndex, isDragging, isFree, scrollToSlide, dragListeners } =
+  useSnapCarousel(track);
 
-// opening a day closes the one above it: without this, the list would stay scrolled to the middle of the opened day
-const list = useTemplateRef('list');
-const scrollToOpenedDay = () => {
-  // the content of the closed day is removed a few ticks later, but before the next frame
-  requestAnimationFrame(() => {
-    const openedDay = list.value?.querySelector(':scope > [data-state="open"]');
-    if (!list.value || !openedDay) return;
-    list.value.scrollTop +=
-      openedDay.getBoundingClientRect().top -
-      list.value.getBoundingClientRect().top;
-  });
-};
+const isModalOpened = ref(false);
 </script>
 
 <template>
   <section
-    v-if="days.length"
-    class="balance-changes"
+    v-if="latestDay"
+    class="balance-changes surface"
     aria-labelledby="balance-changes-title"
   >
-    <h2 id="balance-changes-title">Card changes</h2>
-
-    <AccordionRoot
-      as-child
-      type="single"
-      collapsible
-      :default-value="days[0].id"
-      @update:model-value="scrollToOpenedDay"
-    >
-      <div ref="list" class="days fancy-scrollbar">
-        <AccordionItem v-for="day in days" :key="day.id" :value="day.id">
-          <AccordionHeader class="day-header">
-            <AccordionTrigger class="day-trigger">
-              {{ day.label }}
-              <span class="count">
-                {{ day.count }}
-                {{ day.count === 1 ? 'card' : 'cards' }}
-              </span>
-              <Icon icon="radix-icons:chevron-down" class="chevron" />
-            </AccordionTrigger>
-          </AccordionHeader>
-          <AccordionContent class="day-content">
-            <template v-if="day.newCards.length">
-              <h3 class="section-title">New cards</h3>
-              <ul class="new-cards">
-                <li v-for="card in day.newCards" :key="card.id">
-                  <LazyCard :blueprint="card" :label="card.name" />
-                </li>
-              </ul>
-            </template>
-
-            <!-- the title only tells them apart from the new cards -->
-            <h3
-              v-if="day.newCards.length && day.changes.length"
-              class="section-title"
-            >
-              Balance changes
-            </h3>
-            <ul v-if="day.changes.length" class="changes">
-              <CardChangeItem
-                v-for="change in day.changes"
-                :key="change.cardId"
-                :before="change.before"
-                :after="change.after"
-                :summary="change.summary"
-              />
-            </ul>
-          </AccordionContent>
-        </AccordionItem>
+    <header>
+      <div>
+        <h2 id="balance-changes-title">Card changes</h2>
+        <p class="day">{{ latestDay.label }}</p>
       </div>
-    </AccordionRoot>
+
+      <div v-if="slides.length > 1" class="controls">
+        <button
+          type="button"
+          aria-label="Previous card"
+          :disabled="activeIndex === 0"
+          @click="scrollToSlide(activeIndex - 1)"
+        >
+          <span class="i-mdi-chevron-left" aria-hidden="true" />
+        </button>
+        <span class="position" aria-live="polite">
+          {{ activeIndex + 1 }} / {{ slides.length }}
+        </span>
+        <button
+          type="button"
+          aria-label="Next card"
+          :disabled="activeIndex === slides.length - 1"
+          @click="scrollToSlide(activeIndex + 1)"
+        >
+          <span class="i-mdi-chevron-right" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+
+    <!-- the key goes back to the first slide when a new day starts -->
+    <ul
+      ref="track"
+      :key="latestDay.id"
+      class="track"
+      :class="{ free: isFree, dragging: isDragging }"
+      v-on="dragListeners"
+    >
+      <li
+        v-for="(slide, index) in slides"
+        :key="slide.id"
+        class="slide"
+        :class="{ active: index === activeIndex, single: slide.newCard }"
+      >
+        <div class="slide-content fancy-scrollbar">
+          <CardChangeItem
+            v-if="slide.change"
+            :before="slide.change.before"
+            :after="slide.change.after"
+            :summary="slide.change.summary"
+          />
+          <template v-else>
+            <LazyCard :blueprint="slide.newCard" :label="slide.newCard.name" />
+            <p class="new">New card</p>
+          </template>
+        </div>
+      </li>
+    </ul>
+
+    <div v-if="slides.length > 1" class="ticks" aria-hidden="true">
+      <span
+        v-for="(slide, index) in slides"
+        :key="slide.id"
+        :class="{ active: index === activeIndex }"
+      />
+    </div>
+
+    <FancyButton
+      text="See all changes"
+      size="sm"
+      class="see-all"
+      @click="isModalOpened = true"
+    />
+
+    <CardChangesModal v-model:is-opened="isModalOpened" :days="days" />
   </section>
 </template>
 
@@ -128,80 +118,183 @@ const scrollToOpenedDay = () => {
   --pixel-scale: 1.5;
   display: flex;
   flex-direction: column;
-  width: 30rem;
-  background: #000000aa;
-  border-radius: var(--radius-3);
-  overflow: hidden;
+  gap: var(--size-3);
+  width: 34rem;
+  /* it would cover the booster packs */
+  @media (width < 83rem) {
+    width: 30rem;
+  }
+  /* leaves room for a line of text below the cards */
+  @media (height < 50rem) {
+    gap: var(--size-1);
+    padding-block: var(--size-4);
+  }
+}
+
+header,
+.ticks,
+.see-all {
+  flex-shrink: 0;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 h2 {
-  padding: var(--size-3) var(--size-4);
   font-size: var(--font-size-3);
   font-weight: var(--font-weight-7);
 }
 
-.days {
-  overflow-y: auto;
-  /* the panel keeps the same width when a day opens and its content overflows */
-  scrollbar-gutter: stable;
-}
-
-.day-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-.day-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--size-3);
-  padding: var(--size-3) var(--size-4);
-  background: var(--surface-1);
-  border-top: solid var(--border-size-1) var(--border-dimmed);
-  font-weight: var(--font-weight-6);
-  text-align: left;
-  &:hover {
-    color: var(--primary);
-  }
-  &:focus-visible {
-    outline-offset: -3px;
-  }
-}
-
-.count {
-  margin-left: auto;
-  font-size: var(--font-size-0);
-  font-weight: var(--font-weight-4);
+.day {
+  font-size: var(--font-size-1);
   color: var(--text-3);
 }
 
-.chevron {
-  transition: rotate 0.2s;
-  [data-state='open'] > & {
-    rotate: 180deg;
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+
+  button {
+    display: grid;
+    place-content: center;
+    width: 36px;
+    aspect-ratio: 1;
+    font-size: var(--font-size-4);
+    color: var(--primary);
+    background: hsl(var(--color-primary-hsl) / 0.1);
+    border: solid 1px hsl(var(--color-primary-hsl) / 0.5);
+    transition: background-color 0.2s;
+    &:hover:not(:disabled) {
+      background: hsl(var(--color-primary-hsl) / 0.3);
+    }
+    &:disabled {
+      opacity: 0.35;
+    }
   }
 }
 
-.section-title {
-  padding: var(--size-4) var(--size-5) 0;
-  font-size: var(--font-size-2);
-  font-weight: var(--font-weight-6);
+.position {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.changes {
+.track {
+  --edge: var(--size-3);
+  position: relative;
+  display: flex;
+  gap: var(--size-2);
+  min-height: 0;
+  /* up to the frame of the panel */
+  margin-inline: calc(-1 * var(--size-5));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--edge),
+    black calc(100% - var(--edge)),
+    transparent
+  );
+  cursor: grab;
+  user-select: none;
+  &.free {
+    scroll-snap-type: none;
+  }
+  &.dragging {
+    cursor: grabbing;
+  }
+}
+
+.slide {
+  --arrow-space: 2.5rem;
+  --slide-width: calc(
+    2 * var(--card-v3-width) * var(--pixel-scale) + var(--arrow-space) + 2 *
+      var(--size-1)
+  );
+  flex-shrink: 0;
+  display: flex;
+  width: var(--slide-width);
+  /* a card and three lines of text, more if a slide of the day needs it */
+  min-height: calc(var(--card-v3-height) * var(--pixel-scale) + 5.5rem);
+  scroll-snap-align: center;
+  /* too short for the whole panel: long texts scroll */
+  @media (height < 50rem) {
+    min-height: 0;
+  }
+
+  &.single {
+    --slide-width: calc(
+      var(--card-v3-width) * var(--pixel-scale) + 2 * var(--size-1)
+    );
+  }
+  /* the first and last ones can be centered too */
+  &:first-child {
+    margin-inline-start: calc(50% - var(--slide-width) / 2);
+  }
+  &:last-child {
+    margin-inline-end: calc(50% - var(--slide-width) / 2);
+  }
+}
+
+/* scaled instead of the slide itself, whose size is what the scroll snaps to */
+.slide-content {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--size-7);
-  padding-block: var(--size-4) var(--size-6);
+  align-items: center;
+  gap: var(--size-2);
+  /* what sticks out of the cards must not be cut off */
+  padding: var(--size-1) var(--size-1) 0;
+  overflow: hidden auto;
+  /* the other slides shrink towards the active one, so that they still peek in */
+  transform-origin: right center;
+  transition:
+    opacity 0.25s,
+    scale 0.25s;
+  .slide.active ~ .slide > & {
+    transform-origin: left center;
+  }
+  .slide:not(.active) > & {
+    opacity: 0.45;
+    scale: 0.92;
+  }
 }
 
-.new-cards {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  justify-content: space-evenly;
-  row-gap: var(--size-5);
-  padding-block: var(--size-4) var(--size-6);
+/* cards only let touch screens scroll vertically, which would block swipes */
+.track :deep(.card-perspective-wrapper) {
+  touch-action: manipulation;
+}
+
+.ticks {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  > span {
+    flex: 1;
+    max-width: 20px;
+    height: 4px;
+    background: hsl(var(--color-primary-hsl) / 0.25);
+    transition: background-color 0.25s;
+    &.active {
+      background: var(--primary);
+    }
+  }
+}
+
+.new {
+  font-weight: var(--font-weight-6);
+  color: var(--primary);
+}
+
+.see-all {
+  align-self: center;
 }
 </style>

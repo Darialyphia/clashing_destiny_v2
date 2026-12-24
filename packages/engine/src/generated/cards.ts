@@ -269,6 +269,18 @@ export const cards = {
 "adamantine-claws": "adamantine-claws",
 "godhammer": "godhammer",
 "rage-reactor": "rage-reactor",
+"crimson-coil": "crimson-coil",
+"beam-shock": "beam-shock",
+"divine-bond": "divine-bond",
+"gotatsu": "gotatsu",
+"joseki": "joseki",
+"lasting-judgment": "lasting-judgment",
+"magnetize": "magnetize",
+"spiral-technique": "spiral-technique",
+"substitution": "substitution",
+"sunstrike": "sunstrike",
+"trinity-oath": "trinity-oath",
+"twilight-reiki": "twilight-reiki",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -562,7 +574,19 @@ export const collectableCards = {
 "lodestar": "lodestar",
 "adamantine-claws": "adamantine-claws",
 "godhammer": "godhammer",
-"rage-reactor": "rage-reactor"
+"rage-reactor": "rage-reactor",
+"crimson-coil": "crimson-coil",
+"beam-shock": "beam-shock",
+"divine-bond": "divine-bond",
+"gotatsu": "gotatsu",
+"joseki": "joseki",
+"lasting-judgment": "lasting-judgment",
+"magnetize": "magnetize",
+"spiral-technique": "spiral-technique",
+"substitution": "substitution",
+"sunstrike": "sunstrike",
+"trinity-oath": "trinity-oath",
+"twilight-reiki": "twilight-reiki"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2401,6 +2425,90 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "ARTIFACT",
     "factionId": "MAGMAR"
+  },
+  {
+    "id": "crimson-coil",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "beam-shock",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "divine-bond",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "gotatsu",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "joseki",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "lasting-judgment",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "magnetize",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "spiral-technique",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "substitution",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "sunstrike",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "trinity-oath",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "twilight-reiki",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "SONGHAI"
   }
 ],
 "TUTORIAL": [
@@ -2908,6 +3016,18 @@ export const cardShortIds: Record<string, number> = {
 "adamantine-claws": 301,
 "godhammer": 302,
 "rage-reactor": 303,
+"crimson-coil": 304,
+"beam-shock": 305,
+"divine-bond": 306,
+"gotatsu": 307,
+"joseki": 308,
+"lasting-judgment": 309,
+"magnetize": 310,
+"spiral-technique": 311,
+"substitution": 312,
+"sunstrike": 313,
+"trinity-oath": 314,
+"twilight-reiki": 315,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3240,5 +3360,17 @@ export const cardIdByShortId: Record<number, string> = {
 "300": "predation",
 "301": "adamantine-claws",
 "302": "godhammer",
-"303": "rage-reactor"
+"303": "rage-reactor",
+"304": "crimson-coil",
+"305": "beam-shock",
+"306": "divine-bond",
+"307": "gotatsu",
+"308": "joseki",
+"309": "lasting-judgment",
+"310": "magnetize",
+"311": "spiral-technique",
+"312": "substitution",
+"313": "sunstrike",
+"314": "trinity-oath",
+"315": "twilight-reiki"
 } as const;

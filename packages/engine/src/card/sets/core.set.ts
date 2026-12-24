@@ -262,6 +262,18 @@ import { lodestar } from './core/minions/lodestar';
 import { adamantineClaws } from './core/artifacts/adamantine-claws';
 import { godhammer } from './core/artifacts/godhammer';
 import { rageReactor } from './core/artifacts/rage-reactor';
+import { crimsonCoil } from './core/spells/crimson-coil';
+import { twilightReiki } from './core/spells/twilight-reiki';
+import { gotatsu } from './core/spells/gotatsu';
+import { joseki } from './core/spells/joseki';
+import { substitution } from './core/spells/substitution';
+import { spiralTechnique } from './core/spells/spiral-technique';
+import { magnetize } from './core/spells/magnetize';
+import { sunstrike } from './core/spells/sunstrike';
+import { trinityOath } from './core/spells/trinity-oath';
+import { lastingJudgment } from './core/spells/lasting-judgment';
+import { divineBond } from './core/spells/divine-bond';
+import { beamShock } from './core/spells/beam-shock';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -528,6 +540,18 @@ export const coreSet: CardSet = {
     lodestar,
     adamantineClaws,
     godhammer,
-    rageReactor
+    rageReactor,
+    crimsonCoil,
+    beamShock,
+    divineBond,
+    gotatsu,
+    joseki,
+    lastingJudgment,
+    magnetize,
+    spiralTechnique,
+    substitution,
+    sunstrike,
+    trinityOath,
+    twilightReiki
   ]
 };

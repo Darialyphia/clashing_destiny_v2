@@ -197,6 +197,11 @@ export abstract class Card<
     return this.interceptors.player.getValue(this.originalPlayer, {});
   }
 
+  // whoever controls it: the player whose hand, discard pile... it goes back to
+  get owner() {
+    return this.originalPlayer;
+  }
+
   get isRevealed() {
     return this._isRevealed;
   }
@@ -258,13 +263,17 @@ export abstract class Card<
       const base = this.blueprint.manaCost;
 
       const cost = this.interceptors.manaCost.getValue(base ?? null, {}) ?? 0;
-      const offFactionIncrease = this.isOffFaction
-        ? this.interceptors.offFactionManaCostIncrease.getValue(0, {})
-        : 0;
 
-      return Math.max(0, cost + offFactionIncrease);
+      return Math.max(0, cost + this.offFactionManaCostIncrease);
     }
     return 0;
+  }
+
+  // part of the mana cost: what Loyalty adds to it
+  get offFactionManaCostIncrease(): number {
+    return this.isOffFaction
+      ? this.interceptors.offFactionManaCostIncrease.getValue(0, {})
+      : 0;
   }
 
   get canPayManaCost() {

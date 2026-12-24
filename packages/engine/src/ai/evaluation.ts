@@ -28,7 +28,7 @@ export const getBattlefield = (player: Player, zone: BattlefieldZone) =>
  * Game clock
  */
 
-const isLastTurn = (game: Game) =>
+export const isLastTurn = (game: Game) =>
   game.turnSystem.elapsedTurns >= game.config.MAX_TURNS - 1;
 
 // ratio of turns left after this one, from 1 on the first turn to 0 on the last
@@ -482,20 +482,19 @@ const evaluateCommandmentPressure = (
   return stats(amount) * modifier;
 };
 
-/**
- * the worth for a player of gaining commandment at a battlefield outside of scoring (effects gaining influence)
- * - if it changes the projected outcome of the battlefield: the outcome swing, which can be negative if the effect also removes minions
- * - otherwise it still pressures the opponent, but less on a battlefield already projected as won
- */
-export const evaluateCommandmentGain = (
+type CommandmentChangeOptions = {
+  // minions the same effect removes from the battlefield: they cannot score there anymore
+  excluded?: MinionCard[];
+};
+
+const evaluateCommandmentChange = (
   game: Game,
   player: Player,
   zone: BattlefieldZone,
+  // negative for a loss
   amount: number,
-  // minions the same effect removes from the battlefield: they cannot score there anymore
-  { excluded = [] }: { excluded?: MinionCard[] } = {}
+  { excluded = [] }: CommandmentChangeOptions = {}
 ) => {
-  if (amount <= 0) return 0;
   const swing = averageOverHiddenHand(
     assumeHiddenCommandment =>
       getProjectedBattlefieldOutcome(game, player, zone, {
@@ -508,6 +507,39 @@ export const evaluateCommandmentGain = (
 
   return evaluateCommandmentPressure(game, player, zone, amount);
 };
+
+/**
+ * the worth for a player of gaining commandment at a battlefield outside of scoring (effects gaining influence)
+ * - if it changes the projected outcome of the battlefield: the outcome swing, which can be negative if the effect also removes minions
+ * - otherwise it still pressures the opponent, but less on a battlefield already projected as won
+ */
+export const evaluateCommandmentGain = (
+  game: Game,
+  player: Player,
+  zone: BattlefieldZone,
+  amount: number,
+  options?: CommandmentChangeOptions
+) => (amount <= 0 ? 0 : evaluateCommandmentChange(game, player, zone, amount, options));
+
+/**
+ * the worth, negative or 0, for a player of losing commandment they have at a battlefield
+ */
+export const evaluateCommandmentLoss = (
+  game: Game,
+  player: Player,
+  zone: BattlefieldZone,
+  amount: number
+) => (amount <= 0 ? 0 : evaluateCommandmentChange(game, player, zone, -amount));
+
+/**
+ * the worth for a player of minions leaving a battlefield, on top of their threat: they cannot score there anymore
+ */
+export const evaluateMinionsLeaving = (
+  game: Game,
+  player: Player,
+  zone: BattlefieldZone,
+  minions: MinionCard[]
+) => evaluateCommandmentChange(game, player, zone, 0, { excluded: minions });
 
 /**
  * End of turn

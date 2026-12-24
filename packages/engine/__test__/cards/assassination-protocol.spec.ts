@@ -54,19 +54,20 @@ describe('Assassination Protocol', () => {
     expect(spell.canPlay()).toBe(false);
   });
 
-  it('is not playable when no minion in hand costs equal or less than the battlefield minion', async () => {
+  it('is not playable when no minion in hand costs less than the battlefield minion', async () => {
     const session = await start();
     await session.addMinionToBoard(p1, medium.id, LEFT, 0);
+    await session.addCardToHand(p1, medium.id);
     await session.addCardToHand(p1, expensive.id);
     const spell = await session.addCardToHand<SpellCard>(p1, 'assassinationProtocol');
 
     expect(spell.canPlay()).toBe(false);
   });
 
-  it('is playable when a minion in hand costs equal or less than the battlefield minion', async () => {
+  it('is playable when a minion in hand costs less than the battlefield minion', async () => {
     const session = await start();
     await session.addMinionToBoard(p1, medium.id, LEFT, 0);
-    await session.addCardToHand(p1, medium.id);
+    await session.addCardToHand(p1, cheap.id);
     const spell = await session.addCardToHand<SpellCard>(p1, 'assassinationProtocol');
 
     expect(spell.canPlay()).toBe(true);

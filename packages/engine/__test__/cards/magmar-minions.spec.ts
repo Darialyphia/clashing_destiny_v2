@@ -750,16 +750,18 @@ describe('Magmar minions', () => {
   });
 
   describe('Earth Walker', () => {
-    it('has +0/+1/+1 while you have an Egg', async () => {
+    it('has +1/+1/+0 while you control an Egg', async () => {
       const session = await start();
       const walker = await add(session, p1, 'earth-walker', LEFT, 0);
-      const { atk, maxHp } = walker;
+      const { commandment, atk, maxHp } = walker;
 
       const egg = (await layEgg(session.game, walker, youngSilithar)) as MinionCard;
+      expect(walker.commandment).toBe(commandment + 1);
       expect(walker.atk).toBe(atk + 1);
-      expect(walker.maxHp).toBe(maxHp + 1);
+      expect(walker.maxHp).toBe(maxHp);
 
       await egg.destroy(egg);
+      expect(walker.commandment).toBe(commandment);
       expect(walker.atk).toBe(atk);
       expect(walker.maxHp).toBe(maxHp);
     });

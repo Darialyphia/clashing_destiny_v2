@@ -52,6 +52,10 @@ export const earthWalker: MinionBlueprint = {
             card.player.minions.some(minion => minion.blueprintId === egg.id)
           ),
           new MinionInterceptorModifierMixin(game, {
+            key: 'commandment',
+            interceptor: value => value + CONFIG.buff.cmd
+          }),
+          new MinionInterceptorModifierMixin(game, {
             key: 'atk',
             interceptor: value => value + CONFIG.buff.atk
           }),

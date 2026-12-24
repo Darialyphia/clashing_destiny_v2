@@ -92,7 +92,7 @@ const unclaimedGiftsCount = computed(() => {
   position: absolute;
   top: var(--size-11);
   right: calc(var(--size-8) + var(--size-11));
-  max-height: calc(100dvh - var(--size-11) - var(--size-12));
+  max-height: calc(100dvh - 2 * var(--size-11));
   /* it would cover the menu and the booster packs */
   @media (width < 78rem) {
     display: none;

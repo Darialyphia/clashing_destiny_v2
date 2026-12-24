@@ -29,7 +29,8 @@ const { summary } = defineProps<{ summary: CardChangeSummary }>();
   display: flex;
   flex-direction: column;
   gap: var(--size-2);
-  padding-inline: var(--size-5);
+  padding-inline: var(--size-3);
+  text-align: center;
   font-size: var(--font-size-1);
   line-height: var(--font-lineheight-3);
 }
@@ -37,6 +38,7 @@ const { summary } = defineProps<{ summary: CardChangeSummary }>();
 .stats {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   column-gap: var(--size-5);
 }
 

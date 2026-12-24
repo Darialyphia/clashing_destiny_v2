@@ -275,7 +275,7 @@ describe('Burn', () => {
       await score(session, minion);
 
       expect(zephyr.modifiers.has(EmpoweredModifier)).toBe(true);
-      expect(getStats(zephyr)).toEqual([cmd + 1, atk + 1, hp + 1]);
+      expect(getStats(zephyr)).toEqual([cmd + 1, atk + 1, hp + 2]);
     });
 
     it('is not empowered when a minion without Burn scores', async () => {

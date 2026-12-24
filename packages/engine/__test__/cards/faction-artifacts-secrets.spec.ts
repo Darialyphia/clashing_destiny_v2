@@ -37,6 +37,11 @@ const fragile = {
   atk: 3
 };
 
+// made for the tests, so that balance changes do not affect them
+const costing1 = makeTestMinion({ id: 'test-cost-1', manaSupply: 2, manaCost: 1 });
+const costing3 = makeTestMinion({ id: 'test-cost-3', manaSupply: 2, manaCost: 3 });
+const costing4 = makeTestMinion({ id: 'test-cost-4', manaSupply: 2, manaCost: 4 });
+
 const isMainPhase = (snapshot: any) =>
   snapshot.kind === 'state' && snapshot.state.phase.state === GAME_PHASES.MAIN;
 
@@ -49,7 +54,7 @@ describe('Faction artifacts and secrets', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(fighter, fragile)
+      .withBlueprints(fighter, fragile, costing1, costing3, costing4)
       .withConfig({ SHOULD_PAY_MANA: false, CARDS_MULLIGANED_PER_TURN: 0 })
       .withPlayer1Deck(deckOf(fighter.id, 20))
       .withPlayer2Deck(deckOf(fighter.id, 20))
@@ -395,9 +400,9 @@ describe('Faction artifacts and secrets', () => {
 
     it('reserves a minion costing up to 2 more than the destroyed one', async () => {
       const session = await start();
-      const wraithling = await add(session, p1, BASE, 0, 'wraithling');
-      const cost3 = await addToDiscardPile(session, 'blood-siren');
-      const cost4 = await addToDiscardPile(session, 'skull-prophet');
+      const sacrificed = await add(session, p1, BASE, 0, costing1.id);
+      const cost3 = await addToDiscardPile(session, costing3.id);
+      const cost4 = await addToDiscardPile(session, costing4.id);
       const grimoire = await addArtifact(session, 'soul-grimoire');
       await giveInitiativeTo(session, p1);
 
@@ -409,7 +414,7 @@ describe('Faction artifacts and secrets', () => {
       );
       await session.dispatch({
         type: 'selectCardOnBoard',
-        payload: { playerId: p1, cardId: wraithling.id }
+        payload: { playerId: p1, cardId: sacrificed.id }
       });
       await vi.waitFor(() =>
         expect(session.interaction.state).toBe(INTERACTION_STATES.CHOOSING_CARDS)
@@ -421,7 +426,7 @@ describe('Faction artifacts and secrets', () => {
       await session.chooseCards(p1, [0]);
       await using;
 
-      expect(wraithling.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(sacrificed.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
       expect(cost3.location).toBe(CARD_LOCATIONS.RESERVE);
       expect(cost4.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
       expect(grimoire.remainingDurability).toBe(2);
@@ -432,13 +437,13 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const grimoire = await addArtifact(session, 'soul-grimoire');
       await giveInitiativeTo(session, p1);
-      await add(session, p1, BASE, 0, 'wraithling');
+      await add(session, p1, BASE, 0, costing1.id);
       expect(grimoire.canUseAbility(abilityId)).toBe(false);
 
-      await addToDiscardPile(session, 'skull-prophet');
+      await addToDiscardPile(session, costing4.id);
       expect(grimoire.canUseAbility(abilityId)).toBe(false);
 
-      await addToDiscardPile(session, 'blood-siren');
+      await addToDiscardPile(session, costing3.id);
       expect(grimoire.canUseAbility(abilityId)).toBe(true);
     });
   });
@@ -541,7 +546,7 @@ describe('Faction artifacts and secrets', () => {
       await attack(session, ally, victim);
 
       expect(victim.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(getEggs(session).map(egg => egg.location)).toEqual([BASE]);
+      expect(getEggs(session).map(egg => egg.location)).toEqual([LEFT]);
 
       await nextTurn(session);
       expect(getEggs(session)).toEqual([]);
