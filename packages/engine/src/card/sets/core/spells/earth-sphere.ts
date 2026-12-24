@@ -37,7 +37,7 @@ export const earthSphere: SpellBlueprint<MinionCard> = {
   id: 'earth-sphere',
   name: 'Earth Sphere',
   description: dedent /*html*/ `
-  Give an ally minion <rt-keyword>Regeneration ${CONFIG.REGENERATION}</rt-keyword>.
+  Give an ally minion <rt-keyword>Regeneration ${CONFIG.REGENERATION}</rt-keyword>. Draw a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,7 +47,7 @@ export const earthSphere: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -74,6 +74,8 @@ export const earthSphere: SpellBlueprint<MinionCard> = {
         mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
       })
     );
+
+    await card.player.cardManager.draw(1);
   },
   aiHints: targetedSpellPersona(targeting)
 };
