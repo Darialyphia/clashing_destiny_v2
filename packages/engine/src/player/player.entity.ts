@@ -156,6 +156,10 @@ export class Player
     return this.interceptors.cardsDrawnForTurn.getValue(base, {});
   }
 
+  get name() {
+    return this.options.name;
+  }
+
   get isPlayer1() {
     return this.game.playerSystem.player1.equals(this);
   }

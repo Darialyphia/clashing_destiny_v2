@@ -830,4 +830,316 @@ describe('Magmar spells', () => {
       expect(await evaluatePlay(session, 'flash-reincarnation')).toBeGreaterThan(0);
     });
   });
+
+  const declareAttack = (
+    session: TestSession,
+    playerId: TestPlayerId,
+    attacker: MinionCard,
+    target: MinionCard
+  ) =>
+    session.dispatch({
+      type: 'declareAttack',
+      payload: { playerId, attackerId: attacker.id, targetId: target.id }
+    });
+
+  const score = async (session: TestSession, minion: MinionCard) => {
+    const playerId = minion.player.id as TestPlayerId;
+    await giveInitiativeTo(session, playerId);
+    expect(minion.canScore).toBe(true);
+    await session.dispatch({ type: 'score', payload: { playerId, minionId: minion.id } });
+    await vi.waitFor(() => expect(minion.isExhausted).toBe(true));
+    await vi.waitFor(() => expect(session.game.inputSystem.isPaused).toBe(false));
+  };
+
+  const recall = async (minion: MinionCard) => {
+    await minion.addToReserve();
+    expect(minion.isOnBoard).toBe(false);
+  };
+
+  describe('Bloodrage', () => {
+    const hasBloodrage = (minion: MinionCard) => minion.modifiers.has('bloodrage');
+
+    const setup = async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, strong.id);
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'bloodrage', ally);
+      expect(hasBloodrage(ally)).toBe(true);
+      return { session, ally, enemy };
+    };
+
+    it('readies the ally the next time it takes damage, once', async () => {
+      const { ally } = await setup();
+      await ally.exhaust();
+      await hurt(ally, 1);
+      expect(ally.isExhausted).toBe(false);
+      expect(hasBloodrage(ally)).toBe(false);
+      await ally.exhaust();
+      await hurt(ally, 1);
+      expect(ally.isExhausted).toBe(true);
+    });
+
+    it('is used up by damage taken while ready, but not by prevented damage', async () => {
+      const { session, ally } = await setup();
+      await ally.modifiers.add(new ShieldModifier(session.game, ally));
+      await hurt(ally, 1);
+      expect(hasBloodrage(ally)).toBe(true);
+      await hurt(ally, 1);
+      expect(hasBloodrage(ally)).toBe(false);
+    });
+
+    it('readies an attacker after the retaliation', async () => {
+      const { session, ally, enemy } = await setup();
+      await giveInitiativeTo(session, p1);
+      await declareAttack(session, p1, ally, enemy);
+      await vi.waitFor(() => expect(hasBloodrage(ally)).toBe(false));
+      await vi.waitFor(() =>
+        expect(session.game.turnSystem.initiativePlayer.id).toBe(p2)
+      );
+      expect(damageTaken(ally)).toBe(2);
+      expect(enemy.isOnBoard).toBe(false);
+      expect(ally.isExhausted).toBe(false);
+    });
+
+    it('readies an exhausted ally that is attacked', async () => {
+      const { session, ally, enemy } = await setup();
+      await ally.exhaust();
+      await giveInitiativeTo(session, p2);
+      await declareAttack(session, p2, enemy, ally);
+      await vi.waitFor(() => expect(enemy.isExhausted).toBe(true));
+      await vi.waitFor(() => expect(ally.isExhausted).toBe(false));
+      expect(damageTaken(ally)).toBe(2);
+    });
+
+    it('ends with the turn', async () => {
+      const { session, ally } = await setup();
+      await nextTurn(session);
+      expect(hasBloodrage(ally)).toBe(false);
+    });
+
+    it('is worth it for the AI on an ally that something can hurt without destroying it', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, strong.id);
+      expect(await evaluatePlay(session, 'bloodrage')).toBe(0);
+      await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'bloodrage')).toBeGreaterThan(0);
+      await ally.exhaust();
+      expect(await evaluatePlay(session, 'bloodrage')).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Diretide Frenzy', () => {
+    it('exhausts the ready allies there, which strike the enemies in front of them', async () => {
+      const session = await start();
+      const strikers = [
+        await add(session, p1, LEFT, 0, strong.id),
+        await add(session, p1, LEFT, 1)
+      ];
+      const exhausted = await add(session, p1, LEFT, 2);
+      await exhausted.exhaust();
+      const elsewhere = await add(session, p1, RIGHT, 0);
+      const targets = [
+        await add(session, p2, LEFT, 0),
+        await add(session, p2, LEFT, 1, strong.id),
+        await add(session, p2, LEFT, 2),
+        await add(session, p2, RIGHT, 0)
+      ];
+
+      await cast(session, 'diretide-frenzy');
+      expect(strikers.map(minion => minion.isExhausted)).toEqual([true, true]);
+      expect(elsewhere.isExhausted).toBe(false);
+      expect(targets.map(minion => minion.isOnBoard)).toEqual([false, true, true, true]);
+      expect(targets.slice(1).map(damageTaken)).toEqual([2, 0, 0]);
+      // no retaliation
+      expect(strikers.map(damageTaken)).toEqual([0, 0]);
+    });
+
+    it('is not worth it for the AI without an enemy in front', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, strong.id);
+      await add(session, p2, LEFT, 1);
+      expect(await evaluatePlay(session, 'diretide-frenzy')).toBeLessThanOrEqual(0);
+      await add(session, p2, LEFT, 0);
+      await add(session, p1, LEFT, 1, strong.id);
+      expect(await evaluatePlay(session, 'diretide-frenzy')).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Earth Sphere', () => {
+    it('heals the ally for 3 at the start of every turn, but not right away', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, strong.id);
+      await hurt(ally, 5);
+      await cast(session, 'earth-sphere', ally);
+      expect(ally.keywordManager.keywords).toContain(KEYWORDS.REGENERATION);
+      expect(damageTaken(ally)).toBe(5);
+      await nextTurn(session);
+      expect(damageTaken(ally)).toBe(2);
+      await nextTurn(session);
+      expect(damageTaken(ally)).toBe(0);
+      expect(ally.maxHp).toBe(6);
+    });
+
+    it('adds up when several are played, until the ally leaves the board', async () => {
+      const session = await start();
+      const ally = await add(session, p1, 'base', 0, strong.id);
+      await hurt(ally, 5);
+      await cast(session, 'earth-sphere', ally);
+      await cast(session, 'earth-sphere', ally);
+      await nextTurn(session);
+      expect(damageTaken(ally)).toBe(0);
+      await recall(ally);
+      expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.REGENERATION);
+    });
+
+    it('is worth more to the AI on a damaged ally', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const undamaged = await evaluatePlay(session, 'earth-sphere');
+      expect(undamaged).toBeGreaterThan(0);
+      await hurt(ally, 3);
+      expect(await evaluatePlay(session, 'earth-sphere')).toBeGreaterThan(undamaged);
+    });
+  });
+
+  describe('Entropic Gaze', () => {
+    it('makes the opponent lose 2 influence there, and both players reserve a card', async () => {
+      const session = await start();
+      const sides = [session.player1.boardSide, session.player2.boardSide];
+      for (const side of sides) {
+        side.leftBattlefield.setScore(3);
+        side.rightBattlefield.setScore(3);
+      }
+      const players = [session.player1, session.player2];
+      const reserves = () => players.map(player => player.cardManager.reserve.size);
+      expect(reserves()).toEqual([0, 0]);
+
+      await cast(session, 'entropic-gaze');
+      expect(sides.map(side => side.leftBattlefield.commandmentScore)).toEqual([3, 1]);
+      expect(sides.map(side => side.rightBattlefield.commandmentScore)).toEqual([3, 3]);
+      expect(reserves()).toEqual([1, 1]);
+    });
+  });
+
+  describe("Vaath's Brutality", () => {
+    it('deals 2 damage to an ally, which scores with its Attack this turn', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, strong.id);
+      await cast(session, 'vaaths-brutality', ally);
+      expect(damageTaken(ally)).toBe(2);
+      expect(ally.commandment).toBe(4);
+      // it follows the changes of its Attack
+      await cast(session, 'overload', ally);
+      expect(ally.commandment).toBe(6);
+      await score(session, ally);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(6);
+      await nextTurn(session);
+      expect(ally.commandment).toBe(1);
+    });
+
+    it('can destroy the ally', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, weak.id);
+      await cast(session, 'vaaths-brutality', ally);
+      expect(ally.isOnBoard).toBe(false);
+      expect(ally.modifiers.has('vaaths-brutality')).toBe(false);
+    });
+
+    it('is only worth it for the AI on an ally that survives and can still score', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, weak.id);
+      expect(await evaluatePlay(session, 'vaaths-brutality')).toBeLessThan(0);
+      const ally = await add(session, p1, LEFT, 1, strong.id);
+      session.player2.boardSide.leftBattlefield.setScore(3);
+      expect(await evaluatePlay(session, 'vaaths-brutality')).toBeGreaterThan(0);
+      await ally.exhaust();
+      expect(await evaluatePlay(session, 'vaaths-brutality')).toBeLessThan(0);
+    });
+  });
+
+  describe('Homeostatic Rebuke', () => {
+    const setup = async (ally: number, enemy: number) => {
+      const session = await start();
+      const sides = [session.player1.boardSide, session.player2.boardSide];
+      sides[0].leftBattlefield.setScore(ally);
+      sides[1].leftBattlefield.setScore(enemy);
+      sides[1].rightBattlefield.setScore(1);
+      return {
+        session,
+        left: () => sides.map(side => side.leftBattlefield.commandmentScore),
+        right: () => sides.map(side => side.rightBattlefield.commandmentScore)
+      };
+    };
+
+    it('ties the influence at the battlefield, whoever is ahead', async () => {
+      for (const [ally, enemy] of [
+        [2, 5],
+        [5, 2],
+        [2, 2]
+      ]) {
+        const { session, left, right } = await setup(ally, enemy);
+        await cast(session, 'homeostatic-rebuke');
+        expect(left()).toEqual([2, 2]);
+        expect(right()).toEqual([0, 1]);
+      }
+    });
+
+    it('is worth more to the AI the further behind it is', async () => {
+      const { session } = await setup(0, 6);
+      const value = await evaluatePlay(session, 'homeostatic-rebuke');
+      session.player2.boardSide.leftBattlefield.setScore(0);
+      session.player2.boardSide.rightBattlefield.setScore(0);
+      session.player1.boardSide.leftBattlefield.setScore(3);
+      expect(value).toBeGreaterThan(0);
+      expect(await evaluatePlay(session, 'homeostatic-rebuke')).toBeLessThanOrEqual(0);
+    });
+  });
+
+  describe('Bellow', () => {
+    it('prevents the enemies there from scoring while an ally there is ready', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const second = await add(session, p1, LEFT, 1);
+      const enemy = await add(session, p2, LEFT, 0);
+      const elsewhere = await add(session, p2, RIGHT, 0);
+      await add(session, p1, RIGHT, 0);
+      await cast(session, 'bellow');
+      const latecomer = await add(session, p2, 'base', 0);
+      await latecomer.moveToSpace(session.getBoardSpace(p2, LEFT, 1));
+      const canScore = () =>
+        [enemy, latecomer, elsewhere, ally].map(minion => minion.canScore);
+
+      expect(canScore()).toEqual([false, false, true, true]);
+      await score(session, second);
+      expect(canScore()).toEqual([false, false, true, true]);
+      await score(session, ally);
+      expect(canScore()).toEqual([true, true, true, false]);
+      await ally.wakeUp();
+      expect(enemy.canScore).toBe(false);
+      await enemy.moveToSpace(session.getBoardSpace(p2, RIGHT, 1));
+      expect(enemy.canScore).toBe(true);
+    });
+
+    it('ends with the turn', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'bellow');
+      expect(enemy.canScore).toBe(false);
+      await nextTurn(session);
+      expect(enemy.canScore).toBe(true);
+      expect(enemy.modifiers.has('bellow-blocked')).toBe(false);
+    });
+
+    it('is only worth it for the AI with a ready ally to hold the battlefield', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0);
+      await add(session, p2, LEFT, 1);
+      expect(await evaluatePlay(session, 'bellow')).toBe(0);
+      const ally = await add(session, p1, LEFT, 0);
+      expect(await evaluatePlay(session, 'bellow')).toBeGreaterThan(0);
+      await ally.exhaust();
+      expect(await evaluatePlay(session, 'bellow')).toBe(0);
+    });
+  });
 });

@@ -254,6 +254,13 @@ export const cards = {
 "dampening-wave": "dampening-wave",
 "egg-morph": "egg-morph",
 "flash-reincarnation": "flash-reincarnation",
+"bloodrage": "bloodrage",
+"diretide-frenzy": "diretide-frenzy",
+"earth-sphere": "earth-sphere",
+"entropic-gaze": "entropic-gaze",
+"vaaths-brutality": "vaaths-brutality",
+"homeostatic-rebuke": "homeostatic-rebuke",
+"bellow": "bellow",
 "skywing": "skywing",
 "lodestar": "lodestar",
 "tutorial-lieutenant": "tutorial-lieutenant",
@@ -535,6 +542,13 @@ export const collectableCards = {
 "dampening-wave": "dampening-wave",
 "egg-morph": "egg-morph",
 "flash-reincarnation": "flash-reincarnation",
+"bloodrage": "bloodrage",
+"diretide-frenzy": "diretide-frenzy",
+"earth-sphere": "earth-sphere",
+"entropic-gaze": "entropic-gaze",
+"vaaths-brutality": "vaaths-brutality",
+"homeostatic-rebuke": "homeostatic-rebuke",
+"bellow": "bellow",
 "skywing": "skywing",
 "lodestar": "lodestar"
 } as const;
@@ -2272,6 +2286,55 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "MAGMAR"
   },
   {
+    "id": "bloodrage",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "diretide-frenzy",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "earth-sphere",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "entropic-gaze",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "vaaths-brutality",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "homeostatic-rebuke",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
+    "id": "bellow",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "MAGMAR"
+  },
+  {
     "id": "skywing",
     "collectable": true,
     "rarity": "epic",
@@ -2776,6 +2839,13 @@ export const cardShortIds: Record<string, number> = {
 "dampening-wave": 286,
 "egg-morph": 287,
 "flash-reincarnation": 288,
+"bloodrage": 291,
+"diretide-frenzy": 292,
+"earth-sphere": 293,
+"entropic-gaze": 294,
+"vaaths-brutality": 295,
+"homeostatic-rebuke": 296,
+"bellow": 297,
 "skywing": 289,
 "lodestar": 290,
 "tutorial-lieutenant": 174,
@@ -3097,5 +3167,12 @@ export const cardIdByShortId: Record<number, string> = {
 "287": "egg-morph",
 "288": "flash-reincarnation",
 "289": "skywing",
-"290": "lodestar"
+"290": "lodestar",
+"291": "bloodrage",
+"292": "diretide-frenzy",
+"293": "earth-sphere",
+"294": "entropic-gaze",
+"295": "vaaths-brutality",
+"296": "homeostatic-rebuke",
+"297": "bellow"
 } as const;

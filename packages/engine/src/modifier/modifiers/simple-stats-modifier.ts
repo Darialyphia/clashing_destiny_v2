@@ -3,7 +3,7 @@ import { MinionInterceptorModifierMixin } from '../mixins/interceptor.mixin';
 import type { AnyCard } from '../../card/entities/card.entity';
 import type { MinionCard } from '../../card/entities/minion.entity';
 import type { Game } from '../../game/game';
-import { RemoveOnDestroyedMixin } from '../mixins/remove-on-destroyed';
+import { RemoveOnLeaveBoardModifierMixin } from '../mixins/remove-on-destroyed';
 import type { ModifierMixin } from '../modifier-mixin';
 import { Modifier } from '../modifier.entity';
 
@@ -39,7 +39,7 @@ export class SimpleStatsBuffModifier<T extends MinionCard> extends Modifier<T> {
         return `${cmd > 0 ? '+' : ''}${cmd} / ${atk > 0 ? '+' : ''}${atk} / ${hp > 0 ? '+' : ''}${hp}.`;
       },
       mixins: [
-        new RemoveOnDestroyedMixin(game),
+        new RemoveOnLeaveBoardModifierMixin(game),
         new MinionInterceptorModifierMixin(game, {
           key: 'atk',
           interceptor: value => {

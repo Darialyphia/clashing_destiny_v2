@@ -247,6 +247,13 @@ import { chrysalisBurst } from './core/spells/chrysalis-burst';
 import { dampeningWave } from './core/spells/dampening-wave';
 import { eggMorph } from './core/spells/egg-morph';
 import { flashReincarnation } from './core/spells/flash-reincarnation';
+import { bloodrage } from './core/spells/bloodrage';
+import { diretideFrenzy } from './core/spells/diretide-frenzy';
+import { earthSphere } from './core/spells/earth-sphere';
+import { entropicGaze } from './core/spells/entropic-gaze';
+import { vaathsBrutality } from './core/spells/vaaths-brutality';
+import { homeostaticRebuke } from './core/spells/homeostatic-rebuke';
+import { bellow } from './core/spells/bellow';
 import { skywing } from './core/minions/skywing';
 import { lodestar } from './core/minions/lodestar';
 
@@ -501,6 +508,13 @@ export const coreSet: CardSet = {
     dampeningWave,
     eggMorph,
     flashReincarnation,
+    bloodrage,
+    diretideFrenzy,
+    earthSphere,
+    entropicGaze,
+    vaathsBrutality,
+    homeostaticRebuke,
+    bellow,
     skywing,
     lodestar
   ]
