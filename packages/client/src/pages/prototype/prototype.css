@@ -1,0 +1,144 @@
+@import url('https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700;800;900&display=swap');
+
+.proto {
+  --ink: #0a0d1c;
+  --night: #12172e;
+  --dusk: #262d57;
+  --bronze: #a9794b;
+  --gold: #f0d29a;
+  --bone: #f7efdf;
+  --mute: #aab0d2;
+  --cyan: #45e6f5;
+  --cyan-deep: #0c6d94;
+  --blossom: #ee6aa8;
+  --display: 'Grenze', 'Cinzel Decorative', serif;
+  --spring: var(--ease-spring-3);
+  /* one step of a stepped corner: the same grid as the pixel art */
+  --step: 0.25rem;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: 'Lato', sans-serif;
+  font-size: 1rem;
+  line-height: 1.35;
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-weight: 700;
+    line-height: 1;
+    text-wrap: balance;
+    max-inline-size: none;
+  }
+  p,
+  small {
+    max-inline-size: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    text-align: inherit;
+  }
+  :is(button, a, input):focus-visible {
+    outline: 0.19rem solid var(--cyan);
+    outline-offset: 0.25rem;
+  }
+}
+
+/* corners cut in two pixel steps, for frames and buttons */
+.proto .px-cut {
+  --a: var(--step);
+  --b: calc(var(--step) * 2);
+  clip-path: polygon(
+    var(--b) 0,
+    calc(100% - var(--b)) 0,
+    calc(100% - var(--b)) var(--a),
+    calc(100% - var(--a)) var(--a),
+    calc(100% - var(--a)) var(--b),
+    100% var(--b),
+    100% calc(100% - var(--b)),
+    calc(100% - var(--a)) calc(100% - var(--b)),
+    calc(100% - var(--a)) calc(100% - var(--a)),
+    calc(100% - var(--b)) calc(100% - var(--a)),
+    calc(100% - var(--b)) 100%,
+    var(--b) 100%,
+    var(--b) calc(100% - var(--a)),
+    var(--a) calc(100% - var(--a)),
+    var(--a) calc(100% - var(--b)),
+    0 calc(100% - var(--b)),
+    0 var(--b),
+    var(--a) var(--b),
+    var(--a) var(--a),
+    var(--b) var(--a)
+  );
+}
+
+/* a panel's background. It is an element of its own, so that art can stick out of the panel */
+.proto .px-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--frame-line, linear-gradient(var(--gold), var(--bronze)));
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0.16rem;
+    clip-path: inherit;
+    background: var(--frame-fill, linear-gradient(#1b2145f5, #0d1126f5));
+  }
+}
+
+.proto .scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) transparent;
+}
+
+/* the section leaves at once and the next one comes in piece by piece: see [data-in] */
+.proto .section-leave-active {
+  transition: opacity 0.16s ease-in;
+}
+.proto .section-leave-to {
+  opacity: 0;
+}
+.proto [data-in] {
+  animation: proto-in 0.65s var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 40ms);
+}
+.proto [data-in='left'] {
+  --from: -6rem 0;
+}
+.proto [data-in='right'] {
+  --from: 6rem 0;
+}
+@keyframes proto-in {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proto *,
+  .proto *::before,
+  .proto *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* the copy of a card that flies to the deck: see CollectionSection.vue */
+.card-ghost {
+  position: fixed;
+  z-index: 64;
+  pointer-events: none;
+  filter: brightness(1.3);
+}

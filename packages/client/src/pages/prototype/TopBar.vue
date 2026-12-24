@@ -1,0 +1,304 @@
+<script setup lang="ts">
+import { useElementSize } from '@vueuse/core';
+import { assets } from '@/assets';
+import { useTweenedNumber } from '@/shared/composables/useTweenedNumber';
+import { FRIENDS } from './prototypeData';
+import { usePrototype, type Section } from './usePrototype';
+
+const {
+  section,
+  goTo,
+  isChoosingMode,
+  isFriendsOpen,
+  collectionFilter,
+  wallet,
+  packs,
+  toast
+} = usePrototype();
+
+const TABS: { id: Section; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'collection', label: 'Collection' },
+  { id: 'shop', label: 'Shop' },
+  { id: 'learn', label: 'Learn' }
+];
+const openTab = (id: Section) => {
+  collectionFilter.value = 'all';
+  goTo(id);
+};
+
+const { value: gold, direction: goldDirection } = useTweenedNumber(
+  () => wallet.gold
+);
+const { value: gems, direction: gemsDirection } = useTweenedNumber(
+  () => wallet.gems
+);
+const { value: shards, direction: shardsDirection } = useTweenedNumber(
+  () => wallet.shards
+);
+
+// one marker slides from tab to tab
+const nav = useTemplateRef('nav');
+const { width } = useElementSize(nav);
+const marker = ref({ left: 0, width: 0 });
+watch(
+  [section, width],
+  () => {
+    const tab = nav.value?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (tab) marker.value = { left: tab.offsetLeft, width: tab.offsetWidth };
+  },
+  { flush: 'post' }
+);
+
+const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
+</script>
+
+<template>
+  <header class="top-bar">
+    <button
+      class="profile"
+      @click="toast('Profile isn’t part of this prototype')"
+    >
+      <img :src="assets['avatars/argeon'].path" alt="" />
+      <span>
+        <strong>Claude</strong>
+        <small>1200 MMR</small>
+      </span>
+    </button>
+
+    <nav ref="nav" :class="{ 'is-dimmed': isChoosingMode }">
+      <button
+        v-for="tab in TABS"
+        :key="tab.id"
+        :aria-current="section === tab.id ? 'page' : undefined"
+        @click="openTab(tab.id)"
+      >
+        {{ tab.label }}
+        <span
+          v-if="tab.id === 'home' && section !== 'home' && packs > 0"
+          class="dot"
+        />
+      </button>
+      <i
+        class="marker"
+        :style="{
+          transform: `translateX(${marker.left}px)`,
+          width: `${marker.width}px`
+        }"
+      />
+    </nav>
+
+    <div class="wallet">
+      <button
+        id="proto-gold"
+        :class="goldDirection"
+        :aria-label="`${wallet.gold} gold`"
+        @click="openTab('shop')"
+      >
+        <img :src="assets['icons/currency-gold'].path" alt="" />
+        {{ gold.toLocaleString('en') }}
+      </button>
+      <button
+        id="proto-gems"
+        :class="gemsDirection"
+        :aria-label="`${wallet.gems} gems`"
+        @click="openTab('shop')"
+      >
+        <img :src="assets['icons/currency-gem'].path" alt="" />
+        {{ gems.toLocaleString('en') }}
+      </button>
+      <button
+        id="proto-shards"
+        :class="shardsDirection"
+        :aria-label="`${wallet.shards} crafting shards`"
+        title="Crafting shards"
+        @click="openTab('collection')"
+      >
+        <img :src="assets['icons/currency-shard'].path" alt="" />
+        {{ shards.toLocaleString('en') }}
+      </button>
+    </div>
+
+    <div class="tools">
+      <button
+        aria-label="Gifts, 1 new"
+        @click="toast('Gifts aren’t part of this prototype')"
+      >
+        <img :src="assets['icons/gift'].path" alt="" />
+        <span class="badge">1</span>
+      </button>
+      <button
+        :aria-label="`Friends, ${onlineCount} online`"
+        :aria-expanded="isFriendsOpen"
+        @click="isFriendsOpen = !isFriendsOpen"
+      >
+        <img :src="assets['icons/friends'].path" alt="" />
+        <span class="badge online">{{ onlineCount }}</span>
+      </button>
+      <button
+        aria-label="Settings"
+        @click="toast('Settings aren’t part of this prototype')"
+      >
+        <img :src="assets['icons/settings'].path" alt="" />
+      </button>
+    </div>
+  </header>
+</template>
+
+<style scoped lang="postcss">
+.top-bar {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  inset-inline: 0;
+  height: 6rem;
+  padding-inline: 3rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  img {
+    width: 4.2rem;
+    transition: scale 0.5s var(--spring);
+  }
+  &:hover img {
+    scale: 1.1;
+  }
+  strong {
+    display: block;
+    font: 700 1.6rem/1 var(--display);
+  }
+  small {
+    font-size: 0.95rem;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+nav {
+  position: relative;
+  display: flex;
+  margin-left: 1.5rem;
+  transition: opacity 0.3s;
+  > button {
+    position: relative;
+    padding: 1.1rem 1.6rem;
+    font: 600 1.65rem/1 var(--display);
+    color: #d4d7ea;
+    text-shadow: 0 0.12rem 0.5rem #0a0d1c;
+    transition:
+      color 0.2s,
+      translate 0.4s var(--spring);
+    &:hover {
+      color: white;
+      translate: 0 -0.15rem;
+    }
+    &:active {
+      translate: 0 0.15rem;
+    }
+    &[aria-current] {
+      color: white;
+    }
+  }
+}
+.marker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 0.25rem;
+  background: linear-gradient(90deg, #0000, var(--cyan) 30% 70%, #0000);
+  filter: drop-shadow(0 0 0.5rem var(--cyan));
+  transition:
+    transform 0.6s var(--spring),
+    width 0.4s var(--ease-out-3);
+  .is-dimmed & {
+    opacity: 0;
+  }
+}
+.dot {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.9rem;
+  width: 0.5rem;
+  aspect-ratio: 1;
+  background: var(--blossom);
+  rotate: 45deg;
+}
+
+.wallet {
+  margin-left: auto;
+  display: flex;
+  gap: 0.4rem;
+  > button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 1.3rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0.12rem 0.3rem #0a0d1c;
+    transition:
+      color 0.3s,
+      scale 0.4s var(--spring);
+    &:hover {
+      scale: 1.06;
+    }
+    &.down {
+      color: #ff9a8c;
+      scale: 0.94;
+    }
+    &.up {
+      color: #8dffb0;
+      scale: 1.12;
+    }
+  }
+  img {
+    height: 1.9rem;
+  }
+}
+
+.tools {
+  display: flex;
+  gap: 0.5rem;
+  > button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    transition: scale 0.4s var(--spring);
+    &:hover {
+      scale: 1.15;
+      filter: brightness(1.25);
+    }
+    &:active {
+      scale: 0.92;
+    }
+  }
+  img {
+    height: 2.1rem;
+  }
+}
+.badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.35rem;
+  padding: 0.1rem 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  color: white;
+  background: #c8326f;
+  &.online {
+    background: #1d8a55;
+  }
+}
+</style>
