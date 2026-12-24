@@ -74,7 +74,7 @@ export const unstableLeviathan: MinionBlueprint = {
     death: 'sfx_f5_unstableleviathan_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.LEGENDARY,
+  rarity: RARITIES.RARE,
   manaCost: 8,
   manaSupply: 2,
   level: 1,

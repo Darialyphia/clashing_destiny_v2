@@ -30,7 +30,7 @@ export const silitharElder: MinionBlueprint = {
     death: 'sfx_f5_silitharelder_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.LEGENDARY,
   manaCost: 7,
   manaSupply: 1,
   level: 1,

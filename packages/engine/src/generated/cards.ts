@@ -2063,7 +2063,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "mind-steal",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "common",
     "kind": "SECRET",
     "factionId": "MAGMAR"
   },
@@ -2112,7 +2112,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "silithar-elder",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "MINION",
     "factionId": "MAGMAR"
   },
@@ -2210,7 +2210,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "unstable-leviathan",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "MAGMAR"
   },

@@ -20,7 +20,7 @@ export const mindSteal = defineSecretBlueprint({
     play: 'sfx_spell_flashreincarnation'
   },
   kind: CARD_KINDS.SECRET,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.COMMON,
   manaCost: 2,
   manaSupply: 2,
   level: 3,
