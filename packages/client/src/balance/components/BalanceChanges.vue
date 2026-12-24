@@ -12,25 +12,20 @@ import {
 import { useConvexQuery } from '@/convex/composables';
 import { cardVersion } from '../card-version';
 import CardChangeItem from './CardChangeItem.vue';
+import { useDayjs } from '@/shared/composables/useDayjs';
 
 const { data: recentChanges } = useConvexQuery(
   api.balance.recentCardChanges,
   {}
 );
 
-// days are UTC ones: in the timezone of the player, midnight UTC can be the day before
-const dayFormatter = new Intl.DateTimeFormat('en-US', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC'
-});
+const dayjs = useDayjs();
 
 const days = computed(() =>
   (recentChanges.value ?? [])
     .map(({ day, changes }) => ({
       id: String(day),
-      label: dayFormatter.format(day),
+      label: dayjs(day).format('L'),
       changes: changes
         .map(({ cardId, before, after }) => {
           const beforeCard = cardVersion(cardId, before);
