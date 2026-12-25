@@ -113,6 +113,7 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
     clearFactionFilter,
     manaCostFilter,
     includeUnowned,
+    onlyUnowned,
     foilFilter,
     getUnownedId,
     deckFactionId
@@ -294,6 +295,7 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
     isLoading: computed(() => isLoading.value || isLoadingDecks.value),
     cards,
     includeUnowned,
+    onlyUnowned,
     getUnownedId,
     foilFilter,
     cardPool,

@@ -30,12 +30,14 @@ import type { RouterLinkProps } from 'vue-router';
 const { backTo } = defineProps<{ backTo: RouterLinkProps['to'] }>();
 
 const {
+  mode,
   textFilter,
   hasKindFilter,
   toggleKindFilter,
   clearKindFilter,
   manaCostFilter,
   includeUnowned,
+  onlyUnowned,
   foilFilter,
   cardScale,
   hasRarityFilter,
@@ -49,6 +51,7 @@ const {
 const activeFilterCount = computed(() => {
   let count = 0;
   if (manaCostFilter.value !== null) count++;
+  if (onlyUnowned.value) count++;
   for (const kind of Object.values(CARD_KINDS)) {
     if (hasKindFilter(kind)) {
       count++;
@@ -70,6 +73,7 @@ const clearAllFilters = () => {
   clearRarityFilter();
   clearFactionFilter();
   manaCostFilter.value = null;
+  onlyUnowned.value = false;
 };
 const isFiltersOpen = ref(false);
 
@@ -171,10 +175,18 @@ const toggleMinManaCostFilter = (cost: number) => {
           </button>
           <section class="filter-section">
             <div class="filter-title flex gap-3 items-center">
-              <UiSwitch v-model="includeUnowned" />
+              <UiSwitch v-model="includeUnowned" :disabled="onlyUnowned" />
               Include Unowned
-              <UiSwitch v-model="foilFilter" />
+              <UiSwitch v-model="foilFilter" :disabled="onlyUnowned" />
               Include Foils
+            </div>
+            <!-- unowned cards can't be added to a deck, so this is useless in the deck editor -->
+            <div
+              v-if="mode === 'cards'"
+              class="filter-title flex gap-3 items-center"
+            >
+              <UiSwitch v-model="onlyUnowned" />
+              Only Unowned
             </div>
           </section>
 

@@ -31,6 +31,8 @@ export type CardListContext = {
     }>
   >;
   includeUnowned: Ref<boolean>;
+  // hides the owned cards, takes precedence over includeUnowned
+  onlyUnowned: Ref<boolean>;
   cardPool: CardBlueprint[];
   textFilter: Ref<string, string>;
   getUnownedId(blueprintId: string): CardId;
@@ -78,6 +80,7 @@ export const provideCardList = () => {
   const factionFilter = ref(new Set<FactionId>());
   const manaCostFilter = ref<{ min: number; max: number } | null>(null);
   const includeUnowned = ref(false);
+  const onlyUnowned = ref(false);
   const foilFilter = ref(true);
   const deckFactionId = ref<FactionId | null>(null);
 
@@ -88,6 +91,7 @@ export const provideCardList = () => {
     manaMin?: string;
     manaMax?: string;
     includeUnowned?: string;
+    onlyUnowned?: string;
     foil?: string;
   }>('history', { removeNullishValues: true });
 
@@ -123,6 +127,7 @@ export const provideCardList = () => {
         ? { min, max }
         : null;
     includeUnowned.value = urlParams.includeUnowned === 'true';
+    onlyUnowned.value = urlParams.onlyUnowned === 'true';
     foilFilter.value = !isDefined(urlParams.foil) || urlParams.foil === 'true';
   };
 
@@ -136,12 +141,21 @@ export const provideCardList = () => {
         ? undefined
         : manaCostFilter.value?.max.toString();
     urlParams.includeUnowned = includeUnowned.value ? 'true' : undefined;
+    urlParams.onlyUnowned = onlyUnowned.value ? 'true' : undefined;
     urlParams.foil = foilFilter.value ? 'true' : 'false';
   };
 
   restoreFiltersFromUrl();
   watch(
-    [kindFilter, rarityFilter, factionFilter, manaCostFilter, includeUnowned, foilFilter],
+    [
+      kindFilter,
+      rarityFilter,
+      factionFilter,
+      manaCostFilter,
+      includeUnowned,
+      onlyUnowned,
+      foilFilter
+    ],
     syncFiltersToUrl,
     { deep: true }
   );
@@ -157,8 +171,8 @@ export const provideCardList = () => {
     `unowned-${blueprintId}` as CardId;
   const cards = computed(() => {
     if (!myCollection.value) return [];
-    const base = [...myCollection.value];
-    if (includeUnowned.value) {
+    const base = onlyUnowned.value ? [] : [...myCollection.value];
+    if (includeUnowned.value || onlyUnowned.value) {
       const missing = allBlueprints.filter(bp => {
         return (
           bp.collectable &&
@@ -281,6 +295,7 @@ export const provideCardList = () => {
     cards,
     cardPool: allBlueprints,
     includeUnowned,
+    onlyUnowned,
     textFilter,
     foilFilter,
     getUnownedId,
