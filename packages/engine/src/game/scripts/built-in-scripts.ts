@@ -7,8 +7,10 @@ import type { AnyCard } from '../../card/entities/card.entity';
 import type { MinionCard } from '../../card/entities/minion.entity';
 import type { SecretCard } from '../../card/entities/secret.entity';
 import type { ArtifactCard } from '../../card/entities/artifact.entity';
+import type { LocationCard } from '../../card/entities/location.entity';
 import { isMinion } from '../../card/card-utils';
 import { UnpreventableDamage } from '../../utils/damage';
+import { swapBattlefieldEffects } from '../../modifier/modifiers/battlefield-effect.modifier';
 
 // Argument checks run before any change, so a bad call is rejected without touching the game.
 
@@ -133,6 +135,33 @@ export const BUILT_IN_SCRIPTS = {
       }
       const card = await generateCard<SecretCard>(game, args, CARD_KINDS.SECRET);
       await card.playImmediatelyAt(battlefield, { cards: [], spaces: [], effect: null });
+    }
+  ),
+
+  // the new Location belongs to the owner of the one it replaces: the rotation relies on each player having one.
+  // The replaced one goes to the bottom of its owner's location deck, like a Location that rotates out
+  setLocation: defineScript(
+    generateCardSchema.omit({ playerId: true }).extend({ zone: battlefieldZoneSchema }),
+    async (game, args) => {
+      const replaced = getBattlefield(
+        game,
+        game.playerSystem.player1.id,
+        args.zone
+      ).sharedLocationCard;
+      if (!replaced) throw new InvalidScriptArgsError(`${args.zone} has no Location`);
+
+      const { player } = replaced;
+      const location = await generateCard<LocationCard>(
+        game,
+        { ...args, playerId: player.id },
+        CARD_KINDS.LOCATION
+      );
+      replaced.removeFromCurrentLocation();
+      player.cardManager.locationDeck.addToBottom(replaced);
+      getBattlefield(game, player.id, args.zone).locationCard = location;
+      // the effects given to the battlefield stay there
+      await swapBattlefieldEffects(replaced, location);
+      await location.play();
     }
   ),
 

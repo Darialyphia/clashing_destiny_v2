@@ -61,7 +61,7 @@ export const holyImmolation = defineSecretBlueprint({
     }
 
     const enemiesToDamage = target
-      .battlefield!.spaces.map(space => space.card)
+      .battlefield!.opponentSpaces.map(space => space.card)
       .filter(isDefined)
       .filter(isMinion);
 

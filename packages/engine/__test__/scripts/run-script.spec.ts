@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import { Game } from '../../src/game/game';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
+import { BattlefieldEffectModifier } from '../../src/modifier/modifiers/battlefield-effect.modifier';
 import {
   defineScript,
   withoutScriptedInputs,
@@ -11,6 +12,7 @@ import {
 import { GAME_PHASES } from '../../src/game/game.enums';
 import { defaultConfig } from '../../src/config';
 import {
+  InvalidScriptArgsError,
   ScriptedInputsDisabledError,
   UnknownScriptError
 } from '../../src/input/input-errors';
@@ -279,6 +281,80 @@ describe('runScript input', () => {
     await session.runScript('setMana', { playerId: p1, amount: 0 });
     expect(session.player1.victoryPoints).toBe(1);
     expect(session.player1.mana).toBe(0);
+  });
+
+  it.each([CARD_LOCATIONS.LEFT_BATTLEFIELD, CARD_LOCATIONS.RIGHT_BATTLEFIELD])(
+    'replaces the Location of the %s',
+    async zone => {
+      const session = await start();
+      const { game } = session;
+      const locationAt = (at: typeof zone) =>
+        (at === CARD_LOCATIONS.LEFT_BATTLEFIELD
+          ? session.player1.boardSide.leftBattlefield
+          : session.player1.boardSide.rightBattlefield
+        ).sharedLocationCard!;
+      const otherZone =
+        zone === CARD_LOCATIONS.LEFT_BATTLEFIELD
+          ? CARD_LOCATIONS.RIGHT_BATTLEFIELD
+          : CARD_LOCATIONS.LEFT_BATTLEFIELD;
+      const replaced = locationAt(zone);
+      const other = locationAt(otherZone);
+      const owner = replaced.player;
+      const effect = new BattlefieldEffectModifier('test-effect', game, replaced, {
+        mixins: []
+      });
+      await replaced.modifiers.add(effect);
+      // Rooted aura for the minions there
+      await session.runScript('summonMinion', {
+        playerId: p1,
+        blueprintId: minion.id,
+        spaceId: session.getBoardSpace(p1, zone, 0).id,
+        exhausted: false
+      });
+      const here = newestCard(session);
+      const modifiersBefore = here.modifiers.list.length;
+
+      await session.runScript('setLocation', { zone, blueprintId: 'the-lost-ruins' });
+
+      const location = locationAt(zone);
+      expect(location.blueprintId).toBe('the-lost-ruins');
+      expect(location.player.id).toBe(owner.id);
+      expect(location.location).toBe(zone);
+      expect(location.isRevealed).toBe(true);
+      expect(here.modifiers.list.length).toBe(modifiersBefore + 1);
+      expect(locationAt(otherZone)).toBe(other);
+      // the effects given to the battlefield stay there
+      expect(location.modifiers.has('test-effect')).toBe(true);
+      expect(owner.cardManager.locationDeck.cards.at(-1)).toBe(replaced);
+
+      // the effect of a Location that is replaced ends
+      await session.runScript('setLocation', { zone, blueprintId: replaced.blueprintId });
+      expect(here.modifiers.list.length).toBe(modifiersBefore);
+
+      // the Locations still rotate on the next turn
+      const turn = game.turnSystem.elapsedTurns;
+      const newLeft = locationAt(CARD_LOCATIONS.LEFT_BATTLEFIELD);
+      while (game.turnSystem.elapsedTurns === turn) {
+        await session.pass(game.turnSystem.initiativePlayer.id as TestPlayerId);
+      }
+      expect(locationAt(CARD_LOCATIONS.RIGHT_BATTLEFIELD)).toBe(newLeft);
+      expect(locationAt(CARD_LOCATIONS.LEFT_BATTLEFIELD)).toBeTruthy();
+    }
+  );
+
+  it('rejects a Location change with a card that is not a Location', async () => {
+    const session = await start();
+    const errors = collectErrors(session.game);
+    const { leftBattlefield } = session.player1.boardSide;
+    const before = leftBattlefield.sharedLocationCard;
+
+    await session.runScript('setLocation', {
+      zone: CARD_LOCATIONS.LEFT_BATTLEFIELD,
+      blueprintId: minion.id
+    });
+
+    expect(errors).toEqual([expect.any(InvalidScriptArgsError)]);
+    expect(leftBattlefield.sharedLocationCard).toBe(before);
   });
 
   it('is rejected in a game whose options went through withoutScriptedInputs, as matchmade games do', async () => {

@@ -88,6 +88,10 @@ describe('sandbox', () => {
     await edit(game, 'drawCards', { playerId: 'p1', amount: 1 });
     await edit(game, 'setMana', { playerId: 'p1', amount: 0 });
     await edit(game, 'refillMana', { playerId: 'p1' });
+    await edit(game, 'setLocation', {
+      zone: CARD_LOCATIONS.LEFT_BATTLEFIELD,
+      blueprintId: 'the-amber-pass'
+    });
 
     // every edit landed, so the replays below compare boards that the edits changed
     expect(p2Gift.location).toBe(CARD_LOCATIONS.HAND);
@@ -96,6 +100,9 @@ describe('sandbox', () => {
     expect(topOfDeck.location).toBe(CARD_LOCATIONS.HAND);
     expect(discarded.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     expect(game.playerSystem.player1.mana).toBeGreaterThan(0);
+    expect(
+      game.playerSystem.player1.boardSide.leftBattlefield.sharedLocationCard?.blueprintId
+    ).toBe('the-amber-pass');
     const historyAfterEdits = game.inputSystem.serialize();
     const stateAfterEdits = await stateOf(game);
 
@@ -118,7 +125,7 @@ describe('sandbox', () => {
     });
     expect(summoned.location).toBe(CARD_LOCATIONS.LEFT_BATTLEFIELD);
     const history = game.inputSystem.serialize();
-    expect(history.filter(input => input.type === 'runScript')).toHaveLength(8);
+    expect(history.filter(input => input.type === 'runScript')).toHaveLength(9);
 
     // the sandbox rewinds the same way: a new game from its options and a slice of its history
     const rewound = await startGame({ ...game.options, history: historyAfterEdits });

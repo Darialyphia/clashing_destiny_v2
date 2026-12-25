@@ -19,9 +19,10 @@ import {
   AccordionContent
 } from 'reka-ui';
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
+import { CARD_KINDS, CARD_LOCATIONS } from '@game/engine/src/card/card.enums';
 import { Icon } from '@iconify/vue';
-import { ref } from 'vue';
-import { usePlayer1 } from '../composables/useGameClient';
+import { computed, ref } from 'vue';
+import { usePlayer1, usePlayers } from '../composables/useGameClient';
 import { useSandbox } from '../composables/useSandbox';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 
@@ -39,6 +40,42 @@ const allCards = Object.values(CARDS_DICTIONARY).sort((a, b) =>
 );
 
 const p1 = usePlayer1();
+const gamePlayers = usePlayers();
+
+const allLocations = allCards.filter(card => card.kind === CARD_KINDS.LOCATION);
+
+// what is typed in the mana inputs, by player id: an empty input gives an empty string
+const manaAmounts = ref<Record<string, number | ''>>({});
+const isValidMana = (amount: number | '' | undefined): amount is number =>
+  Number.isInteger(amount) && Number(amount) >= 0;
+const setMana = (playerId: string) => {
+  const amount = manaAmounts.value[playerId];
+  if (!isValidMana(amount)) return;
+  sandbox.setMana(playerId, amount);
+};
+
+// a battlefield has one Location for both players, so either side gives it
+const battlefields = computed(() => [
+  {
+    zone: CARD_LOCATIONS.LEFT_BATTLEFIELD,
+    label: 'Left',
+    location: p1.value.leftBattlefield.locationCard
+  },
+  {
+    zone: CARD_LOCATIONS.RIGHT_BATTLEFIELD,
+    label: 'Right',
+    location: p1.value.rightBattlefield.locationCard
+  }
+]);
+const setLocation = (
+  zone: (typeof battlefields.value)[number]['zone'],
+  event: Event
+) => {
+  const select = event.target as HTMLSelectElement;
+  sandbox.setLocation(zone, select.value);
+  // back to the first option, which names the current Location
+  select.value = '';
+};
 
 const inputLabels: Record<SerializedInput['type'], string> = {
   answerQuestion: 'Answer Question',
@@ -173,6 +210,73 @@ const historyLabel = (input: SerializedInput) =>
               <button @click="sandbox.refillMana()" class="btn mt-2">
                 Refill Mana
               </button>
+              <form
+                v-for="(player, index) in gamePlayers"
+                :key="player.id"
+                class="setting-row"
+                @submit.prevent="setMana(player.id)"
+              >
+                <label
+                  :for="`sandbox-mana-${player.id}`"
+                  :class="player.id === p1.id ? 'p1' : 'p2'"
+                >
+                  Player {{ index + 1 }} mana
+                </label>
+                <input
+                  :id="`sandbox-mana-${player.id}`"
+                  v-model.number="manaAmounts[player.id]"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="number-input"
+                  :placeholder="String(player.mana)"
+                />
+                <button
+                  class="btn"
+                  :disabled="!isValidMana(manaAmounts[player.id])"
+                >
+                  Set
+                </button>
+              </form>
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem class="accordion-item" value="locations">
+            <AccordionHeader class="accordion-header">
+              <AccordionTrigger class="accordion-trigger">
+                <span>Locations</span>
+                <Icon
+                  icon="radix-icons:chevron-down"
+                  class="accordion-chevron"
+                />
+              </AccordionTrigger>
+            </AccordionHeader>
+            <AccordionContent class="accordion-content">
+              <div
+                v-for="battlefield in battlefields"
+                :key="battlefield.zone"
+                class="setting-row"
+              >
+                <label :for="`sandbox-location-${battlefield.zone}`">
+                  {{ battlefield.label }}
+                </label>
+                <select
+                  :id="`sandbox-location-${battlefield.zone}`"
+                  class="location-select"
+                  @change="setLocation(battlefield.zone, $event)"
+                >
+                  <option value="" selected disabled>
+                    {{ battlefield.location?.name }}
+                  </option>
+                  <option
+                    v-for="location in allLocations"
+                    :key="location.id"
+                    :value="location.id"
+                  >
+                    {{ location.name }}
+                  </option>
+                </select>
+              </div>
             </AccordionContent>
           </AccordionItem>
 
@@ -424,9 +528,26 @@ const historyLabel = (input: SerializedInput) =>
   cursor: pointer;
 }
 
-.input-group {
+.setting-row {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+  margin-block: 0.5rem;
+
+  > label {
+    flex: 1;
+    /* p1 and p2 are also padding utilities */
+    padding: 0;
+  }
+}
+
+.location-select {
+  width: 16rem;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--gray-7);
+  border-radius: 0.25rem;
+  background-color: var(--gray-9);
 }
 
 .number-input {
@@ -436,6 +557,10 @@ const historyLabel = (input: SerializedInput) =>
   border: 1px solid var(--gray-7);
   border-radius: 0.25rem;
   background-color: var(--gray-9);
+}
+
+.number-input::placeholder {
+  color: var(--gray-6);
 }
 
 .number-input:focus {

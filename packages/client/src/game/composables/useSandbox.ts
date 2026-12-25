@@ -11,6 +11,7 @@ import { useSafeInject } from '@/shared/composables/useSafeInject';
 import type { JSONValue } from '@game/shared';
 import type { BUILT_IN_SCRIPTS } from '@game/engine/src/game/scripts/built-in-scripts';
 import type { SandboxEvaluatedMoves } from '../sandbox-worker';
+import type { SerializedBattlefield } from '@game/engine/src/board/battlefield';
 
 type SandboxContext = {
   client: Ref<GameClient, GameClient>;
@@ -24,6 +25,8 @@ type SandboxContext = {
   addCardToDiscardPile(blueprintId: string): void;
   draw(): void;
   refillMana(): void;
+  setMana(playerId: string, amount: number): void;
+  setLocation(zone: SerializedBattlefield['zone'], blueprintId: string): void;
   // the moves of the player we are playing as, best first, as the AI scores them: the worker logs them too
   evaluateMoves(): Promise<SandboxEvaluatedMoves>;
 };
@@ -171,6 +174,12 @@ export const provideSandbox = (
     },
     refillMana() {
       runScript('refillMana', { playerId: client.value.playerId });
+    },
+    setMana(playerId: string, amount: number) {
+      runScript('setMana', { playerId, amount });
+    },
+    setLocation(zone: SerializedBattlefield['zone'], blueprintId: string) {
+      runScript('setLocation', { zone, blueprintId });
     },
     evaluateMoves
   };
