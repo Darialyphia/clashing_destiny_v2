@@ -51,7 +51,7 @@ export const spiralTechnique: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 5,
+  manaCost: 6,
   manaSupply: 2,
   level: 3,
   exp: 1,

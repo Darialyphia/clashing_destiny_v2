@@ -175,7 +175,7 @@ export const KEYWORDS = {
   ON_ENTER: {
     id: 'on-enter',
     name: 'On Enter',
-    description: 'Does something when this card enters the board when played from hand.',
+    description: 'Does something when this card enters the board.',
     aliases: []
   },
   ON_KILL: {
