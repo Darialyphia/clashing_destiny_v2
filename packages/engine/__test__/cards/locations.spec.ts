@@ -37,12 +37,15 @@ describe.each([
   });
 
   // the location belongs to player 1, who has the initiative first: it starts on the left battlefield
-  const start = async (locationId: string) => {
+  const start = async (locationId: string, rightLocationId?: string) => {
     const session = await TestSession.builder()
       .withBlueprints(sturdy, fragile, scorer)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck([...deckOf(sturdy.id, 20), ...deckOf(locationId, 4)])
-      .withPlayer2Deck(deckOf(sturdy.id, 20))
+      .withPlayer2Deck([
+        ...deckOf(sturdy.id, 20),
+        ...(rightLocationId ? deckOf(rightLocationId, 4) : [])
+      ])
       .build();
     sessions.push(session);
     await session.waitForSnapshot(isMainPhase);
@@ -143,6 +146,36 @@ describe.each([
       expect(harbor.location).toBe(RIGHT);
       expect(minion.canBePlayedAt(RIGHT)).toBe(true);
       expect(minion.canBePlayedAt(LEFT)).toBe(false);
+    });
+  });
+
+  describe('Forgotten Marsh', () => {
+    it('still reduces the influence when another one rotates onto the battlefield', async () => {
+      const session = await start('austerity', 'austerity');
+      const minion = await add(session, player, scorer.id, RIGHT, 0);
+      await refreshAuras(minion);
+      expect(minion.commandment).toBe(0);
+
+      const incoming = session.player1.boardSide.leftBattlefield.locationCard!;
+      await endTurn(session);
+
+      expect(incoming.location).toBe(RIGHT);
+      expect(minion.commandment).toBe(0);
+      const debuffs = minion.modifiers.list.filter(
+        modifier => modifier.modifierType === 'forgotten-marsh-aura'
+      );
+      expect(debuffs.map(debuff => debuff.stacks)).toEqual([1]);
+      expect([...debuffs[0].sources]).toEqual([incoming]);
+    });
+
+    it('gives the influence back once no other one replaces it', async () => {
+      const session = await start('austerity');
+      const minion = await add(session, player, scorer.id, RIGHT, 0);
+      await endTurn(session);
+      expect(minion.commandment).toBe(0);
+
+      await endTurn(session);
+      expect(minion.commandment).toBe(2);
     });
   });
 

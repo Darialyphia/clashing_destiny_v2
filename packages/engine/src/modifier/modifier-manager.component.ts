@@ -65,10 +65,15 @@ export class ModifierManager<T extends ModifierTarget> {
   }
 
   async add(modifier: Modifier<T>) {
-    if (this.has(modifier)) {
-      const mod = this.get(modifier.modifierType)!;
-      await mod!.reapplyTo(this.target, modifier.stacks);
-      return mod;
+    // one that is ending would take the stacks away with it
+    const existing = this._modifiers.find(
+      mod =>
+        mod.equals(modifier) ||
+        (mod.isUnique && mod.modifierType === modifier.modifierType && !mod.isEnding)
+    );
+    if (existing) {
+      await existing.merge(modifier);
+      return existing;
     } else {
       await this.apply(modifier);
 

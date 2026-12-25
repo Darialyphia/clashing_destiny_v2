@@ -80,8 +80,12 @@ export class Modifier<T extends ModifierTarget>
   readonly initialSource: AnyCard;
 
   // A unique modifier of the same type could be applied from different sources (for example auras)
-  // We need to keep track of those so can remove the modifier only when it has no source left
-  _sources = new Set<AnyCard>();
+  // We need to keep track of those so can remove the modifier only when it has no source left,
+  // and of the stacks each of them gave so a source that leaves only takes back its own
+  private _stacksPerSource = new Map<AnyCard, number>();
+
+  // the unique modifier that received the stacks of this one instead of this one being applied
+  private _mergedInto: Modifier<T> | null = null;
 
   protected _target!: T;
 
@@ -96,11 +100,15 @@ export class Modifier<T extends ModifierTarget>
 
   protected _stacks = 1;
 
+  private readonly _initialStacks: number;
+
   private _isUnique: boolean;
 
   private _isApplied = false;
 
   private _isBeingApplied = false;
+
+  private _isEnding = false;
 
   private _prevEnabled = true;
 
@@ -115,7 +123,6 @@ export class Modifier<T extends ModifierTarget>
     });
     this.game = game;
     this.modifierType = modifierType;
-    this._sources.add(source);
     this.initialSource = source;
     this.mixins = options.mixins;
     this.infos = {
@@ -128,6 +135,8 @@ export class Modifier<T extends ModifierTarget>
     if (options.stacks) {
       this._stacks = options.stacks;
     }
+    this._initialStacks = this._stacks;
+    this._stacksPerSource.set(source, this._stacks);
     this.checkEnabled = this.checkEnabled.bind(this);
   }
 
@@ -154,6 +163,11 @@ export class Modifier<T extends ModifierTarget>
     return this._isApplied;
   }
 
+  // it is being removed, which takes several events: it can't receive stacks anymore
+  get isEnding() {
+    return this._isEnding;
+  }
+
   get isEnabled() {
     return this.interceptors.isEnabled.getValue(true, {});
   }
@@ -162,8 +176,8 @@ export class Modifier<T extends ModifierTarget>
     return this._stacks;
   }
 
-  get sources() {
-    return this._sources;
+  get sources(): ReadonlySet<AnyCard> {
+    return new Set(this._stacksPerSource.keys());
   }
 
   checkEnabled() {
@@ -202,6 +216,8 @@ export class Modifier<T extends ModifierTarget>
 
   async applyTo(target: T) {
     this._isBeingApplied = true;
+    this._isEnding = false;
+    this._mergedInto = null;
     // set before the event, which needs it to be serialized
     this._target = target;
     await this.game.emit(
@@ -223,15 +239,23 @@ export class Modifier<T extends ModifierTarget>
     );
   }
 
-  async reapplyTo(target: T, stacks = 1) {
+  // gives the stacks of another instance of this unique modifier to this one
+  async merge(modifier: Modifier<T>) {
+    const stacks = modifier.stacks;
+    const source = modifier.initialSource;
+    // done before the events: the source can leave during them, and takes back its stacks
+    if (modifier !== this) modifier._mergedInto = this;
+    this._stacksPerSource.set(source, (this._stacksPerSource.get(source) ?? 0) + stacks);
+    this._stacks += stacks;
+
     await this.game.emit(
       MODIFIER_EVENTS.MODIFIER_BEFORE_REAPPLIED,
       new ModifierLifecycleEvent(this)
     );
-    this._stacks += stacks;
+    if (this._isEnding) return;
     if (this.isEnabled) {
       for (const mixin of this.mixins) {
-        await mixin.onReapplied(target, this, stacks, this._stacks - stacks);
+        await mixin.onReapplied(this._target, this, stacks, this._stacks - stacks);
       }
     }
 
@@ -242,6 +266,7 @@ export class Modifier<T extends ModifierTarget>
   }
 
   async remove() {
+    this._isEnding = true;
     await this.game.emit(
       MODIFIER_EVENTS.MODIFIER_BEFORE_REMOVED,
       new ModifierLifecycleEvent(this)
@@ -259,16 +284,33 @@ export class Modifier<T extends ModifierTarget>
   }
 
   async removeSource(source: AnyCard) {
-    this._sources.delete(source);
-    if (this._sources.size === 0) {
-      if (this._isBeingApplied) {
-        this._isBeingApplied = false;
-        return;
-      }
-      // never applied
-      if (!this._target) return;
-      return this.target.modifiers.remove(this);
+    if (this._mergedInto) {
+      const modifier = this._mergedInto;
+      this._mergedInto = null;
+      return modifier.takeBackStacks(source, this._stacks);
     }
+    return this.takeBackStacks(source, this._initialStacks);
+  }
+
+  private async takeBackStacks(source: AnyCard, stacks: number) {
+    if (this._isEnding) return;
+
+    const remaining = (this._stacksPerSource.get(source) ?? 0) - stacks;
+    if (remaining > 0) {
+      this._stacksPerSource.set(source, remaining);
+    } else {
+      this._stacksPerSource.delete(source);
+    }
+    if (this._stacksPerSource.size > 0) return this.removeStacks(stacks);
+
+    if (this._isBeingApplied) {
+      this._isBeingApplied = false;
+      this._isEnding = true;
+      return;
+    }
+    // never applied
+    if (!this._target) return;
+    return this.target.modifiers.remove(this);
   }
 
   addStacks(count: number) {
@@ -301,7 +343,8 @@ export class Modifier<T extends ModifierTarget>
         : this.infos.description,
       icon: isFunction(this.infos.icon) ? this.infos.icon() : this.infos.icon,
       target: this._target.id,
-      source: this.initialSource.id,
+      // the initial source can be gone while others still give the modifier
+      source: ([...this._stacksPerSource.keys()][0] ?? this.initialSource).id,
       stacks: this._stacks,
       isEnabled: this.isEnabled,
       groupKey: this.infos.groupKey ?? this.modifierType

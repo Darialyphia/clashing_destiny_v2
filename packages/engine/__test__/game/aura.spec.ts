@@ -44,6 +44,53 @@ describe('auras', () => {
     expect(ally.atk).toBe(3);
   });
 
+  it.each([
+    { name: 'first', leaving: 0 },
+    { name: 'last', leaving: 1 }
+  ])(
+    'only takes back its own buff when the $name of two copies leaves',
+    async ({ leaving }) => {
+      const session = await start();
+      const ally = await session.addMinionToBoard(p1, filler.id, LEFT_BATTLEFIELD, 0);
+      const zirs = [
+        await session.addMinionToBoard(p1, 'grandmaster-zir', BASE, 0),
+        await session.addMinionToBoard(p1, 'grandmaster-zir', BASE, 1)
+      ];
+      await zirs[0].move(LEFT_BATTLEFIELD, 1);
+      await zirs[1].move(LEFT_BATTLEFIELD, 2);
+      expect(ally.atk).toBe(5);
+
+      await zirs[leaving].move(BASE, leaving);
+      await waitFor(50);
+      expect(ally.atk).toBe(3);
+
+      await zirs[1 - leaving].move(BASE, 1 - leaving);
+      await waitFor(50);
+      expect(ally.atk).toBe(1);
+      expect(ally.modifiers.has(BUFF)).toBe(false);
+    }
+  );
+
+  it('gives nothing when it ends while it is being added to the buff of a copy', async () => {
+    const session = await start();
+    const ally = await session.addMinionToBoard(p1, filler.id, LEFT_BATTLEFIELD, 0);
+    const first = await session.addMinionToBoard(p1, 'grandmaster-zir', BASE, 0);
+    const second = await session.addMinionToBoard(p1, 'grandmaster-zir', BASE, 1);
+    await first.move(LEFT_BATTLEFIELD, 1);
+    let hasLeft = false;
+    session.game.on(GAME_EVENTS.MODIFIER_BEFORE_REAPPLIED, async ({ data }) => {
+      if (data.modifierType !== BUFF || !data.target.equals(ally) || hasLeft) return;
+      hasLeft = true;
+      await second.move(BASE, 1);
+    });
+    await second.move(LEFT_BATTLEFIELD, 2);
+    await waitFor(50);
+
+    expect(hasLeft).toBe(true);
+    expect(second.location).toBe(BASE);
+    expect(ally.atk).toBe(3);
+  });
+
   it('gives nothing when it ends while it is being applied', async () => {
     const session = await start();
     const allies = [
