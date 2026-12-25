@@ -1,11 +1,8 @@
 import { defaultAIMinion } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isSpell } from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
-import type { SpellCard } from '../../../entities/spell.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
@@ -40,8 +37,8 @@ export const alcuinLoremaster: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
-  maxHp: 4,
+  atk: 1,
+  maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
