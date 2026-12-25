@@ -174,6 +174,12 @@ const myPlayer = useMyPlayer();
 const isFaceDown = computed(
   () => !card.isRevealed && !card.player.equals(myPlayer.value)
 );
+const isShowingAbilities = computed(
+  () =>
+    isHovered.value &&
+    card.player.equals(myPlayer.value) &&
+    card.abilityActions.length > 0
+);
 
 const dropTargetHover = useDropTargetHover();
 const onMouseenter = () => {
@@ -211,6 +217,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         'is-taking-damage': isTakingDamage,
         'is-getting-healed': isGettingHealed,
         'has-ability': hasAvailableAbilities,
+        'is-showing-abilities': isShowingAbilities,
         'is-shaking': isShaking,
         'is-targetable': isTargetable,
         'is-attackable': canAttack,
@@ -429,8 +436,9 @@ onUnmounted(() => dropTargetHover.leave(card.id));
   &.default {
     top: 7px;
   }
+  /* mostly over the card: the abilities hide as soon as the mouse leaves it, so they must be easy to reach from inside */
   &.small {
-    bottom: -23px;
+    bottom: 0px;
   }
   &.v-enter-active,
   &.-leave-active {
@@ -584,10 +592,17 @@ onUnmounted(() => dropTargetHover.leave(card.id));
   color: var(--red-7);
   font-size: 13px;
   pointer-events: auto;
+  transition: bottom 0.15s var(--ease-2);
+
+  /* above the abilities, so it does not take their clicks */
+  .is-showing-abilities > & {
+    bottom: 27px;
+  }
 
   &.v-enter-active,
   &.v-leave-active {
     transition:
+      bottom 0.15s var(--ease-2),
       opacity 0.2s var(--ease-2),
       scale 0.3s var(--ease-bounce-2);
   }
