@@ -6,32 +6,16 @@ import {
   singleEnemyMinionTargetRules
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
-import type { BoardSpace } from '../../../../board/board-space.entity';
-import type { Game } from '../../../../game/game';
 import { SpellDamage } from '../../../../utils/damage';
-import { evaluateDamage, evaluateExhaust } from '../../../../ai/evaluation';
+import { evaluateDamage, evaluateForcedRetreat } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
   DAMAGE: 1
 };
-
-// sent back to the base, the enemy only loses an action moving again: less than being exhausted
-const RETREAT_VALUE_MODIFIER = 0.5;
-
-const evaluateDestination = (
-  game: Game,
-  card: AnyCard,
-  target: MinionCard,
-  space: BoardSpace
-) =>
-  target.isOnBattlefield && space.isInBase
-    ? evaluateExhaust(game, card.player, target) * RETREAT_VALUE_MODIFIER
-    : 0;
 
 const isTarget = (minion: MinionCard) => minion.canMove;
 
@@ -45,7 +29,7 @@ const targeting: SpellTargeting<MinionCard> = {
 
     const moveValues = target.player.boardSide.allSpaces
       .filter(space => target.canMoveTo(space))
-      .map(space => evaluateDestination(game, card, target, space));
+      .map(space => evaluateForcedRetreat(game, card.player, target, space));
     return damageValue + Math.max(0, ...moveValues);
   }
 };
@@ -97,7 +81,7 @@ export const daemonicLure: SpellBlueprint<MinionCard> = {
       predicate: space => space.player.equals(target.player) && target.canMoveTo(space),
       aiHints: {
         // always above passing: the AI already chose to lure the minion
-        shouldPick: space => 1 + evaluateDestination(game, card, target, space)
+        shouldPick: space => 1 + evaluateForcedRetreat(game, card.player, target, space)
       }
     });
     if (destination.cancelled) return { cancelled: true, result: null };

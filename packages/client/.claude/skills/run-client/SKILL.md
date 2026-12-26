@@ -144,7 +144,7 @@ cp .claude/skills/run-client/mission-sim.spec.ts ../engine/__test__/mission-sim.
 rm ../engine/__test__/mission-sim.spec.ts
 ```
 
-It runs in about 8 minutes (the tutorial AI waits 700ms before each move, and the skirmishes are long); add `-t supply-lines` (or another mission id) to run one mission's tests. `--silent` hides the engine's log of every input.
+It runs in under a minute: it mocks `waitFor` from `@game/shared`, so the tutorial AI's 700ms before each move and the pauses between scripted moves are skipped. The real client keeps them. Add `-t supply-lines` (or another mission id) to run one mission's tests. `--silent` hides the engine's log of every input.
 
 ## Checks
 

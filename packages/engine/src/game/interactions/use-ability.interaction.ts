@@ -60,6 +60,7 @@ export class UseAbilityContext {
     );
 
     await this._player.useAbility(this._ability, async () => {
+      if (!this._ability.shouldSwitchInitiativeAfterUse) return;
       await this.game.turnSystem.switchInitiative();
     });
   }

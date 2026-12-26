@@ -368,7 +368,10 @@ export const evaluateTransform = (
  * Commandment projection
  */
 
-const canScoreOnBattlefieldThisTurn = (minion: MinionCard, zone: BattlefieldZone) => {
+export const canScoreOnBattlefieldThisTurn = (
+  minion: MinionCard,
+  zone: BattlefieldZone
+) => {
   if (!canStillAct(minion)) return false;
   // readied by Double Attack: it can attack again, but not score
   if (getDoubleAttack(minion)?.hasAttackedThisTurn) return false;
@@ -653,6 +656,8 @@ export type CombatPrediction = {
 };
 
 export type CombatPredictionOptions = {
+  // pretends the attacker has this much more atk, to evaluate boosting it before it attacks
+  attackerAtkBonus?: number;
   // pretends the target has this much more hp, to evaluate effects like heals before they happen
   targetHpBonus?: number;
   // pretends the target has this much more atk (or less), for effects changing it before it retaliates
@@ -669,6 +674,7 @@ export const predictCombat = (
   attacker: MinionCard,
   target: MinionCard,
   {
+    attackerAtkBonus = 0,
     targetHpBonus = 0,
     targetAtkBonus = 0,
     assumeTargetExhausted = false
@@ -678,8 +684,9 @@ export const predictCombat = (
   const isTargetExhausted = target.isExhausted || assumeTargetExhausted;
   // Backstab only adds its damage once the target is really exhausted
   const backstab = isTargetExhausted && !target.isExhausted ? getBackstab(attacker) : 0;
-  const attackerDamage =
-    new CombatDamage(attacker, target).getFinalAmount(target) + backstab;
+  const strike = new CombatDamage(attacker, target);
+  strike.addFlatModifier(attackerAtkBonus);
+  const attackerDamage = strike.getFinalAmount(target) + backstab;
   const canRetaliate = target.wouldRetaliateAgainst(attacker, {
     isExhausted: isTargetExhausted
   });
@@ -1237,6 +1244,22 @@ export const evaluateMoveByEffect = (
     ? minion.blueprint.aiHints.shouldMove(game, minion, space)
     : evaluateExposureAt(game, minion, minion.position!.position.zone) -
       evaluateExposureAt(game, minion, space.position.zone);
+
+// sent back to the base, a minion only loses an action moving again: less than being exhausted
+const FORCED_RETREAT_MODIFIER = 0.5;
+
+/**
+ * the worth for a player of an effect sending an enemy back from a battlefield to its base, 0 for any other move
+ */
+export const evaluateForcedRetreat = (
+  game: Game,
+  player: Player,
+  enemy: MinionCard,
+  space: BoardSpace
+) =>
+  enemy.isOnBattlefield && space.isInBase
+    ? evaluateExhaust(game, player, enemy) * FORCED_RETREAT_MODIFIER
+    : 0;
 
 /**
  * for 'move' interceptors: the worth of a move after which the minion is exhausted on arrival

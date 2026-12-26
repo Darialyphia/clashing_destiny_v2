@@ -1,20 +1,11 @@
-import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  formatStatsBuff,
-  singleAllyMinionTargetRules
-} from '../../../card-utils';
+import { boostAbility } from '../../../artifact-boost-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { ArtifactCard } from '../../../entities/artifact.entity';
-import type { MinionCard } from '../../../entities/minion.entity';
-import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
-import { targetedAbilityHints } from '../../../../ai/ability-hints';
-import { pickTarget } from '../../../../ai/targeting';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { boostArtifactPersona, type MinionBoost } from '../../../../ai/artifact-personas';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 1, hp: 0 },
@@ -25,10 +16,9 @@ const getAttackBuff = (card: ArtifactCard) =>
   CONFIG.BUFF.atk +
   CONFIG.BUFF_PER_DURABILITY_LOST.atk * (card.maxDurability - card.remainingDurability);
 
-// the Attack it will gain by losing durability is not evaluated
-const equip = equipTargeting((game, card, target) =>
-  evaluateStatBuff(game, card.player, target, { atk: getAttackBuff(card) })
-);
+const boost: MinionBoost = {
+  getStats: card => ({ cmd: 0, atk: getAttackBuff(card) })
+};
 
 export const adamantineClaws: ArtifactBlueprint = {
   id: 'adamantine-claws',
@@ -52,48 +42,27 @@ export const adamantineClaws: ArtifactBlueprint = {
   tags: [],
   shouldHideTargetArrows: true,
   abilities: [
-    {
-      id: 'adamantine-claws-equip',
-      label: 'Equip',
-      description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion ${formatStatsBuff(CONFIG.BUFF)}, and another ${formatStatsBuff(CONFIG.BUFF_PER_DURABILITY_LOST)} for each durability this has lost.
-      `,
+    boostAbility({
+      id: 'adamantine-claws-ability',
+      label: 'Empower',
       manaCost: 1,
-      canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
-      getTargets: (game, card) =>
-        singleAllyMinionTargetRules.getTargets({
-          game,
-          card,
-          canCancel: true,
-          timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
-          aiHints: {
-            shouldPick: pickTarget(equip)
-          }
-        }),
-      async onResolve(game, card, targets) {
-        const target = targets.cards[0] as MinionCard;
-        if (!target) return;
-
-        if (card.modifiers.has(EquippedModifier)) {
-          await card.modifiers.remove(EquippedModifier);
-        }
-
-        await card.modifiers.add(
-          new EquippedModifier(game, card, {
-            attachedTo: target,
-            modifiersToAdd: [
-              new SimpleAttackBuffModifier('adamantine-claws-atk-buff', game, card, {
-                amount: () => getAttackBuff(card)
-              })
-            ]
+      description: `Give an ally minion ${formatStatsBuff(CONFIG.BUFF)} this turn, and another ${formatStatsBuff(CONFIG.BUFF_PER_DURABILITY_LOST)} for each durability this has lost.`,
+      boost,
+      getModifiers(game, card) {
+        // what it gives does not change when it loses durability afterwards
+        const amount = getAttackBuff(card);
+        return [
+          new SimpleAttackBuffModifier('adamantine-claws-atk-buff', game, card, {
+            amount,
+            // two Claws can give different amounts
+            isUnique: false
           })
-        );
-      },
-      aiHints: targetedAbilityHints(equip)
-    }
+        ];
+      }
+    })
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: abilityArtifactPersona(equip)
+  aiHints: boostArtifactPersona(boost)
 };

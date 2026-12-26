@@ -209,13 +209,8 @@ export class Player
     return this.game.interaction.isInteractive(this);
   }
 
-  private async payForManaCost(manaCost: number) {
-    assert(this.canSpendMana(manaCost), new NotEnoughManaError());
-    await this.spendMana(manaCost);
-  }
-
   async useAbility(ability: Ability<AbilityOwner>, onResolved: () => MaybePromise<void>) {
-    await this.payForManaCost(ability.manaCost);
+    assert(this.canSpendMana(ability.manaCost), new NotEnoughManaError());
     await ability.use(onResolved);
   }
 

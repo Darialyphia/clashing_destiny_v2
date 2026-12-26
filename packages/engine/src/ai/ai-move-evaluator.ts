@@ -16,7 +16,7 @@ export type AIMove = {
 export type DescribedAIMove = AIMove & { description: string };
 
 export type AIMoveEvaluatorOptions = {
-  // cards whose play the player backed out of this turn: they are not offered again, so the AI does not loop
+  // ids of the cards and abilities whose use the player backed out of this turn: they are not offered again, so the AI does not loop
   cancelledPlays?: ReadonlySet<string>;
 };
 
@@ -298,6 +298,7 @@ export class AIMoveEvaluator {
       if (!isMinion(card) && !isArtifact(card)) continue;
       for (const ability of card.abilityManager.abilities) {
         if (!card.canUseAbility(ability.abilityId)) continue;
+        if (this.cancelledPlays.has(ability.id)) continue;
         moves.push({
           input: {
             type: 'declareUseCardAbility',

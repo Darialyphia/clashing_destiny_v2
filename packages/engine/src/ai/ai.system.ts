@@ -23,7 +23,7 @@ export type AISolvingKind = 'heuristics' | 'random';
 export class AISystem {
   private readonly minMoveDuration: number;
   private readonly moveTimeout: number;
-  // shares cancelledPlays: it skips the cards the AI backed out of this turn
+  // shares cancelledPlays: it skips what the AI backed out of this turn
   private readonly evaluator: AIMoveEvaluator;
 
   private readonly solvingKind: AISolvingKind;
@@ -53,7 +53,7 @@ export class AISystem {
     return this.game.activePlayers.map(p => p.id).includes(this.playerId);
   }
 
-  // cards whose play the AI cancelled this turn
+  // ids of the cards and abilities whose use the AI cancelled this turn
   private cancelledPlays = new Set<string>();
 
   private unsubscribers: Array<() => void> = [];
@@ -74,6 +74,12 @@ export class AISystem {
         if (event.data.card.player.equals(this.player)) {
           this.cancelledPlays.add(event.data.card.id);
         }
+      }),
+      this.game.on(GAME_EVENTS.ABILITY_CANCEL_USE, event => {
+        const { card, abilityId } = event.data;
+        if (!card.player.equals(this.player)) return;
+        const ability = card.abilityManager.getAbility(abilityId);
+        if (ability) this.cancelledPlays.add(ability.id);
       }),
       // the game awaits its event listeners: waiting here would freeze it, and the AI's move would
       // produce its snapshot before the listeners after this one received the current one

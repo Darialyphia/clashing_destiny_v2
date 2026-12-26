@@ -1,31 +1,22 @@
-import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  formatStatsBuff,
-  singleAllyMinionTargetRules
-} from '../../../card-utils';
+import { boostAbility } from '../../../artifact-boost-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { MinionCard } from '../../../entities/minion.entity';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
-import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
-import { targetedAbilityHints } from '../../../../ai/ability-hints';
-import { pickTarget } from '../../../../ai/targeting';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { boostArtifactPersona, type MinionBoost } from '../../../../ai/artifact-personas';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 1, hp: 0 }
 };
 
 // the Overwhelm against Stunned minions is not evaluated
-const equip = equipTargeting((game, card, target) =>
-  evaluateStatBuff(game, card.player, target, CONFIG.BUFF)
-);
+const boost: MinionBoost = {
+  getStats: () => CONFIG.BUFF
+};
 
 export const snowpiercer: ArtifactBlueprint = {
   id: 'snowpiercer',
@@ -49,60 +40,32 @@ export const snowpiercer: ArtifactBlueprint = {
   tags: [],
   shouldHideTargetArrows: true,
   abilities: [
-    {
-      id: 'snowpiercer-equip',
-      label: 'Equip',
-      description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion ${formatStatsBuff(CONFIG.BUFF)} and "When I attack a <rt-keyword>Stunned</rt-keyword> minion, I have <rt-keyword>Overwhelm</rt-keyword>."
-      `,
+    boostAbility({
+      id: 'snowpiercer-ability',
+      label: 'Empower',
       manaCost: 1,
-      canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
-      getTargets: (game, card) =>
-        singleAllyMinionTargetRules.getTargets({
-          game,
-          card,
-          canCancel: true,
-          timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
-          aiHints: {
-            shouldPick: pickTarget(equip)
-          }
+      description: `This turn, give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and "When I attack a <rt-keyword>Stunned</rt-keyword> minion, I have <rt-keyword>Overwhelm</rt-keyword>."`,
+      boost,
+      getModifiers: (game, card, target) => [
+        new SimpleAttackBuffModifier('snowpiercer-atk-buff', game, card, {
+          amount: CONFIG.BUFF.atk
         }),
-      async onResolve(game, card, targets) {
-        const target = targets.cards[0] as MinionCard;
-        if (!target) return;
-
-        if (card.modifiers.has(EquippedModifier)) {
-          await card.modifiers.remove(EquippedModifier);
-        }
-
-        await card.modifiers.add(
-          new EquippedModifier(game, card, {
-            attachedTo: target,
-            modifiersToAdd: [
-              new SimpleAttackBuffModifier('snowpiercer-atk-buff', game, card, {
-                amount: CONFIG.BUFF.atk
-              }),
-              new OverwhelmModifier(game, card, {
-                modifierType: 'snowpiercer-overwhelm',
-                mixins: [
-                  new TogglableModifierMixin(game, () => {
-                    const { attacker, defender } = game.combatSystem;
-                    return (
-                      !!attacker?.equals(target) &&
-                      !!defender?.modifiers.has(StunnedModifier)
-                    );
-                  })
-                ]
-              })
-            ]
-          })
-        );
-      },
-      aiHints: targetedAbilityHints(equip)
-    }
+        new OverwhelmModifier(game, card, {
+          modifierType: 'snowpiercer-overwhelm',
+          mixins: [
+            new TogglableModifierMixin(game, () => {
+              const { attacker, defender } = game.combatSystem;
+              return (
+                !!attacker?.equals(target) && !!defender?.modifiers.has(StunnedModifier)
+              );
+            })
+          ]
+        })
+      ]
+    })
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: abilityArtifactPersona(equip)
+  aiHints: boostArtifactPersona(boost)
 };

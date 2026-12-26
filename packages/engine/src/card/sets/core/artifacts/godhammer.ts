@@ -1,24 +1,16 @@
-import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  formatStatsBuff,
-  singleAllyMinionTargetRules
-} from '../../../card-utils';
+import { boostAbility } from '../../../artifact-boost-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { evaluateEggLaid, getHatchling, layEgg } from '../../../egg-utils';
 import { GAME_EVENTS } from '../../../../game/game.events';
-import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
-import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
-import { targetedAbilityHints } from '../../../../ai/ability-hints';
-import { pickTarget } from '../../../../ai/targeting';
-import { evaluateStatBuff, predictCombat } from '../../../../ai/evaluation';
+import { boostArtifactPersona, type MinionBoost } from '../../../../ai/artifact-personas';
+import { predictCombat } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 2, hp: 0 }
@@ -27,10 +19,16 @@ const CONFIG = {
 // an Egg is laid again as an Egg of the same minion, rather than as an Egg of an Egg
 const getReborn = (killed: MinionCard) => getHatchling(killed) ?? killed.blueprint;
 
-// the Eggs laid On Kill are only evaluated when attacking
-const equip = equipTargeting((game, card, target) =>
-  evaluateStatBuff(game, card.player, target, CONFIG.BUFF)
-);
+const boost: MinionBoost = {
+  getStats: () => CONFIG.BUFF,
+  evaluateAttackEffect(_game, card, attacker, target, options) {
+    const { targetDies, attackerDies } = predictCombat(attacker, target, options);
+    if (!targetDies || attackerDies) return 0;
+    return evaluateEggLaid(card.player, card.player, getReborn(target), {
+      inBase: false
+    });
+  }
+};
 
 export const godhammer: ArtifactBlueprint = {
   id: 'godhammer',
@@ -54,80 +52,36 @@ export const godhammer: ArtifactBlueprint = {
   tags: [],
   shouldHideTargetArrows: true,
   abilities: [
-    {
-      id: 'godhammer-equip',
-      label: 'Equip',
-      description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion ${formatStatsBuff(CONFIG.BUFF)} and "<rt-trigger>On Kill</rt-trigger> Summon an <rt-card>Egg</rt-card> of the destroyed minion here."
-      `,
+    boostAbility({
+      id: 'godhammer-ability',
+      label: 'Empower',
       manaCost: 2,
-      canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
-      getTargets: (game, card) =>
-        singleAllyMinionTargetRules.getTargets({
-          game,
-          card,
-          canCancel: true,
-          timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
-          aiHints: {
-            shouldPick: pickTarget(equip)
-          }
+      description: `This turn, give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and "<rt-trigger>On Kill</rt-trigger> Summon an <rt-card>Egg</rt-card> of the destroyed minion here."`,
+      boost,
+      getModifiers: (game, card, target) => [
+        new SimpleAttackBuffModifier('godhammer-atk-buff', game, card, {
+          amount: CONFIG.BUFF.atk
         }),
-      async onResolve(game, card, targets) {
-        const target = targets.cards[0] as MinionCard;
-        if (!target) return;
-
-        if (card.modifiers.has(EquippedModifier)) {
-          await card.modifiers.remove(EquippedModifier);
-        }
-
-        await card.modifiers.add(
-          new EquippedModifier(game, card, {
-            attachedTo: target,
-            modifiersToAdd: [
-              new SimpleAttackBuffModifier('godhammer-atk-buff', game, card, {
-                amount: CONFIG.BUFF.atk
-              }),
-              new OnKillModifier<MinionCard>(game, card, {
-                async handler(event) {
-                  const reborn = getReborn(event.data.card as MinionCard);
-                  await game.emit(
-                    GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-                    new CardEffectTriggeredEvent({
-                      card,
-                      message: `Godhammer summons an Egg of ${reborn.name}.`
-                    })
-                  );
-                  const position = target.position?.zone.find(space => space.isEmpty);
-                  if (!position) return;
-                  await layEgg(game, card, reborn, { space: position });
-                },
-                mixins: [
-                  new AIEvaluationInterceptorMixin<'attack', MinionCard>(game, {
-                    key: 'attack',
-                    interceptor(value, { player, attacker, target: defender }) {
-                      if (!attacker.equals(target)) return value;
-                      const { targetDies, attackerDies, damageToAttacker } =
-                        predictCombat(attacker, defender);
-                      // it breaks before the defender is destroyed
-                      const isBroken =
-                        damageToAttacker > 0 && card.remainingDurability <= 1;
-                      if (!targetDies || attackerDies || isBroken) return value;
-                      return (
-                        value + evaluateEggLaid(card.player, player, getReborn(defender))
-                      );
-                    }
-                  })
-                ]
+        new OnKillModifier<MinionCard>(game, card, {
+          async handler(event) {
+            const reborn = getReborn(event.data.card as MinionCard);
+            await game.emit(
+              GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+              new CardEffectTriggeredEvent({
+                card,
+                message: `Godhammer summons an Egg of ${reborn.name}.`
               })
-            ]
-          })
-        );
-      },
-      aiHints: targetedAbilityHints(equip)
-    }
+            );
+            const position = target.position?.zone.find(space => space.isEmpty);
+            if (!position) return;
+            await layEgg(game, card, reborn, { space: position });
+          }
+        })
+      ]
+    })
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: abilityArtifactPersona(equip)
+  aiHints: boostArtifactPersona(boost)
 };

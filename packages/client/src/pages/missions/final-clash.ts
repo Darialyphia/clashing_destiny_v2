@@ -158,10 +158,7 @@ const locationOnBoardElement = (
   return location ? cardOnBoardElement(ctx, location) : null;
 };
 
-const isRegaliaEquipped = (ctx: TutorialContext) => {
-  const card = regalia(ctx);
-  return card.modifiers.has(`${card.id}-equip`);
-};
+const isRegaliaUsed = (ctx: TutorialContext) => regalia(ctx).isExhausted;
 
 // the opening replace runs once the game has started, a moment after the first step
 const whenChoosingCards = (ctx: TutorialContext) =>
@@ -201,16 +198,17 @@ const validateKeepingRegalia = (
 
 const validateUsingRegalia = (input: SerializedInput, ctx: TutorialContext) => {
   const reason =
-    'Hover the Arclyte Regalia, click Equip, then pick one of your soldiers.';
+    'Hover the Arclyte Regalia, click Empower, then pick one of your soldiers.';
   if (input.type === 'declareUseCardAbility') {
     return input.payload.cardId === regalia(ctx).id
       ? { isValid: true as const }
       : { isValid: false as const, reason };
   }
-  // the equip only targets allies
+  // the ability only targets allies
   if (
     input.type === 'selectCardOnBoard' ||
-    input.type === 'commitCardSelection'
+    input.type === 'commitCardSelection' ||
+    input.type === 'cancelInteraction'
   ) {
     return { isValid: true as const };
   }
@@ -497,11 +495,11 @@ export const finalClashTutorial: TutorialMission = {
           stopKaleos(ctx);
           highlight(ctx, null);
         },
-        solveCondition: isRegaliaEquipped,
+        solveCondition: isRegaliaUsed,
         validateInput: validateUsingRegalia,
         textBoxes: [
           {
-            text: 'Hover the Regalia and <b>EQUIP</b> it to a soldier: +1 influence, +1 attack. Each time its bearer takes damage, it loses 1 durability, and breaks at 0.',
+            text: 'Hover the Regalia and <b>EMPOWER</b> a soldier: +1 influence, +1 attack this turn. It works once per turn, costs 1 durability, and breaks at 0. It is <b>INSTANT</b>: you act again right after.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: false,

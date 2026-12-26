@@ -235,9 +235,14 @@ export const provideCardList = () => {
 
         if (textFilter.value) {
           const searchText = textFilter.value.toLocaleLowerCase();
-          const description = isFunction(card.description)
-            ? card.description()
-            : card.description;
+          const description = [
+            isFunction(card.description)
+              ? card.description()
+              : card.description,
+            ...('abilities' in card
+              ? card.abilities.map(ability => ability.description)
+              : [])
+          ].join('\n');
           return (
             card.name.toLocaleLowerCase().includes(searchText) ||
             description.toLocaleLowerCase().includes(searchText) ||

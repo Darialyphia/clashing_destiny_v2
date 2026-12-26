@@ -1,6 +1,6 @@
 // Runs tutorial missions in the engine only, without a browser: seconds instead of minutes.
 // It has to live in packages/engine/__test__/ to run (vitest only includes that folder), see SKILL.md.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   TutorialV2,
   type TutorialReplayCheckResult
@@ -9,6 +9,17 @@ import { missions } from '../../client/src/pages/missions/index';
 import { GAME_PHASES, INTERACTION_STATES } from '../src/game/game.enums';
 import { CARD_LOCATIONS } from '../src/card/card.enums';
 import type { SerializedInput } from '../src/input/input-system';
+
+// nobody is watching: skip the pauses that let the player follow (the tutorial AI's delay before each move, and the
+// ones between scripted moves). Shorter waits are the engine letting things settle, they stay
+const LONGEST_SETTLE_MS = 50;
+vi.mock('@game/shared', async importOriginal => {
+  const shared = await importOriginal<typeof import('@game/shared')>();
+  return {
+    ...shared,
+    waitFor: (ms: number) => shared.waitFor(ms > LONGEST_SETTLE_MS ? 0 : ms)
+  };
+});
 
 const waitUntil = async (
   label: string,
@@ -127,6 +138,12 @@ const startMission = async (missionId: string) => {
       );
       await new Promise(r => setTimeout(r, 50));
     },
+    // one check per step so far. Only before any retry, which adds another one
+    waitForReplayChecks: () =>
+      waitUntil(
+        'every replay check',
+        () => replayChecks.length === Number(step()) + 1
+      ),
     waitForStep: (id: number) => waitUntil(`step ${id}`, () => step() === id),
     waitForState: (state: string) =>
       waitUntil(
@@ -879,7 +896,7 @@ const passUntil = async (m: Mission, until: () => boolean) => {
   }
 };
 
-// The Final Clash, turns 2 and 3: the Regalia played and equipped to the Lion, then Argeon from the Reserve,
+// The Final Clash, turns 2 and 3: the Regalia played and used on the Lion, then Argeon from the Reserve,
 // up to the free play of the rest of the match
 const playFinalClashToMatch = async (m: Mission) => {
   await playFinalClashOpening(m);
@@ -898,7 +915,7 @@ const playFinalClashToMatch = async (m: Mission) => {
     payload: {
       playerId: m.p1().id,
       cardId: regalia.id,
-      abilityId: 'tutorial-arclyte-regalia-equip'
+      abilityId: 'tutorial-arclyte-regalia-ability'
     }
   });
   await m.waitForState(INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
@@ -911,7 +928,7 @@ const playFinalClashToMatch = async (m: Mission) => {
     'Argeon in the Reserve',
     () => m.p1().cardManager.reserve.size === 1
   );
-  // the equipped Lion takes the left, which Kaleos leaves alone
+  // the empowered Lion takes the left, which Kaleos leaves alone
   await m.waitForP1Turn();
   await m.act({
     type: 'score',
@@ -1212,7 +1229,7 @@ describe('tutorial missions', () => {
     expect(m.tutorial.objective).toBe(
       'Have more influence than Kaleos when the turn ends'
     );
-    await waitUntil('every replay check', () => m.replayChecks.length === 12);
+    await m.waitForReplayChecks();
     expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
 
     const playPuzzle = (actions: PuzzleAction[]) => playFreePlay(m, actions);
@@ -1274,7 +1291,7 @@ describe('tutorial missions', () => {
     );
     const puzzleBoard = boardWithHand();
     expect(m.tutorial.objective).toBe('Destroy every enemy minion this turn');
-    await waitUntil('every replay check', () => m.replayChecks.length === 8);
+    await m.waitForReplayChecks();
 
     // careless puzzles: an Adept scores, or the wounded Adept stays in the Base. The Sentry survives the turn
     for (const line of ['scoring', 'forgetBase'] as const) {
@@ -1305,13 +1322,17 @@ describe('tutorial missions', () => {
 
     // careless skirmish: scoring right away lets both Keepers score
     const skirmish = steelAndShadowSkirmish(m);
-    const skirmishBoard = boardWithHand();
+    // without the instance ids: the setup scripts can be handled in another order after a retry, which numbers the
+    // added cards differently
+    const boardWithoutIds = () =>
+      boardWithHand().replace(/-\d+(?=[@,]|$)/g, '');
+    const skirmishBoard = boardWithoutIds();
     expect((await skirmish.play('careless')).status).toBe('failed');
     const checkCount = m.replayChecks.length;
     await m.tutorial.retry();
     await waitUntil(
       'skirmish board after retry',
-      () => boardWithHand() === skirmishBoard
+      () => boardWithoutIds() === skirmishBoard
     );
     expect(m.tutorial.objective).toContain('Shrine Keepers');
     await waitUntil(
@@ -1346,7 +1367,7 @@ describe('tutorial missions', () => {
     // the skirmish starts with the replace of turn 3: the Reserved card is not in the hand yet
     const skirmishBoard = boardWithHand();
     expect(m.tutorial.objective).toBe('Win 2 more Victory Points');
-    await waitUntil('every replay check', () => m.replayChecks.length === 9);
+    await m.waitForReplayChecks();
     expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
 
     // careless: replaces the Colossus, spends on its cheapest cards, scores right away. Kaleos's Keeper wins him turns
@@ -1448,15 +1469,15 @@ describe('tutorial missions', () => {
     const lion = m
       .p1()
       .minions.find(c => c.blueprintId === 'tutorial-azurite-lion')!;
-    // +1 from the Regalia, +1 from Argeon's rally
-    expect(lion.commandment).toBeGreaterThanOrEqual(4);
+    // +1 from Argeon's rally: the Regalia only lasted turn 2
+    expect(lion.commandment).toBeGreaterThanOrEqual(3);
     await waitUntil('Kaleos Xaan on the field', () =>
       m.p2().minions.some(c => c.blueprintId === 'tutorial-kaleos-xaan')
     );
     expect(m.tutorial.objective).toBe(
       'Reach 7 Victory Points, or lead when turn 8 ends'
     );
-    await waitUntil('every replay check', () => m.replayChecks.length === 8);
+    await m.waitForReplayChecks();
     expect(m.replayChecks.filter(check => !check.matches)).toEqual([]);
     expect(m.errors).toEqual([]);
   }, 60_000);

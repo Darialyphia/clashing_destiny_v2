@@ -64,9 +64,9 @@ export const dynastyStandard: ArtifactBlueprint = {
   abilities: [
     {
       id: 'dynasty-standard-ability',
-      label: 'Equip',
+      label: 'Rally',
       description: dedent /*html*/ `
-      This turn, allies at a battlefield have ${formatStatsBuff(CONFIG.BUFF)}. This loses ${CONFIG.DURABILITY_LOSS} durability."
+      This turn, allies at a battlefield have ${formatStatsBuff(CONFIG.BUFF)}. This loses ${CONFIG.DURABILITY_LOSS} durability.
       `,
       manaCost: 2,
       canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),

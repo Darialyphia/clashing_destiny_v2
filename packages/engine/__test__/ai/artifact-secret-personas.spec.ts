@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AISystem } from '../../src/ai/ai.system';
-import { equipTargeting } from '../../src/ai/artifact-personas';
+import { AIMoveEvaluator } from '../../src/ai/ai-move-evaluator';
 import { evaluateStatBuff } from '../../src/ai/evaluation';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { ArtifactCard } from '../../src/card/entities/artifact.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SecretCard } from '../../src/card/entities/secret.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
-import { EquippedModifier } from '../../src/modifier/modifiers/equip.modifier';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 import { TEST_PLAYER_IDS, TestSession, type TestPlayerId } from '../helpers/test-session';
 
@@ -78,7 +77,7 @@ describe('Artifact and secret personas', () => {
     const shouldPlay = (session: TestSession, artifact: ArtifactCard) =>
       artifact.blueprint.aiHints.shouldPlay(session.game, artifact);
 
-    it('equipment is only worth playing with an ally to equip', async () => {
+    it('boosting artifacts are only worth playing with an ally to boost', async () => {
       const session = await start();
       const staff = await addArtifact(session, 'staff-of-ykir');
 
@@ -88,31 +87,90 @@ describe('Artifact and secret personas', () => {
       expect(shouldPlay(session, staff)).toBeGreaterThan(0);
     });
 
-    it('moving equipment to another ally is only worth the difference', async () => {
-      const session = await start();
-      const onBattlefield = await addMinion(session, p1, LEFT, 0);
-      const inBase = await addMinion(session, p1, 'base', 0);
-      const staff = await addArtifact(session, 'staff-of-ykir');
-      const evaluateEquip = (_game: unknown, _card: unknown, target: MinionCard) =>
-        evaluateStatBuff(session.game, session.player1, target, { atk: 2 });
-      const equip = equipTargeting(evaluateEquip);
-      // pretends the staff is equipped to the minion on the battlefield
-      const equipped = {
-        ...staff,
-        modifiers: {
-          list: [
-            new EquippedModifier(session.game, staff, {
-              attachedTo: onBattlefield,
-              modifiersToAdd: []
-            })
-          ]
-        }
-      } as unknown as ArtifactCard;
+    describe('boosting a minion', () => {
+      const setup = async () => {
+        const session = await start();
+        const ally = await addMinion(session, p1, LEFT, 0);
+        const staff = await addArtifact(session, 'staff-of-ykir');
+        staff.removeFromCurrentLocation();
+        await staff.playImmediatelyAt(session.getBoardSpace(p1, 'base', 3));
+        const [ability] = staff.abilityManager.abilities;
+        const shouldUse = () => ability.blueprint.aiHints.shouldUse(session.game, staff);
+        return { session, ally, staff, ability, shouldUse };
+      };
 
-      expect(equip.evaluate(session.game, equipped, onBattlefield)).toBe(0);
-      expect(equip.evaluate(session.game, equipped, inBase)).toBe(
-        evaluateEquip(null, null, inBase) - evaluateEquip(null, null, onBattlefield)
+      it('is only worth it on a minion that can attack right away', async () => {
+        const { session, ally, shouldUse } = await setup();
+        expect(shouldUse()).toBe(0);
+
+        await addMinion(session, p2, RIGHT, 0);
+        expect(shouldUse()).toBe(0);
+
+        await addMinion(session, p2, LEFT, 0);
+        expect(shouldUse()).toBeGreaterThan(0);
+
+        await ally.exhaust();
+        expect(shouldUse()).toBe(0);
+      });
+
+      it('comes before the attack it improves', async () => {
+        const { session, ally, shouldUse } = await setup();
+        const enemy = await addMinion(session, p2, LEFT, 0);
+
+        expect(shouldUse()).toBeGreaterThan(
+          ally.blueprint.aiHints.shouldAttack(session.game, ally, enemy)
+        );
+      });
+
+      it.each([
+        { artifact: 'staff-of-ykir', withEnemy: true },
+        // only worth it for scoring
+        { artifact: 'arclyte-regalia', withEnemy: false }
+      ])(
+        'the AI wanting to use $artifact picks a target for it',
+        async ({ artifact: blueprintId, withEnemy }) => {
+          const session = await start();
+          const ally = await addMinion(session, p1, LEFT, 0);
+          if (withEnemy) await addMinion(session, p2, LEFT, 0);
+          const artifact = await addArtifact(session, blueprintId);
+          artifact.removeFromCurrentLocation();
+          await artifact.playImmediatelyAt(session.getBoardSpace(p1, 'base', 3));
+          const [ability] = artifact.abilityManager.abilities;
+          expect(
+            ability.blueprint.aiHints.shouldUse(session.game, artifact)
+          ).toBeGreaterThan(0);
+
+          const using = session.useAbility(p1, artifact.id, ability.abilityId);
+          await vi.waitFor(() =>
+            expect(session.interaction.state).toBe(
+              INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
+            )
+          );
+          const [best] = new AIMoveEvaluator(session.game, p1).getPossibleMoves();
+          expect(best.input).toMatchObject({
+            type: 'selectCardOnBoard',
+            payload: { cardId: ally.id }
+          });
+          await session.dispatch(best.input);
+          await using;
+        }
       );
+
+      it('is not offered again to an AI that backed out of it', async () => {
+        const { session, staff, ability } = await setup();
+        await addMinion(session, p2, LEFT, 0);
+        const canBeOffered = (cancelledPlays: Set<string>) =>
+          new AIMoveEvaluator(session.game, p1, { cancelledPlays })
+            .getPossibleMoves()
+            .some(
+              ({ input }) =>
+                input.type === 'declareUseCardAbility' &&
+                input.payload.cardId === staff.id
+            );
+
+        expect(canBeOffered(new Set())).toBe(true);
+        expect(canBeOffered(new Set([ability.id]))).toBe(false);
+      });
     });
 
     it('Ember Censer is worth its burn on the enemies', async () => {

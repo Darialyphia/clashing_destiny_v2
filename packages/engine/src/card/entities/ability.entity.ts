@@ -13,7 +13,8 @@ import { Interceptable } from '../../utils/interceptable';
 import {
   ABILITY_EVENTS,
   AbilityAfterUseEvent,
-  AbilityBeforeUseEvent
+  AbilityBeforeUseEvent,
+  AbilityCancelUseEvent
 } from '../events/ability.events';
 import { nanoid } from 'nanoid';
 import type { ArtifactCard } from './artifact.entity';
@@ -67,6 +68,10 @@ export class Ability<T extends AbilityOwner>
 
   get canUseDuringChain(): boolean {
     return this.interceptors.canUseDuringChain.getValue(true, this);
+  }
+
+  get shouldSwitchInitiativeAfterUse() {
+    return !this.blueprint.isInstant;
   }
 
   private get isPreventedByExhaustion() {
@@ -158,8 +163,17 @@ export class Ability<T extends AbilityOwner>
 
   async use(onResolved?: () => MaybePromise<void>) {
     const targetsResult = await this.blueprint.getTargets(this.game, this.card);
-    if (targetsResult.cancelled) return;
+    if (targetsResult.cancelled) {
+      await this.game.emit(
+        ABILITY_EVENTS.ABILITY_CANCEL_USE,
+        new AbilityCancelUseEvent({ card: this.card, abilityId: this.abilityId })
+      );
+      return;
+    }
     this.targets = targetsResult.result;
+
+    // paid once the targets are chosen: cancelling costs nothing
+    await this.card.player.spendMana(this.manaCost);
 
     if (this.blueprint.shouldExhaust) {
       await this.card.exhaust();

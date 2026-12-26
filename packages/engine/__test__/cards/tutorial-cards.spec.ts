@@ -149,7 +149,7 @@ describe('Tutorial cards', () => {
     );
   });
 
-  it('Arclyte Regalia gives the minion it equips +1/+1/+0', async () => {
+  it('Arclyte Regalia gives a minion +1/+1/+0 this turn', async () => {
     const session = await start();
     const adept = await session.addMinionToBoard(p1, 'tutorial-windblade-adept', LEFT, 0);
     await session.runScript('equipArtifact', {
@@ -159,19 +159,19 @@ describe('Tutorial cards', () => {
     });
     const regalia = session.requireCardByBlueprint(p1, 'tutorial-arclyte-regalia');
 
-    const equipping = session.useAbility(
-      p1,
-      regalia.id,
-      'tutorial-arclyte-regalia-equip'
-    );
+    const using = session.useAbility(p1, regalia.id, 'tutorial-arclyte-regalia-ability');
     await waitForInteraction(session);
     await session.dispatch({
       type: 'selectCardOnBoard',
       payload: { playerId: p1, cardId: adept.id }
     });
-    await equipping;
+    await using;
 
     expect([adept.commandment, adept.atk, adept.maxHp]).toEqual([3, 3, 3]);
+
+    await playToNextTurn(session);
+
+    expect([adept.commandment, adept.atk, adept.maxHp]).toEqual([2, 2, 3]);
   });
 
   it('Argeon Highmane gives your other minions +1/+0/+0 until the end of the turn when he enters', async () => {

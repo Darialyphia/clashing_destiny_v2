@@ -1,32 +1,37 @@
-import dedent from 'dedent';
 import type { ArtifactBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  formatStatsBuff,
-  singleAllyMinionTargetRules
-} from '../../../card-utils';
+import { boostAbility } from '../../../artifact-boost-utils';
+import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { MinionCard } from '../../../entities/minion.entity';
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
-import { EquippedModifier } from '../../../../modifier/modifiers/equip.modifier';
 import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
-import { abilityArtifactPersona, equipTargeting } from '../../../../ai/artifact-personas';
-import { targetedAbilityHints } from '../../../../ai/ability-hints';
-import { pickTarget } from '../../../../ai/targeting';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { boostArtifactPersona, type MinionBoost } from '../../../../ai/artifact-personas';
+import {
+  evaluateMinionThreatForAttack,
+  evaluateStatBuff,
+  predictCombat
+} from '../../../../ai/evaluation';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 1, hp: 0 },
   DEBUFF: { cmd: -2, atk: -2, hp: 0 }
 };
 
-// the debuff On Attack is not evaluated
-const equip = equipTargeting((game, card, target) =>
-  evaluateStatBuff(game, card.player, target, CONFIG.BUFF)
-);
+const boost: MinionBoost = {
+  getStats: () => CONFIG.BUFF,
+  // the defender retaliates with less Attack, and keeps the debuff if it survives
+  evaluateAttackEffect(game, card, attacker, target, options) {
+    const debuffed = { ...options, targetAtkBonus: CONFIG.DEBUFF.atk };
+    const { targetDies } = predictCombat(attacker, target, debuffed);
+    return (
+      evaluateMinionThreatForAttack(game, attacker, target, debuffed) -
+      evaluateMinionThreatForAttack(game, attacker, target, options) +
+      (targetDies ? 0 : evaluateStatBuff(game, card.player, target, CONFIG.DEBUFF))
+    );
+  }
+};
 
 export const hexblade: ArtifactBlueprint = {
   id: 'hexblade',
@@ -40,69 +45,42 @@ export const hexblade: ArtifactBlueprint = {
   },
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,
   factionId: FACTION_IDS.VETRUVIAN,
-  durability: 2,
+  durability: 3,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,
   abilities: [
-    {
-      id: 'hexblade-equip',
-      label: 'Equip',
-      description: dedent /*html*/ `
-      <rt-keyword>Equip</rt-keyword>: Give the equipped minion ${formatStatsBuff(CONFIG.BUFF)} and "<rt-trigger>On Attack</rt-trigger> Give the defender ${formatStatsBuff(CONFIG.DEBUFF)}."
-      `,
-      manaCost: 2,
-      canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
-      getTargets: (game, card) =>
-        singleAllyMinionTargetRules.getTargets({
-          game,
-          card,
-          canCancel: true,
-          timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
-          aiHints: {
-            shouldPick: pickTarget(equip)
-          }
+    boostAbility({
+      id: 'hexblade-ability',
+      label: 'Empower',
+      manaCost: 1,
+      description: `This turn, give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and "<rt-trigger>On Attack</rt-trigger> Give the defender ${formatStatsBuff(CONFIG.DEBUFF)}."`,
+      boost,
+      getModifiers: (game, card) => [
+        new SimpleAttackBuffModifier('hexblade-atk-buff', game, card, {
+          amount: CONFIG.BUFF.atk
         }),
-      async onResolve(game, card, targets) {
-        const target = targets.cards[0] as MinionCard;
-        if (!target) return;
-
-        if (card.modifiers.has(EquippedModifier)) {
-          await card.modifiers.remove(EquippedModifier);
-        }
-
-        await card.modifiers.add(
-          new EquippedModifier(game, card, {
-            attachedTo: target,
-            modifiersToAdd: [
-              new SimpleAttackBuffModifier('hexblade-atk-buff', game, card, {
-                amount: CONFIG.BUFF.atk
-              }),
-              new OnAttackModifier(game, card, {
-                async handler(event) {
-                  await event.data.target.modifiers.add(
-                    new SimpleStatsBuffModifier('hexblade-debuff', game, card, {
-                      ...CONFIG.DEBUFF,
-                      name: 'Hexblade',
-                      mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
-                    })
-                  );
-                }
+        new OnAttackModifier(game, card, {
+          async handler(event) {
+            await event.data.target.modifiers.add(
+              new SimpleStatsBuffModifier('hexblade-debuff', game, card, {
+                ...CONFIG.DEBUFF,
+                name: 'Hexblade',
+                mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
               })
-            ]
-          })
-        );
-      },
-      aiHints: targetedAbilityHints(equip)
-    }
+            );
+          }
+        })
+      ]
+    })
   ],
   canPlay: () => true,
   async onInit() {},
   async onPlay() {},
-  aiHints: abilityArtifactPersona(equip)
+  aiHints: boostArtifactPersona(boost)
 };

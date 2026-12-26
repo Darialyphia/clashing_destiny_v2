@@ -100,7 +100,7 @@ export class LlmPlayer {
 
   private isShutDown = false;
 
-  // cards whose play was cancelled this turn, like the heuristic AI does to not loop
+  // ids of the cards and abilities whose use was cancelled this turn, like the heuristic AI does to not loop
   private readonly cancelledPlays = new Set<string>();
 
   // inputs the engine rejected since the last accepted one
@@ -130,6 +130,11 @@ export class LlmPlayer {
       }),
       this.game.on(GAME_EVENTS.CANCEL_PLAY, ({ data: { card } }) => {
         if (card.player.id === this.playerId) this.cancelledPlays.add(card.id);
+      }),
+      this.game.on(GAME_EVENTS.ABILITY_CANCEL_USE, ({ data: { card, abilityId } }) => {
+        if (card.player.id !== this.playerId) return;
+        const ability = card.abilityManager.getAbility(abilityId);
+        if (ability) this.cancelledPlays.add(ability.id);
       }),
       this.game.on(GAME_EVENTS.INPUT_END, () => {
         this.rejectedInputs.clear();

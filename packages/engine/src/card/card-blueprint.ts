@@ -116,6 +116,8 @@ export type AbilityBlueprint<TCard extends AbilityOwner, TCardTarget extends Any
   label: string;
   isHiddenOnCard?: boolean;
   shouldExhaust?: boolean;
+  // its player keeps the initiative after using it: say so in the description with the Instant keyword
+  isInstant?: boolean;
   canUseWhileExhausted?: boolean;
   shouldHideTargetArrows?: boolean;
   getTargets: (

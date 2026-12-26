@@ -259,7 +259,7 @@ Lines marked **L** are the Lieutenant's; lines marked **K** are Kaleos's. Dialog
 2. **Locations.** **L:** "This time the ground itself fights. **Hover** a Location to read it." Moonlit Pass: minions here have `+1/+0/+0`. Sunforge Arena: minions here have `+0/+1/+0`. "Both sides get the effect."
 3. Turn 1 is played with light guidance. Objective: *Win at least one battlefield.*
 4. **Turn 2, rotation.** The rotation is animated. **L:** "The Locations shift every turn: the right one leaves, the left one slides right, a new one comes in. Your soldiers stay put, but the ground under them changes. Plan a turn ahead." The new Location comes from a player's **Location deck**: "When you build a deck, you choose 4 Locations."
-5. **Artifact.** **L:** "The Arclyte Regalia: **equip** it to a minion." Its durability drops by 1 each time the equipped minion takes damage.
+5. **Artifact.** **L:** "The Arclyte Regalia: **empower** a minion this turn." It works once per turn, costs 1 durability, and is Instant: the player keeps the initiative.
 6. **K:** "Enough games." Kaleos plays his card. **L:** "Commander, it's time you took the field." Argeon Highmane is drawn and played.
 7. **L:** "First to **7 Victory Points** wins. If no one gets there, whoever leads after the final turn wins."
 
@@ -296,7 +296,7 @@ Stats are given as **cost / Supply** and **influence / attack / health**.
 | Sunforge Colossus | Minion | 12 / 2 | 5 / 6 / 9 | — | M3, M5 | `ironcliffe-guardian` |
 | Azurite Lion | Minion | 4 / 2 | 2 / 2 / 4 | Flanking. | M4–M5 | `azurite-lion` |
 | Holy Immolation | Secret | 3 / 2 | — | When an enemy minion attacks at this battlefield, deal 3 damage to it. | M4–M5 | `holy-immolation` |
-| Arclyte Regalia | Artifact | 3 / 2 | — | Equip. Equipped minion has `+1/+1/+0`. Durability 2. | M5 | `arclyte-regalia` |
+| Arclyte Regalia | Artifact | 3 / 2 | — | Ability (1 mana, once per turn): Instant. Give an ally minion `+1/+1/+0` this turn. This loses 1 durability. Durability 2. | M5 | `arclyte-regalia` |
 | Argeon Highmane | Minion | 8 / 2 | 3 / 4 / 6 | On Enter: your other minions have `+1/+0/+0` this turn. (Minions enter in the Base, so the buff can't be limited to one battlefield.) | M5 | `argeon-highmane` |
 
 ### Enemy (Songhai)

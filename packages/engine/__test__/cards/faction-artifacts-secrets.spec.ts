@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AISystem } from '../../src/ai/ai.system';
+import type { AnyAbility } from '../../src/card/card-blueprint';
 import { CARD_KINDS, CARD_LOCATIONS } from '../../src/card/card.enums';
 import { KEYWORDS } from '../../src/card/card-keywords';
 import { CardAfterPlayEvent } from '../../src/card/card.events';
@@ -14,6 +16,7 @@ import {
 } from '../../src/game/game.enums';
 import { getHatchling } from '../../src/card/egg-utils';
 import { GAME_EVENTS } from '../../src/game/game.events';
+import { CARDS_DICTIONARY } from '../../src/card/sets';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import {
@@ -120,10 +123,14 @@ describe('Faction artifacts and secrets', () => {
     return artifact;
   };
 
-  const equip = async (session: TestSession, blueprintId: string, target: MinionCard) => {
-    const artifact = await addArtifact(session, blueprintId);
+  const useBoost = async (
+    session: TestSession,
+    artifact: ArtifactCard,
+    target: MinionCard
+  ) => {
     await giveInitiativeTo(session, p1);
-    const using = session.useAbility(p1, artifact.id, `${blueprintId}-equip`);
+    const [ability] = artifact.abilityManager.abilities;
+    const using = session.useAbility(p1, artifact.id, ability.abilityId);
     await vi.waitFor(() =>
       expect(session.interaction.state).toBe(INTERACTION_STATES.SELECTING_CARDS_ON_BOARD)
     );
@@ -132,6 +139,11 @@ describe('Faction artifacts and secrets', () => {
       payload: { playerId: p1, cardId: target.id }
     });
     await using;
+  };
+
+  const boost = async (session: TestSession, blueprintId: string, target: MinionCard) => {
+    const artifact = await addArtifact(session, blueprintId);
+    await useBoost(session, artifact, target);
     return artifact;
   };
 
@@ -150,43 +162,308 @@ describe('Faction artifacts and secrets', () => {
     expect(session.game.combatSystem.attacker).toBe(null);
   };
 
+  describe('boosting a minion', () => {
+    it('is Instant, exhausts the artifact and costs 1 durability', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const horn = await boost(session, 'horn-of-the-forsaken', ally);
+
+      expect(ally.atk).toBe(4);
+      expect(horn.remainingDurability).toBe(2);
+      expect(horn.isExhausted).toBe(true);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('only lasts this turn, and can be used again the next one', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const horn = await boost(session, 'horn-of-the-forsaken', ally);
+
+      await nextTurn(session);
+      expect(ally.atk).toBe(3);
+      expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.ON_ATTACK);
+      await giveInitiativeTo(session, p1);
+      expect(horn.canUseAbility('horn-of-the-forsaken-ability')).toBe(true);
+    });
+
+    it('stays when the artifact breaks', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const horn = await addArtifact(session, 'horn-of-the-forsaken');
+      await horn.loseDurability(2);
+
+      await useBoost(session, horn, ally);
+
+      expect(horn.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(ally.atk).toBe(4);
+      await nextTurn(session);
+      expect(ally.atk).toBe(3);
+    });
+
+    it('does not come back with a minion that left the board', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      await boost(session, 'horn-of-the-forsaken', ally);
+
+      await ally.addToHand();
+
+      expect(ally.atk).toBe(3);
+    });
+
+    it('costs nothing when it is cancelled', async () => {
+      const session = await start();
+      await add(session, p1, LEFT);
+      const horn = await addArtifact(session, 'horn-of-the-forsaken');
+      await giveInitiativeTo(session, p1);
+      const { mana } = session.player1;
+
+      const using = session.useAbility(p1, horn.id, 'horn-of-the-forsaken-ability');
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(
+          INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
+        )
+      );
+      await session.dispatch({ type: 'cancelInteraction', payload: { playerId: p1 } });
+      await using;
+
+      expect(session.interaction.state).toBe(INTERACTION_STATES.IDLE);
+      expect(session.player1.mana).toBe(mana);
+      expect(horn.isExhausted).toBe(false);
+      expect(horn.remainingDurability).toBe(3);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+      expect(horn.canUseAbility('horn-of-the-forsaken-ability')).toBe(true);
+    });
+
+    it('pays its mana once the target is chosen', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const horn = await addArtifact(session, 'horn-of-the-forsaken');
+      await giveInitiativeTo(session, p1);
+      const { mana } = session.player1;
+
+      await useBoost(session, horn, ally);
+
+      expect(session.player1.mana).toBe(mana - 1);
+    });
+
+    it('is the only kind of ability described as Instant', () => {
+      const abilities = Object.values(CARDS_DICTIONARY).flatMap(blueprint =>
+        'abilities' in blueprint ? (blueprint.abilities as AnyAbility[]) : []
+      );
+      expect(abilities.some(ability => ability.isInstant)).toBe(true);
+      for (const { id, isInstant, description } of abilities) {
+        expect([id, description.includes('<rt-keyword>Instant</rt-keyword>')]).toEqual([
+          id,
+          !!isInstant
+        ]);
+      }
+    });
+  });
+
   describe("Dawn's Eye", () => {
-    it('gives +2 attack and lets the equipped minion retaliate while exhausted', async () => {
+    it('gives +2 attack and lets the minion retaliate while exhausted', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
-      const eye = await equip(session, 'dawns-eye', ally);
+      await boost(session, 'dawns-eye', ally);
       expect(ally.atk).toBe(5);
       await ally.exhaust();
 
       await attack(session, enemy, ally);
 
       expect(enemy.remainingHp).toBe(5);
-      expect(eye.remainingDurability).toBe(1);
     });
 
-    it('is back to full durability at the end of the turn', async () => {
-      const session = await start();
-      const eye = await addArtifact(session, 'dawns-eye');
-      await eye.loseDurability(1);
-
-      await nextTurn(session);
-
-      expect(eye.remainingDurability).toBe(2);
-    });
-
-    it('is destroyed when it loses all of its durability in a turn', async () => {
+    it('can be used every turn without losing durability', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
-      const eye = await equip(session, 'dawns-eye', ally);
+      const eye = await boost(session, 'dawns-eye', ally);
+      await nextTurn(session);
+      await useBoost(session, eye, ally);
 
-      await ally.takeDamage(ally, new AbilityDamage(1));
-      await ally.takeDamage(ally, new AbilityDamage(1));
-      expect(eye.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(ally.atk).toBe(3);
+      expect(ally.atk).toBe(5);
+      expect(eye.location).toBe(BASE);
+      expect(eye.remainingDurability).toBe(1);
+    });
+  });
+
+  describe('Staff of Ykir', () => {
+    it('returns to the hand once used, and can be played and used again', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const staff = await boost(session, 'staff-of-ykir', ally);
+      expect(staff.location).toBe(CARD_LOCATIONS.HAND);
+      expect(ally.atk).toBe(5);
+
+      staff.removeFromCurrentLocation();
+      await staff.playImmediatelyAt(session.getBoardSpace(p1, BASE, 3));
+      await useBoost(session, staff, ally);
+      expect(ally.atk).toBe(7);
 
       await nextTurn(session);
-      expect(eye.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(ally.atk).toBe(3);
+    });
+  });
+
+  describe('Arclyte Regalia', () => {
+    it('gives +1 influence and prevents 2 of the next damage only', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      await boost(session, 'arclyte-regalia', ally);
+      expect(ally.commandment).toBe(4);
+
+      await ally.takeDamage(ally, new AbilityDamage(3));
+      expect(ally.remainingHp).toBe(9);
+      await ally.takeDamage(ally, new AbilityDamage(3));
+      expect(ally.remainingHp).toBe(6);
+    });
+
+    it('stops preventing damage at the end of the turn, even from the base', async () => {
+      const session = await start();
+      const ally = await add(session, p1, BASE);
+      await boost(session, 'arclyte-regalia', ally);
+
+      await nextTurn(session);
+      await ally.takeDamage(ally, new AbilityDamage(3));
+
+      expect(ally.commandment).toBe(3);
+      expect(ally.remainingHp).toBe(7);
+    });
+  });
+
+  describe('Cyclone Mask', () => {
+    const ABILITY = 'cyclone-mask-ability';
+
+    const waitForState = (
+      session: TestSession,
+      state: (typeof INTERACTION_STATES)[keyof typeof INTERACTION_STATES]
+    ) =>
+      vi.waitFor(() => {
+        expect(session.interaction.state).toBe(state);
+        // the state changes slightly before the game accepts an answer
+        expect(session.game.inputSystem.isPaused).toBe(true);
+      });
+
+    const selectMinion = async (session: TestSession, minion: MinionCard) => {
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await session.dispatch({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1, cardId: minion.id }
+      });
+    };
+
+    const selectSpace = async (
+      session: TestSession,
+      owner: TestPlayerId,
+      zone: Zone,
+      index: number
+    ) => {
+      await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: session.getBoardSpace(owner, zone, index).id }
+      });
+    };
+
+    it('moves an ally then an enemy, losing 1 durability and the initiative', async () => {
+      const session = await start();
+      const ally = await add(session, p1, BASE);
+      const enemy = await add(session, p2, LEFT);
+      const mask = await addArtifact(session, 'cycloneMask');
+      await giveInitiativeTo(session, p1);
+
+      const using = session.useAbility(p1, mask.id, ABILITY);
+      await selectMinion(session, ally);
+      await selectSpace(session, p1, RIGHT, 0);
+      await selectMinion(session, enemy);
+      await selectSpace(session, p2, BASE, 1);
+      await using;
+
+      expect(ally.location).toBe(RIGHT);
+      expect(enemy.location).toBe(BASE);
+      expect(mask.remainingDurability).toBe(2);
+      expect(mask.isExhausted).toBe(true);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p2);
+    });
+
+    it('does nothing and costs nothing when cancelled halfway', async () => {
+      const session = await start();
+      const ally = await add(session, p1, BASE);
+      await add(session, p2, LEFT);
+      const mask = await addArtifact(session, 'cycloneMask');
+      await giveInitiativeTo(session, p1);
+
+      const using = session.useAbility(p1, mask.id, ABILITY);
+      await selectMinion(session, ally);
+      await selectSpace(session, p1, RIGHT, 0);
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await session.game.interaction
+        .getContext<typeof INTERACTION_STATES.SELECTING_CARDS_ON_BOARD>()
+        .ctx.cancel(session.player1);
+      await using;
+
+      expect(ally.location).toBe(BASE);
+      expect(mask.remainingDurability).toBe(3);
+      expect(mask.isExhausted).toBe(false);
+    });
+
+    it('makes the AI send a ready enemy back to its base', async () => {
+      const session = await start();
+      const ally = await add(session, p1, BASE);
+      const enemy = await add(session, p2, LEFT);
+      const mask = await addArtifact(session, 'cycloneMask');
+      await giveInitiativeTo(session, p1);
+
+      const ai = new AISystem(session.game, p1);
+      const using = session.useAbility(p1, mask.id, ABILITY);
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await ai.playBestMove();
+      await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await ai.playBestMove();
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await ai.playBestMove();
+      await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await ai.playBestMove();
+      await using;
+
+      expect(ally.location).not.toBe(BASE);
+      expect(enemy.location).toBe(BASE);
+    });
+
+    it('needs both an ally and an enemy that can move', async () => {
+      const session = await start();
+      await add(session, p1, BASE);
+      const mask = await addArtifact(session, 'cycloneMask');
+      await giveInitiativeTo(session, p1);
+      expect(mask.canUseAbility(ABILITY)).toBe(false);
+
+      await add(session, p2, LEFT);
+      expect(mask.canUseAbility(ABILITY)).toBe(true);
+    });
+  });
+
+  describe('Bloodrage Mask', () => {
+    it('damages the minions there when its player plays a spell this turn', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT);
+      const elsewhere = await add(session, p2, RIGHT);
+      await boost(session, 'bloodrageMask', ally);
+      const spell = await session.addCardToHand<SpellCard>(p1, 'aegisBarrier');
+      const playSpell = () =>
+        session.game.emit(
+          GAME_EVENTS.CARD_AFTER_PLAY,
+          new CardAfterPlayEvent({ card: spell })
+        );
+
+      await playSpell();
+      expect([ally, enemy, elsewhere].map(minion => minion.remainingHp)).toEqual([
+        9, 9, 10
+      ]);
+
+      await nextTurn(session);
+      await playSpell();
+      expect(enemy.remainingHp).toBe(9);
     });
   });
 
@@ -257,7 +534,7 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
-      await equip(session, 'hexblade', ally);
+      await boost(session, 'hexblade', ally);
 
       await attack(session, ally, enemy);
 
@@ -270,21 +547,22 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
-      await equip(session, 'hexblade', ally);
+      const blade = await boost(session, 'hexblade', ally);
       await attack(session, ally, enemy);
 
       await nextTurn(session);
       expect(enemy.atk).toBe(1);
+      await useBoost(session, blade, ally);
       await attack(session, ally, enemy);
 
       expect([enemy.commandment, enemy.atk]).toEqual([0, 0]);
     });
 
-    it('does nothing when the equipped minion defends', async () => {
+    it('does nothing when the boosted minion defends', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
-      await equip(session, 'hexblade', ally);
+      await boost(session, 'hexblade', ally);
 
       await attack(session, enemy, ally);
 
@@ -301,7 +579,7 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
-      await equip(session, 'horn-of-the-forsaken', ally);
+      await boost(session, 'horn-of-the-forsaken', ally);
       expect(ally.atk).toBe(4);
 
       await attack(session, ally, enemy);
@@ -318,7 +596,7 @@ describe('Faction artifacts and secrets', () => {
       const { spaces } = session.player1.boardSide.leftBattlefield;
       for (let i = 1; i < spaces.length; i++) await add(session, p1, LEFT, i);
       const enemy = await add(session, p2, LEFT);
-      await equip(session, 'horn-of-the-forsaken', ally);
+      await boost(session, 'horn-of-the-forsaken', ally);
 
       await attack(session, ally, enemy);
 
@@ -332,7 +610,7 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT, 0, fragile.id);
-      await equip(session, 'spectral-blade', ally);
+      await boost(session, 'spectral-blade', ally);
       const { leftBattlefield } = session.player2.boardSide;
       await leftBattlefield.gainScore(2);
       const getInfluence = () => [
@@ -342,7 +620,7 @@ describe('Faction artifacts and secrets', () => {
       return { session, ally, enemy, getInfluence };
     };
 
-    it('steals influence when the equipped minion kills by attacking', async () => {
+    it('steals influence when the boosted minion kills by attacking', async () => {
       const { session, ally, enemy, getInfluence } = await setup();
       expect(ally.atk).toBe(5);
 
@@ -361,7 +639,7 @@ describe('Faction artifacts and secrets', () => {
       expect(getInfluence()).toEqual([0, 2]);
     });
 
-    it('steals influence when the equipped minion kills by an effect', async () => {
+    it('steals influence when the boosted minion kills by an effect', async () => {
       const { ally, enemy, getInfluence } = await setup();
 
       await enemy.takeDamage(ally, new AbilityDamage(3));
@@ -455,81 +733,32 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Adamantine Claws', () => {
-    it('gives 1 more attack for each durability lost', async () => {
+    it('gives 1 more attack for each durability it had lost', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
-      const claws = await equip(session, 'adamantine-claws', ally);
+      const claws = await boost(session, 'adamantine-claws', ally);
       expect(ally.atk).toBe(4);
 
-      await ally.takeDamage(ally, new AbilityDamage(1));
+      await nextTurn(session);
+      await useBoost(session, claws, ally);
       expect(ally.atk).toBe(5);
-      await ally.takeDamage(ally, new AbilityDamage(1));
+
+      await nextTurn(session);
+      await useBoost(session, claws, ally);
       expect(ally.atk).toBe(6);
-      await claws.gainDurability(1);
-      expect(ally.atk).toBe(5);
-
-      await claws.loseDurability(2);
       expect(claws.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(ally.atk).toBe(3);
     });
 
-    it('retaliates with the attack gained from being attacked', async () => {
+    it('adds up with another one giving a different bonus', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
-      const enemy = await add(session, p2, LEFT);
-      await equip(session, 'adamantine-claws', ally);
+      await boost(session, 'adamantine-claws', ally);
+      const other = await addArtifact(session, 'adamantine-claws', 4);
+      await other.loseDurability(1);
 
-      await attack(session, enemy, ally);
+      await useBoost(session, other, ally);
 
-      expect(ally.remainingHp).toBe(7);
-      expect(enemy.remainingHp).toBe(5);
-    });
-
-    it('retaliates without the bonus when the attack breaks it', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT);
-      const enemy = await add(session, p2, LEFT);
-      const claws = await equip(session, 'adamantine-claws', ally);
-      await claws.loseDurability(2);
-
-      await attack(session, enemy, ally);
-
-      expect(claws.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(enemy.remainingHp).toBe(7);
-    });
-
-    it('keeps its bonus when equipped to another minion', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT);
-      const other = await add(session, p1, LEFT, 1);
-      const claws = await equip(session, 'adamantine-claws', ally);
-      await claws.loseDurability(1);
-
-      await giveInitiativeTo(session, p1);
-      const using = session.useAbility(p1, claws.id, 'adamantine-claws-equip');
-      await vi.waitFor(() =>
-        expect(session.interaction.state).toBe(
-          INTERACTION_STATES.SELECTING_CARDS_ON_BOARD
-        )
-      );
-      await session.dispatch({
-        type: 'selectCardOnBoard',
-        payload: { playerId: p1, cardId: other.id }
-      });
-      await using;
-
-      expect([ally.atk, other.atk]).toEqual([3, 5]);
-    });
-
-    it('describes its current bonus', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT);
-      const claws = await equip(session, 'adamantine-claws', ally);
-      await claws.loseDurability(1);
-
-      expect(
-        ally.modifiers.get('adamantine-claws-atk-buff')?.serialize().description
-      ).toBe('+2 attack');
+      expect(ally.atk).toBe(6);
     });
   });
 
@@ -541,8 +770,8 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const victim = await add(session, p2, LEFT, 0, victimId);
-      const hammer = await equip(session, 'godhammer', ally);
-      return { session, ally, victim, hammer };
+      await boost(session, 'godhammer', ally);
+      return { session, ally, victim };
     };
 
     it('lays an Egg of the destroyed minion, hatching for its owner', async () => {
@@ -585,19 +814,22 @@ describe('Faction artifacts and secrets', () => {
       expect(getEggs(session)).toEqual([]);
     });
 
-    it('lays nothing when the retaliation breaks it', async () => {
-      const { session, ally, victim, hammer } = await setup();
+    it('still lays an Egg when using it broke it', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const victim = await add(session, p2, LEFT, 0, fragile.id);
+      const hammer = await addArtifact(session, 'godhammer');
       await hammer.loseDurability(1);
+      await useBoost(session, hammer, ally);
+      expect(hammer.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
 
       await attack(session, ally, victim);
 
-      expect(victim.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(hammer.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(getEggs(session)).toEqual([]);
+      expect(getEggs(session)).toHaveLength(1);
     });
 
     it('makes the AI value the kills that lay an Egg', async () => {
-      const { session, ally, victim, hammer } = await setup();
+      const { session, ally, victim } = await setup();
       const evaluateAttack = () =>
         session.game.aiEvaluation.evaluate('attack', 0, {
           player: session.player1,
@@ -606,7 +838,7 @@ describe('Faction artifacts and secrets', () => {
         });
       expect(evaluateAttack()).toBeGreaterThan(0);
 
-      await hammer.loseDurability(1);
+      await nextTurn(session);
       expect(evaluateAttack()).toBe(0);
     });
   });
@@ -1309,7 +1541,7 @@ describe('Faction artifacts and secrets', () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT, 0, fragile.id);
-      const piercer = await equip(session, 'snowpiercer', ally);
+      await boost(session, 'snowpiercer', ally);
       expect(ally.atk).toBe(4);
       expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.OVERWHELM);
 
@@ -1319,8 +1551,6 @@ describe('Faction artifacts and secrets', () => {
       expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
       expect(getInfluence(session, p1)).toBe(1);
       expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.OVERWHELM);
-      // it retaliated
-      expect(piercer.remainingDurability).toBe(1);
     });
 
     it('does not overwhelm other minions, nor when retaliating', async () => {
@@ -1328,7 +1558,7 @@ describe('Faction artifacts and secrets', () => {
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT, 0, fragile.id);
       const attacker = await add(session, p2, LEFT, 1, fragile.id);
-      await equip(session, 'snowpiercer', ally);
+      await boost(session, 'snowpiercer', ally);
 
       await attack(session, attacker, ally);
       expect(attacker.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
