@@ -1,0 +1,88 @@
+import dedent from 'dedent';
+import { defineSecretBlueprint } from '../../../card-blueprint';
+import {
+  defaultCardArt,
+  emptyBoardSpaceTargetRules,
+  isMinion,
+  noTargets
+} from '../../../card-utils';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
+import type { AnyCard } from '../../../entities/card.entity';
+import type { MinionCard } from '../../../entities/minion.entity';
+import type { BoardSpace } from '../../../../board/board-space.entity';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import { FACTION_IDS } from '../../../factions/factions';
+import { ghostWolf } from '../minions/ghost-wolf';
+import { secretPersona } from '../../../../ai/secret-personas';
+import { evaluateMinionSummoned, getBattlefield } from '../../../../ai/evaluation';
+
+const isHere = (card: AnyCard) => (space: BoardSpace) =>
+  space.player.equals(card.player) && space.position.zone === card.location;
+
+export const icebreakAmbush = defineSecretBlueprint({
+  id: 'icebreak-ambush',
+  name: 'Icebreak Ambush',
+  description: dedent /*html*/ `
+  When an enemy minion moves to this battlefield, summon a <rt-card>Ghost Wolf</rt-card> in an empty space here.
+  `,
+  collectable: true,
+  setId: CARD_SETS.CORE,
+  art: defaultCardArt('secrets/icebreak-ambush'),
+  sounds: {
+    play: 'sfx_neutral_dancingblades_death'
+  },
+  kind: CARD_KINDS.SECRET,
+  rarity: RARITIES.COMMON,
+  manaCost: 3,
+  manaSupply: 2,
+  level: 1,
+  exp: 1,
+  factionId: FACTION_IDS.VANAR,
+  speed: CARD_SPEED.FAST,
+  tags: [],
+  shouldHideTargetArrows: true,
+  canPlay: () => true,
+  getTargets: noTargets,
+  async onInit() {},
+  trigger: {
+    eventName: GAME_EVENTS.CARD_AFTER_MOVE,
+    filter(game, card, event) {
+      return (
+        isMinion(event.data.card) &&
+        event.data.card.isEnemy(card) &&
+        event.data.to.position.zone === card.location &&
+        emptyBoardSpaceTargetRules.canPlay(game, isHere(card))
+      );
+    }
+  },
+  async onTrigger(game, card) {
+    const result = await emptyBoardSpaceTargetRules.getTargets({
+      game,
+      card,
+      canCancel: false,
+      predicate: isHere(card),
+      label: `Select a space for the ${ghostWolf.name}`,
+      aiHints: {
+        shouldPick: () => 1
+      }
+    });
+    if (result.cancelled) return;
+    const [space] = result.result.spaces;
+    if (!space) return;
+
+    const wolf = await card.player.generateCard<MinionCard>(
+      ghostWolf.id,
+      card.isFoil,
+      card.foilEffectId
+    );
+    await wolf.playImmediatelyAt(space, { shouldExhaust: false });
+  },
+  // a Ghost Wolf, if an enemy can still move there
+  aiHints: secretPersona((game, card, zone) => {
+    const hasRoom = getBattlefield(card.player, zone).spaces.some(space => space.isEmpty);
+    const canTrigger = card.player.enemyMinions.some(enemy => enemy.location !== zone);
+    return hasRoom && canTrigger
+      ? evaluateMinionSummoned(card.player, card.player, ghostWolf)
+      : 0;
+  })
+});

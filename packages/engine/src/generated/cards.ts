@@ -338,6 +338,12 @@ export const cards = {
 "mark-of-solitude": "mark-of-solitude",
 "spirit-of-the-wild": "spirit-of-the-wild",
 "bur": "bur",
+"the-dredger": "the-dredger",
+"coldbiter": "coldbiter",
+"snowpiercer": "snowpiercer",
+"avalanche": "avalanche",
+"icebreak-ambush": "icebreak-ambush",
+"polarity": "polarity",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -692,7 +698,13 @@ export const collectableCards = {
 "ice-sculpture": "ice-sculpture",
 "mark-of-solitude": "mark-of-solitude",
 "spirit-of-the-wild": "spirit-of-the-wild",
-"bur": "bur"
+"bur": "bur",
+"the-dredger": "the-dredger",
+"coldbiter": "coldbiter",
+"snowpiercer": "snowpiercer",
+"avalanche": "avalanche",
+"icebreak-ambush": "icebreak-ambush",
+"polarity": "polarity"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -3014,6 +3026,48 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "common",
     "kind": "MINION",
     "factionId": "VANAR"
+  },
+  {
+    "id": "the-dredger",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "coldbiter",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "ARTIFACT",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "snowpiercer",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "ARTIFACT",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "avalanche",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "icebreak-ambush",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SECRET",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "polarity",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SECRET",
+    "factionId": "VANAR"
   }
 ],
 "TUTORIAL": [
@@ -3590,6 +3644,12 @@ export const cardShortIds: Record<string, number> = {
 "mark-of-solitude": 370,
 "spirit-of-the-wild": 371,
 "bur": 372,
+"the-dredger": 373,
+"coldbiter": 374,
+"snowpiercer": 375,
+"avalanche": 376,
+"icebreak-ambush": 377,
+"polarity": 378,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3991,5 +4051,11 @@ export const cardIdByShortId: Record<number, string> = {
 "369": "ice-sculpture",
 "370": "mark-of-solitude",
 "371": "spirit-of-the-wild",
-"372": "bur"
+"372": "bur",
+"373": "the-dredger",
+"374": "coldbiter",
+"375": "snowpiercer",
+"376": "avalanche",
+"377": "icebreak-ambush",
+"378": "polarity"
 } as const;

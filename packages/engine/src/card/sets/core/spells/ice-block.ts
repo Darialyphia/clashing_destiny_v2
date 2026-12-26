@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  singleAllyMinionTargetRules,
+  singleMinionTargetRules
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -17,7 +21,7 @@ import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
-  STUN: 2,
+  STUN: 4,
   TOUGH: 2
 };
 
@@ -25,7 +29,7 @@ const CONFIG = {
 const EXPECTED_ATTACK_CHANCE = 0.5;
 
 const targeting: SpellTargeting<MinionCard> = {
-  getCandidates: (game, card) => singleAllyMinionTargetRules.getCandidates(game, card),
+  getCandidates: (game, card) => singleMinionTargetRules.getCandidates(game, card),
   evaluate: (game, card, target) => {
     // an ally that already acted loses nothing to the stun
     const stun = evaluateStun(game, card.player, target, CONFIG.STUN);
@@ -46,7 +50,7 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
   id: 'ice-block',
   name: 'Ice Block',
   description: dedent /*html*/ `
-  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> an ally minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
+  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> an minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -56,19 +60,19 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 1,
+  manaCost: 3,
   manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.VANAR,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
+  canPlay: (game, card) => singleMinionTargetRules.canPlay(game, card),
   getTargets: (game, card) =>
-    singleAllyMinionTargetRules.getTargets({
+    singleMinionTargetRules.getTargets({
       game,
       card,
-      timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
+      timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
       aiHints: { shouldPick: pickTarget(targeting) }
     }),

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARD_KINDS, CARD_LOCATIONS } from '../../src/card/card.enums';
+import { KEYWORDS } from '../../src/card/card-keywords';
 import { CardAfterPlayEvent } from '../../src/card/card.events';
 import type { ArtifactCard } from '../../src/card/entities/artifact.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
@@ -15,6 +16,10 @@ import { getHatchling } from '../../src/card/egg-utils';
 import { GAME_EVENTS } from '../../src/game/game.events';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
+import {
+  REMOVE_STUN_ABILITY_ID,
+  StunnedModifier
+} from '../../src/modifier/modifiers/stunned.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 import { TEST_PLAYER_IDS, TestSession, type TestPlayerId } from '../helpers/test-session';
@@ -36,6 +41,7 @@ const fragile = {
   ...makeTestMinion({ id: 'test-fragile', manaSupply: 2, maxHp: 3 }),
   atk: 3
 };
+const weak = makeTestMinion({ id: 'test-weak', manaSupply: 2, maxHp: 2 });
 
 // made for the tests, so that balance changes do not affect them
 const costing1 = makeTestMinion({ id: 'test-cost-1', manaSupply: 2, manaCost: 1 });
@@ -54,7 +60,7 @@ describe('Faction artifacts and secrets', () => {
 
   const start = async () => {
     const session = await TestSession.builder()
-      .withBlueprints(fighter, fragile, costing1, costing3, costing4)
+      .withBlueprints(fighter, fragile, weak, costing1, costing3, costing4)
       .withConfig({ SHOULD_PAY_MANA: false, CARDS_MULLIGANED_PER_TURN: 0 })
       .withPlayer1Deck(deckOf(fighter.id, 20))
       .withPlayer2Deck(deckOf(fighter.id, 20))
@@ -1216,6 +1222,296 @@ describe('Faction artifacts and secrets', () => {
 
       await ally.exhaust();
       expect(valueAt(LEFT)).toBe(0);
+    });
+  });
+
+  const stun = (session: TestSession, minion: MinionCard, amount = 1) =>
+    minion.modifiers.add(new StunnedModifier(session.game, minion, { amount }));
+
+  const declareScore = async (session: TestSession, minion: MinionCard) => {
+    const playerId = minion.player.id as TestPlayerId;
+    await giveInitiativeTo(session, playerId);
+    await session.dispatch({ type: 'score', payload: { playerId, minionId: minion.id } });
+  };
+
+  describe('The Dredger', () => {
+    const removeStun = async (session: TestSession, minion: MinionCard) => {
+      const playerId = minion.player.id as TestPlayerId;
+      await giveInitiativeTo(session, playerId);
+      await session.useAbility(playerId, minion.id, REMOVE_STUN_ABILITY_ID);
+    };
+    const getReserveSize = (session: TestSession) =>
+      session.player1.cardManager.reserve.size;
+
+    it('reserves a card each time the opponent removes a stun', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT);
+      const dredger = await addArtifact(session, 'the-dredger');
+      const before = getReserveSize(session);
+
+      await stun(session, enemy);
+      await removeStun(session, enemy);
+      await stun(session, enemy);
+      await removeStun(session, enemy);
+
+      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
+      expect(getReserveSize(session)).toBe(before + 2);
+      expect(dredger.remainingDurability).toBe(1);
+    });
+
+    it('ignores the stuns its owner removes, and those ending with the turn', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT);
+      const dredger = await addArtifact(session, 'the-dredger');
+
+      await stun(session, ally);
+      await removeStun(session, ally);
+      await stun(session, enemy);
+      await nextTurn(session);
+
+      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
+      expect(dredger.remainingDurability).toBe(3);
+    });
+  });
+
+  describe('Coldbiter', () => {
+    it('damages enemies at both battlefields at the end of the turn, Stunned ones more', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const stunned = await add(session, p2, LEFT);
+      const other = await add(session, p2, RIGHT);
+      const inBase = await add(session, p2, BASE);
+      // stunned before the artifact exists: its stun still has to count
+      await stun(session, stunned);
+      await stun(session, inBase);
+      const coldbiter = await addArtifact(session, 'coldbiter');
+
+      await nextTurn(session);
+
+      expect(stunned.remainingHp).toBe(7);
+      expect(other.remainingHp).toBe(9);
+      expect(inBase.remainingHp).toBe(10);
+      expect(ally.remainingHp).toBe(10);
+      expect(coldbiter.remainingDurability).toBe(1);
+
+      await nextTurn(session);
+      expect(stunned.remainingHp).toBe(6);
+      expect(coldbiter.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+  });
+
+  describe('Snowpiercer', () => {
+    const getInfluence = (session: TestSession, playerId: TestPlayerId) =>
+      session.getPlayer(playerId).boardSide.leftBattlefield.commandmentScore;
+
+    it('overwhelms a Stunned minion it attacks', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
+      const piercer = await equip(session, 'snowpiercer', ally);
+      expect(ally.atk).toBe(4);
+      expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.OVERWHELM);
+
+      await stun(session, enemy);
+      await attack(session, ally, enemy);
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getInfluence(session, p1)).toBe(1);
+      expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.OVERWHELM);
+      // it retaliated
+      expect(piercer.remainingDurability).toBe(1);
+    });
+
+    it('does not overwhelm other minions, nor when retaliating', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
+      const attacker = await add(session, p2, LEFT, 1, fragile.id);
+      await equip(session, 'snowpiercer', ally);
+
+      await attack(session, attacker, ally);
+      expect(attacker.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      await attack(session, ally, enemy);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+
+      expect(getInfluence(session, p1)).toBe(0);
+    });
+  });
+
+  describe('Avalanche', () => {
+    it('damages and stuns every minion there, and the enemy still scores', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT);
+      const other = await add(session, p2, LEFT, 1);
+      const elsewhere = await add(session, p2, RIGHT);
+      const secret = await setSecret(session, 'avalanche');
+
+      await declareScore(session, enemy);
+
+      for (const minion of [ally, enemy, other]) {
+        expect(minion.remainingHp).toBe(8);
+        expect(minion.modifiers.get(StunnedModifier)?.stacks).toBe(1);
+      }
+      expect(elsewhere.remainingHp).toBe(10);
+      expect(elsewhere.modifiers.has(StunnedModifier)).toBe(false);
+      expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(3);
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('prevents the score when it destroys the enemy', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
+      await enemy.takeDamage(enemy, new AbilityDamage(1));
+      await setSecret(session, 'avalanche');
+
+      await declareScore(session, enemy);
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(0);
+      expect(session.game.scoringSystem.state).toBe(SCORING_STEPS.DECLARE_SCORING);
+    });
+
+    it('ignores its owner scoring and the other battlefield', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const elsewhere = await add(session, p2, RIGHT);
+      const secret = await setSecret(session, 'avalanche');
+
+      await declareScore(session, ally);
+      await declareScore(session, elsewhere);
+
+      expect(secret.location).toBe(LEFT);
+    });
+
+    it('is only worth placing for the AI where it hurts the opponent more', async () => {
+      const session = await start();
+      await add(session, p2, LEFT);
+      await add(session, p2, RIGHT);
+      await add(session, p1, RIGHT);
+      await add(session, p1, RIGHT, 1);
+      const secret = await session.addCardToHand<SecretCard>(p1, 'avalanche');
+      const valueAt = (zone: typeof LEFT | typeof RIGHT) =>
+        secret.blueprint.aiHints.shouldPlaceAt(session.game, secret, zone);
+
+      expect(valueAt(LEFT)).toBeGreaterThan(0);
+      expect(valueAt(RIGHT)).toBeLessThan(0);
+    });
+  });
+
+  describe('Icebreak Ambush', () => {
+    it('summons a ready Ghost Wolf in the chosen space when an enemy moves there', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, BASE);
+      const secret = await setSecret(session, 'icebreak-ambush');
+      const space = session.getBoardSpace(p1, LEFT, 1);
+
+      await giveInitiativeTo(session, p2);
+      const moving = session.move(p2, enemy.id, LEFT, 0);
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(
+          INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+        )
+      );
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: space.id }
+      });
+      await moving;
+
+      const wolf = space.card as MinionCard;
+      expect(wolf.blueprint.id).toBe('ghost-wolf');
+      expect(wolf.player.id).toBe(p1);
+      expect(wolf.isExhausted).toBe(false);
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('stays hidden without room there, or when the enemy moves elsewhere', async () => {
+      const session = await start();
+      const spaces = session.player1.boardSide.leftBattlefield.spaces;
+      for (const space of spaces) await add(session, p1, LEFT, space.position.index);
+      const first = await add(session, p2, BASE);
+      const second = await add(session, p2, BASE, 1);
+      const secret = await setSecret(session, 'icebreak-ambush');
+
+      await giveInitiativeTo(session, p2);
+      await session.move(p2, first.id, LEFT, 0);
+      await giveInitiativeTo(session, p2);
+      await session.move(p2, second.id, RIGHT, 0);
+
+      expect(secret.location).toBe(LEFT);
+    });
+  });
+
+  describe('Polarity', () => {
+    it('swaps the attack and remaining HP before the strikes', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, weak.id);
+      const enemy = await add(session, p2, LEFT);
+      await enemy.takeDamage(enemy, new AbilityDamage(1));
+      const secret = await setSecret(session, 'polarity');
+
+      // 3 atk and 9 hp left against 1 atk and 2 hp
+      await attack(session, enemy, ally);
+
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(ally.atk).toBe(3);
+      expect(ally.remainingHp).toBe(8);
+      expect(ally.commandment).toBe(weak.commandment);
+      // destroyed by the retaliation
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expectCombatOver(session);
+
+      await nextTurn(session);
+      expect(ally.atk).toBe(3);
+      expect(ally.remainingHp).toBe(8);
+    });
+
+    it('swaps again with other amounts', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, weak.id);
+      const first = await add(session, p2, LEFT);
+      const second = await add(session, p2, LEFT, 1, fragile.id);
+      await setSecret(session, 'polarity');
+      await attack(session, first, ally);
+      expect([ally.atk, ally.remainingHp]).toEqual([3, 9]);
+
+      await setSecret(session, 'polarity');
+      await attack(session, second, ally);
+
+      // it got 3 atk and 3 hp, then took the 3 damage of an attacker with 3 atk and 9 hp
+      expect(ally.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect([second.atk, second.remainingHp]).toEqual([3, 6]);
+    });
+
+    it('ignores its owner attacking and the other battlefield', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const target = await add(session, p2, LEFT);
+      const allyElsewhere = await add(session, p1, RIGHT);
+      const enemyElsewhere = await add(session, p2, RIGHT);
+      const secret = await setSecret(session, 'polarity');
+
+      await attack(session, ally, target);
+      await attack(session, enemyElsewhere, allyElsewhere);
+
+      expect(secret.location).toBe(LEFT);
+    });
+
+    it('is only worth placing for the AI where an enemy is stronger than an ally', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, weak.id);
+      await add(session, p2, LEFT);
+      await add(session, p1, RIGHT);
+      await add(session, p2, RIGHT, 0, weak.id);
+      const secret = await session.addCardToHand<SecretCard>(p1, 'polarity');
+      const valueAt = (zone: typeof LEFT | typeof RIGHT) =>
+        secret.blueprint.aiHints.shouldPlaceAt(session.game, secret, zone);
+
+      expect(valueAt(LEFT)).toBeGreaterThan(0);
+      expect(valueAt(RIGHT)).toBe(0);
     });
   });
 

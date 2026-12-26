@@ -16,7 +16,7 @@ import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
-  STUN: 2,
+  STUN: 1,
   CARDS_PER_STUNNED_ENEMY: 1
 };
 

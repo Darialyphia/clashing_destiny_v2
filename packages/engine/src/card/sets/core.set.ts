@@ -331,6 +331,12 @@ import { markOfSolitude } from './core/spells/mark-of-solitude';
 import { iceSculpture } from './core/spells/ice-sculpture';
 import { spiritOfTheWild } from './core/spells/spirit-of-the-wild';
 import { bur } from './core/minions/bur';
+import { theDredger } from './core/artifacts/the-dredger';
+import { coldbiter } from './core/artifacts/coldbiter';
+import { snowpiercer } from './core/artifacts/snowpiercer';
+import { avalanche } from './core/secrets/avalanche';
+import { icebreakAmbush } from './core/secrets/icebreak-ambush';
+import { polarity } from './core/secrets/polarity';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -666,6 +672,12 @@ export const coreSet: CardSet = {
     iceSculpture,
     markOfSolitude,
     spiritOfTheWild,
-    bur
+    bur,
+    theDredger,
+    coldbiter,
+    snowpiercer,
+    avalanche,
+    icebreakAmbush,
+    polarity
   ]
 };
