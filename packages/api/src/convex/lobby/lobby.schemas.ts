@@ -42,7 +42,9 @@ export const lobbySchemas = {
     ),
     options: v.object({
       disableTurnTimers: v.boolean(),
-      teachingMode: v.boolean()
+      teachingMode: v.boolean(),
+      // undefined means disabled, for lobbies created before the option existed
+      omniscientSpectators: v.optional(v.boolean())
     })
   })
     .index('by_owner_id', ['ownerId'])

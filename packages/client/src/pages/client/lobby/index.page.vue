@@ -2,7 +2,7 @@
 import { useAuthedQuery } from '@/auth/composables/useAuth';
 import LobbyForm from './LobbyForm.vue';
 import { useMe } from '@/auth/composables/useMe';
-import { api } from '@game/api';
+import { api, LOBBY_STATUS } from '@game/api';
 import { Icon } from '@iconify/vue';
 import UiButton from '@/ui/components/UiButton.vue';
 import BackButton from '@/shared/components/BackButton.vue';
@@ -50,10 +50,18 @@ const { data: me } = useMe();
             <UiButton
               :disabled="me.currentLobby && me.currentLobby.id !== lobby.id"
               class="primary-button"
-              left-icon="fluent-emoji-high-contrast:crossed-swords"
+              :left-icon="
+                lobby.status === LOBBY_STATUS.WAITING_FOR_PLAYERS
+                  ? 'fluent-emoji-high-contrast:crossed-swords'
+                  : 'mdi:eye'
+              "
               :to="{ name: 'Lobby', params: { id: lobby.id } }"
             >
-              Join
+              {{
+                lobby.status === LOBBY_STATUS.WAITING_FOR_PLAYERS
+                  ? 'Join'
+                  : 'Watch'
+              }}
             </UiButton>
           </li>
         </ul>

@@ -136,7 +136,8 @@ export const updateOptions = mutationWithContainer({
     lobbyId: v.id('lobbies'),
     options: v.object({
       disableTurnTimers: v.boolean(),
-      teachingMode: v.boolean()
+      teachingMode: v.boolean(),
+      omniscientSpectators: v.optional(v.boolean())
     })
   },
   async handler(ctx, args) {

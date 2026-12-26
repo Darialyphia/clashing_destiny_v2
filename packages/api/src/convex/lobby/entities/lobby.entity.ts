@@ -3,7 +3,13 @@ import type { Doc, Id } from '../../_generated/dataModel';
 import { Entity } from '../../shared/entity';
 import type { UserId } from '../../users/entities/user.entity';
 import { DomainError } from '../../utils/error';
-import { LOBBY_STATUS, LOBBY_VISIBILITY } from '../lobby.constants';
+import {
+  LOBBY_STATUS,
+  LOBBY_USER_ROLES,
+  LOBBY_VISIBILITY,
+  MAX_PLAYERS_PER_LOBBY,
+  type LobbyUserRole
+} from '../lobby.constants';
 
 export type LobbyId = Id<'lobbies'>;
 export type LobbyDoc = Doc<'lobbies'>;
@@ -16,6 +22,8 @@ export type LobbyMessage = {
 export type LobbyOptions = {
   disableTurnTimers: boolean;
   teachingMode: boolean;
+  // whether spectators see both players' hands
+  omniscientSpectators?: boolean;
 };
 
 export class Lobby extends Entity<LobbyId, LobbyDoc> {
@@ -82,11 +90,18 @@ export class Lobby extends Entity<LobbyId, LobbyDoc> {
   }
 
   canJoin(): boolean {
-    return this.isWaitingForPlayers && !this.isPrivate;
+    return !this.isPrivate;
+  }
+
+  // once the game is started its players are settled: whoever joins after that can only watch it
+  getRoleForNewUser(currentPlayerCount: number): LobbyUserRole {
+    return this.isWaitingForPlayers && currentPlayerCount < MAX_PLAYERS_PER_LOBBY
+      ? LOBBY_USER_ROLES.PLAYER
+      : LOBBY_USER_ROLES.SPECTATOR;
   }
 
   canChangeRoles(): boolean {
-    return !this.isPrivate;
+    return this.isWaitingForPlayers && !this.isPrivate;
   }
 
   // a private lobby can't be joined, so it is pointless once one of its players is gone

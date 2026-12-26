@@ -109,7 +109,7 @@ The history of messages between two players; it outlives their friendship, but o
 _Avoid_: Chat, thread, DM
 
 **Lobby**:
-A room where up to two players pick decks and options before starting an unranked game, optionally watched by spectators; owned by the player who created it.
+A room where up to two players pick decks and options before starting an unranked game, optionally watched by spectators; owned by the player who created it. Anyone who joins once the game is started is a Spectator.
 _Avoid_: Room, custom game
 
 **Private Lobby**:
@@ -117,7 +117,7 @@ A Lobby that is not listed and cannot be joined; its players are seated when it 
 _Avoid_: Hidden lobby, invite-only lobby
 
 **Spectator**:
-A player watching a live game they are not playing. A Lobby's spectators see every card; a Friend of a player sees the game from that player's side, unless a player who is their Friend turned off spectating by Friends in their settings. No one else can spectate.
+A player watching a live game they are not playing. A Lobby's spectators can watch its game, and so can a Friend of a player, unless a player who is their Friend turned off spectating by Friends in their settings. No one else can spectate. Spectators see the game from one player's side, unless the Lobby's options reveal both hands to them.
 _Avoid_: Viewer, observer, watcher
 
 **Profile**:
@@ -129,7 +129,7 @@ A player's finished games, most recent first, each with its Game Result, the Dec
 _Avoid_: Game log
 
 **Replay**:
-The recording of a finished matchmaking or Lobby game, kept when the game ends, that plays the game back as a Spectator of a Lobby would have seen it, every card revealed. Anyone with its link can watch it, even without an account. Friendly Challenges have no Replay.
+The recording of a finished matchmaking or Lobby game, kept when the game ends, that plays the game back with every card revealed. Anyone with its link can watch it, even without an account. Friendly Challenges have no Replay.
 _Avoid_: Recording, VOD
 
 **AI Match**:

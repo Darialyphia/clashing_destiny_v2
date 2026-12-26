@@ -40,7 +40,8 @@ export class CreateLobbyUseCase {
       password: input.password,
       options: {
         disableTurnTimers: false,
-        teachingMode: false
+        teachingMode: false,
+        omniscientSpectators: false
       }
     });
 

@@ -59,6 +59,7 @@ export type GetGameInfosOutput = {
   options: {
     disableTurnTimers: boolean;
     teachingMode: boolean;
+    omniscientSpectators?: boolean;
   };
 };
 export class GetGameInfosUseCase

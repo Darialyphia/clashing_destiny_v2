@@ -35,9 +35,7 @@ const { players, statusText, isGameReady, isVisible } = useVersusScreen({
   gameInfos,
   status: computed(() => gameInfos.value?.status),
   leftPlayerId: computed(() =>
-    access.value?.canSpectate && access.value.perspective.kind === 'player'
-      ? access.value.perspective.playerId
-      : undefined
+    access.value?.canSpectate ? access.value.perspective.playerId : undefined
   )
 });
 </script>

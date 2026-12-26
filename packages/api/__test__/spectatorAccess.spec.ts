@@ -17,6 +17,7 @@ describe('decideSpectatorAccess', () => {
       decideSpectatorAccess({
         viewerId: viewer,
         isLobbySpectator: false,
+        revealsEveryCard: false,
         players: [player(alice), player(bob, { isFriend: true })]
       })
     ).toEqual({ canSpectate: true, perspective: { kind: 'player', playerId: bob } });
@@ -27,6 +28,7 @@ describe('decideSpectatorAccess', () => {
       decideSpectatorAccess({
         viewerId: viewer,
         isLobbySpectator: false,
+        revealsEveryCard: false,
         players: [player(alice, { isFriend: true }), player(bob, { isFriend: true })],
         preferredPlayerId: bob
       })
@@ -38,6 +40,7 @@ describe('decideSpectatorAccess', () => {
       decideSpectatorAccess({
         viewerId: viewer,
         isLobbySpectator: false,
+        revealsEveryCard: false,
         players: [
           player(alice, { isFriend: true }),
           player(bob, { isFriend: true, allowsFriendsToSpectate: false })
@@ -52,6 +55,7 @@ describe('decideSpectatorAccess', () => {
       decideSpectatorAccess({
         viewerId: viewer,
         isLobbySpectator: false,
+        revealsEveryCard: false,
         players: [
           player(alice, { isFriend: true }),
           player(bob, { allowsFriendsToSpectate: false })
@@ -65,19 +69,54 @@ describe('decideSpectatorAccess', () => {
       decideSpectatorAccess({
         viewerId: viewer,
         isLobbySpectator: false,
+        revealsEveryCard: false,
         players: [player(alice), player(bob)]
       }).canSpectate
     ).toBe(false);
   });
 
-  it("shows everything to the lobby's spectators", () => {
+  it("shows the lobby's spectators the first player's side by default", () => {
     expect(
       decideSpectatorAccess({
         viewerId: viewer,
         isLobbySpectator: true,
+        revealsEveryCard: false,
         players: [player(alice), player(bob)]
       })
-    ).toEqual({ canSpectate: true, perspective: { kind: 'omniscient' } });
+    ).toEqual({ canSpectate: true, perspective: { kind: 'player', playerId: alice } });
+  });
+
+  it("shows every card to the lobby's spectators when the game reveals them", () => {
+    expect(
+      decideSpectatorAccess({
+        viewerId: viewer,
+        isLobbySpectator: true,
+        revealsEveryCard: true,
+        players: [player(alice), player(bob)]
+      })
+    ).toEqual({ canSpectate: true, perspective: { kind: 'omniscient', playerId: alice } });
+  });
+
+  it("shows every card from the friend's side when the game reveals them", () => {
+    expect(
+      decideSpectatorAccess({
+        viewerId: viewer,
+        isLobbySpectator: false,
+        revealsEveryCard: true,
+        players: [player(alice), player(bob, { isFriend: true })]
+      })
+    ).toEqual({ canSpectate: true, perspective: { kind: 'omniscient', playerId: bob } });
+  });
+
+  it("doesn't let strangers spectate a game that reveals every card", () => {
+    expect(
+      decideSpectatorAccess({
+        viewerId: viewer,
+        isLobbySpectator: false,
+        revealsEveryCard: true,
+        players: [player(alice), player(bob)]
+      }).canSpectate
+    ).toBe(false);
   });
 
   it("doesn't let players spectate their own game", () => {
@@ -85,6 +124,7 @@ describe('decideSpectatorAccess', () => {
       decideSpectatorAccess({
         viewerId: alice,
         isLobbySpectator: true,
+        revealsEveryCard: false,
         players: [player(alice), player(bob, { isFriend: true })]
       }).canSpectate
     ).toBe(false);

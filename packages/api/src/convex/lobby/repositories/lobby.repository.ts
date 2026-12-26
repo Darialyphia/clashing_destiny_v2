@@ -119,6 +119,7 @@ export class LobbyRepository {
     options: {
       disableTurnTimers: boolean;
       teachingMode: boolean;
+      omniscientSpectators?: boolean;
     };
   }) {
     const lobbyId = await this.ctx.db.insert('lobbies', {

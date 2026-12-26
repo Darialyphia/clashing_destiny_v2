@@ -53,7 +53,9 @@ export const gameSchemas = {
     cancellationId: v.optional(v.id('_scheduled_functions')),
     options: v.object({
       disableTurnTimers: v.boolean(),
-      teachingMode: v.boolean()
+      teachingMode: v.boolean(),
+      // undefined means disabled, for games created before the option existed
+      omniscientSpectators: v.optional(v.boolean())
     })
   }).index('by_status', ['status']),
 

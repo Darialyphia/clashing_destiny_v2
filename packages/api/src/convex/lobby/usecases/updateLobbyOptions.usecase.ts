@@ -7,6 +7,7 @@ export type UpdateLobbyOptionsInput = {
   options: {
     disableTurnTimers: boolean;
     teachingMode: boolean;
+    omniscientSpectators?: boolean;
   };
 };
 

@@ -71,13 +71,6 @@ until(lobby)
     });
   });
 
-watchEffect(() => {
-  if (!isSpectator.value) return;
-  if (lobby.value?.gameId && lobby.value?.status === LOBBY_STATUS.ONGOING) {
-    // @TODO handle spectator mode when the feature is implemented
-  }
-});
-
 const password = ref('');
 const { mutate: updateOptions } = useUpdateLobbyOptions();
 
@@ -109,11 +102,27 @@ const teachingMode = computed({
   }
 });
 
+const omniscientSpectators = computed({
+  get: () => lobby.value!.options.omniscientSpectators || false,
+  set: (val: boolean) => {
+    if (!lobby.value) return;
+    updateOptions({
+      lobbyId: lobby.value.id,
+      options: {
+        ...lobby.value.options,
+        omniscientSpectators: val
+      }
+    });
+  }
+});
+
 const router = useRouter();
+// also sends players who join a lobby whose game is already ongoing straight to it
 watchEffect(() => {
   if (!isSpectator.value) return;
   if (lobby.value?.gameId && lobby.value?.status === LOBBY_STATUS.ONGOING) {
-    router.push({ name: 'WatchGame', params: { id: lobby.value.gameId } });
+    // going back from the game must not land here, it would redirect to the game again
+    router.replace({ name: 'WatchGame', params: { id: lobby.value.gameId } });
   }
 });
 </script>
@@ -180,7 +189,13 @@ watchEffect(() => {
               />
             </ul>
 
-            <div v-if="!lobby.isPrivate" class="role-action">
+            <div
+              v-if="
+                !lobby.isPrivate &&
+                lobby.status === LOBBY_STATUS.WAITING_FOR_PLAYERS
+              "
+              class="role-action"
+            >
               <LobbyRoleButton :lobby="lobby" />
             </div>
           </div>
@@ -238,6 +253,16 @@ watchEffect(() => {
                   sandbox tools
                 </p>
               </div>
+
+              <div class="option-item">
+                <label class="option-label">
+                  <UiSwitch v-model="omniscientSpectators" />
+                  <span class="option-title">Reveal hands to spectators</span>
+                </label>
+                <p class="option-description">
+                  Spectators can see both players' hands
+                </p>
+              </div>
             </div>
 
             <div v-else class="options-readonly">
@@ -264,6 +289,21 @@ watchEffect(() => {
                   }"
                 >
                   {{ lobby.options.teachingMode ? 'Enabled' : 'Disabled' }}
+                </span>
+              </div>
+
+              <div class="readonly-option">
+                <span class="readonly-label">Reveal hands to spectators:</span>
+                <span
+                  class="readonly-value"
+                  :class="{
+                    enabled: lobby.options.omniscientSpectators,
+                    disabled: !lobby.options.omniscientSpectators
+                  }"
+                >
+                  {{
+                    lobby.options.omniscientSpectators ? 'Enabled' : 'Disabled'
+                  }}
                 </span>
               </div>
             </div>

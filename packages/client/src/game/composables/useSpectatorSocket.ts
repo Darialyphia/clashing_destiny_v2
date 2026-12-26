@@ -25,8 +25,8 @@ export type ClientToServerEvents = {
   gameResync: (ack: (data: ResyncPayload) => void) => void;
 };
 
-// watchedPlayerId: the friend whose side to watch, if any
-export const useSpectatorSocket = (gameId: GameId, watchedPlayerId?: UserId) => {
+// watchedPlayerId: the player whose side to watch
+export const useSpectatorSocket = (gameId: GameId, watchedPlayerId: UserId) => {
   const auth = useAuth();
 
   const socket = shallowRef(

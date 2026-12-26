@@ -78,7 +78,8 @@ export class AcceptFriendlyChallengeUseCase
       visibility: LOBBY_VISIBILITY.PRIVATE,
       options: {
         disableTurnTimers: false,
-        teachingMode: false
+        teachingMode: false,
+        omniscientSpectators: false
       }
     });
     await this.ctx.lobbyUserRepo.create({

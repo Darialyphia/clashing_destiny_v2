@@ -40,6 +40,7 @@ export type GetLobbyByIdOutput = {
   options: {
     disableTurnTimers: boolean;
     teachingMode: boolean;
+    omniscientSpectators?: boolean;
   };
 };
 

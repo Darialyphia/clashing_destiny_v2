@@ -3,7 +3,7 @@ import type { AuthSession } from '../../auth/entities/session.entity';
 import type { UseCase } from '../../usecase';
 import { AppError } from '../../utils/error';
 import type { Id } from '../../_generated/dataModel';
-import { LOBBY_USER_ROLES, MAX_PLAYERS_PER_LOBBY } from '../lobby.constants';
+import type { LobbyUserRole } from '../lobby.constants';
 import type { LobbyRepository } from '../repositories/lobby.repository';
 import type { LobbyUserRepository } from '../repositories/lobbyUser.repository';
 
@@ -13,7 +13,7 @@ export type JoinLobbyInput = {
 };
 
 export type JoinLobbyOutput = {
-  role: (typeof LOBBY_USER_ROLES)[keyof typeof LOBBY_USER_ROLES];
+  role: LobbyUserRole;
   lobbyUserId: Id<'lobbyUsers'>;
 };
 
@@ -53,10 +53,7 @@ export class JoinLobbyUseCase implements UseCase<JoinLobbyInput, JoinLobbyOutput
       input.lobbyId
     );
 
-    const role =
-      currentPlayers.length < MAX_PLAYERS_PER_LOBBY
-        ? LOBBY_USER_ROLES.PLAYER
-        : LOBBY_USER_ROLES.SPECTATOR;
+    const role = lobby.getRoleForNewUser(currentPlayers.length);
 
     const lobbyUser = await this.ctx.lobbyUserRepo.create({
       userId: session.userId,

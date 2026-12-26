@@ -37,7 +37,7 @@ export interface GetSessionUserput {
     status: GameStatus;
     options: { teachingMode: boolean };
   }>;
-  currentLobby: Nullable<{ id: LobbyId; name: string }>;
+  currentLobby: Nullable<{ id: LobbyId; name: string; gameId: GameId | null }>;
   wallet: {
     gold: number;
     craftingShards: number;
@@ -98,7 +98,11 @@ export class GetSessionUserUseCase implements UseCase<never, GetSessionUserput> 
           }
         : null,
       currentLobby: currentLobby
-        ? { id: currentLobby._id, name: currentLobby.name }
+        ? {
+            id: currentLobby._id,
+            name: currentLobby.name,
+            gameId: currentLobby.gameId ?? null
+          }
         : null
     };
   }

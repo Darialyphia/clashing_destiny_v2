@@ -9,40 +9,55 @@ import type { GameId } from '../entities/game.entity';
 import type { GameReadRepository } from '../repositories/game.repository';
 import type { GamePlayerReadRepository } from '../repositories/gamePlayer.repository';
 
-// what a spectator is shown: everything, or what one of the players sees
-export type SpectatorPerspective =
-  | { kind: 'omniscient' }
-  | { kind: 'player'; playerId: UserId };
+// a spectator watches from a player's side, and is shown either everything or only what that player sees
+export type SpectatorPerspective = {
+  kind: 'omniscient' | 'player';
+  playerId: UserId;
+};
 
 export type SpectatorAccess =
   | { canSpectate: true; perspective: SpectatorPerspective }
   | { canSpectate: false; reason: string };
 
 /**
- * - a lobby's spectators watch its game with every card revealed
- * - otherwise, a player's friends can watch the game from that player's side, so they can't tell them what the opponent holds.
+ * - a lobby's spectators can watch its game, from the first player's side unless they picked one
+ * - otherwise, a player's friends can watch the game from that player's side.
  *   Every player who is the viewer's friend must let friends spectate their games.
  * - no one else can spectate
+ *
+ * Spectators only see what the player they watch sees, so they can't tell them what the opponent holds,
+ * unless the game's options reveal every card to them.
  */
 export const decideSpectatorAccess = (input: {
   viewerId: UserId;
   isLobbySpectator: boolean;
+  revealsEveryCard: boolean;
   players: Array<{
     userId: UserId;
     username: string;
     isFriend: boolean;
     allowsFriendsToSpectate: boolean;
   }>;
-  // the friend whose side the viewer wants to watch, when several players are their friends
+  // the player whose side the viewer wants to watch, when they can watch several
   preferredPlayerId?: UserId;
 }): SpectatorAccess => {
   if (input.players.some(player => player.userId === input.viewerId)) {
     return { canSpectate: false, reason: 'You are playing this game' };
   }
 
-  if (input.isLobbySpectator) {
-    return { canSpectate: true, perspective: { kind: 'omniscient' } };
-  }
+  const watchOneOf = (players: typeof input.players): SpectatorAccess => {
+    const watched =
+      players.find(player => player.userId === input.preferredPlayerId) ?? players[0];
+    return {
+      canSpectate: true,
+      perspective: {
+        kind: input.revealsEveryCard ? 'omniscient' : 'player',
+        playerId: watched.userId
+      }
+    };
+  };
+
+  if (input.isLobbySpectator) return watchOneOf(input.players);
 
   const friends = input.players.filter(player => player.isFriend);
   if (friends.length === 0) {
@@ -57,13 +72,7 @@ export const decideSpectatorAccess = (input: {
     };
   }
 
-  const watchedFriend =
-    friends.find(friend => friend.userId === input.preferredPlayerId) ?? friends[0];
-
-  return {
-    canSpectate: true,
-    perspective: { kind: 'player', playerId: watchedFriend.userId }
-  };
+  return watchOneOf(friends);
 };
 
 export class SpectatorAccessService {
@@ -108,6 +117,9 @@ export class SpectatorAccessService {
     return decideSpectatorAccess({
       viewerId,
       isLobbySpectator: await this.isLobbySpectator(viewerId, gameId),
+      // in teaching mode the players already see each other's hand
+      revealsEveryCard:
+        game.options.teachingMode || (game.options.omniscientSpectators ?? false),
       players,
       preferredPlayerId
     });

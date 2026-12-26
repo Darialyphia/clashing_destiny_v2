@@ -24,7 +24,8 @@ export class SetupRankedGameUsecase
       input.pair,
       {
         disableTurnTimers: false,
-        teachingMode: false
+        teachingMode: false,
+        omniscientSpectators: false
       },
       GAME_TYPES.MATCHMAKING,
       input.matchmakingId

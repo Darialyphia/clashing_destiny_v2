@@ -13,7 +13,7 @@ const { mutate: leaveLobby, isLoading: isLeavingLobby } = useLeaveLobby();
 
 const route = useRoute();
 
-const LOBBY_STATUS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame'];
+const LOBBY_STATUS_HIDDEN_ROUTES = ['Lobby', 'CurrentGame', 'WatchGame'];
 const isLobbyStatusVisible = computed(
   () => !LOBBY_STATUS_HIDDEN_ROUTES.includes(route.name as string)
 );
