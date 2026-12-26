@@ -27,7 +27,7 @@ export const starsFury: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 6,
+  manaCost: 5,
   manaSupply: 2,
   level: 3,
   exp: 1,

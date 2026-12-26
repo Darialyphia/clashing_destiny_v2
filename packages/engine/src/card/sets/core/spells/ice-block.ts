@@ -1,16 +1,13 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
+import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
-import type { Game } from '../../../../game/game';
-import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
-import { Modifier } from '../../../../modifier/modifier.entity';
 import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier';
+import { ToughModifier } from '../../../../modifier/modifiers/tough.modifier';
 import {
   evaluateDestroy,
   evaluateStun,
@@ -19,50 +16,36 @@ import {
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 
-const ICE_BLOCK_ID = 'ice-block';
+const CONFIG = {
+  TOUGH: 2
+};
 
 // the opponent may have better to do than destroy the ally
 const EXPECTED_ATTACK_CHANCE = 0.5;
 
-const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
-
-const makeIceBlock = (game: Game, card: AnyCard) =>
-  new Modifier<MinionCard>(ICE_BLOCK_ID, game, card, {
-    name: 'Ice Block',
-    description: 'I cannot be damaged this turn.',
-    icon: 'icons/keyword-frozen',
-    isUnique: true,
-    mixins: [
-      new MinionInterceptorModifierMixin(game, {
-        key: 'receivedDamage',
-        interceptor: () => 0,
-        // after everything that changes the damage (Vulnerable...)
-        priority: 100
-      }),
-      new UntilEndOfTurnModifierMixin(game),
-      new RemoveOnLeaveBoardModifierMixin(game)
-    ]
-  });
-
 const targeting: SpellTargeting<MinionCard> = {
-  getCandidates: (game, card) =>
-    singleMinionTargetRules.getCandidates(game, card, isTarget),
+  getCandidates: (game, card) => singleAllyMinionTargetRules.getCandidates(game, card),
   evaluate: (game, card, target) => {
+    // an ally that already acted loses nothing to the stun
     const stun = evaluateStun(game, card.player, target);
     const zone = target.battlefield?.zone;
-    if (target.isEnemy(card.player) || !zone) return stun;
-    // an ally that already acted loses nothing to the stun
-    return isThreatenedOnBattlefield(target, zone)
+    const isSaved =
+      !!zone &&
+      isThreatenedOnBattlefield(target, zone) &&
+      // against a single attack, Tough is worth as much Health
+      !isThreatenedOnBattlefield(target, zone, CONFIG.TOUGH);
+
+    return isSaved
       ? stun - evaluateDestroy(game, card.player, target) * EXPECTED_ATTACK_CHANCE
       : stun;
   }
 };
 
 export const iceBlock: SpellBlueprint<MinionCard> = {
-  id: ICE_BLOCK_ID,
+  id: 'ice-block',
   name: 'Ice Block',
   description: dedent /*html*/ `
-  <rt-keyword>Stun</rt-keyword> a minion at a battlefield. It cannot be damaged this turn.
+  <rt-keyword>Stun</rt-keyword> an ally minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -72,24 +55,19 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 1,
   manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.VANAR,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) => singleMinionTargetRules.canPlay(game, card, isTarget),
+  canPlay: (game, card) => singleAllyMinionTargetRules.canPlay(game, card),
   getTargets: (game, card) =>
-    singleMinionTargetRules.getTargets({
+    singleAllyMinionTargetRules.getTargets({
       game,
       card,
-      predicate: isTarget,
-      timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(
-        game,
-        card,
-        isTarget
-      ),
+      timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
       aiHints: { shouldPick: pickTarget(targeting) }
     }),
@@ -98,8 +76,18 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target?.isOnBoard) return;
 
-    await target.modifiers.add(makeIceBlock(game, card));
     await target.modifiers.add(new StunnedModifier(game, card));
+    await target.modifiers.add(
+      new ToughModifier<MinionCard>(game, card, {
+        amount: CONFIG.TOUGH,
+        // a type of its own: it ends with the turn without taking the minion's own Tough away
+        auraType: 'ice-block-tough',
+        mixins: [
+          new UntilEndOfTurnModifierMixin(game),
+          new RemoveOnLeaveBoardModifierMixin(game)
+        ]
+      })
+    );
   },
   aiHints: targetedSpellPersona(targeting)
 };

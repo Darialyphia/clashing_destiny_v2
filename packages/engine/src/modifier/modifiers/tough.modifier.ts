@@ -11,13 +11,18 @@ export class ToughModifier<T extends MinionCard> extends Modifier<T> {
   constructor(
     game: Game,
     source: AnyCard,
-    options: { amount: number; mixins?: ModifierMixin<T>[] }
+    options: {
+      amount: number;
+      // for auras and temporary effects: a type of its own, so that losing it takes back its stacks and nothing else
+      auraType?: string;
+      mixins?: ModifierMixin<T>[];
+    }
   ) {
-    super(KEYWORDS.TOUGH.id, game, source, {
+    super(options.auraType ?? KEYWORDS.TOUGH.id, game, source, {
       icon: 'icons/keyword-tough',
       name: () => KEYWORDS.TOUGH.name.replace('X', this.stacks.toString()),
       description: () => KEYWORDS.TOUGH.description.replace('X', this.stacks.toString()),
-      isUnique: true,
+      isUnique: !options.auraType,
       stacks: options.amount,
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.TOUGH),

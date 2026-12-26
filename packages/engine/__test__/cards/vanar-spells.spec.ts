@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  evaluateMinionMovementReward,
-  getCommandmentAt,
-  predictCombat
-} from '../../src/ai/evaluation';
+import { evaluateMinionMovementReward, getCommandmentAt } from '../../src/ai/evaluation';
 import type { BoardSpace } from '../../src/board/board-space.entity';
 import type { MinionBlueprint } from '../../src/card/card-blueprint';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
@@ -307,33 +303,59 @@ describe('Vanar spells', () => {
   });
 
   describe('Ice Block', () => {
-    it('stuns an enemy, and damage does not free it', async () => {
+    it('stuns an ally and makes it take 2 less damage until the end of the turn', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
       const enemy = await add(session, p2, LEFT, 0);
 
-      await cast(session, 'ice-block', enemy);
-      await enemy.takeDamage(ally, new AbilityDamage(3));
-
-      expect(enemy.remainingHp).toBe(4);
-      expect(isStunned(enemy)).toBe(true);
-    });
-
-    it('protects an ally until the end of the turn', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT, 0);
-      const enemy = await add(session, p2, LEFT, 0, giant.id);
-      await ally.exhaust();
-      expect(predictCombat(enemy, ally).targetDies).toBe(true);
-      expect(await evaluatePlay(session, 'ice-block')).toBeGreaterThan(0);
-
       await cast(session, 'ice-block', ally);
-      expect(predictCombat(enemy, ally).targetDies).toBe(false);
+      await ally.takeDamage(enemy, new AbilityDamage(2));
+      expect(ally.remainingHp).toBe(4);
+      expect(isStunned(ally)).toBe(true);
+
+      await ally.takeDamage(enemy, new AbilityDamage(3));
+      expect(ally.remainingHp).toBe(3);
+      expect(isStunned(ally)).toBe(false);
 
       await nextTurn(session);
-      expect(isStunned(ally)).toBe(false);
       await ally.takeDamage(enemy, new AbilityDamage(1));
-      expect(ally.remainingHp).toBe(3);
+      expect(ally.remainingHp).toBe(2);
+    });
+
+    it("adds up with the minion's own Tough, and leaves it when it ends", async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, 'phalanxar');
+      const enemy = await add(session, p2, LEFT, 0);
+      const damageTaken = () => new AbilityDamage(10).getFinalAmount(ally);
+      const before = damageTaken();
+      expect(before).toBeLessThan(10);
+
+      await cast(session, 'ice-block', ally);
+      expect(damageTaken()).toBe(before - 2);
+
+      await nextTurn(session);
+      expect(damageTaken()).toBe(before);
+      expect(enemy.isAlive).toBe(true);
+    });
+
+    it('cannot target an enemy', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0);
+
+      expect(await canPlay(session, 'ice-block')).toBe(false);
+    });
+
+    it('is worth playing on an ally that already acted when it saves it', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'ice-block')).toBeLessThan(0);
+
+      await ally.exhaust();
+      expect(await evaluatePlay(session, 'ice-block')).toBe(0);
+
+      await ally.takeDamage(ally, new AbilityDamage(2));
+      expect(await evaluatePlay(session, 'ice-block')).toBeGreaterThan(0);
     });
   });
 
@@ -385,7 +407,7 @@ describe('Vanar spells', () => {
   });
 
   describe('Boundless Courage', () => {
-    it('gives a lone ally +1/+1/+1 for each enemy there, for good', async () => {
+    it('gives a lone ally +1/+3/+3 for each enemy there, for good', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
       await add(session, p2, LEFT, 0);
@@ -396,7 +418,7 @@ describe('Vanar spells', () => {
       await wall.destroy(ally);
       await nextTurn(session);
 
-      expect([ally.commandment, ally.atk, ally.maxHp]).toEqual([3, 4, 6]);
+      expect([ally.commandment, ally.atk, ally.maxHp]).toEqual([3, 8, 10]);
     });
 
     it('needs an ally alone against enemies', async () => {

@@ -210,6 +210,7 @@
    { "name": "active", "from": 5, "to": 21, "direction": "forward", "color": "#000000ff" }
   ],
   "layers": [
+   { "name": "Layer 2", "opacity": 255, "blendMode": "normal" },
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
