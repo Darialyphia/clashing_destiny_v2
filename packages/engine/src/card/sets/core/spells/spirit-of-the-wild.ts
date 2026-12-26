@@ -44,7 +44,7 @@ export const spiritOfTheWild: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 6,
   manaSupply: 2,
   level: 2,
   exp: 1,

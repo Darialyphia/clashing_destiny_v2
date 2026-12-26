@@ -939,6 +939,40 @@ describe('Vanar minions', () => {
     });
   });
 
+  describe('Bur', () => {
+    const handSize = (session: TestSession) =>
+      session.getPlayer(p1).cardManager.hand.length;
+
+    it('can be played at a battlefield, then retreat the same turn to draw a card', async () => {
+      const session = await start();
+      const bur = await session.addCardToHand<MinionCard>(p1, 'bur');
+      expect(bur.canBePlayedAt(LEFT)).toBe(true);
+
+      await bur.playImmediatelyAt(session.getBoardSpace(p1, LEFT, 0), {
+        shouldExhaust: false
+      });
+      await giveInitiativeTo(session, p1);
+      const before = handSize(session);
+      await session.move(p1, bur.id, BASE, 0);
+
+      await vi.waitFor(() => expect(handSize(session)).toBe(before + 1));
+      expect(bur.location).toBe(BASE);
+    });
+
+    it('draws when an effect makes it retreat, but not when it engages', async () => {
+      const session = await start();
+      const bur = await addMinion(session, p1, 'bur', 0, BASE);
+      const ally = await addMinion(session, p1, filler.id, 1, BASE);
+      const before = handSize(session);
+
+      await bur.move(LEFT, 0);
+      expect(handSize(session)).toBe(before);
+
+      await bur.player.boardSide.swapMinionPositions(bur, ally);
+      await vi.waitFor(() => expect(handSize(session)).toBe(before + 1));
+    });
+  });
+
   describe('Voice of the Wind', () => {
     // any event gives the aura
     const waitForAura = async (ally: MinionCard) => {

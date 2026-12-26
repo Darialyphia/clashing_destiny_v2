@@ -337,6 +337,7 @@ export const cards = {
 "ice-sculpture": "ice-sculpture",
 "mark-of-solitude": "mark-of-solitude",
 "spirit-of-the-wild": "spirit-of-the-wild",
+"bur": "bur",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -690,7 +691,8 @@ export const collectableCards = {
 "aspect-of-the-mountain": "aspect-of-the-mountain",
 "ice-sculpture": "ice-sculpture",
 "mark-of-solitude": "mark-of-solitude",
-"spirit-of-the-wild": "spirit-of-the-wild"
+"spirit-of-the-wild": "spirit-of-the-wild",
+"bur": "bur"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -3005,6 +3007,13 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "VANAR"
+  },
+  {
+    "id": "bur",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
   }
 ],
 "TUTORIAL": [
@@ -3580,6 +3589,7 @@ export const cardShortIds: Record<string, number> = {
 "ice-sculpture": 369,
 "mark-of-solitude": 370,
 "spirit-of-the-wild": 371,
+"bur": 372,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3980,5 +3990,6 @@ export const cardIdByShortId: Record<number, string> = {
 "368": "aspect-of-the-mountain",
 "369": "ice-sculpture",
 "370": "mark-of-solitude",
-"371": "spirit-of-the-wild"
+"371": "spirit-of-the-wild",
+"372": "bur"
 } as const;

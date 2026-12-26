@@ -330,6 +330,7 @@ import { aspectOfTheMountain } from './core/spells/aspect-of-the-mountain';
 import { markOfSolitude } from './core/spells/mark-of-solitude';
 import { iceSculpture } from './core/spells/ice-sculpture';
 import { spiritOfTheWild } from './core/spells/spirit-of-the-wild';
+import { bur } from './core/minions/bur';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -664,6 +665,7 @@ export const coreSet: CardSet = {
     aspectOfTheMountain,
     iceSculpture,
     markOfSolitude,
-    spiritOfTheWild
+    spiritOfTheWild,
+    bur
   ]
 };
