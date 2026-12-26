@@ -69,19 +69,22 @@ export class Ability<T extends AbilityOwner>
     return this.interceptors.canUseDuringChain.getValue(true, this);
   }
 
+  private get isPreventedByExhaustion() {
+    return this.card.isExhausted && !this.blueprint.canUseWhileExhausted;
+  }
+
   get canUse() {
     if (this._isSealed) return false;
 
     const authorizedPhases: GamePhase[] = [GAME_PHASES.MAIN];
 
-    const exhaustCondition = !this.card.isExhausted;
     const timingCondition = this.game.interaction.isInteractive(this.card.player);
 
     return (
       this.canPayManaCost &&
       authorizedPhases.includes(this.game.gamePhaseSystem.getContext().state) &&
       timingCondition &&
-      exhaustCondition &&
+      !this.isPreventedByExhaustion &&
       this.blueprint.canUse(this.game, this.card)
     );
   }
@@ -98,7 +101,7 @@ export class Ability<T extends AbilityOwner>
     if (!this.game.interaction.isInteractive(this.card.player))
       return 'Cannot use ability at this time';
 
-    if (this.card.isExhausted) return 'Card is exhausted';
+    if (this.isPreventedByExhaustion) return 'Card is exhausted';
 
     return this.card.canUseAbility(this.abilityId) ? null : 'Ability cannot be used';
   }

@@ -8,7 +8,6 @@ import type { SpellCard } from '../../src/card/entities/spell.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
 import { FleetingModifier } from '../../src/modifier/modifiers/fleeting.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
-import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { VigilantModifier } from '../../src/modifier/modifiers/vigilant.modifier';
 import { VulnerableModifier } from '../../src/modifier/modifiers/vulnerable.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
@@ -602,31 +601,95 @@ describe('Songhai and Lyonar spells', () => {
   });
 
   describe('Beam Shock', () => {
-    it('stuns the enemy and makes every damage it takes this turn worse', async () => {
-      const session = await start();
-      const enemy = await add(session, p2, LEFT, 0, tank.id);
-      await cast(session, 'beam-shock', enemy);
-      expect(enemy.modifiers.has(StunnedModifier)).toBe(true);
+    const score = async (session: TestSession, minion: MinionCard) => {
+      await giveInitiativeTo(session, p2);
+      await session.dispatch({
+        type: 'score',
+        payload: { playerId: p2, minionId: minion.id }
+      });
+    };
 
-      await enemy.takeDamage(enemy, new AbilityDamage(1));
-      expect(damageTaken(enemy)).toBe(3);
-      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
-      await enemy.takeDamage(enemy, new AbilityDamage(1));
-      expect(damageTaken(enemy)).toBe(6);
+    const attack = async (
+      session: TestSession,
+      attacker: MinionCard,
+      target: MinionCard
+    ) => {
+      await giveInitiativeTo(session, p2);
+      await session.dispatch({
+        type: 'declareAttack',
+        payload: { playerId: p2, attackerId: attacker.id, targetId: target.id }
+      });
+    };
+
+    it('gives influence there when the enemy scores', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'beam-shock', enemy);
+      expect(influence(session, p1, LEFT)).toBe(0);
+
+      await score(session, enemy);
+      expect(influence(session, p1, LEFT)).toBe(1);
+      expect(influence(session, p1, RIGHT)).toBe(0);
+      expect(influence(session, p2, LEFT)).toBe(1);
     });
 
-    it('ends with the turn, leaving Vulnerable from elsewhere', async () => {
+    it('gives influence each time the enemy attacks, even if it dies', async () => {
       const session = await start();
-      const enemy = await add(session, p2, LEFT, 0, tank.id);
-      await enemy.modifiers.add(
-        new VulnerableModifier(session.game, enemy, { amount: 1 })
-      );
+      const ally = await add(session, p1, LEFT, 0, tank.id);
+      const enemy = await add(session, p2, LEFT, 0, weak.id);
       await cast(session, 'beam-shock', enemy);
-      expect(new AbilityDamage(1).getFinalAmount(enemy)).toBe(4);
 
+      await attack(session, enemy, ally);
+      expect(influence(session, p1, LEFT)).toBe(1);
+      await enemy.wakeUp();
+      await attack(session, enemy, ally);
+      expect(influence(session, p1, LEFT)).toBe(2);
+      expect(enemy.isAlive).toBe(false);
+    });
+
+    it('follows the enemy to another battlefield', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'beam-shock', enemy);
+      await enemy.moveToSpace(session.getBoardSpace(p2, RIGHT, 0));
+
+      await score(session, enemy);
+      expect(influence(session, p1, LEFT)).toBe(0);
+      expect(influence(session, p1, RIGHT)).toBe(1);
+    });
+
+    it('adds up, and only concerns the chosen enemy', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      const other = await add(session, p2, LEFT, 1);
+      await cast(session, 'beam-shock', enemy);
+      await cast(session, 'beam-shock', enemy);
+
+      await score(session, other);
+      expect(influence(session, p1, LEFT)).toBe(0);
+      await score(session, enemy);
+      expect(influence(session, p1, LEFT)).toBe(2);
+    });
+
+    it('ends with the turn', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'beam-shock', enemy);
+      expect(enemy.modifiers.has('beam-shock')).toBe(true);
       await nextTurn(session);
-      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
-      expect(new AbilityDamage(1).getFinalAmount(enemy)).toBe(2);
+      expect(enemy.modifiers.has('beam-shock')).toBe(false);
+
+      const before = influence(session, p1, LEFT);
+      await score(session, enemy);
+      expect(influence(session, p1, LEFT)).toBe(before);
+    });
+
+    it('is only worth it for the AI on an enemy that can still act', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'beam-shock')).toBeGreaterThan(0);
+      await enemy.exhaust();
+      expect(await evaluatePlay(session, 'beam-shock')).toBeLessThanOrEqual(0);
     });
   });
 });

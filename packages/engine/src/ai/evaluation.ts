@@ -232,15 +232,46 @@ export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) 
 
 /**
  * the worth for a player of a minion being Stunned
+ * its controller pays to remove the stun when that is the cheaper way out, if they have the mana for it
  * cards in play can adjust it through the 'stun' AI evaluation (effects triggered by a stun...)
  */
-export const evaluateStun = (game: Game, player: Player, target: MinionCard) =>
-  isStunned(target)
-    ? 0
-    : game.aiEvaluation.evaluate('stun', evaluateExhaust(game, player, target), {
-        player,
-        target
-      });
+export const evaluateStun = (
+  game: Game,
+  player: Player,
+  target: MinionCard,
+  amount: number
+) => {
+  if (isStunned(target)) return 0;
+
+  const lostThreat = evaluateExhaust(game, player, target);
+  const manaPaid = evaluateManaGained(target.player.opponent, player, amount);
+  const isPayingBetter =
+    target.player.mana >= amount && Math.abs(manaPaid) < Math.abs(lostThreat);
+
+  return game.aiEvaluation.evaluate('stun', isPayingBetter ? manaPaid : lostThreat, {
+    player,
+    target
+  });
+};
+
+/**
+ * the worth for the controller of a Stunned minion of paying to remove the stun: the threat it gets back
+ * the mana only counts if it takes a card in hand out of reach: it is lost at the end of the turn otherwise
+ */
+export const evaluateStunRemoval = (game: Game, minion: MinionCard, amount: number) => {
+  // it has nothing left to do this turn, or nothing to do it with
+  if (minion.isExhausted || minion.atk + minion.commandment <= 0) return 0;
+
+  const { player } = minion;
+  const isManaNeeded =
+    game.config.SHOULD_PAY_MANA &&
+    player.cardManager.hand.some(
+      card => card.manaCost <= player.mana && card.manaCost > player.mana - amount
+    );
+  const stunnedThreat = evaluateMinionThreatOnBoard(game, minion);
+  const regainedThreat = stunnedThreat / EXHAUSTED_THREAT_MODIFIER - stunnedThreat;
+  return regainedThreat - (isManaNeeded ? evaluateManaGained(player, player, amount) : 0);
+};
 
 /**
  * the worth for a player of readying an exhausted minion: the threat it gets back by being able to act this turn
@@ -692,10 +723,7 @@ const evaluateChipDamage = (game: Game, target: MinionCard, damage: number) => {
     CHIP_DAMAGE_BASE_VALUE_MODIFIER +
     CHIP_DAMAGE_REMAINING_TURNS_VALUE_MODIFIER * getRemainingTurnsRatio(game);
   const threat = evaluateMinionThreatOnBoard(game, target);
-  const value = (damage / target.remainingHp) * threat * chipModifier;
-  // damage frees a stunned minion, which gets back the threat it lost
-  const isFreed = damage > 0 && isStunned(target) && !target.isExhausted;
-  return isFreed ? value - (threat / EXHAUSTED_THREAT_MODIFIER - threat) : value;
+  return (damage / target.remainingHp) * threat * chipModifier;
 };
 
 const evaluateCombatTrade = (

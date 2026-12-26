@@ -33,7 +33,8 @@ const value = computed(() => {
   const namePattern = keyword.value.name.replace('X', '(.+)');
   const match = textContent.value.match(new RegExp(`^${namePattern}$`, 'i'));
 
-  return match?.[1] || '';
+  // mentioned without an amount (Stunned...): the generic description
+  return match?.[1] || 'X';
 });
 
 const nameWithValues = computed(() => {

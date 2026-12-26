@@ -239,14 +239,21 @@ export class Modifier<T extends ModifierTarget>
     );
   }
 
+  // the stacks once another instance of this unique modifier is merged into this one: they add up by default
+  protected getMergedStacks(added: number) {
+    return this._stacks + added;
+  }
+
   // gives the stacks of another instance of this unique modifier to this one
   async merge(modifier: Modifier<T>) {
-    const stacks = modifier.stacks;
+    const previousStacks = this._stacks;
+    const total = this.getMergedStacks(modifier.stacks);
+    const stacks = total - previousStacks;
     const source = modifier.initialSource;
     // done before the events: the source can leave during them, and takes back its stacks
     if (modifier !== this) modifier._mergedInto = this;
     this._stacksPerSource.set(source, (this._stacksPerSource.get(source) ?? 0) + stacks);
-    this._stacks += stacks;
+    this._stacks = total;
 
     await this.game.emit(
       MODIFIER_EVENTS.MODIFIER_BEFORE_REAPPLIED,
@@ -255,7 +262,7 @@ export class Modifier<T extends ModifierTarget>
     if (this._isEnding) return;
     if (this.isEnabled) {
       for (const mixin of this.mixins) {
-        await mixin.onReapplied(this._target, this, stacks, this._stacks - stacks);
+        await mixin.onReapplied(this._target, this, stacks, previousStacks);
       }
     }
 

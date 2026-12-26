@@ -17,6 +17,7 @@ import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
+  STUN: 2,
   TOUGH: 2
 };
 
@@ -27,7 +28,7 @@ const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) => singleAllyMinionTargetRules.getCandidates(game, card),
   evaluate: (game, card, target) => {
     // an ally that already acted loses nothing to the stun
-    const stun = evaluateStun(game, card.player, target);
+    const stun = evaluateStun(game, card.player, target, CONFIG.STUN);
     const zone = target.battlefield?.zone;
     const isSaved =
       !!zone &&
@@ -45,7 +46,7 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
   id: 'ice-block',
   name: 'Ice Block',
   description: dedent /*html*/ `
-  <rt-keyword>Stun</rt-keyword> an ally minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
+  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> an ally minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -76,7 +77,7 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target?.isOnBoard) return;
 
-    await target.modifiers.add(new StunnedModifier(game, card));
+    await target.modifiers.add(new StunnedModifier(game, card, { amount: CONFIG.STUN }));
     await target.modifiers.add(
       new ToughModifier<MinionCard>(game, card, {
         amount: CONFIG.TOUGH,

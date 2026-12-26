@@ -2850,7 +2850,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "voice-of-the-wind",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "legendary",
     "kind": "MINION",
     "factionId": "VANAR"
   },
@@ -2878,7 +2878,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "huldra",
     "collectable": true,
-    "rarity": "legendary",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "VANAR"
   },

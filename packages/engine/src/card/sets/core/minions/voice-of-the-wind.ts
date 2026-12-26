@@ -66,7 +66,7 @@ export const voiceOfTheWind: MinionBlueprint = {
     death: 'sfx_f6_voiceofthewind_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.LEGENDARY,
   manaCost: 5,
   manaSupply: 2,
   level: 3,

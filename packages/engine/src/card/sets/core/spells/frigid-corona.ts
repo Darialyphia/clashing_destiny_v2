@@ -16,6 +16,7 @@ import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
+  STUN: 2,
   CARDS_PER_STUNNED_ENEMY: 1
 };
 
@@ -36,7 +37,7 @@ const targeting: SpellTargeting<MinionCard> = {
     const stunnedCount =
       getStunnedEnemies(card, zone).length + (isStunned(target) ? 0 : 1);
     return (
-      evaluateStun(game, card.player, target) +
+      evaluateStun(game, card.player, target, CONFIG.STUN) +
       evaluateCardsGained(
         card.player,
         card.player,
@@ -53,7 +54,7 @@ export const frigidCorona: SpellBlueprint<MinionCard> = {
   id: 'frigid-corona',
   name: 'Frigid Corona',
   description: dedent /*html*/ `
-  <rt-keyword>Stun</rt-keyword> an enemy minion at a battlefield, then <rt-keyword>Reserve</rt-keyword> a card for each <rt-keyword>Stunned</rt-keyword> enemy there.
+  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> an enemy minion at a battlefield, then <rt-keyword>Reserve</rt-keyword> a card for each <rt-keyword>Stunned</rt-keyword> enemy there.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -91,7 +92,7 @@ export const frigidCorona: SpellBlueprint<MinionCard> = {
     // it can leave the battlefield in response to the spell
     if (!target || !zone) return;
 
-    await target.modifiers.add(new StunnedModifier(game, card));
+    await target.modifiers.add(new StunnedModifier(game, card, { amount: CONFIG.STUN }));
     await card.player.cardManager.drawIntoReserve(
       getStunnedEnemies(card, zone).length * CONFIG.CARDS_PER_STUNNED_ENEMY
     );

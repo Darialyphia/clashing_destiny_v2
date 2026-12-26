@@ -9,7 +9,7 @@ import BoardCard from '../BoardCard/index.vue';
 import ScoreColumn from '../ScoreColumn.vue';
 import type { PlayerClockState } from '@/game/composables/useGameSocket';
 import Battlefield from '../Battlefield.vue';
-import BattlefieldTremorFX from '../BattlefieldTremorFX.vue';
+import BattlefieldGroundFX from '../BattlefieldGroundFX.vue';
 import InitiativeShade from '../InitiativeShade.vue';
 import ReserveZone from '../ReserveZone.vue';
 
@@ -24,11 +24,11 @@ const opponent = useOpponentPlayer();
 
 <template>
   <div class="minions-zone" :id="ui.DOMSelectors.boardInner.id">
-    <BattlefieldTremorFX
+    <BattlefieldGroundFX
       class="left-ground"
       :battlefield="myPlayer.leftBattlefield"
     />
-    <BattlefieldTremorFX
+    <BattlefieldGroundFX
       class="right-ground"
       :battlefield="myPlayer.rightBattlefield"
     />

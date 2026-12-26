@@ -253,7 +253,7 @@ describe('Vanar spells', () => {
       expect(enemy.remainingHp).toBe(6);
     });
 
-    it('deals 4 damage to a Stunned minion, which ends the stun', async () => {
+    it('deals 4 damage to a Stunned minion, which stays Stunned', async () => {
       const session = await start();
       const enemy = await add(session, p2, LEFT, 0, giant.id);
       await cast(session, 'flash-freeze', enemy);
@@ -261,7 +261,7 @@ describe('Vanar spells', () => {
       await cast(session, 'frostfire', enemy);
 
       expect(enemy.remainingHp).toBe(4);
-      expect(isStunned(enemy)).toBe(false);
+      expect(isStunned(enemy)).toBe(true);
     });
 
     it('can break an ally Ice Barrier', async () => {
@@ -324,7 +324,7 @@ describe('Vanar spells', () => {
 
       await ally.takeDamage(enemy, new AbilityDamage(3));
       expect(ally.remainingHp).toBe(3);
-      expect(isStunned(ally)).toBe(false);
+      expect(isStunned(ally)).toBe(true);
 
       await nextTurn(session);
       await ally.takeDamage(enemy, new AbilityDamage(1));

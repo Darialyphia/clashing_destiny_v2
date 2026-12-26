@@ -2,64 +2,116 @@ import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
+import { CardEffectTriggeredEvent } from '../../../card.events';
+import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { Game } from '../../../../game/game';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
-import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier';
-import { VulnerableModifier } from '../../../../modifier/modifiers/vulnerable.modifier';
+import { Modifier } from '../../../../modifier/modifier.entity';
 import type { Player } from '../../../../player/player.entity';
+import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
+import { AI_SCORE, stats } from '../../../../ai/ai-score';
 import {
   canStillAct,
-  evaluateDestroy,
-  evaluateStun,
-  predictCombat
+  evaluateCommandmentGain,
+  fromPerspectiveOf,
+  getBattlefield
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
-  VULNERABLE: 2
+  INFLUENCE_GAINED: 1
 };
 
-// the opponent acts before the kill it sets up
-const EXPECTED_KILL_CHANCE = 0.5;
+// its owner can choose to hold the minion back
+const EXPECTED_ACTION_CHANCE = 0.75;
 
 const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
 
-// whether an ally there could only destroy the enemy once it is Vulnerable
-const opensAKill = (player: Player, target: MinionCard) =>
-  player.minions.some(
-    ally =>
-      ally.location === target.location &&
-      canStillAct(ally) &&
-      target.canBeAttacked(ally) &&
-      !predictCombat(ally, target).targetDies &&
-      ally.atk > 0 &&
-      predictCombat(ally, target, { targetHpBonus: -CONFIG.VULNERABLE }).targetDies
-  );
+const makeBeamShock = (game: Game, card: AnyCard) => {
+  const trigger = async (minion: MinionCard) => {
+    const zone = minion.battlefield?.zone;
+    if (!zone) return;
 
-const evaluateKill = (game: Game, player: Player, target: MinionCard) =>
-  opensAKill(player, target)
-    ? evaluateDestroy(game, player, target) * EXPECTED_KILL_CHANCE
-    : 0;
+    await game.emit(
+      GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+      new CardEffectTriggeredEvent({
+        card: minion,
+        message: `Beam Shock gives ${card.player.name} ${CONFIG.INFLUENCE_GAINED} influence.`
+      })
+    );
+    await getBattlefield(card.player, zone).gainScore(CONFIG.INFLUENCE_GAINED);
+  };
+
+  // a flat estimate: projecting the battlefield would read the caster's hidden hand
+  const adjust = (value: number, player: Player) =>
+    value + fromPerspectiveOf(card.player, player, stats(CONFIG.INFLUENCE_GAINED));
+
+  const beamShock: Modifier<MinionCard> = new Modifier<MinionCard>(
+    'beam-shock',
+    game,
+    card,
+    {
+      name: 'Beam Shock',
+      description: `When this minion attacks or scores this turn, ${card.player.name} gains ${CONFIG.INFLUENCE_GAINED} influence there.`,
+      icon: 'icons/keyword-commandment-debuff',
+      // several of them add up
+      isUnique: false,
+      mixins: [
+        new GameEventModifierMixin<
+          typeof GAME_EVENTS.AFTER_DECLARE_ATTACK_TARGET,
+          MinionCard
+        >(game, {
+          eventName: GAME_EVENTS.AFTER_DECLARE_ATTACK_TARGET,
+          filter: event => event.data.attacker.equals(beamShock.target),
+          handler: () => trigger(beamShock.target)
+        }),
+        new GameEventModifierMixin<typeof GAME_EVENTS.AFTER_SCORE, MinionCard>(game, {
+          eventName: GAME_EVENTS.AFTER_SCORE,
+          filter: event => event.data.card.equals(beamShock.target),
+          handler: () => trigger(beamShock.target)
+        }),
+        new UntilEndOfTurnModifierMixin(game),
+        new RemoveOnLeaveBoardModifierMixin(game),
+        new AIEvaluationInterceptorMixin<'score', MinionCard>(game, {
+          key: 'score',
+          interceptor: (value, { player, minion }) =>
+            minion.equals(beamShock.target) ? adjust(value, player) : value
+        }),
+        new AIEvaluationInterceptorMixin<'attack', MinionCard>(game, {
+          key: 'attack',
+          interceptor: (value, { player, attacker }) =>
+            attacker.equals(beamShock.target) ? adjust(value, player) : value
+        })
+      ]
+    }
+  );
+  return beamShock;
+};
 
 const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) =>
     singleEnemyMinionTargetRules.getCandidates(game, card, isTarget),
-  // one or the other: damage ends the stun
-  evaluate: (game, card, target) =>
-    Math.max(
-      evaluateStun(game, card.player, target),
-      evaluateKill(game, card.player, target)
-    )
+  evaluate: (game, card, target) => {
+    const zone = target.battlefield?.zone;
+    if (!zone || !canStillAct(target)) return AI_SCORE.PASS;
+    return (
+      evaluateCommandmentGain(game, card.player, zone, CONFIG.INFLUENCE_GAINED) *
+      EXPECTED_ACTION_CHANCE
+    );
+  }
 };
 
 export const beamShock: SpellBlueprint<MinionCard> = {
   id: 'beam-shock',
   name: 'Beam Shock',
   description: dedent /*html*/ `
-  <rt-keyword>Stun</rt-keyword> an enemy minion at a battlefield. It has <rt-keyword>Vulnerable ${CONFIG.VULNERABLE}</rt-keyword> this turn.
+  Choose an enemy minion at a battlefield. This turn, when it attacks or scores, gain ${CONFIG.INFLUENCE_GAINED} influence there.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -69,7 +121,7 @@ export const beamShock: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 1,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -95,15 +147,7 @@ export const beamShock: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target) return;
 
-    await target.modifiers.add(new StunnedModifier(game, card));
-    await target.modifiers.add(
-      new VulnerableModifier(game, card, {
-        amount: CONFIG.VULNERABLE,
-        // a type of its own: it ends with the turn without taking another source's stacks away
-        auraType: 'beam-shock-vulnerable',
-        mixins: [new UntilEndOfTurnModifierMixin(game)]
-      })
-    );
+    await target.modifiers.add(makeBeamShock(game, card));
   },
   aiHints: targetedSpellPersona(targeting)
 };

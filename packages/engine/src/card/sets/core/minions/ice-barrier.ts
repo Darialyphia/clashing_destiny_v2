@@ -13,7 +13,11 @@ import { OnDeathModifier } from '../../../../modifier/modifiers/on-death.modifie
 import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier';
 import { isWall, WallModifier } from '../../../../modifier/modifiers/wall.modifier';
 
-const EFFECT = /*html*/ `<rt-trigger>On Destroyed</rt-trigger> <rt-keyword>Stun</rt-keyword> the enemy in front of me.`;
+const CONFIG = {
+  STUN: 2
+};
+
+const EFFECT = /*html*/ `<rt-trigger>On Destroyed</rt-trigger> <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> the enemy in front of me.`;
 
 export const iceBarrier: MinionBlueprint = {
   id: 'ice-barrier',
@@ -63,7 +67,7 @@ export const iceBarrier: MinionBlueprint = {
         mixins: [
           onDestroyedEvaluation(game, card, player => {
             const enemy = findEnemyInFront();
-            return enemy ? evaluateStun(game, player, enemy) : 0;
+            return enemy ? evaluateStun(game, player, enemy, CONFIG.STUN) : 0;
           }),
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.CARD_BEFORE_DESTROY,
@@ -78,7 +82,9 @@ export const iceBarrier: MinionBlueprint = {
           enemyInFront = null;
           if (!enemy?.isAlive) return;
 
-          await enemy.modifiers.add(new StunnedModifier(game, card));
+          await enemy.modifiers.add(
+            new StunnedModifier(game, card, { amount: CONFIG.STUN })
+          );
         }
       })
     );

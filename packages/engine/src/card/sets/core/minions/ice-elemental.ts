@@ -9,11 +9,15 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  STUN: 2
+};
+
 export const iceElemental: MinionBlueprint = {
   id: 'ice-elemental',
   name: 'Glacial Elemental',
   description: dedent /*html*/ `
-  <rt-trigger>On Engage</rt-trigger> <rt-keyword>Stun</rt-keyword> the minion in front of me.
+  <rt-trigger>On Engage</rt-trigger> <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> the minion in front of me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -48,7 +52,9 @@ export const iceElemental: MinionBlueprint = {
           const enemy = card.position && getEnemyInFront(card, card.position);
           if (!enemy) return;
 
-          await enemy.modifiers.add(new StunnedModifier(game, card));
+          await enemy.modifiers.add(
+            new StunnedModifier(game, card, { amount: CONFIG.STUN })
+          );
         }
       })
     );
@@ -58,7 +64,7 @@ export const iceElemental: MinionBlueprint = {
     defaultAIMinion,
     onEngageTrait((game, card, space) => {
       const enemy = getEnemyInFront(card, space);
-      return enemy ? evaluateStun(game, card.player, enemy) : 0;
+      return enemy ? evaluateStun(game, card.player, enemy, CONFIG.STUN) : 0;
     })
   )
 };

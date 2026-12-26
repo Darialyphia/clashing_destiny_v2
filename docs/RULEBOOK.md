@@ -462,7 +462,7 @@ Runes are a secondary resource used by certain cards.
 | **Exhausted**          | Cannot attack or move this turn             |
 | **Fleeting**           | Removed from game at end of turn if in hand |
 | **Frozen**             | Skips its next action                       |
-| **Stunned**            | Cannot move or attack until end of turn     |
+| **Stun X**             | Cannot move, attack, score or use abilities until end of turn; its controller can pay X mana to remove it |
 | **Summoning Sickness** | Cannot act the turn it was summoned         |
 
 ### 11.5 Triggered Keywords

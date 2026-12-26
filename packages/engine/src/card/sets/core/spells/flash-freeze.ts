@@ -10,12 +10,16 @@ import { evaluateStun } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 
+const CONFIG = {
+  STUN: 2
+};
+
 const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
 
 const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) =>
     singleEnemyMinionTargetRules.getCandidates(game, card, isTarget),
-  evaluate: (game, card, target) => evaluateStun(game, card.player, target)
+  evaluate: (game, card, target) => evaluateStun(game, card.player, target, CONFIG.STUN)
 };
 
 export const flashFreeze: SpellBlueprint<MinionCard> = {
@@ -23,7 +27,7 @@ export const flashFreeze: SpellBlueprint<MinionCard> = {
   name: 'Flash Freeze',
   description: dedent /*html*/ `
   <rt-keyword>Instant</rt-keyword>.
-  <rt-keyword>Stun</rt-keyword> an enemy minion at a battlefield.
+  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> an enemy minion at a battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -61,7 +65,7 @@ export const flashFreeze: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target?.isOnBoard) return;
 
-    await target.modifiers.add(new StunnedModifier(game, card));
+    await target.modifiers.add(new StunnedModifier(game, card, { amount: CONFIG.STUN }));
   },
   aiHints: targetedSpellPersona(targeting)
 };

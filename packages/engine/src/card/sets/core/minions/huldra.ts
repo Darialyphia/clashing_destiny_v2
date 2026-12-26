@@ -35,7 +35,7 @@ export const huldra: MinionBlueprint = {
     death: 'sfx_f6_waterelemental_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.LEGENDARY,
+  rarity: RARITIES.RARE,
   manaCost: 3,
   manaSupply: 2,
   level: 1,

@@ -20,6 +20,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
   LOYALTY: 1,
+  STUN: 2,
   DAMAGE: 2
 };
 
@@ -33,15 +34,17 @@ const getChoices = (
   return [
     {
       id: 'stun',
-      label: 'Stun all enemies here',
+      label: `Stun ${CONFIG.STUN} all enemies here`,
       evaluate: () =>
         enemies.reduce(
-          (total, enemy) => total + evaluateStun(game, card.player, enemy),
+          (total, enemy) => total + evaluateStun(game, card.player, enemy, CONFIG.STUN),
           0
         ),
       apply: async () => {
         for (const enemy of enemies) {
-          await enemy.modifiers.add(new StunnedModifier(game, card));
+          await enemy.modifiers.add(
+            new StunnedModifier(game, card, { amount: CONFIG.STUN })
+          );
         }
       }
     },
@@ -69,7 +72,7 @@ export const faieBloodwing: MinionBlueprint = {
   name: 'Faie Bloodwing',
   description: dedent /*html*/ `
   <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
-  <rt-trigger>On Engage</rt-trigger> Choose one: <rt-keyword>Stun</rt-keyword> all enemies here, or deal ${CONFIG.DAMAGE} damage to all enemies here.
+  <rt-trigger>On Engage</rt-trigger> Choose one: <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> all enemies here, or deal ${CONFIG.DAMAGE} damage to all enemies here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

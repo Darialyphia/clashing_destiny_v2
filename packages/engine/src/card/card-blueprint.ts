@@ -116,6 +116,7 @@ export type AbilityBlueprint<TCard extends AbilityOwner, TCardTarget extends Any
   label: string;
   isHiddenOnCard?: boolean;
   shouldExhaust?: boolean;
+  canUseWhileExhausted?: boolean;
   shouldHideTargetArrows?: boolean;
   getTargets: (
     game: Game,

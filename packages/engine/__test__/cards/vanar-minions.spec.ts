@@ -14,6 +14,7 @@ import { OnMoveModifier } from '../../src/modifier/modifiers/on-move.modifier';
 import { ProtectorModifier } from '../../src/modifier/modifiers/protector.modifier';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { StealthModifier } from '../../src/modifier/modifiers/stealth.modifier';
+import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
@@ -522,18 +523,36 @@ describe('Vanar minions', () => {
   });
 
   describe('Sleet Dasher', () => {
-    it('is ready after attacking a stunned minion, but not another one', async () => {
+    const stun = (session: TestSession, minion: MinionCard) =>
+      minion.modifiers.add(new StunnedModifier(session.game, minion, { amount: 2 }));
+
+    it('is ready after destroying a stunned minion, but not another one', async () => {
       const session = await start();
       const dasher = await addMinion(session, p1, 'sleet-dasher', 0);
       const stunned = await addMinion(session, p2, filler.id, 0);
       const other = await addMinion(session, p2, filler.id, 1);
-      await stunned.modifiers.add(new StunnedModifier(session.game, dasher));
+      await stun(session, stunned);
 
       await attack(session, dasher, stunned);
       expect(stunned.isAlive).toBe(false);
       expect(dasher.isExhausted).toBe(false);
 
       await attack(session, dasher, other);
+      expect(other.isAlive).toBe(false);
+      expect(dasher.isExhausted).toBe(true);
+    });
+
+    it('stays exhausted after attacking a stunned minion that survives', async () => {
+      const session = await start();
+      const dasher = await addMinion(session, p1, 'sleet-dasher', 0);
+      const stunned = await addMinion(session, p2, filler.id, 0);
+      await stun(session, stunned);
+      await stunned.modifiers.add(new ShieldModifier(session.game, stunned));
+
+      await attack(session, dasher, stunned);
+
+      expect(stunned.isAlive).toBe(true);
+      expect(isStunned(stunned)).toBe(true);
       expect(dasher.isExhausted).toBe(true);
     });
   });
@@ -887,7 +906,7 @@ describe('Vanar minions', () => {
 
   describe('Frostiva', () => {
     const stun = (session: TestSession, minion: MinionCard) =>
-      minion.modifiers.add(new StunnedModifier(session.game, minion));
+      minion.modifiers.add(new StunnedModifier(session.game, minion, { amount: 2 }));
 
     it('destroys a stunned enemy it attacks before battle', async () => {
       const session = await start();
@@ -1195,7 +1214,7 @@ describe('Vanar minions', () => {
 
   describe('Huldra', () => {
     const stun = (session: TestSession, minion: MinionCard) =>
-      minion.modifiers.add(new StunnedModifier(session.game, minion));
+      minion.modifiers.add(new StunnedModifier(session.game, minion, { amount: 2 }));
 
     const getInfluence = (session: TestSession, playerId: TestPlayerId) => {
       const { leftBattlefield, rightBattlefield } = session.getPlayer(playerId).boardSide;
@@ -1223,7 +1242,8 @@ describe('Vanar minions', () => {
       await stun(session, second);
       expect(getInfluence(session, p1)).toEqual([1, 0]);
 
-      await first.takeDamage(huldra, new AbilityDamage(1));
+      // freed, then stunned again
+      await first.modifiers.remove(StunnedModifier);
       await stun(session, first);
       expect(getInfluence(session, p1)).toEqual([2, 0]);
       expect(getInfluence(session, p2)).toEqual([0, 0]);
@@ -1246,7 +1266,7 @@ describe('Vanar minions', () => {
       const huldra = await addMinion(session, p1, 'huldra', 0, BASE);
       const enemy = await addMinion(session, p2, filler.id, 0);
       const evaluate = () =>
-        [p1, p2].map(id => evaluateStun(session.game, session.getPlayer(id), enemy));
+        [p1, p2].map(id => evaluateStun(session.game, session.getPlayer(id), enemy, 2));
       const [before, opponentBefore] = evaluate();
 
       await huldra.move(LEFT, 0);
@@ -1286,7 +1306,9 @@ describe('Vanar minions', () => {
     await addMinion(session, p2, id, 0, BASE);
     await addMinion(session, p2, filler.id, 1);
     const stunned = await addMinion(session, p2, filler.id, 0);
-    await stunned.modifiers.add(new StunnedModifier(session.game, stunned));
+    await stunned.modifiers.add(
+      new StunnedModifier(session.game, stunned, { amount: 2 })
+    );
     await session.addCardToHand(p1, id);
     await giveInitiativeTo(session, p1);
     const warn = vi.spyOn(session.game.logger, 'warn');

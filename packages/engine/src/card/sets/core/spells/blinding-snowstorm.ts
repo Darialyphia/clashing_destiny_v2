@@ -28,6 +28,10 @@ import {
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 
+const CONFIG = {
+  STUN: 2
+};
+
 // holds back allies too: only worth it when it keeps more influence away from the opponent
 const evaluateSnowstorm = (game: Game, card: AnyCard, zone: BattlefieldZone) => {
   const { player } = card;
@@ -40,7 +44,7 @@ const evaluateSnowstorm = (game: Game, card: AnyCard, zone: BattlefieldZone) => 
 const makeSnowstormEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) =>
   new BattlefieldEffectModifier('blinding-snowstorm', game, card, {
     name: 'Blinding Snowstorm',
-    description: 'Minions who move here this turn are Stunned.',
+    description: `Stun ${CONFIG.STUN} minions who move here this turn.`,
     icon: 'icons/keyword-stunned',
     mixins: [
       new GameEventModifierMixin(game, {
@@ -59,7 +63,9 @@ const makeSnowstormEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) =
               message: `Blinding Snowstorm stuns ${minion.blueprint.name}.`
             })
           );
-          await minion.modifiers.add(new StunnedModifier(game, card));
+          await minion.modifiers.add(
+            new StunnedModifier(game, card, { amount: CONFIG.STUN })
+          );
         }
       }),
       new AIEvaluationInterceptorMixin(game, {
@@ -85,7 +91,7 @@ export const blindingSnowstorm: SpellBlueprint = {
   id: 'blinding-snowstorm',
   name: 'Blinding Snowstorm',
   description: dedent /*html*/ `
-  Give target battlefield "Minions who move here this turn are <rt-keyword>Stunned</rt-keyword>".
+  Give target battlefield "<rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> minions who move here this turn".
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
