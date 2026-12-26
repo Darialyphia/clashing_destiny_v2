@@ -50,12 +50,14 @@ const background = computed(
   }
 }
 .name {
+  --letters: 10.5;
   position: absolute;
   left: calc(11 * var(--unit));
   right: calc(11 * var(--unit));
   top: calc(95 * var(--unit));
   overflow: hidden;
-  font: 700 calc(10.5 * var(--unit)) / calc(14 * var(--unit)) var(--display);
+  font: 700 calc(var(--letters) * var(--unit)) / calc(14 * var(--unit))
+    var(--display);
   color: var(--bone);
   text-align: center;
   white-space: nowrap;
@@ -63,6 +65,10 @@ const background = computed(
   text-shadow:
     0 0 calc(2 * var(--unit)) var(--ink),
     0 calc(1 * var(--unit)) 0 var(--ink);
+  /* as large as the strip allows on a phone */
+  .is-compact & {
+    --letters: 13;
+  }
 }
 .crest {
   position: absolute;

@@ -2,43 +2,12 @@
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import type { MinionBlueprint } from '@game/engine/src/card/card-blueprint';
 import PixelSprite from './PixelSprite.vue';
-import { PLAYER } from './prototypeData';
 import { centerOf, usePrototype } from './usePrototype';
 
-const {
-  deck: myDeck,
-  collection,
-  mode,
-  duel,
-  cancelSearch,
-  fx,
-  shake,
-  playSound
-} = usePrototype();
+const { battle, endGame, cancelSearch, fx, shake, playSound } = usePrototype();
 
-// in the sandbox you are your own opponent
-const isMirror = !duel.value && mode.value.id === 'sandbox';
-const others = collection.decks.value.filter(
-  other => other.id !== myDeck.value.id
-);
-const pickOther = () =>
-  others.splice(Math.floor(Math.random() * others.length), 1)[0] ??
-  myDeck.value;
-// the left deck is the player's, unless they only watch
-const watchedDeck = duel.value?.isWatched ? pickOther() : null;
-const deck = computed(() => watchedDeck ?? myDeck.value);
-const rival = isMirror ? myDeck.value : pickOther();
-const rivalName =
-  duel.value?.right ??
-  {
-    matchmaking: 'Mirelle',
-    solo: 'AI opponent',
-    sandbox: 'Also you',
-    watch: 'AI two',
-    lobby: 'Mirelle'
-  }[mode.value.id];
-const playerName =
-  duel.value?.left ?? (mode.value.id === 'watch' ? 'AI one' : PLAYER.name);
+const { fighters, isWatched, starter } = battle.matchup.value!;
+const [{ name: playerName, deck }, { name: rivalName, deck: rival }] = fighters;
 
 const nameOf = (id: string) => CARDS_DICTIONARY[id].name;
 const soundsOf = (id: string) =>
@@ -57,7 +26,7 @@ onMounted(() => {
   playSound('sfx_ui_yourturn');
   timeout = setTimeout(async () => {
     step.value = 'striking';
-    const swing = soundsOf(deck.value.coverId)?.attack;
+    const swing = soundsOf(deck.coverId)?.attack;
     if (swing) playSound(swing);
     void right.value?.play('attack');
     await left.value?.play('attack', () => {
@@ -68,7 +37,7 @@ onMounted(() => {
       shake(2.4);
       fx.value.burst({
         ...centerOf(middle.value!),
-        colors: ['#ffffff', deck.value.accent, rival.accent],
+        colors: ['#ffffff', deck.accent, rival.accent],
         count: 160,
         power: 2.6,
         lift: 0.15
@@ -78,8 +47,6 @@ onMounted(() => {
   }, RUN_MS);
 });
 onBeforeUnmount(() => clearTimeout(timeout));
-
-const enterBattle = () => window.location.assign('/missions/basics');
 </script>
 
 <template>
@@ -116,10 +83,12 @@ const enterBattle = () => window.location.assign('/missions/basics');
     <div class="name left-name">
       <strong>{{ playerName }}</strong>
       <span>{{ nameOf(deck.coverId) }}</span>
+      <small v-if="starter === 0">Goes first</small>
     </div>
     <div class="name right-name">
       <strong>{{ rivalName }}</strong>
       <span>{{ nameOf(rival.coverId) }}</span>
+      <small v-if="starter === 1">Goes first</small>
     </div>
 
     <span ref="middle" class="middle" />
@@ -127,12 +96,14 @@ const enterBattle = () => window.location.assign('/missions/basics');
     <i v-if="step === 'ready'" class="flash" />
 
     <div v-if="step === 'ready'" class="actions">
-      <button ref="enter" class="enter px-cut" @click="enterBattle">
-        {{ duel?.isWatched ? 'Watch the game' : 'Enter battle' }}
+      <button ref="enter" class="enter play-face px-cut" @click="endGame()">
+        {{ isWatched ? 'Watch the game' : 'Enter battle' }}
       </button>
       <button class="leave" @click="cancelSearch">Back to the client</button>
       <small>
-        The prototype stops here: this opens mission 1 on the real board
+        The board is not in the prototype: this goes straight to the end of the
+        game.
+        <a href="/missions/basics" class="link">Play mission 1</a>
       </small>
     </div>
   </div>
@@ -245,6 +216,17 @@ const enterBattle = () => window.location.assign('/missions/basics');
     font-size: 1.5rem;
     font-weight: 700;
   }
+  small {
+    position: absolute;
+    top: calc(100% + 0.6rem);
+    left: 0;
+    width: max-content;
+    padding: 0.2rem 0.8rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--gold);
+    background: rgb(from var(--ink) r g b / 0.75);
+  }
   animation: proto-in 0.7s var(--spring) backwards 0.3s;
 }
 .left-name {
@@ -260,6 +242,9 @@ const enterBattle = () => window.location.assign('/missions/basics');
   --from: 10rem 0;
   span {
     color: var(--right);
+  }
+  small {
+    inset-inline: auto 0;
   }
 }
 
@@ -320,14 +305,6 @@ const enterBattle = () => window.location.assign('/missions/basics');
 .enter {
   padding: 1.1rem 3.2rem 1.3rem;
   font: 800 2.6rem/1 var(--display);
-  background: linear-gradient(
-    #a5fbff,
-    #38d3ea 12%,
-    #1498c4 52%,
-    #0d6f9c 54%,
-    #1287b2
-  );
-  text-shadow: 0 0.2rem 0 #06385499;
   transition: scale 0.45s var(--spring);
   &:hover {
     scale: 1.07;

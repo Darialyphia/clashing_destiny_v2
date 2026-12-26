@@ -2,19 +2,23 @@
 import { useElementSize } from '@vueuse/core';
 import { assets } from '@/assets';
 import { useTweenedNumber } from '@/shared/composables/useTweenedNumber';
-import { FRIENDS, PLAYER } from './prototypeData';
+import { PLAYER } from './prototypeData';
+import { findPlayer } from './prototypePlayers';
 import { usePrototype, type Section } from './usePrototype';
 
 const {
   section,
   goTo,
   isChoosingMode,
-  isFriendsOpen,
+  drawer,
+  toggleDrawer,
+  profileName,
+  openProfile,
+  social,
   collectionFilter,
   wallet,
   packs,
-  giftsToOpen,
-  toast
+  giftsToOpen
 } = usePrototype();
 
 const TABS: { id: Section; label: string }[] = [
@@ -54,19 +58,29 @@ watch(
   { flush: 'post' }
 );
 
-const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
+const player = findPlayer(PLAYER.name)!;
+const isOwnProfile = computed(
+  () => section.value === 'profile' && profileName.value === PLAYER.name
+);
+// what waits for an answer matters more than who is there
+const { notificationCount } = social;
+const onlineCount = computed(
+  () => social.friends.value.filter(({ status }) => status !== 'offline').length
+);
 </script>
 
 <template>
   <header class="top-bar">
     <button
       class="profile"
-      @click="toast('Profile isn’t part of this prototype')"
+      title="Your profile"
+      :aria-current="isOwnProfile ? 'page' : undefined"
+      @click="openProfile(PLAYER.name)"
     >
       <img :src="assets[`avatars/${PLAYER.avatar}`].path" alt="" />
       <span>
         <strong>{{ PLAYER.name }}</strong>
-        <small>1200 MMR</small>
+        <small>{{ player.mmr.toLocaleString('en') }} MMR</small>
       </span>
     </button>
 
@@ -136,16 +150,22 @@ const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
         </span>
       </button>
       <button
-        :aria-label="`Friends, ${onlineCount} online`"
-        :aria-expanded="isFriendsOpen"
-        @click="isFriendsOpen = !isFriendsOpen"
+        :aria-label="`Friends, ${onlineCount} online${notificationCount ? `, ${notificationCount} new` : ''}`"
+        :aria-expanded="drawer === 'friends'"
+        @click="toggleDrawer('friends')"
       >
         <img :src="assets['icons/friends'].path" alt="" />
-        <span class="badge online">{{ onlineCount }}</span>
+        <span v-if="notificationCount" class="badge">
+          {{ notificationCount }}
+        </span>
+        <span v-else-if="onlineCount" class="badge online">
+          {{ onlineCount }}
+        </span>
       </button>
       <button
         aria-label="Settings"
-        @click="toast('Settings aren’t part of this prototype')"
+        :aria-expanded="drawer === 'settings'"
+        @click="toggleDrawer('settings')"
       >
         <img :src="assets['icons/settings'].path" alt="" />
       </button>
@@ -176,6 +196,9 @@ const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
   }
   &:hover img {
     scale: 1.1;
+  }
+  &[aria-current] img {
+    filter: drop-shadow(0 0 0.6rem var(--cyan));
   }
   strong {
     display: block;
@@ -292,7 +315,7 @@ nav {
   img {
     height: 2.1rem;
   }
-  > [aria-current] {
+  > :is([aria-current], [aria-expanded='true']) {
     filter: drop-shadow(0 0 0.6rem var(--cyan)) brightness(1.25);
   }
 }

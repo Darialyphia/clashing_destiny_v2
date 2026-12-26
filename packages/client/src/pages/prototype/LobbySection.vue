@@ -3,12 +3,21 @@ import gsap from 'gsap';
 import { assets } from '@/assets';
 import CardBack from '@/card/components/CardBack.vue';
 import PixelSprite from './PixelSprite.vue';
-import { FRIENDS, PLAYER, type Lobby } from './prototypeData';
+import { PLAYER, type Lobby } from './prototypeData';
 import { isFull } from './prototypeLobbies';
 import { centerOf, usePrototype } from './usePrototype';
 
-const { scale, isCompact, isMotionReduced, deck, fx, shake, playSound } =
-  usePrototype();
+const {
+  scale,
+  isCompact,
+  isMotionReduced,
+  deck,
+  fx,
+  shake,
+  playSound,
+  openProfile,
+  social: { isFriend }
+} = usePrototype();
 const {
   lobbies,
   selected,
@@ -53,7 +62,6 @@ const groups = computed(() => {
 
 const avatarOf = (player: { avatar: string }) =>
   assets[`avatars/${player.avatar}`].path;
-const isFriend = (name: string) => FRIENDS.some(friend => friend.name === name);
 const isMe = (player?: { name: string }) => player?.name === PLAYER.name;
 const canSit = computed(
   () =>
@@ -269,6 +277,10 @@ const labelOf = (lobby: Lobby) =>
             </label>
           </div>
           <ul v-else class="options">
+            <li v-if="selected.isPrivate">
+              <span class="i-mdi-account-multiple" />
+              Only you two
+            </li>
             <li v-if="selected.password">
               <span class="i-mdi-lock" />
               Password
@@ -326,7 +338,14 @@ const labelOf = (lobby: Lobby) =>
                 />
               </span>
               <span class="nameplate">
-                <strong>{{ selected.players[seat - 1].name }}</strong>
+                <strong>
+                  <button
+                    title="See the profile"
+                    @click="openProfile(selected.players[seat - 1].name)"
+                  >
+                    {{ selected.players[seat - 1].name }}
+                  </button>
+                </strong>
                 <small v-if="isMe(selected.players[seat - 1])">
                   {{ deck.name }}
                 </small>
@@ -782,12 +801,6 @@ h1 {
 .link {
   padding: 0.4rem 0.6rem;
   font-size: 1.15rem;
-  color: var(--cyan);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  &:hover {
-    color: white;
-  }
 }
 
 .form {

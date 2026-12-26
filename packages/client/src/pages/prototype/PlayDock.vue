@@ -15,10 +15,14 @@ const {
   deckIndex,
   selectDeck,
   mode,
+  playColors,
   isChoosingMode,
   toggleModes,
+  setup,
+  startSetup,
+  duel,
   matchStatus,
-  searchSeconds,
+  progress,
   play,
   cancelSearch,
   fx,
@@ -38,11 +42,20 @@ const isPickingDeck = ref(false);
 watch([isDeckVisible, isSearching, section], () => {
   isPickingDeck.value = false;
 });
-const time = computed(
-  () => `0:${String(searchSeconds.value).padStart(2, '0')}`
+// what is waited for: another player, or the end of the game of two AIs
+const waiting = computed(() =>
+  duel.value
+    ? {
+        label: 'The AIs are playing their game',
+        progress: `Turn ${progress.value + 1}`
+      }
+    : {
+        label: 'Looking for an opponent',
+        progress: `0:${String(progress.value).padStart(2, '0')}`
+      }
 );
 
-// in front of the lobbies, Play does what comes next there
+// on the screens that prepare a game, Play does what comes next there
 type Action = {
   label: string;
   run: () => boolean | void;
@@ -51,8 +64,16 @@ type Action = {
   isQuiet?: boolean;
 };
 const { joined, selected } = lobbies;
-const lobbyAction = computed((): Action | null => {
-  if (section.value !== 'lobbies' || isChoosingMode.value) return null;
+const sectionAction = computed((): Action | null => {
+  if (isChoosingMode.value || isSearching.value) return null;
+  if (section.value === 'setup') {
+    return {
+      label: mode.value.cta,
+      run: startSetup,
+      isDisabled: !setup.isReady.value
+    };
+  }
+  if (section.value !== 'lobbies') return null;
   if (joined.value) {
     return lobbies.isOwner.value
       ? {
@@ -81,17 +102,17 @@ const lobbyAction = computed((): Action | null => {
   };
 });
 const isQuiet = computed(
-  () => isSearching.value || !!lobbyAction.value?.isQuiet
+  () => isSearching.value || !!sectionAction.value?.isQuiet
 );
 const label = computed(
-  () => lobbyAction.value?.label ?? (joined.value ? 'Lobby' : mode.value.cta)
+  () => sectionAction.value?.label ?? (joined.value ? 'Lobby' : mode.value.cta)
 );
 
 const button = useTemplateRef('button');
 const celebrate = () => {
   fx.value.burst({
     ...centerOf(button.value!),
-    colors: ['#ffffff', '#45e6f5', '#1ba7d0'],
+    colors: ['#ffffff', ...playColors.value],
     count: 60,
     power: 1.5
   });
@@ -99,8 +120,8 @@ const celebrate = () => {
   playSound('sfx_ui_booster_packexplode');
 };
 const onPlay = () => {
-  if (lobbyAction.value) {
-    const { run, isQuiet } = lobbyAction.value;
+  if (sectionAction.value) {
+    const { run, isQuiet } = sectionAction.value;
     const isDone = run();
     if (isQuiet) playSound('cancel-interaction');
     else if (isDone) celebrate();
@@ -118,7 +139,9 @@ const onPlay = () => {
 
 const step = (offset: number) => selectDeck(deckIndex.value + offset);
 const stepWithKey = (offset: number) => (event: KeyboardEvent) => {
-  const isTyping = event.target instanceof HTMLInputElement;
+  const isTyping =
+    event.target instanceof HTMLInputElement ||
+    event.target instanceof HTMLTextAreaElement;
   if (isDeckVisible.value && !isSearching.value && !isTyping) step(offset);
 };
 onKeyStroke('ArrowLeft', stepWithKey(-1));
@@ -196,7 +219,7 @@ onKeyStroke('ArrowRight', stepWithKey(1));
       :aria-expanded="isChoosingMode"
       @click="toggleModes()"
     >
-      <template v-if="isSearching">Looking for an opponent</template>
+      <template v-if="isSearching">{{ waiting.label }}</template>
       <template v-else-if="isChoosingMode">Back</template>
       <template v-else>
         {{ joined ? 'You’re in a lobby' : mode.name }}
@@ -207,16 +230,16 @@ onKeyStroke('ArrowRight', stepWithKey(1));
     <button
       ref="button"
       class="play"
-      :disabled="lobbyAction?.isDisabled"
+      :disabled="sectionAction?.isDisabled"
       @click="onPlay"
     >
       <i class="glow" />
       <i class="lip px-cut" />
-      <span class="face px-cut">
+      <span class="face play-face px-cut">
         <i class="sheen" />
         <Transition name="label" mode="out-in">
           <span v-if="isSearching" key="searching" class="label searching">
-            <span class="time">{{ time }}</span>
+            <span class="time">{{ waiting.progress }}</span>
             <small>Cancel</small>
           </span>
           <span v-else :key="label" class="label">{{ label }}</span>
@@ -362,31 +385,22 @@ onKeyStroke('ArrowRight', stepWithKey(1));
 }
 
 .play {
-  --face: linear-gradient(
-    #a5fbff,
-    #38d3ea 12%,
-    #1498c4 52%,
-    #0d6f9c 54%,
-    #1287b2
-  );
-  --lip-color: #063c5c;
-  --light: var(--cyan);
+  --lip-color: color-mix(in srgb, var(--play-deep) 42%, var(--ink));
+  --light: var(--play);
   position: relative;
   height: 6.9rem;
   color: white;
   text-align: center;
-  transition: scale 0.6s var(--spring);
+  transition:
+    scale 0.6s var(--spring),
+    --play 0.4s,
+    --play-deep 0.4s;
   &:hover {
     scale: 1.045;
   }
   .is-quiet & {
-    --face: linear-gradient(
-      #857a90,
-      #575061 12%,
-      #3f3947 52%,
-      #35303d 54%,
-      #48414f
-    );
+    --play: #655d70;
+    --play-deep: #443e4c;
     --lip-color: var(--sunk);
     --light: #8d7f9b;
   }
@@ -431,7 +445,6 @@ onKeyStroke('ArrowRight', stepWithKey(1));
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--face);
   transition: translate 0.35s var(--spring);
   .play:active & {
     translate: 0 0.5rem;
@@ -469,9 +482,6 @@ onKeyStroke('ArrowRight', stepWithKey(1));
   font: 800 3.9rem/1 var(--display);
   letter-spacing: 0.05em;
   padding-bottom: 0.5rem;
-  text-shadow:
-    0 0.22rem 0 #06385499,
-    0 0 1.2rem #06385499;
   &.searching {
     display: flex;
     align-items: baseline;

@@ -143,12 +143,42 @@ export const createLobbies = ({ isDeckReady, onStart }: Options) => {
     return true;
   };
 
+  /** an accepted challenge: a lobby for the two of them, which its owner starts */
+  const openPrivate = (
+    friend: { name: string; avatar: string },
+    isMine: boolean
+  ) => {
+    const me = { ...PLAYER, hasDeck: false };
+    const other = { name: friend.name, avatar: friend.avatar, hasDeck: false };
+    const players = isMine ? [me, other] : [other, me];
+    const id = `mine-${nextId++}`;
+    lobbies.value.unshift({
+      id,
+      name: `${players[0].name} vs ${players[1].name}`,
+      owner: players[0].name,
+      isPrivate: true,
+      status: 'waiting',
+      hasTimers: true,
+      isSandbox: false,
+      players,
+      spectators: []
+    });
+    stopCreating();
+    resetPassword();
+    selectedId.value = id;
+    joinedId.value = id;
+    const lobby = joined.value!;
+    later(2600, () => {
+      for (const player of lobby.players) player.hasDeck = true;
+    });
+  };
+
   const leave = () => {
     const lobby = joined.value;
     if (!lobby) return;
     clearTimers();
-    // a lobby doesn't outlive its owner
-    if (isOwner.value) {
+    // a lobby doesn't outlive its owner, and nobody else sees a private one
+    if (isOwner.value || lobby.isPrivate) {
       lobbies.value = lobbies.value.filter(({ id }) => id !== lobby.id);
       selectedId.value = lobbies.value[0]?.id ?? null;
     } else {
@@ -184,6 +214,7 @@ export const createLobbies = ({ isDeckReady, onStart }: Options) => {
     stopCreating,
     draft,
     create,
+    openPrivate,
     join,
     leave,
     start,

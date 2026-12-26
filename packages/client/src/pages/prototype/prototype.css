@@ -1,5 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700;800;900&display=swap');
 
+/* the colours of the chosen mode: registered so that they can fade into one another */
+@property --play {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #38d3ea;
+}
+@property --play-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1498c4;
+}
+
 .proto {
   /* what everything is made of: the colours of a card */
   --surface: #221f27;
@@ -39,7 +51,11 @@
     max-inline-size: none;
   }
   p,
-  small {
+  small,
+  li,
+  dt,
+  dd,
+  figcaption {
     max-inline-size: none;
   }
   button {
@@ -102,6 +118,87 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--bronze) transparent;
+}
+
+/* the button that starts a game, lit from above */
+.proto .play-face {
+  background: linear-gradient(
+    color-mix(in srgb, var(--play) 45%, white),
+    var(--play) 12%,
+    var(--play-deep) 52%,
+    color-mix(in srgb, var(--play-deep) 76%, var(--ink)) 54%,
+    color-mix(in srgb, var(--play-deep) 90%, var(--ink))
+  );
+  text-shadow:
+    0 0.2rem 0 color-mix(in srgb, var(--play-deep) 35%, #0e0c1499),
+    0 0 1.2rem color-mix(in srgb, var(--play-deep) 35%, #0e0c1499);
+}
+
+/* a small button and a text field: their size follows the text around them */
+.proto .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  height: 2.5em;
+  padding: 0 1em;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--bone);
+  background: var(--raised);
+  transition: scale 0.4s var(--spring);
+  &.is-main {
+    color: var(--ink);
+    background: linear-gradient(#a5fbff, #38d3ea 50%, #1fb4d4 52%, #38d3ea);
+  }
+  &.is-danger {
+    color: white;
+    background: linear-gradient(#e0566a, #b92f4c 50%, #a02540 52%, #b92f4c);
+  }
+  &:not(:disabled):hover {
+    scale: 1.06;
+    filter: brightness(1.12);
+  }
+  &:not(:disabled):active {
+    scale: 0.94;
+  }
+  &:disabled {
+    filter: saturate(0.2) brightness(0.65);
+  }
+  /* the corners are cut: an outline around the button would be too */
+  &:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -0.4rem;
+  }
+}
+.proto .field {
+  width: 100%;
+  min-height: 2.5em;
+  padding: 0.5em 0.8em;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: var(--bone);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 0.12rem var(--line);
+  &::placeholder {
+    color: var(--mute);
+  }
+  &[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 0.16rem #ff7a86;
+  }
+  &:focus-visible {
+    outline: 0.19rem solid var(--cyan);
+    outline-offset: 0;
+  }
+}
+.proto .link {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  &:hover {
+    color: white;
+  }
 }
 
 /* the section leaves at once and the next one comes in piece by piece: see [data-in] */

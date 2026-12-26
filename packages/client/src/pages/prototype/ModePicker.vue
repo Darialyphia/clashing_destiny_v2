@@ -12,7 +12,7 @@ const select = (mode: Mode, event: MouseEvent) => {
   playSound('valid-drop');
   fx.value.burst({
     ...centerOf(event.currentTarget as Element),
-    colors: ['#45e6f5', '#ffffff'],
+    colors: ['#ffffff', ...mode.colors],
     count: 24
   });
 };
@@ -25,7 +25,7 @@ const select = (mode: Mode, event: MouseEvent) => {
         v-for="(mode, index) in MODES"
         :key="mode.id"
         data-in
-        :style="{ '--i': index }"
+        :style="{ '--i': index, '--play': mode.colors[0] }"
         :class="{ 'is-selected': modeId === mode.id }"
       >
         <button
@@ -55,6 +55,7 @@ const select = (mode: Mode, event: MouseEvent) => {
               <span>{{ mode.description }}</span>
             </span>
           </span>
+          <i class="frame" />
         </button>
       </li>
     </ul>
@@ -101,19 +102,23 @@ button {
   transform: skewX(-7deg);
   overflow: hidden;
   background: var(--ink);
-  box-shadow:
-    inset 0 0 0 0.16rem #f0d29a66,
-    0 1rem 2.5rem rgb(from var(--ink) r g b / 0.6);
+  box-shadow: 0 1rem 2.5rem rgb(from var(--ink) r g b / 0.6);
   transition: box-shadow 0.25s;
+  .is-selected & {
+    box-shadow: 0 0 2.4rem rgb(from var(--play) r g b / 0.5);
+  }
+}
+/* over the art, which would hide a border of the button */
+.frame {
+  position: absolute;
+  inset: 0;
+  border: 0.16rem solid #f0d29a66;
+  transition: border-color 0.25s;
   li:hover & {
-    box-shadow:
-      inset 0 0 0 0.16rem var(--gold),
-      0 1rem 2.5rem rgb(from var(--ink) r g b / 0.6);
+    border-color: var(--gold);
   }
   .is-selected & {
-    box-shadow:
-      inset 0 0 0 0.25rem var(--cyan),
-      0 0 2.4rem #45e6f580;
+    border: 0.25rem solid var(--play);
   }
 }
 .art {

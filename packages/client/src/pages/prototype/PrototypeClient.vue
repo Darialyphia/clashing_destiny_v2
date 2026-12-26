@@ -8,21 +8,33 @@ import TopBar from './TopBar.vue';
 import PlayDock from './PlayDock.vue';
 import ModePicker from './ModePicker.vue';
 import FriendsDrawer from './FriendsDrawer.vue';
+import SettingsDrawer from './SettingsDrawer.vue';
+import ChallengeNotice from './ChallengeNotice.vue';
 import MatchFound from './MatchFound.vue';
+import GameOver from './gameover/GameOver.vue';
 import HomeSection from './HomeSection.vue';
 import CollectionSection from './CollectionSection.vue';
 import ShopSection from './ShopSection.vue';
 import LearnSection from './LearnSection.vue';
 import GiftsSection from './GiftsSection.vue';
 import LobbySection from './LobbySection.vue';
+import ProfileSection from './ProfileSection.vue';
+import SetupSection from './SetupSection.vue';
+
+// three.js comes with it: only loaded once it is needed
+const PacksSection = defineAsyncComponent(() => import('./PacksSection.vue'));
 
 const proto = providePrototype();
 const {
   section,
   isCompact,
   isChoosingMode,
-  isFriendsOpen,
+  playColors,
+  drawer,
+  profileName,
+  social,
   matchStatus,
+  battle,
   toasts,
   stage,
   fx,
@@ -37,8 +49,14 @@ const sections = {
   shop: ShopSection,
   learn: LearnSection,
   gifts: GiftsSection,
-  lobbies: LobbySection
+  lobbies: LobbySection,
+  setup: SetupSection,
+  packs: PacksSection,
+  profile: ProfileSection
 };
+
+// the packs are opened in a place of their own, with nothing around it
+const isAway = computed(() => section.value === 'packs');
 
 const sceneRef = useTemplateRef('scene');
 const fxRef = useTemplateRef('fxCanvas');
@@ -65,30 +83,42 @@ useEventListener(stageRef, 'pointerdown', (e: PointerEvent) => {
 });
 
 onKeyStroke('Escape', () => {
-  if (isFriendsOpen.value) isFriendsOpen.value = false;
+  if (drawer.value === 'friends' && social.chatName.value) {
+    social.chatName.value = null;
+  } else if (drawer.value) drawer.value = null;
   else toggleModes(false);
 });
 </script>
 
 <template>
-  <div class="proto" :class="{ 'is-compact': isCompact }">
+  <div
+    class="proto"
+    :class="{ 'is-compact': isCompact }"
+    :style="{ '--play': playColors[0], '--play-deep': playColors[1] }"
+  >
     <div ref="stageEl" class="stage">
-      <Scene ref="scene" />
+      <Scene v-show="!isAway" ref="scene" />
 
       <Transition name="section" mode="out-in">
         <component
           :is="sections[section]"
           v-if="!isChoosingMode"
-          :key="section"
+          :key="section === 'profile' ? `profile-${profileName}` : section"
           class="section"
         />
         <ModePicker v-else class="section" />
       </Transition>
 
-      <TopBar />
-      <PlayDock />
+      <TopBar v-if="!isAway" />
+      <PlayDock v-if="!isAway" />
       <FriendsDrawer />
+      <SettingsDrawer />
+      <ChallengeNotice v-if="!isAway" />
       <MatchFound v-if="matchStatus === 'found'" />
+      <GameOver
+        v-else-if="matchStatus === 'over'"
+        :key="battle.finished.value?.id"
+      />
 
       <TransitionGroup tag="ul" name="toast" class="toasts" role="status">
         <li v-for="item in toasts" :key="item.id">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useMouse, useRafFn, useWindowSize } from '@vueuse/core';
+import { assets } from '@/assets';
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import type { MinionBlueprint } from '@game/engine/src/card/card-blueprint';
 import { usePrototype, centerOf } from './usePrototype';
@@ -10,6 +11,7 @@ const {
   section,
   isChoosingMode,
   matchStatus,
+  mode,
   deck,
   fx,
   shake,
@@ -28,7 +30,11 @@ const VIEWS: Record<string, View> = {
   shop: { zoom: 1.9, origin: '50% 55%', shade: 0.6 },
   // the foot of the tree, left of the opened gifts
   gifts: { zoom: 1.35, origin: '64% 107%', shade: 0.25 },
-  lobbies: { zoom: 1.9, origin: '50% 90%', shade: 0.6 }
+  lobbies: { zoom: 1.9, origin: '50% 90%', shade: 0.6 },
+  setup: { zoom: 1.9, origin: '50% 72%', shade: 0.6 },
+  packs: { zoom: 1.9, origin: '50% 55%', shade: 1 },
+  // the clearing at the left, where the player's champion stands
+  profile: { zoom: 1.7, origin: '0% 78%', shade: 0.45 }
 };
 const view = computed(() => {
   if (isChoosingMode.value) return VIEWS.modes;
@@ -42,6 +48,9 @@ const isShop = computed(
 );
 const isLobby = computed(
   () => section.value === 'lobbies' && !isChoosingMode.value
+);
+const isSetup = computed(
+  () => section.value === 'setup' && !isChoosingMode.value
 );
 const isChampionActive = computed(
   () => section.value === 'home' && !isChoosingMode.value
@@ -170,10 +179,15 @@ defineExpose({ gust: (power: number) => petals.value?.gust(power) });
     <Petals
       ref="petals"
       class="petals"
-      :class="{ 'is-hidden': isShop || isLobby }"
+      :class="{ 'is-hidden': isShop || isLobby || isSetup }"
     />
     <div class="shop place" :class="{ 'is-visible': isShop }" />
     <div class="lobby place" :class="{ 'is-visible': isLobby }"><i /></div>
+    <div
+      class="arena place"
+      :class="{ 'is-visible': isSetup }"
+      :style="{ backgroundImage: assets[mode.background].css }"
+    />
     <i class="shade" />
     <i class="vignette" />
   </div>
@@ -421,6 +435,25 @@ defineExpose({ gust: (power: number) => petals.value?.gust(power) });
     background: radial-gradient(closest-side, #45e6f573, #45e6f500);
     mix-blend-mode: screen;
     animation: rays 4s ease-in-out infinite alternate;
+  }
+}
+
+/* the place of the chosen mode, behind the two champions of SetupSection.vue */
+.arena {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  filter: brightness(0.5) saturate(0.85);
+  transform: scale(1.02);
+  transition:
+    opacity 0.5s,
+    transform var(--travel);
+  &.is-visible {
+    opacity: 1;
+    /* some of the images have a frame */
+    transform: scale(1.12);
   }
 }
 

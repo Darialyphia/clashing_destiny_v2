@@ -73,6 +73,8 @@ useRafFn(({ delta }) => {
   const seconds = Math.min(delta, 50) / 1000;
   const unit = Math.max(1, Math.round(3 * scale.value));
   context.clearRect(0, 0, width.value, height.value);
+  // the last ones still have to be wiped off on the next frame
+  isBlank = sparks.length === 0;
 
   for (const spark of sparks) {
     spark.age += seconds;
@@ -103,7 +105,6 @@ useRafFn(({ delta }) => {
     );
   }
   sparks = sparks.filter(spark => spark.age < spark.life);
-  isBlank = sparks.length === 0;
 });
 
 defineExpose({ burst, flow });

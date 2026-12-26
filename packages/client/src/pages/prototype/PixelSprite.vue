@@ -1,6 +1,6 @@
 <script lang="ts">
 // where the character stands in its frame: sprites are padded, each differently
-type Anchor = { x: number; bottom: number };
+type Anchor = { x: number; bottom: number; height: number };
 const anchors = new Map<string, Anchor>();
 </script>
 
@@ -11,24 +11,43 @@ import { assets, sprites } from '@/assets';
 /** A minion's sprite, placed by its feet: the element is a point on the ground. */
 const {
   id,
+  folder = 'minions',
   size = 4,
   isFlipped = false,
+  isPaused = false,
   loop = 'breathing'
 } = defineProps<{
   id: string;
+  /** the kind of card it is on */
+  folder?: string;
   /** screen pixels per sprite pixel, on a 1080p screen */
   size?: number;
   isFlipped?: boolean;
+  isPaused?: boolean;
   loop?: string;
 }>();
 
 const canvas = useTemplateRef('canvas');
-const sheet = computed(() => sprites[`cards/minions/${id}`]);
+const sheet = computed(() => sprites[`cards/${folder}/${id}`]);
 const anchor = ref<Anchor | null>(null);
 const image = shallowRef<HTMLImageElement | null>(null);
 
-let oneShot: { name: string; onEnd: () => void; onHit?: () => void } | null =
-  null;
+type PlayOptions = {
+  /** stays on its last frame */
+  isHeld?: boolean;
+  isReversed?: boolean;
+  /** at most this long before the blow: some swings take their time */
+  hitWithin?: number;
+};
+/** when a blow lands, from 0 to 1 */
+const HIT_AT = 0.45;
+type OneShot = PlayOptions & {
+  name: string;
+  onEnd: () => void;
+  onHit?: () => void;
+  isOver?: boolean;
+};
+let oneShot: OneShot | null = null;
 let frame = 0;
 let elapsed = 0;
 let drawn = -1;
@@ -56,6 +75,7 @@ const findAnchor = (): Anchor => {
   const { data } = canvas.value!.getContext('2d')!.getImageData(0, 0, w, h);
   let left = w;
   let right = 0;
+  let top = h;
   let bottom = 0;
   for (let i = 3; i < data.length; i += 4) {
     if (data[i] < 128) continue;
@@ -63,8 +83,13 @@ const findAnchor = (): Anchor => {
     left = Math.min(left, x);
     right = Math.max(right, x);
     bottom = Math.floor((i - 3) / 4 / w);
+    top = Math.min(top, bottom);
   }
-  return { x: (left + right + 1) / 2, bottom: bottom + 1 };
+  return {
+    x: (left + right + 1) / 2,
+    bottom: bottom + 1,
+    height: bottom + 1 - top
+  };
 };
 
 watch(
@@ -82,27 +107,38 @@ watch(
       if (!anchors.has(id)) anchors.set(id, findAnchor());
       anchor.value = anchors.get(id)!;
     };
-    next.src = assets[`cards/minions/${id}`].path;
+    next.src = assets[`cards/${folder}/${id}`].path;
   },
   { immediate: true }
 );
 watch(
   () => loop,
   () => {
-    frame = 0;
+    if (!oneShot?.isOver) frame = 0;
   }
 );
 
 useRafFn(({ delta }) => {
-  if (!image.value) return;
+  if (!image.value || isPaused || oneShot?.isOver) return;
   const animation = currentAnimation();
   const length = animation.endFrame - animation.startFrame + 1;
-  elapsed += Math.min(delta, 100);
+  const hitFrame = Math.floor(length * HIT_AT);
+  const isSwinging = oneShot?.hitWithin && frame < hitFrame;
+  const swing = hitFrame * animation.frameDuration;
+  elapsed +=
+    Math.min(delta, 100) *
+    (isSwinging ? Math.max(1, swing / oneShot!.hitWithin!) : 1);
   while (elapsed >= animation.frameDuration) {
     elapsed -= animation.frameDuration;
     frame++;
-    if (oneShot && frame === Math.floor(length * 0.45)) oneShot.onHit?.();
+    if (oneShot && frame === hitFrame) oneShot.onHit?.();
     if (frame >= length) {
+      if (oneShot?.isHeld) {
+        frame = length - 1;
+        oneShot.isOver = true;
+        oneShot.onEnd();
+        break;
+      }
       frame = 0;
       const ended = oneShot;
       oneShot = null;
@@ -110,19 +146,27 @@ useRafFn(({ delta }) => {
       if (ended) return;
     }
   }
-  draw(animation.startFrame + (frame % length));
+  const step = frame % length;
+  draw(
+    oneShot?.isReversed
+      ? animation.endFrame - step
+      : animation.startFrame + step
+  );
 });
 
 /** Plays an animation once, then goes back to the looping one. `onHit` runs when a blow lands. */
-const play = (name: string, onHit?: () => void) =>
+const play = (name: string, onHit?: () => void, options: PlayOptions = {}) =>
   new Promise<void>(resolve => {
     oneShot?.onEnd();
-    oneShot = { name, onEnd: resolve, onHit };
+    oneShot = { ...options, name, onEnd: resolve, onHit };
     frame = 0;
     elapsed = 0;
   });
 
-defineExpose({ play });
+/** how tall the character is, in sprite pixels: undefined until it is loaded */
+const height = computed(() => anchor.value?.height);
+
+defineExpose({ play, height });
 </script>
 
 <template>

@@ -85,7 +85,7 @@ export const foilUpgradeCost = (card: CardBlueprint) =>
   FOIL_UPGRADE_COST_PER_RARITY[card.rarity];
 
 // --- decks
-const FACTION_LOOKS: Record<
+export const FACTION_LOOKS: Record<
   DeckFactionId,
   { accent: string; champion: string }
 > = {

@@ -2,12 +2,14 @@ import type { InjectionKey } from 'vue';
 import gsap from 'gsap';
 import { COSMETIC_KINDS } from '@game/api';
 import {
+  StorageSerializers,
   useLocalStorage,
   usePreferredReducedMotion,
   useWindowSize
 } from '@vueuse/core';
 import { clamp } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
+import { useUserSettings } from '@/shared/composables/useUserSettings';
 import {
   usePlaySound,
   useSoundEffect
@@ -23,12 +25,16 @@ import {
   GIFTS,
   MODES,
   OFFERS,
+  PLAYER,
   skinOfferId,
   type GiftContent,
   type ModeId,
   type Offer
 } from './prototypeData';
 import { createLobbies } from './prototypeLobbies';
+import { createBattle, type Duel, type EndingId } from './prototypeBattle';
+import { createSetup } from './prototypeSetup';
+import { createSocial } from './prototypeSocial';
 
 export type Section =
   | 'home'
@@ -36,8 +42,13 @@ export type Section =
   | 'shop'
   | 'learn'
   | 'gifts'
-  | 'lobbies';
-export type MatchStatus = 'idle' | 'searching' | 'found';
+  | 'lobbies'
+  | 'setup'
+  | 'packs'
+  | 'profile';
+/** the panels that open under the icons of the top bar */
+export type Drawer = 'friends' | 'settings';
+export type MatchStatus = 'idle' | 'searching' | 'found' | 'over';
 export type Point = { x: number; y: number };
 
 export type BurstOptions = Point & {
@@ -63,6 +74,9 @@ export type Fx = {
 /** the size the screens are designed for: everything scales with the window from there */
 const DESIGN = { width: 1920, height: 1080 };
 const SEARCH_SECONDS = 5;
+/** how long the made-up game between two AIs lasts */
+const AI_TURNS = 8;
+const AI_TURN_MS = 750;
 
 export const centerOf = (el: Element): Point => {
   const rect = el.getBoundingClientRect();
@@ -96,7 +110,7 @@ const createPrototype = () => {
   // --- navigation
   const section = ref<Section>('home');
   const isChoosingMode = ref(false);
-  const isFriendsOpen = ref(false);
+  const drawer = ref<Drawer | null>(null);
   const collectionFilter = ref<'all' | 'new'>('all');
   /** the card seen up close in the collection */
   const inspected = shallowRef<{
@@ -126,6 +140,27 @@ const createPrototype = () => {
   const mode = computed(
     () => MODES.find(({ id }) => id === modeId.value) ?? MODES[0]
   );
+
+  // --- settings
+  const { settings } = useUserSettings();
+  // kept on this device: the ones of a logged in player are not touched
+  const savedVolume = useLocalStorage<number | null>('prototype-volume', null, {
+    serializer: StorageSerializers.number
+  });
+  watchEffect(() => {
+    if (savedVolume.value === null) return;
+    settings.value.sound.sfxVolume = [savedVolume.value];
+  });
+  const volume = computed({
+    get: () => settings.value.sound.sfxVolume[0],
+    set: value => {
+      savedVolume.value = value;
+    }
+  });
+  const preferences = useLocalStorage('prototype-settings', {
+    ...settings.value.gameplay,
+    ...settings.value.privacy
+  });
 
   // --- sounds
   const playSound = usePlaySound();
@@ -160,6 +195,7 @@ const createPrototype = () => {
     isChoosingMode.value = false;
     if (section.value === next) return;
     section.value = next;
+    trail.value = [];
     collection.stopEditing();
     collection.closeLook();
     swoosh.value?.play();
@@ -173,15 +209,46 @@ const createPrototype = () => {
     playSound('sfx_ui_modalwindow_swoosh_enter');
     goTo('collection');
   };
+  const toggleDrawer = (name: Drawer) => {
+    drawer.value = drawer.value === name ? null : name;
+    playSound(
+      drawer.value
+        ? 'sfx_ui_modalwindow_swoosh_enter'
+        : 'sfx_ui_modalwindow_swoosh_exit'
+    );
+  };
+
+  // --- profiles lead to other profiles: the way back is remembered
+  type Stop = { section: Section; name: string };
+  const trail = ref<Stop[]>([]);
+  const profileName = ref(PLAYER.name);
+  const openProfile = (name: string) => {
+    drawer.value = null;
+    const from = { section: section.value, name: profileName.value };
+    const isSame = from.section === 'profile' && from.name === name;
+    goTo('profile');
+    if (isSame) return;
+    trail.value.push(from);
+    profileName.value = name;
+  };
+  const goBack = () => {
+    const last = trail.value.pop();
+    if (!last) return;
+    if (last.section === 'profile') profileName.value = last.name;
+    else goTo(last.section);
+  };
   const toggleModes = (isOpen = !isChoosingMode.value) => {
     if (isChoosingMode.value === isOpen) return;
     isChoosingMode.value = isOpen;
     swoosh.value?.play();
   };
 
+  const chooseDeck = (id: string) => {
+    deckId.value = id;
+  };
   const selectDeck = (index: number) => {
     const { length } = decks.value;
-    deckId.value = decks.value[(index + length) % length].id;
+    chooseDeck(decks.value[(index + length) % length].id);
   };
 
   // --- toasts
@@ -227,38 +294,89 @@ const createPrototype = () => {
 
   // --- matchmaking
   const matchStatus = ref<MatchStatus>('idle');
-  const searchSeconds = ref(0);
+  /** the seconds spent in the queue, or the turns two AIs have played */
+  const progress = ref(0);
   let searchInterval: ReturnType<typeof setInterval> | undefined;
-  /** who fights, when it is not up to the mode: a lobby knows its players */
-  const duel = ref<{ left: string; right: string; isWatched: boolean } | null>(
-    null
-  );
-  const lobbies = createLobbies({
-    isDeckReady: () => !deck.value.missing,
-    onStart: players => {
-      duel.value = players;
-      isChoosingMode.value = false;
-      matchStatus.value = 'found';
-    }
+  const duel = ref<Duel | null>(null);
+  const battle = createBattle({
+    decks,
+    deck,
+    wallet,
+    isFriend: name => !!social.friendNamed(name)
   });
-  // another way to play was chosen over the lobbies
-  watch(modeId, id => {
-    if (id !== 'lobby' && section.value === 'lobbies') section.value = 'home';
-  });
-  const cancelSearch = () => {
-    clearInterval(searchInterval);
-    matchStatus.value = 'idle';
-    if (duel.value) lobbies.leave();
-    duel.value = null;
-  };
   const findMatch = () => {
     clearInterval(searchInterval);
     isChoosingMode.value = false;
+    battle.meet(duel.value ?? undefined);
     matchStatus.value = 'found';
+  };
+  const lobbies = createLobbies({
+    isDeckReady: () => !deck.value.missing,
+    onStart: players => {
+      duel.value = { ...players, kind: 'lobby' };
+      findMatch();
+    }
+  });
+  const setup = createSetup({ decks, deck, chooseDeck });
+  // another way to play was chosen over the lobbies or the two decks
+  watch(mode, ({ id, sides }) => {
+    if (
+      (section.value === 'lobbies' && id !== 'lobby') ||
+      (section.value === 'setup' && !sides)
+    ) {
+      section.value = 'home';
+    }
+  });
+  // a lobby can also be entered from the challenge of a friend, whatever Play starts
+  const playColors = computed(
+    () =>
+      (lobbies.joined.value
+        ? MODES.find(({ id }) => id === 'lobby')!
+        : mode.value
+      ).colors
+  );
+  const cancelSearch = () => {
+    clearInterval(searchInterval);
+    matchStatus.value = 'idle';
+    // the game of a lobby is over, not the one that was only watched from elsewhere
+    if (lobbies.joined.value?.status === 'ongoing') lobbies.leave();
+    duel.value = null;
+    battle.clear();
+  };
+  const endGame = (ending?: EndingId) => {
+    battle.end(ending);
+    matchStatus.value = 'over';
+  };
+  /** the same players once more, or the next opponent */
+  const playAgain = () => {
+    const isMatchmaking = battle.matchup.value?.kind === 'matchmaking';
+    if (!isMatchmaking) {
+      if (duel.value?.starter !== undefined) {
+        duel.value.starter = setup.drawStarter('random');
+      }
+      findMatch();
+      return;
+    }
+    cancelSearch();
+    goTo('home');
+    play();
+  };
+  const waitForMatch = (steps: number, stepMs: number) => {
+    isChoosingMode.value = false;
+    matchStatus.value = 'searching';
+    progress.value = 0;
+    searchInterval = setInterval(() => {
+      progress.value++;
+      if (progress.value >= steps) findMatch();
+    }, stepMs);
   };
   const play = () => {
     if (mode.value.id === 'lobby' || lobbies.joined.value) {
       goTo('lobbies');
+      return;
+    }
+    if (mode.value.sides) {
+      goTo('setup');
       return;
     }
     if (deck.value.missing) {
@@ -266,16 +384,65 @@ const createPrototype = () => {
       toast(`${deck.value.name}: ${deck.value.missing.toLowerCase()}`);
       return;
     }
-    if (mode.value.id !== 'matchmaking') return findMatch();
-    isChoosingMode.value = false;
-    matchStatus.value = 'searching';
-    searchSeconds.value = 0;
-    searchInterval = setInterval(() => {
-      searchSeconds.value++;
-      if (searchSeconds.value >= SEARCH_SECONDS) findMatch();
-    }, 1000);
+    waitForMatch(SEARCH_SECONDS, 1000);
+  };
+  /** starts the game with the two decks that were chosen */
+  const startSetup = () => {
+    const { id, sides } = mode.value;
+    if (!sides || !setup.isReady.value) return false;
+    const isWatched = id === 'watch';
+    // the choice is only given against the AI
+    const order =
+      id === 'solo'
+        ? setup.turnOrder.value
+        : id === 'sandbox'
+          ? 'first'
+          : 'random';
+    duel.value = {
+      kind: id === 'solo' || id === 'sandbox' ? id : 'watch',
+      left: id === 'solo' ? PLAYER.name : sides[0],
+      right: sides[1],
+      isWatched,
+      decks: setup.picked.value,
+      starter: setup.drawStarter(order)
+    };
+    // the AIs play their whole game first, then it is shown
+    if (isWatched) waitForMatch(AI_TURNS, AI_TURN_MS);
+    else findMatch();
+    return true;
   };
   onScopeDispose(() => clearInterval(searchInterval));
+
+  // --- the other players
+  const isBusy = computed(
+    () => matchStatus.value !== 'idle' || !!lobbies.joined.value
+  );
+  /** a game of others, or one that is over */
+  const watchGame = (
+    left: string,
+    right: string,
+    factions?: Duel['factions']
+  ) => {
+    if (isBusy.value) return;
+    drawer.value = null;
+    duel.value = { kind: 'replay', left, right, isWatched: true, factions };
+    findMatch();
+  };
+  const social = createSocial({
+    isBusy,
+    isListOpen: computed(() => drawer.value === 'friends'),
+    notify: toast,
+    playSound,
+    onDuel: (friend, isMine) => {
+      drawer.value = null;
+      lobbies.openPrivate(friend, isMine);
+      goTo('lobbies');
+    }
+  });
+  const openChat = (name: string) => {
+    social.chatName.value = name;
+    drawer.value = 'friends';
+  };
 
   return {
     scale,
@@ -285,7 +452,18 @@ const createPrototype = () => {
     goTo,
     isChoosingMode,
     toggleModes,
-    isFriendsOpen,
+    drawer,
+    toggleDrawer,
+    volume,
+    preferences,
+    profileName,
+    openProfile,
+    trail,
+    goBack,
+    social,
+    openChat,
+    isBusy,
+    watchGame,
     collectionFilter,
     collection,
     inspected,
@@ -295,8 +473,10 @@ const createPrototype = () => {
     deck,
     deckIndex,
     selectDeck,
+    chooseDeck,
     mode,
     modeId,
+    playColors,
     playSound,
     hover: () => hover.value?.play(),
     press: () => press.value?.play(),
@@ -313,9 +493,14 @@ const createPrototype = () => {
     giftsToOpen,
     receive,
     lobbies,
+    setup,
+    startSetup,
     duel,
+    battle,
+    endGame,
+    playAgain,
     matchStatus,
-    searchSeconds,
+    progress,
     play,
     cancelSearch
   };

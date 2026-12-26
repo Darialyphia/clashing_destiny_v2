@@ -32,11 +32,11 @@ const showNewCards = () => {
       </span>
     </button>
 
-    <RouterLink
-      :to="{ name: 'PackPlayground' }"
+    <button
       class="tile packs"
       data-in="left"
       style="--i: 1"
+      @click="goTo('packs')"
     >
       <i class="px-frame px-cut" />
       <span class="pack-stack">
@@ -51,7 +51,7 @@ const showNewCards = () => {
         <strong>{{ packs }} packs</strong>
         <span>Ready to open</span>
       </span>
-    </RouterLink>
+    </button>
 
     <button
       class="tile mission"
