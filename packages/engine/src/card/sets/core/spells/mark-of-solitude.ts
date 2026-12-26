@@ -91,7 +91,7 @@ export const markOfSolitude: SpellBlueprint<MinionCard> = {
   id: 'mark-of-solitude',
   name: 'Mark of Solitude',
   description: dedent /*html*/ `
-  Give a minion "<rt-location locations="battlefield"></rt-location> While I have no allies here, I have ${formatStatsBuff(CONFIG.BUFF)}."
+  Give a minion \n"<rt-location locations="battlefield"></rt-location> While I have no allies here, I have ${formatStatsBuff(CONFIG.BUFF)}."
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
