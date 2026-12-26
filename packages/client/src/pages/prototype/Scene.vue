@@ -25,7 +25,10 @@ const VIEWS: Record<string, View> = {
   modes: { zoom: 1.5, origin: '50% 72%', shade: 0.78 },
   collection: { zoom: 1.75, origin: '42% 12%', shade: 0.8 },
   learn: { zoom: 1.45, origin: '50% 100%', shade: 0.66 },
-  shop: { zoom: 1.9, origin: '50% 55%', shade: 0.6 }
+  shop: { zoom: 1.9, origin: '50% 55%', shade: 0.6 },
+  // the foot of the tree, left of the opened gifts
+  gifts: { zoom: 1.35, origin: '64% 107%', shade: 0.25 },
+  lobbies: { zoom: 1.9, origin: '50% 90%', shade: 0.6 }
 };
 const view = computed(() => {
   if (isChoosingMode.value) return VIEWS.modes;
@@ -36,6 +39,9 @@ const view = computed(() => {
 });
 const isShop = computed(
   () => section.value === 'shop' && !isChoosingMode.value
+);
+const isLobby = computed(
+  () => section.value === 'lobbies' && !isChoosingMode.value
 );
 const isChampionActive = computed(
   () => section.value === 'home' && !isChoosingMode.value
@@ -161,8 +167,13 @@ defineExpose({ gust: (power: number) => petals.value?.gust(power) });
       <i class="light" />
       <i class="rays" />
     </div>
-    <Petals ref="petals" class="petals" :class="{ 'is-hidden': isShop }" />
-    <div class="shop" :class="{ 'is-visible': isShop }" />
+    <Petals
+      ref="petals"
+      class="petals"
+      :class="{ 'is-hidden': isShop || isLobby }"
+    />
+    <div class="shop place" :class="{ 'is-visible': isShop }" />
+    <div class="lobby place" :class="{ 'is-visible': isLobby }"><i /></div>
     <i class="shade" />
     <i class="vignette" />
   </div>
@@ -378,13 +389,48 @@ defineExpose({ gust: (power: number) => petals.value?.gust(power) });
   }
 }
 
+/* its glowing pool is where the players of a lobby stand: LobbySection.vue uses the same point */
+.lobby {
+  position: absolute;
+  left: 53%;
+  top: 62%;
+  width: calc(1.16 * max(100vw, 100dvh * 16 / 9));
+  aspect-ratio: 736 / 1308;
+  background: url('@/assets/backgrounds/lobbies.jpg') center / cover;
+  image-rendering: pixelated;
+  opacity: 0;
+  filter: brightness(0.5) saturate(0.85);
+  translate: -51% -79.1%;
+  transform-origin: 51% 79.1%;
+  transform: scale(0.88);
+  transition:
+    opacity 0.5s,
+    transform var(--travel);
+  &.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+  /* the water breathes */
+  > i {
+    position: absolute;
+    left: 51%;
+    top: 79.1%;
+    width: 60%;
+    aspect-ratio: 2.4;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, #45e6f573, #45e6f500);
+    mix-blend-mode: screen;
+    animation: rays 4s ease-in-out infinite alternate;
+  }
+}
+
 .shade {
   position: absolute;
   inset: 0;
-  background: radial-gradient(#1a1f45, var(--ink) 85%);
+  background: radial-gradient(var(--raised), var(--ink) 85%);
   opacity: var(--shade);
   transition: opacity var(--travel);
-  .shop.is-visible ~ & {
+  .place.is-visible ~ & {
     opacity: 0;
   }
 }
@@ -392,9 +438,22 @@ defineExpose({ gust: (power: number) => petals.value?.gust(power) });
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(#0a0d1cd9, #0a0d1c00 9rem),
-    linear-gradient(90deg, #0a0d1c99, #0a0d1c00 34%, #0a0d1c00 70%, #0a0d1c99),
-    linear-gradient(0deg, #0a0d1ce6, #0a0d1c00 20rem);
+    linear-gradient(
+      rgb(from var(--ink) r g b / 0.85),
+      rgb(from var(--ink) r g b / 0) 9rem
+    ),
+    linear-gradient(
+      90deg,
+      rgb(from var(--ink) r g b / 0.6),
+      rgb(from var(--ink) r g b / 0) 34%,
+      rgb(from var(--ink) r g b / 0) 70%,
+      rgb(from var(--ink) r g b / 0.6)
+    ),
+    linear-gradient(
+      0deg,
+      rgb(from var(--ink) r g b / 0.9),
+      rgb(from var(--ink) r g b / 0) 20rem
+    );
   pointer-events: none;
 }
 </style>

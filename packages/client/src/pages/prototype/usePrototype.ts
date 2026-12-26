@@ -1,7 +1,11 @@
 import type { InjectionKey } from 'vue';
 import gsap from 'gsap';
 import { COSMETIC_KINDS } from '@game/api';
-import { usePreferredReducedMotion, useWindowSize } from '@vueuse/core';
+import {
+  useLocalStorage,
+  usePreferredReducedMotion,
+  useWindowSize
+} from '@vueuse/core';
 import { clamp } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import {
@@ -9,10 +13,30 @@ import {
   useSoundEffect
 } from '@/shared/composables/useSoundEffect';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
-import { createCollection } from './prototypeCollection';
-import { MODES, OFFERS, type ModeId, type Offer } from './prototypeData';
+import {
+  createCollection,
+  OWNED_FOILS,
+  OWNED_SKINS
+} from './prototypeCollection';
+import {
+  foilOfferId,
+  GIFTS,
+  MODES,
+  OFFERS,
+  skinOfferId,
+  type GiftContent,
+  type ModeId,
+  type Offer
+} from './prototypeData';
+import { createLobbies } from './prototypeLobbies';
 
-export type Section = 'home' | 'collection' | 'shop' | 'learn';
+export type Section =
+  | 'home'
+  | 'collection'
+  | 'shop'
+  | 'learn'
+  | 'gifts'
+  | 'lobbies';
 export type MatchStatus = 'idle' | 'searching' | 'found';
 export type Point = { x: number; y: number };
 
@@ -97,8 +121,11 @@ const createPrototype = () => {
     )
   );
   const deck = computed(() => decks.value[deckIndex.value]);
-  const modeId = ref<ModeId>('matchmaking');
-  const mode = computed(() => MODES.find(m => m.id === modeId.value)!);
+  // Play starts what it started last time
+  const modeId = useLocalStorage<ModeId>('prototype-mode', 'matchmaking');
+  const mode = computed(
+    () => MODES.find(({ id }) => id === modeId.value) ?? MODES[0]
+  );
 
   // --- sounds
   const playSound = usePlaySound();
@@ -134,6 +161,7 @@ const createPrototype = () => {
     if (section.value === next) return;
     section.value = next;
     collection.stopEditing();
+    collection.closeLook();
     swoosh.value?.play();
   };
   const openOffer = (id: string) => {
@@ -168,7 +196,9 @@ const createPrototype = () => {
   };
 
   // --- shop
-  const bought = reactive(new Set<string>());
+  const bought = reactive(
+    new Set([...OWNED_SKINS.map(skinOfferId), ...OWNED_FOILS.map(foilOfferId)])
+  );
   const buy = (offer: Offer, currency: 'gold' | 'gems') => {
     const price = offer[currency];
     if (price === undefined || wallet[currency] < price) return false;
@@ -184,13 +214,42 @@ const createPrototype = () => {
     return true;
   };
 
+  // --- gifts
+  const gifts = reactive(structuredClone(GIFTS));
+  const giftsToOpen = computed(() => gifts.filter(gift => !gift.isOpened));
+  const receive = (content: GiftContent) => {
+    if (content.kind === 'deck') collection.receiveDeck(content.deckId);
+    else if (content.kind === 'card') {
+      const { blueprintId, isFoil, amount } = content;
+      collection.receiveCards(blueprintId, isFoil, amount);
+    } else wallet[content.kind] += content.amount;
+  };
+
   // --- matchmaking
   const matchStatus = ref<MatchStatus>('idle');
   const searchSeconds = ref(0);
   let searchInterval: ReturnType<typeof setInterval> | undefined;
+  /** who fights, when it is not up to the mode: a lobby knows its players */
+  const duel = ref<{ left: string; right: string; isWatched: boolean } | null>(
+    null
+  );
+  const lobbies = createLobbies({
+    isDeckReady: () => !deck.value.missing,
+    onStart: players => {
+      duel.value = players;
+      isChoosingMode.value = false;
+      matchStatus.value = 'found';
+    }
+  });
+  // another way to play was chosen over the lobbies
+  watch(modeId, id => {
+    if (id !== 'lobby' && section.value === 'lobbies') section.value = 'home';
+  });
   const cancelSearch = () => {
     clearInterval(searchInterval);
     matchStatus.value = 'idle';
+    if (duel.value) lobbies.leave();
+    duel.value = null;
   };
   const findMatch = () => {
     clearInterval(searchInterval);
@@ -198,8 +257,8 @@ const createPrototype = () => {
     matchStatus.value = 'found';
   };
   const play = () => {
-    if (mode.value.id === 'lobby') {
-      toast('The lobby list isn’t part of this prototype');
+    if (mode.value.id === 'lobby' || lobbies.joined.value) {
+      goTo('lobbies');
       return;
     }
     if (deck.value.missing) {
@@ -250,6 +309,11 @@ const createPrototype = () => {
     packs,
     bought,
     buy,
+    gifts,
+    giftsToOpen,
+    receive,
+    lobbies,
+    duel,
     matchStatus,
     searchSeconds,
     play,

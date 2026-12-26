@@ -43,7 +43,7 @@ const { isFriendsOpen, toast } = usePrototype();
   width: 25rem;
   padding: 1.75rem;
   isolation: isolate;
-  filter: drop-shadow(0 1.5rem 2rem #050714b3);
+  filter: drop-shadow(0 1.5rem 2rem rgb(from var(--ink) r g b / 0.7));
 }
 h2 {
   font-size: 2rem;

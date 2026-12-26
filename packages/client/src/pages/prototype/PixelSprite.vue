@@ -173,6 +173,10 @@ canvas {
   height: calc(var(--size) * 9 / 16 * 1rem);
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, #05071499, #05071400);
+  background: radial-gradient(
+    closest-side,
+    rgb(from var(--ink) r g b / 0.6),
+    rgb(from var(--ink) r g b / 0)
+  );
 }
 </style>

@@ -88,7 +88,7 @@ const showNewCards = () => {
   isolation: isolate;
   color: inherit;
   text-decoration: none;
-  filter: drop-shadow(0 1rem 1.2rem #05071480);
+  filter: drop-shadow(0 1rem 1.2rem rgb(from var(--ink) r g b / 0.5));
   transition:
     scale 0.5s var(--spring),
     filter 0.25s;
@@ -111,7 +111,7 @@ const showNewCards = () => {
   }
   > span {
     font-size: 1.1rem;
-    color: #cfd3ea;
+    color: var(--soft);
   }
 }
 
@@ -217,7 +217,10 @@ const showNewCards = () => {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(#0d112600 30%, #0d1126f2 75%);
+    background: linear-gradient(
+      rgb(from var(--ink) r g b / 0) 30%,
+      rgb(from var(--ink) r g b / 0.95) 75%
+    );
   }
 }
 

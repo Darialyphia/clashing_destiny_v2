@@ -2,27 +2,43 @@
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import type { MinionBlueprint } from '@game/engine/src/card/card-blueprint';
 import PixelSprite from './PixelSprite.vue';
+import { PLAYER } from './prototypeData';
 import { centerOf, usePrototype } from './usePrototype';
 
-const { deck, collection, mode, cancelSearch, fx, shake, playSound } =
-  usePrototype();
+const {
+  deck: myDeck,
+  collection,
+  mode,
+  duel,
+  cancelSearch,
+  fx,
+  shake,
+  playSound
+} = usePrototype();
 
 // in the sandbox you are your own opponent
-const isMirror = mode.value.id === 'sandbox';
+const isMirror = !duel.value && mode.value.id === 'sandbox';
 const others = collection.decks.value.filter(
-  other => other.id !== deck.value.id
+  other => other.id !== myDeck.value.id
 );
-const rival = isMirror
-  ? deck.value
-  : (others[Math.floor(Math.random() * others.length)] ?? deck.value);
-const rivalName = {
-  matchmaking: 'Mirelle',
-  solo: 'AI opponent',
-  sandbox: 'Also you',
-  watch: 'AI two',
-  lobby: 'Mirelle'
-}[mode.value.id];
-const playerName = mode.value.id === 'watch' ? 'AI one' : 'Claude';
+const pickOther = () =>
+  others.splice(Math.floor(Math.random() * others.length), 1)[0] ??
+  myDeck.value;
+// the left deck is the player's, unless they only watch
+const watchedDeck = duel.value?.isWatched ? pickOther() : null;
+const deck = computed(() => watchedDeck ?? myDeck.value);
+const rival = isMirror ? myDeck.value : pickOther();
+const rivalName =
+  duel.value?.right ??
+  {
+    matchmaking: 'Mirelle',
+    solo: 'AI opponent',
+    sandbox: 'Also you',
+    watch: 'AI two',
+    lobby: 'Mirelle'
+  }[mode.value.id];
+const playerName =
+  duel.value?.left ?? (mode.value.id === 'watch' ? 'AI one' : PLAYER.name);
 
 const nameOf = (id: string) => CARDS_DICTIONARY[id].name;
 const soundsOf = (id: string) =>
@@ -112,7 +128,7 @@ const enterBattle = () => window.location.assign('/missions/basics');
 
     <div v-if="step === 'ready'" class="actions">
       <button ref="enter" class="enter px-cut" @click="enterBattle">
-        Enter battle
+        {{ duel?.isWatched ? 'Watch the game' : 'Enter battle' }}
       </button>
       <button class="leave" @click="cancelSearch">Back to the client</button>
       <small>
@@ -151,8 +167,8 @@ const enterBattle = () => window.location.assign('/missions/basics');
   background-image:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--left) 60%, #0a0d1c),
-      #0a0d1cb3
+      color-mix(in srgb, var(--left) 60%, var(--ink)),
+      rgb(from var(--ink) r g b / 0.7)
     ),
     url('@/assets/backgrounds/ranked.jpg');
   animation: from-left 0.45s cubic-bezier(0.2, 1, 0.3, 1);
@@ -162,8 +178,8 @@ const enterBattle = () => window.location.assign('/missions/basics');
   background-image:
     linear-gradient(
       -90deg,
-      color-mix(in srgb, var(--right) 60%, #0a0d1c),
-      #0a0d1cb3
+      color-mix(in srgb, var(--right) 60%, var(--ink)),
+      rgb(from var(--ink) r g b / 0.7)
     ),
     url('@/assets/backgrounds/lobbies.jpg');
   animation: from-right 0.45s cubic-bezier(0.2, 1, 0.3, 1);
@@ -223,7 +239,7 @@ const enterBattle = () => window.location.assign('/missions/basics');
   strong {
     display: block;
     font: 800 4.4rem/1 var(--display);
-    text-shadow: 0 0.25rem 0 #0a0d1c;
+    text-shadow: 0 0.25rem 0 var(--ink);
   }
   span {
     font-size: 1.5rem;
@@ -259,7 +275,7 @@ const enterBattle = () => window.location.assign('/missions/basics');
   translate: -50% -50%;
   font: 900 15rem/1 var(--display);
   text-shadow:
-    0 0.6rem 0 #0a0d1c,
+    0 0.6rem 0 var(--ink),
     0 0 4rem #ffffff99;
   animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
@@ -298,7 +314,7 @@ const enterBattle = () => window.location.assign('/missions/basics');
   small {
     white-space: nowrap;
     font-size: 1rem;
-    color: #cfd3ea;
+    color: var(--soft);
   }
 }
 .enter {

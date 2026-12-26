@@ -210,7 +210,159 @@ export const foilOfferId = (effectId: string) => `foil_effect_${effectId}`;
 
 export const FRIENDS = [
   { name: 'Mirelle', avatar: 'erina', status: 'In a match', isOnline: true },
-  { name: 'Oskar', avatar: 'kaleos', status: 'Online', isOnline: true },
+  { name: 'Oskar', avatar: 'kaleos', status: 'In a lobby', isOnline: true },
   { name: 'Tamsin', avatar: 'zirix', status: 'Online', isOnline: true },
   { name: 'Bastian', avatar: 'argeon', status: 'Offline', isOnline: false }
+];
+
+export const PLAYER = { name: 'Claude', avatar: 'argeon' };
+
+// --- lobbies
+export type LobbyPlayer = { name: string; avatar: string; hasDeck: boolean };
+export type Lobby = {
+  id: string;
+  name: string;
+  owner: string;
+  password?: string;
+  status: 'waiting' | 'ongoing';
+  hasTimers: boolean;
+  isSandbox: boolean;
+  players: LobbyPlayer[];
+  spectators: LobbyPlayer[];
+};
+
+const player = (name: string, avatar: string, hasDeck = true) => ({
+  name,
+  avatar,
+  hasDeck
+});
+export const LOBBIES: Lobby[] = [
+  {
+    id: 'oskar',
+    name: 'Trying out a Vetruvian list',
+    owner: 'Oskar',
+    status: 'waiting',
+    hasTimers: true,
+    isSandbox: false,
+    players: [player('Oskar', 'kaleos')],
+    spectators: []
+  },
+  {
+    id: 'perrin',
+    name: 'New player, go easy on me',
+    owner: 'Perrin',
+    status: 'waiting',
+    hasTimers: false,
+    isSandbox: true,
+    players: [player('Perrin', 'erina', false)],
+    spectators: []
+  },
+  {
+    id: 'ilya',
+    name: 'Songhai mirrors only',
+    owner: 'Ilya',
+    password: 'blossom',
+    status: 'waiting',
+    hasTimers: true,
+    isSandbox: false,
+    players: [player('Ilya', 'kaleos')],
+    spectators: []
+  },
+  {
+    id: 'renn',
+    name: 'Friday night games',
+    owner: 'Renn',
+    status: 'waiting',
+    hasTimers: true,
+    isSandbox: false,
+    players: [player('Renn', 'zirix'), player('Isolde', 'erina', false)],
+    spectators: [player('Hugo', 'argeon')]
+  },
+  {
+    id: 'mirelle',
+    name: 'Rematch!',
+    owner: 'Mirelle',
+    status: 'ongoing',
+    hasTimers: true,
+    isSandbox: false,
+    players: [player('Mirelle', 'erina'), player('Corvin', 'zirix')],
+    spectators: []
+  }
+];
+/** opened by someone else while the player looks at the list */
+export const LOBBY_ARRIVAL: Lobby = {
+  id: 'sefa',
+  name: 'Any deck, any level',
+  owner: 'Sefa',
+  status: 'waiting',
+  hasTimers: true,
+  isSandbox: false,
+  players: [player('Sefa', 'zirix')],
+  spectators: []
+};
+
+// --- gifts: they hold what the ones of the game can hold
+export type GiftContent =
+  | { kind: 'gold' | 'shards'; amount: number }
+  | { kind: 'card'; blueprintId: string; isFoil: boolean; amount: number }
+  | { kind: 'deck'; deckId: string };
+export type GiftPaper = 'royal' | 'crimson' | 'blossom' | 'emerald';
+export type Gift = {
+  id: string;
+  name: string;
+  description: string;
+  paper: GiftPaper;
+  received: string;
+  contents: GiftContent[];
+  isOpened: boolean;
+};
+
+const card = (blueprintId: string, amount = 1, isFoil = false) =>
+  ({ kind: 'card', blueprintId, isFoil, amount }) as const;
+export const GIFTS: Gift[] = [
+  {
+    id: 'season',
+    name: 'Season reward',
+    description: 'You finished the season at 1200 MMR.',
+    paper: 'crimson',
+    received: 'Today',
+    contents: [{ kind: 'gold', amount: 500 }, card('lodestar', 1, true)],
+    isOpened: false
+  },
+  {
+    id: 'blossom',
+    name: 'Cherry blossom event',
+    description: 'Fresh cards from the Core set.',
+    paper: 'blossom',
+    received: 'Yesterday',
+    contents: [card('skywing'), card('bloodrage', 2), card('earth-sphere', 2)],
+    isOpened: false
+  },
+  {
+    id: 'downtime',
+    name: 'Sorry for the downtime',
+    description: 'The servers were down on Tuesday evening.',
+    paper: 'emerald',
+    received: '3 days ago',
+    contents: [{ kind: 'shards', amount: 400 }],
+    isOpened: false
+  },
+  {
+    id: 'songhai-starter',
+    name: 'Songhai Starter',
+    description: 'A complete deck, ready to play.',
+    paper: 'royal',
+    received: '5 days ago',
+    contents: [{ kind: 'deck', deckId: 'songhai-starter' }],
+    isOpened: false
+  },
+  {
+    id: 'lyonar-starter',
+    name: 'Lyonar Starter',
+    description: 'A complete deck, ready to play.',
+    paper: 'royal',
+    received: '5 days ago',
+    contents: [{ kind: 'deck', deckId: 'lyonar-starter' }],
+    isOpened: true
+  }
 ];

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core';
 import { assets } from '@/assets';
+import DeckPicker from './DeckPicker.vue';
 import PixelSprite from './PixelSprite.vue';
+import { isFull } from './prototypeLobbies';
 import { centerOf, usePrototype } from './usePrototype';
 
 /** Play, the deck and the mode it starts with: in the same corner on every screen. */
 const {
   section,
   collection,
+  lobbies,
   deck,
   deckIndex,
   selectDeck,
@@ -26,22 +29,66 @@ const {
 const { decks, isEditing } = collection;
 const isSearching = computed(() => matchStatus.value === 'searching');
 const isDeckVisible = computed(
-  () => section.value === 'home' || isChoosingMode.value
+  () =>
+    section.value === 'home' ||
+    (section.value === 'lobbies' && !lobbies.isWatching.value) ||
+    isChoosingMode.value
 );
+const isPickingDeck = ref(false);
+watch([isDeckVisible, isSearching, section], () => {
+  isPickingDeck.value = false;
+});
 const time = computed(
   () => `0:${String(searchSeconds.value).padStart(2, '0')}`
 );
 
-const button = useTemplateRef('button');
-const onPlay = () => {
-  if (isSearching.value) {
-    cancelSearch();
-    playSound('cancel-interaction');
-    return;
+// in front of the lobbies, Play does what comes next there
+type Action = {
+  label: string;
+  run: () => boolean | void;
+  isDisabled?: boolean;
+  /** goes back rather than forward */
+  isQuiet?: boolean;
+};
+const { joined, selected } = lobbies;
+const lobbyAction = computed((): Action | null => {
+  if (section.value !== 'lobbies' || isChoosingMode.value) return null;
+  if (joined.value) {
+    return lobbies.isOwner.value
+      ? {
+          label: 'Start',
+          run: lobbies.start,
+          isDisabled: !lobbies.isReady.value
+        }
+      : { label: 'Leave', run: lobbies.leave, isQuiet: true };
   }
-  play();
-  // refused, or nothing to start
-  if (matchStatus.value === 'idle') return;
+  // a form has its own button to go on
+  if (lobbies.isCreating.value) {
+    return { label: 'Cancel', run: lobbies.stopCreating, isQuiet: true };
+  }
+  if (lobbies.isAskingPassword.value) {
+    return { label: 'Cancel', run: lobbies.resetPassword, isQuiet: true };
+  }
+  if (!selected.value) {
+    return { label: 'Create', run: lobbies.startCreating, isQuiet: true };
+  }
+  if (selected.value.status === 'ongoing') {
+    return { label: 'In game', run() {}, isDisabled: true };
+  }
+  return {
+    label: isFull(selected.value) ? 'Watch' : 'Join',
+    run: lobbies.join
+  };
+});
+const isQuiet = computed(
+  () => isSearching.value || !!lobbyAction.value?.isQuiet
+);
+const label = computed(
+  () => lobbyAction.value?.label ?? (joined.value ? 'Lobby' : mode.value.cta)
+);
+
+const button = useTemplateRef('button');
+const celebrate = () => {
   fx.value.burst({
     ...centerOf(button.value!),
     colors: ['#ffffff', '#45e6f5', '#1ba7d0'],
@@ -51,11 +98,31 @@ const onPlay = () => {
   shake(0.7);
   playSound('sfx_ui_booster_packexplode');
 };
+const onPlay = () => {
+  if (lobbyAction.value) {
+    const { run, isQuiet } = lobbyAction.value;
+    const isDone = run();
+    if (isQuiet) playSound('cancel-interaction');
+    else if (isDone) celebrate();
+    return;
+  }
+  if (isSearching.value) {
+    cancelSearch();
+    playSound('cancel-interaction');
+    return;
+  }
+  play();
+  // refused, or nothing to start
+  if (matchStatus.value !== 'idle') celebrate();
+};
 
 const step = (offset: number) => selectDeck(deckIndex.value + offset);
-const canStep = () => isDeckVisible.value && !isSearching.value;
-onKeyStroke('ArrowLeft', () => canStep() && step(-1));
-onKeyStroke('ArrowRight', () => canStep() && step(1));
+const stepWithKey = (offset: number) => (event: KeyboardEvent) => {
+  const isTyping = event.target instanceof HTMLInputElement;
+  if (isDeckVisible.value && !isSearching.value && !isTyping) step(offset);
+};
+onKeyStroke('ArrowLeft', stepWithKey(-1));
+onKeyStroke('ArrowRight', stepWithKey(1));
 </script>
 
 <template>
@@ -63,7 +130,7 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
   <section
     v-if="!isEditing"
     class="dock"
-    :class="{ 'is-searching': isSearching }"
+    :class="{ 'is-quiet': isQuiet }"
     aria-label="Play"
   >
     <Transition name="deck">
@@ -82,11 +149,18 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
           <span class="i-mdi-chevron-left" />
         </button>
         <Transition name="swap" mode="out-in">
-          <div :key="deck.id" class="deck-info">
+          <button
+            :key="deck.id"
+            class="current"
+            :aria-label="`${deck.name}: choose another deck`"
+            :aria-expanded="isPickingDeck"
+            :disabled="isSearching"
+            @click="isPickingDeck = !isPickingDeck"
+          >
             <span class="portrait">
               <PixelSprite :id="deck.champion" :size="1.9" />
             </span>
-            <span>
+            <span class="deck-info">
               <strong>{{ deck.name }}</strong>
               <span class="faction">
                 <img
@@ -96,7 +170,11 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
                 {{ deck.missing ? 'Unfinished' : deck.faction }}
               </span>
             </span>
-          </div>
+            <span class="all-decks">
+              <span class="i-mdi-view-grid" />
+              {{ deckIndex + 1 }}/{{ decks.length }}
+            </span>
+          </button>
         </Transition>
         <button
           class="step"
@@ -106,31 +184,32 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
         >
           <span class="i-mdi-chevron-right" />
         </button>
-        <ol class="pips" aria-hidden="true">
-          <li
-            v-for="(item, index) in decks"
-            :key="item.id"
-            :class="{ 'is-current': index === deckIndex }"
-          />
-        </ol>
+        <Transition name="picker">
+          <DeckPicker v-if="isPickingDeck" @close="isPickingDeck = false" />
+        </Transition>
       </div>
     </Transition>
 
     <button
       class="mode"
-      :disabled="isSearching"
+      :disabled="isSearching || !!joined"
       :aria-expanded="isChoosingMode"
       @click="toggleModes()"
     >
       <template v-if="isSearching">Looking for an opponent</template>
       <template v-else-if="isChoosingMode">Back</template>
       <template v-else>
-        {{ mode.name }}
-        <span class="change">Change</span>
+        {{ joined ? 'You’re in a lobby' : mode.name }}
+        <span v-if="!joined" class="change">Change</span>
       </template>
     </button>
 
-    <button ref="button" class="play" @click="onPlay">
+    <button
+      ref="button"
+      class="play"
+      :disabled="lobbyAction?.isDisabled"
+      @click="onPlay"
+    >
       <i class="glow" />
       <i class="lip px-cut" />
       <span class="face px-cut">
@@ -140,7 +219,7 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
             <span class="time">{{ time }}</span>
             <small>Cancel</small>
           </span>
-          <span v-else :key="mode.cta" class="label">{{ mode.cta }}</span>
+          <span v-else :key="label" class="label">{{ label }}</span>
         </Transition>
       </span>
     </button>
@@ -190,18 +269,59 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
     opacity: 0.3;
   }
 }
-.deck-info {
+.current {
+  min-width: 0;
+  height: 100%;
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  &:not(:disabled):hover {
+    background: linear-gradient(90deg, #0000, var(--raised) 30% 70%, #0000);
+    .all-decks {
+      color: white;
+    }
+  }
+}
+.deck-info {
+  flex: 1;
+  min-width: 0;
   strong {
     display: block;
-    font: 700 1.75rem/1.1 var(--display);
+    overflow: hidden;
+    font: 700 1.75rem/1.15 var(--display);
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
+}
+.all-decks {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cyan);
+  > span {
+    font-size: 1.6rem;
+  }
+}
+.picker-enter-active {
+  transition:
+    opacity 0.12s,
+    scale 0.45s var(--spring);
+}
+.picker-leave-active {
+  transition: opacity 0.1s;
+}
+.picker-enter-from {
+  opacity: 0;
+  scale: 0.92;
+}
+.picker-leave-to {
+  opacity: 0;
 }
 .portrait {
   position: relative;
-  width: 7.4rem;
+  width: 6.6rem;
   height: 6.75rem;
   flex: none;
   /* the champion stands a little higher than its panel */
@@ -221,29 +341,6 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
     height: 1.4rem;
   }
 }
-.pips {
-  position: absolute;
-  bottom: 0.55rem;
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  gap: 0.35rem;
-  padding: 0;
-  list-style: none;
-  li {
-    width: 0.35rem;
-    height: 0.35rem;
-    background: #ffffff40;
-    transition:
-      width 0.4s var(--spring),
-      background 0.2s;
-    &.is-current {
-      width: 1rem;
-      background: var(--accent);
-    }
-  }
-}
-
 .mode {
   justify-self: center;
   display: flex;
@@ -252,7 +349,7 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
   padding: 0.6rem 1.2rem 0.75rem;
   font-size: 1.2rem;
   font-weight: 700;
-  text-shadow: 0 0.12rem 0.4rem #0a0d1c;
+  text-shadow: 0 0.12rem 0.4rem var(--ink);
   .change {
     color: var(--cyan);
     font-weight: 400;
@@ -282,16 +379,24 @@ onKeyStroke('ArrowRight', () => canStep() && step(1));
   &:hover {
     scale: 1.045;
   }
-  .is-searching & {
+  .is-quiet & {
     --face: linear-gradient(
-      #5b6496,
-      #353d6d 12%,
-      #242b54 52%,
-      #1c2246 54%,
-      #272e59
+      #857a90,
+      #575061 12%,
+      #3f3947 52%,
+      #35303d 54%,
+      #48414f
     );
-    --lip-color: #0d1129;
-    --light: #7c88d6;
+    --lip-color: var(--sunk);
+    --light: #8d7f9b;
+  }
+}
+.play:disabled {
+  --light: #0000;
+  filter: saturate(0.2) brightness(0.55);
+  scale: 1;
+  .sheen {
+    display: none;
   }
 }
 .glow {

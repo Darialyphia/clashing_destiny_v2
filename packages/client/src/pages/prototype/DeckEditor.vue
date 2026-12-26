@@ -1,27 +1,19 @@
 <script setup lang="ts">
-import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
+import { Icon } from '@iconify/vue';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
-import {
-  CARD_SKINS,
-  DEFAULT_CARD_SKIN
-} from '@game/engine/src/card/card-skins';
-import {
-  DEFAULT_FOIL_EFFECT,
-  FOIL_EFFECTS
-} from '@game/engine/src/card/foil-effects';
-import { CARD_SKIN_DISPLAY } from '@/card/card-skin-display';
+import { getFoilEffect } from '@game/engine/src/card/foil-effects';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import CardStrip from './CardStrip.vue';
+import DeckBox from './DeckBox.vue';
 import { LOCATION_COUNT, MAIN_DECK_SIZE } from './prototypeCollection';
-import { foilOfferId, skinOfferId } from './prototypeData';
 import { centerOf, usePrototype } from './usePrototype';
 
 /** The deck being edited: its cards, its mana curve and its looks. Every change is kept at once. */
-const { scale, collection, openOffer, playSound, fx, shake, inspect } =
-  usePrototype();
-const { builder, editedDeck, deckCount, decks, skins, foils } = collection;
+const emit = defineEmits<{ showLocations: [] }>();
+const { scale, collection, playSound, fx, shake, inspect } = usePrototype();
+const { builder, editedDeck, deckCount, decks, openLook } = collection;
 
-const tab = ref<'cards' | 'looks'>('cards');
 const cards = computed(() => builder.value.mainDeckCards);
 
 // --- mana curve
@@ -52,38 +44,9 @@ const showPreview = (card: DeckCard, event: PointerEvent) => {
   if (event.pointerType === 'mouse') preview.value = card;
 };
 
-// --- looks
-const skinId = computed(
-  () => builder.value.deck.cardSkinId ?? DEFAULT_CARD_SKIN.id
-);
-const foilId = computed(
-  () => builder.value.deck.foilEffectId ?? DEFAULT_FOIL_EFFECT.id
-);
-const pickSkin = (id: (typeof CARD_SKINS)[keyof typeof CARD_SKINS]['id']) => {
-  if (!skins.has(id)) return openOffer(skinOfferId(id));
-  builder.value.setCardSkin(id);
-  playSound('valid-drop');
-};
-const pickFoil = (
-  id: (typeof FOIL_EFFECTS)[keyof typeof FOIL_EFFECTS]['id']
-) => {
-  if (!foils.has(id)) return openOffer(foilOfferId(id));
-  builder.value.setFoilEffect(id);
-  playSound('valid-drop');
-};
-const covers = computed(() => {
-  const minions = new Map<string, CardBlueprint>();
-  for (const { blueprint } of cards.value) {
-    if (blueprint.kind === CARD_KINDS.MINION) {
-      minions.set(blueprint.id, blueprint);
-    }
-  }
-  return [...minions.values()];
-});
-const pickCover = (id: string) => {
-  builder.value.setCover(id);
-  playSound('valid-drop');
-};
+// --- the effect of a foil card: its own, or the one of the deck
+const effectOf = (card: DeckCard) =>
+  getFoilEffect(builder.value.getCardFoilEffectId(card.meta.cardId));
 
 // --- the deck becomes ready
 const doneButton = useTemplateRef('doneButton');
@@ -124,10 +87,14 @@ const isDeleting = ref(false);
         <strong>{{ deckCount.main }}</strong>
         /{{ MAIN_DECK_SIZE }} cards
       </span>
-      <span :class="{ 'is-full': deckCount.locations === LOCATION_COUNT }">
+      <button
+        :class="{ 'is-full': deckCount.locations === LOCATION_COUNT }"
+        title="Show the locations"
+        @click="emit('showLocations')"
+      >
         <strong>{{ deckCount.locations }}</strong>
         /{{ LOCATION_COUNT }} locations
-      </span>
+      </button>
     </p>
 
     <ol class="curve" aria-label="Cards by mana cost">
@@ -138,17 +105,16 @@ const isDeleting = ref(false);
       </li>
     </ol>
 
-    <div class="tabs">
-      <button :aria-pressed="tab === 'cards'" @click="tab = 'cards'">
-        Cards
-      </button>
-      <button :aria-pressed="tab === 'looks'" @click="tab = 'looks'">
-        Looks
-      </button>
-    </div>
+    <button class="look" @click="openLook(editedDeck.id)">
+      <span class="look-box"><DeckBox :deck="editedDeck" :size="1.1" /></span>
+      <span class="look-text">
+        <strong>Customize look</strong>
+        <small>Cover, card skin, foil effects</small>
+      </span>
+      <span class="brush i-mdi-brush" />
+    </button>
 
     <TransitionGroup
-      v-if="tab === 'cards'"
       id="proto-deck-list"
       tag="ul"
       name="row"
@@ -177,59 +143,22 @@ const isDeleting = ref(false);
           <!-- the key plays the bump again on every change -->
           <span :key="card.copies" class="copies">×{{ card.copies }}</span>
         </button>
+        <button
+          v-if="card.meta.isFoil"
+          class="effect"
+          :class="{ 'is-inherited': !card.meta.foilEffectId }"
+          :style="{ color: FOIL_EFFECT_DISPLAY[effectOf(card).id].color }"
+          :aria-label="`Foil effect of ${card.blueprint.name}: ${effectOf(card).name}`"
+          :title="`Foil effect: ${effectOf(card).name}`"
+          @click="openLook(editedDeck.id, card.meta.cardId)"
+        >
+          <Icon :icon="FOIL_EFFECT_DISPLAY[effectOf(card).id].icon" />
+        </button>
       </li>
       <li v-if="!cards.length" key="empty" class="empty">
         Click a card to add it. Click it here to take it out.
       </li>
     </TransitionGroup>
-
-    <div v-else class="looks scroll">
-      <h3>Card skin</h3>
-      <div class="skins" :style="{ '--pixel-scale': 0.92 * scale }">
-        <button
-          v-for="skin in CARD_SKINS"
-          :key="skin.id"
-          :aria-pressed="skinId === skin.id"
-          :class="{ 'is-locked': !skins.has(skin.id) }"
-          @click="pickSkin(skin.id)"
-        >
-          <BlueprintCard
-            :blueprint="CARD_SKIN_DISPLAY[skin.id].showcase"
-            :card-skin-id="skin.id"
-            :is-tilt-enabled="false"
-          />
-          {{ skins.has(skin.id) ? skin.name : 'In the shop' }}
-        </button>
-      </div>
-      <h3>Foil effect</h3>
-      <div class="foils">
-        <button
-          v-for="foil in FOIL_EFFECTS"
-          :key="foil.id"
-          :aria-pressed="foilId === foil.id"
-          :class="{ 'is-locked': !foils.has(foil.id) }"
-          @click="pickFoil(foil.id)"
-        >
-          {{ foil.id === 'crystal' ? 'Crystal' : foil.name }}
-          <small v-if="!foils.has(foil.id)">In the shop</small>
-        </button>
-      </div>
-      <template v-if="covers.length">
-        <h3>Champion</h3>
-        <div class="covers">
-          <button
-            v-for="cover in covers"
-            :key="cover.id"
-            :aria-label="cover.name"
-            :title="cover.name"
-            :aria-pressed="editedDeck.coverId === cover.id"
-            @click="pickCover(cover.id)"
-          >
-            <CardStrip :card="cover" :size="1.5" />
-          </button>
-        </div>
-      </template>
-    </div>
 
     <footer>
       <p :class="{ 'is-ready': !editedDeck.missing }">
@@ -275,8 +204,8 @@ const isDeleting = ref(false);
       >
         <BlueprintCard
           :blueprint="preview.blueprint"
-          :card-skin-id="skinId"
-          :foil-effect-id="foilId"
+          :card-skin-id="editedDeck.skinId"
+          :foil-effect-id="effectOf(preview).id"
           :deck-faction-id="builder.factionId"
           :is-tilt-enabled="false"
           v-bind="{ 'is-foil': preview.meta.isFoil }"
@@ -288,10 +217,17 @@ const isDeleting = ref(false);
 
 <style scoped lang="postcss">
 .deck-editor {
-  --frame-line: linear-gradient(var(--accent), #6f78a880 40%);
+  --frame-line: linear-gradient(
+    var(--accent),
+    rgb(from var(--line) r g b / 0.5) 40%
+  );
   --frame-fill: linear-gradient(
-    color-mix(in srgb, var(--accent) 20%, #12172efa),
-    #10142af7 14rem
+    color-mix(
+      in srgb,
+      var(--accent) 20%,
+      rgb(from var(--surface) r g b / 0.98)
+    ),
+    rgb(from var(--surface) r g b / 0.97) 14rem
   );
   position: relative;
   isolation: isolate;
@@ -314,7 +250,7 @@ const isDeleting = ref(false);
     background: #ffffff12;
   }
   &:focus {
-    background: #050714a6;
+    background: rgb(from var(--ink) r g b / 0.65);
   }
 }
 .counts {
@@ -322,11 +258,16 @@ const isDeleting = ref(false);
   justify-content: space-between;
   padding: 0.6rem 0.5rem 0;
   font-size: 1.1rem;
-  color: #cfd3ea;
+  color: var(--soft);
   font-variant-numeric: tabular-nums;
   strong {
     font-size: 1.35rem;
     color: var(--bone);
+  }
+  button:hover {
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
   .is-full,
   .is-full strong {
@@ -360,7 +301,7 @@ const isDeleting = ref(false);
     transform-origin: 50% 100%;
     background: linear-gradient(
       var(--accent),
-      color-mix(in srgb, var(--accent) 45%, #12172e)
+      color-mix(in srgb, var(--accent) 45%, var(--surface))
     );
     transition: transform 0.6s var(--spring);
   }
@@ -369,40 +310,77 @@ const isDeleting = ref(false);
   }
 }
 
-.tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.look {
+  position: relative;
   flex: none;
-  button {
-    padding: 0.55rem;
-    font-size: 1.15rem;
-    font-weight: 700;
-    text-align: center;
-    color: var(--mute);
-    border-bottom: 0.16rem solid #ffffff24;
-    &:hover {
-      color: white;
-    }
-    &[aria-pressed='true'] {
-      color: white;
-      border-color: var(--accent);
-    }
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 4.8rem;
+  margin-bottom: 0.4rem;
+  padding-right: 1.1rem;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 0.12rem var(--line);
+  strong {
+    display: block;
+    font: 700 1.5rem/1.1 var(--display);
+  }
+  small {
+    font-size: 1rem;
+    color: var(--soft);
+  }
+  .brush {
+    flex: none;
+    margin-left: auto;
+    font-size: 1.7rem;
+    color: var(--gold);
+  }
+  &:hover {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 0.12rem var(--gold);
   }
 }
-
-.rows,
-.looks {
+/* only the top of the box, where the cover is */
+.look-box {
+  overflow: hidden;
+  width: 7.8rem;
+  height: 100%;
+}
+.rows {
+  position: relative;
   flex: 1;
   min-height: 0;
   margin: 0 -0.4rem;
   padding: 0.7rem 0.4rem;
-}
-.rows {
-  position: relative;
   overflow-x: hidden;
   list-style: none;
+  > li {
+    position: relative;
+  }
   > li + li {
     margin-top: 0.25rem;
+  }
+}
+.effect {
+  position: absolute;
+  z-index: 2;
+  right: 3.1rem;
+  top: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.95rem;
+  height: 1.95rem;
+  padding: 0;
+  font-size: 1.3rem;
+  background: var(--ink);
+  box-shadow: 0 0 0 0.1rem currentColor;
+  transition: scale 0.4s var(--spring);
+  /* it has the effect of the deck, not one of its own */
+  &.is-inherited:not(:hover) {
+    opacity: 0.65;
+  }
+  &:hover {
+    scale: 1.2;
   }
 }
 .row {
@@ -415,9 +393,9 @@ const isDeleting = ref(false);
   padding: 0 0.7rem 0 0.35rem;
   font-size: 1.1rem;
   font-weight: 700;
-  background: linear-gradient(90deg, #2c3363, #1a2044);
+  background: linear-gradient(90deg, var(--raised), var(--surface));
   &:hover {
-    background: linear-gradient(90deg, #5a2c4a, #1a2044);
+    background: linear-gradient(90deg, #5a2c4a, var(--surface));
   }
 }
 .row .cost {
@@ -443,7 +421,7 @@ const isDeleting = ref(false);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-shadow: 0 0.08rem 0.3rem #0a0d1c;
+  text-shadow: 0 0.08rem 0.3rem var(--ink);
   &.is-foil-copy {
     background: linear-gradient(100deg, #9ff5ff, #ffd0f0, #ffe9a8, #9ff5ff) 0 /
       200%;
@@ -498,90 +476,6 @@ const isDeleting = ref(false);
 .row-leave-active {
   position: absolute;
   inset-inline: 0.4rem;
-}
-
-.looks {
-  h3 {
-    margin: 0.7rem 0 0.8rem;
-    font-size: 1.5rem;
-    &:not(:first-child) {
-      margin-top: 1.6rem;
-    }
-  }
-  button[aria-pressed='true'] {
-    color: var(--cyan);
-  }
-  .is-locked {
-    color: var(--mute);
-  }
-}
-.skins {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  justify-items: center;
-  button {
-    display: grid;
-    justify-items: center;
-    gap: 0.4rem;
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.15;
-    text-align: center;
-    align-content: start;
-    transition: translate 0.4s var(--spring);
-    &:hover {
-      translate: 0 -0.3rem;
-    }
-    > :deep(:first-child) {
-      transition: filter 0.2s;
-    }
-    &[aria-pressed='true'] > :deep(:first-child) {
-      filter: drop-shadow(0 0 0.5rem var(--cyan));
-    }
-    &.is-locked > :deep(:first-child) {
-      filter: brightness(0.55);
-    }
-  }
-}
-.foils {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  button {
-    padding: 0.5rem 0.9rem;
-    font-weight: 700;
-    background: #ffffff17;
-    &:hover {
-      background: #ffffff2e;
-    }
-    &[aria-pressed='true'] {
-      color: var(--ink);
-      background: var(--cyan);
-    }
-  }
-  small {
-    display: block;
-    font-weight: 400;
-  }
-}
-.covers {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.4rem;
-  button {
-    background: #ffffff12;
-    outline: 0.16rem solid #0000;
-    > * {
-      height: 4.4rem;
-    }
-    &:hover {
-      background: #ffffff2e;
-    }
-    &[aria-pressed='true'] {
-      background: color-mix(in srgb, var(--accent) 40%, #12172e);
-      outline-color: var(--accent);
-    }
-  }
 }
 
 footer {
@@ -642,7 +536,7 @@ footer {
   top: 50%;
   translate: 0 -50%;
   pointer-events: none;
-  filter: drop-shadow(0 1.5rem 2rem #050714);
+  filter: drop-shadow(0 1.5rem 2rem var(--ink));
 }
 .preview-enter-active {
   transition:

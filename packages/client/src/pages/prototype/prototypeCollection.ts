@@ -12,7 +12,7 @@ import { premadeDecks } from '@game/api/src/convex/deck/premadeDecks';
 import { defaultConfig } from '@game/engine/src/config';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { CARD_KINDS, RARITIES } from '@game/engine/src/card/card.enums';
-import type { CardSkinId } from '@game/engine/src/card/card-skins';
+import { getCardSkin, type CardSkinId } from '@game/engine/src/card/card-skins';
 import type { FoilEffectId } from '@game/engine/src/card/foil-effects';
 import {
   FACTION_IDS,
@@ -39,6 +39,7 @@ import { getDeckCover } from '@/card/deck-cover';
 export type PoolCard = CardBlueprint & {
   factionId?: FactionId | null;
   manaCost?: number;
+  manaSupply?: number;
 };
 
 const factionRank = (card: PoolCard) =>
@@ -116,11 +117,13 @@ export type Deck = {
   /** the card shown on the deck, and its sprite */
   coverId: string;
   champion: string;
+  skinId: CardSkinId;
   /** what keeps it from being played, null when it is ready */
   missing: string | null;
 };
 
-const cardId = (id: string, isFoil: boolean) =>
+/** the regular and the foil version of a card are separate cards of a deck */
+export const cardId = (id: string, isFoil: boolean) =>
   (isFoil ? `${id}-foil` : id) as CardId;
 const makeDeck = (
   id: string,
@@ -142,26 +145,55 @@ const makeDeck = (
   }))
 });
 
+export const findPremadeDeck = (id: string) =>
+  premadeDecks.find(deck => deck.id === id)!;
+
 const DECK_NAMES: Record<string, string> = {
   LYONAR: 'Dawn Vigil',
   SONGHAI: 'Thousand Cuts',
   VETRUVIAN: 'Buried Suns',
   ABYSSIAN: 'Blightmarch'
 };
+/** variations on the starters: a player who has been around for a while has a lot of decks */
+const MORE_DECKS: { name: string; faction: string; skin?: CardSkinId }[] = [
+  { name: 'Holy Rush', faction: 'LYONAR' },
+  { name: 'Shadow Step', faction: 'SONGHAI', skin: 'hollow-tree' },
+  { name: 'Sand and Glass', faction: 'VETRUVIAN' },
+  { name: 'Night Harvest', faction: 'ABYSSIAN' },
+  { name: 'Shield Wall', faction: 'LYONAR', skin: 'hollow-tree' },
+  { name: 'Red Lotus', faction: 'SONGHAI' },
+  { name: 'Obelisk Row', faction: 'VETRUVIAN', skin: 'hollow-tree' },
+  { name: 'Wraith Choir', faction: 'ABYSSIAN', skin: 'hollow-tree' },
+  { name: 'Sunforged', faction: 'LYONAR' },
+  { name: 'Backstab Club', faction: 'SONGHAI' },
+  { name: 'Dervish Storm', faction: 'VETRUVIAN' },
+  { name: 'Slow Rot', faction: 'ABYSSIAN' }
+];
 const makeInitialDecks = () => {
   const starters = premadeDecks.map(({ id, factionId, mainDeck, ...deck }) => ({
     ...makeDeck(
       id,
       DECK_NAMES[factionId],
       factionId,
-      // one foil to show off
-      mainDeck.map(card => ({
+      // a few foils to show off
+      mainDeck.map((card, index) => ({
         ...card,
-        isFoil: card.blueprintId === deck.coverBlueprintId
+        isFoil: card.blueprintId === deck.coverBlueprintId || index % 7 === 2
       }))
     ),
     coverBlueprintId: deck.coverBlueprintId
   }));
+  const variations = MORE_DECKS.map(({ name, faction, skin }, index) => {
+    const { mainDeck } = premadeDecks.find(deck => deck.factionId === faction)!;
+    const minions = mainDeck.filter(({ blueprintId }) =>
+      minionSprite(poolById[blueprintId])
+    );
+    return {
+      ...makeDeck(`more-${index}`, name, faction as DeckFactionId, mainDeck),
+      coverBlueprintId: minions[(index * 5 + 3) % minions.length].blueprintId,
+      cardSkinId: skin ?? null
+    };
+  });
   // left unfinished, for the player to complete
   const magmar = POOL.filter(card => card.factionId === FACTION_IDS.MAGMAR);
   const unfinished = makeDeck('magmar', 'Endless Hunger', FACTION_IDS.MAGMAR, [
@@ -175,7 +207,7 @@ const makeInitialDecks = () => {
       .map(card => ({ blueprintId: card.id, copies: 1 }))
   ]);
   unfinished.coverBlueprintId = 'vaath-the-immortal';
-  return [...starters, unfinished];
+  return [...starters, unfinished, ...variations];
 };
 
 type Copies = { regular: number; foil: number };
@@ -207,6 +239,10 @@ const makeInitialCopies = (decks: DeckBuilderDeck[]) => {
   }
   return copies;
 };
+
+/** bought before the prototype starts */
+export const OWNED_SKINS: CardSkinId[] = ['hollow-tree'];
+export const OWNED_FOILS: FoilEffectId[] = ['storm', 'blaze'];
 
 export const createCollection = (wallet: { shards: number }) => {
   const validator = new StandardDeckValidator<DeckBuilderCardMeta>({
@@ -252,6 +288,7 @@ export const createCollection = (wallet: { shards: number }) => {
         accent,
         coverId: sprite ? cover.id : champion,
         champion: sprite || champion,
+        skinId: getCardSkin(deck.cardSkinId).id,
         missing: describeMissing(deck)
       };
     })
@@ -298,9 +335,24 @@ export const createCollection = (wallet: { shards: number }) => {
     return true;
   };
 
+  // --- gifts
+  const receiveCards = (id: string, isFoil: boolean, count: number) => {
+    copies[id][isFoil ? 'foil' : 'regular'] += count;
+  };
+  const receiveDeck = (deckId: string) => {
+    const gift = findPremadeDeck(deckId);
+    for (const { blueprintId, copies } of gift.mainDeck) {
+      receiveCards(blueprintId, false, copies);
+    }
+    savedDecks.value.push({
+      ...makeDeck(`gift-${deckId}`, gift.name, gift.factionId, gift.mainDeck),
+      coverBlueprintId: gift.coverBlueprintId
+    });
+  };
+
   // --- cosmetics: the default ones come with the game
-  const skins = reactive(new Set<CardSkinId>(['default']));
-  const foils = reactive(new Set<FoilEffectId>(['crystal']));
+  const skins = reactive(new Set<CardSkinId>(['default', ...OWNED_SKINS]));
+  const foils = reactive(new Set<FoilEffectId>(['crystal', ...OWNED_FOILS]));
 
   // --- the deck being edited: the builder works on the saved deck itself, there is nothing to save
   const editedId = ref<string | null>(null);
@@ -313,9 +365,28 @@ export const createCollection = (wallet: { shards: number }) => {
   );
   const deckCount = computed(() => countCards(builder.value.deck));
 
-  const editDeck = (id: string) => {
+  const load = (id: string) =>
     builder.value.loadDeck(savedDecks.value.find(deck => deck.id === id)!);
+  const editDeck = (id: string) => {
+    load(id);
     editedId.value = id;
+  };
+
+  // --- the look of a deck: on its own, or on top of the editor
+  const look = ref<{
+    deckId: string;
+    /** the foil card whose effect is being chosen, null for the deck's own look */
+    cardId: string | null;
+  } | null>(null);
+  const lookDeck = computed(
+    () => decks.value.find(({ id }) => id === look.value?.deckId) ?? null
+  );
+  const openLook = (deckId: string, cardId: string | null = null) => {
+    load(deckId);
+    look.value = { deckId, cardId };
+  };
+  const closeLook = () => {
+    look.value = null;
   };
   const stopEditing = () => {
     editedId.value = null;
@@ -376,6 +447,8 @@ export const createCollection = (wallet: { shards: number }) => {
     disenchant,
     canUpgradeToFoil,
     upgradeToFoil,
+    receiveCards,
+    receiveDeck,
     skins,
     foils,
     builder,
@@ -383,6 +456,10 @@ export const createCollection = (wallet: { shards: number }) => {
     editedDeck,
     deckCount,
     editDeck,
+    look,
+    lookDeck,
+    openLook,
+    closeLook,
     stopEditing,
     createDeck,
     deleteDeck,

@@ -83,7 +83,7 @@ li {
     z-index: -1;
     background: repeating-linear-gradient(
       90deg,
-      #6f78a8 0 0.8rem,
+      var(--line) 0 0.8rem,
       #0000 0.8rem 1.6rem
     );
   }
@@ -115,7 +115,7 @@ li {
   }
   strong {
     font: 700 1.9rem/1.1 var(--display);
-    text-shadow: 0 0.12rem 0.5rem #0a0d1c;
+    text-shadow: 0 0.12rem 0.5rem var(--ink);
   }
   small {
     font-size: 1.05rem;
@@ -152,7 +152,7 @@ li {
     background: var(--cyan);
   }
   .is-locked & {
-    background: #6f78a8;
+    background: var(--line);
   }
 }
 .is-current small {
@@ -170,7 +170,7 @@ li {
   }
   p {
     font-size: 1.25rem;
-    color: #dfe2f3;
+    color: var(--soft);
   }
 }
 .actions {

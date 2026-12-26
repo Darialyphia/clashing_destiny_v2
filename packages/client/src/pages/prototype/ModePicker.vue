@@ -103,12 +103,12 @@ button {
   background: var(--ink);
   box-shadow:
     inset 0 0 0 0.16rem #f0d29a66,
-    0 1rem 2.5rem #05071499;
+    0 1rem 2.5rem rgb(from var(--ink) r g b / 0.6);
   transition: box-shadow 0.25s;
   li:hover & {
     box-shadow:
       inset 0 0 0 0.16rem var(--gold),
-      0 1rem 2.5rem #05071499;
+      0 1rem 2.5rem rgb(from var(--ink) r g b / 0.6);
   }
   .is-selected & {
     box-shadow:
@@ -142,7 +142,11 @@ button {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(#0a0d1c33, #0a0d1c00 40%, #0a0d1ce6 82%);
+    background: linear-gradient(
+      rgb(from var(--ink) r g b / 0.2),
+      rgb(from var(--ink) r g b / 0) 40%,
+      rgb(from var(--ink) r g b / 0.9) 82%
+    );
   }
 }
 
@@ -159,7 +163,7 @@ button {
   strong {
     font: 700 2.5rem/1 var(--display);
     white-space: nowrap;
-    text-shadow: 0 0.15rem 0.6rem #0a0d1c;
+    text-shadow: 0 0.15rem 0.6rem var(--ink);
   }
 }
 .duel {
@@ -189,7 +193,7 @@ button {
   grid-template-rows: 0fr;
   opacity: 0;
   font-size: 1.15rem;
-  color: #dfe2f3;
+  color: var(--soft);
   transition:
     grid-template-rows 0.4s var(--ease-out-3),
     opacity 0.25s;

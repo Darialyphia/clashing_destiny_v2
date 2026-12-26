@@ -13,6 +13,8 @@ import HomeSection from './HomeSection.vue';
 import CollectionSection from './CollectionSection.vue';
 import ShopSection from './ShopSection.vue';
 import LearnSection from './LearnSection.vue';
+import GiftsSection from './GiftsSection.vue';
+import LobbySection from './LobbySection.vue';
 
 const proto = providePrototype();
 const {
@@ -33,7 +35,9 @@ const sections = {
   home: HomeSection,
   collection: CollectionSection,
   shop: ShopSection,
-  learn: LearnSection
+  learn: LearnSection,
+  gifts: GiftsSection,
+  lobbies: LobbySection
 };
 
 const sceneRef = useTemplateRef('scene');

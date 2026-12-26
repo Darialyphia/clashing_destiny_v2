@@ -319,7 +319,10 @@ const strike = () => {
   justify-content: center;
   gap: 5rem;
   padding: 5rem 8rem 0 0;
-  background: radial-gradient(#262d57e6, #0a0d1cf7 75%);
+  background: radial-gradient(
+    rgb(from var(--raised) r g b / 0.9),
+    rgb(from var(--ink) r g b / 0.97) 75%
+  );
 }
 .card-entrance {
   animation: pull-out 0.7s var(--spring);
@@ -381,7 +384,7 @@ h2 {
 .effect-note {
   margin-top: 0.8rem;
   font-size: 1.1rem;
-  color: #cfd3ea;
+  color: var(--soft);
   button {
     color: var(--cyan);
     text-decoration: underline;
@@ -402,7 +405,7 @@ h2 {
 }
 .owned {
   font-size: 1.25rem;
-  color: #cfd3ea;
+  color: var(--soft);
   strong {
     font-size: 1.7rem;
     color: var(--bone);

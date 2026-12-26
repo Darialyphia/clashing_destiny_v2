@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import gsap from 'gsap';
+import { useLocalStorage } from '@vueuse/core';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
-import {
-  FACTION_IDS,
-  FACTIONS,
-  type FactionId
-} from '@game/engine/src/card/factions/factions';
+import { FACTION_IDS, FACTIONS } from '@game/engine/src/card/factions/factions';
 import { assets } from '@/assets';
+import CardFilterDetails from './CardFilterDetails.vue';
+import { createCardFilters } from './cardFilters';
 import CardInspector from './CardInspector.vue';
 import CardTile from './CardTile.vue';
 import DeckEditor from './DeckEditor.vue';
+import DeckLook from './DeckLook.vue';
 import PixelSprite from './PixelSprite.vue';
 import {
+  cardId,
   craftCost,
   DECK_FACTIONS,
   maxCopies,
@@ -46,8 +47,13 @@ const cardScale = computed(() => (isCompact.value ? 1 : 1.5));
 const crests = Object.values(FACTIONS).filter(faction =>
   POOL.some(card => card.factionId === faction.id)
 );
-const factionIds = ref<FactionId[]>([]);
-const isLocations = ref(false);
+const filters = createCardFilters();
+const { picked, isPicked, detailCount } = filters;
+// phones have little room above the cards
+const areDetailsShown = useLocalStorage(
+  'prototype-card-filters',
+  !isCompact.value
+);
 const isMissing = ref(false);
 const isFoil = ref(false);
 const search = ref('');
@@ -60,37 +66,23 @@ const cards = computed(() => {
       return false;
     }
     if (isMissing.value && ownedCopies(card, isFoil.value) > 0) return false;
-    // locations have no faction
-    if (isLocations.value) return card.kind === CARD_KINDS.LOCATION;
-    return (
-      !factionIds.value.length ||
-      (!!card.factionId && factionIds.value.includes(card.factionId))
+    return filters.matches(
+      card,
+      isEditing.value ? builder.value.factionId : null
     );
   });
 });
 // remounts the grid, so that the cards are dealt again
 const gridKey = computed(() =>
   [
-    factionIds.value,
+    ...Object.values(picked),
     collectionFilter.value,
-    isLocations.value,
     isMissing.value,
     isFoil.value
   ].join('-')
 );
 
-const toggleFaction = (id: FactionId) => {
-  isLocations.value = false;
-  factionIds.value = factionIds.value.includes(id)
-    ? factionIds.value.filter(other => other !== id)
-    : [...factionIds.value, id];
-};
 const toggles = [
-  {
-    label: 'Locations',
-    isOn: isLocations,
-    toggle: () => (isLocations.value = !isLocations.value)
-  },
   {
     label: 'New',
     isOn: computed(() => collectionFilter.value === 'new'),
@@ -116,13 +108,33 @@ watch(
   () => editedDeck.value?.id,
   id => {
     const { factionId } = builder.value;
-    factionIds.value = id && factionId ? [factionId, FACTION_IDS.NEUTRAL] : [];
-    isLocations.value = false;
+    picked.factionIds = id && factionId ? [factionId, FACTION_IDS.NEUTRAL] : [];
+    filters.clearDetails();
     isMissing.value = false;
   },
   // the shop opens a deck before this page exists
   { immediate: true }
 );
+const showLocations = () => {
+  filters.clearDetails();
+  picked.kinds = [CARD_KINDS.LOCATION];
+};
+
+// --- the list of decks
+const deckSearch = ref('');
+const shownDecks = computed(() => {
+  const query = deckSearch.value.trim().toLowerCase();
+  return decks.value
+    .map((deck, index) => ({ deck, index }))
+    .filter(({ deck }) => deck.name.toLowerCase().includes(query));
+});
+const deckList = useTemplateRef('deckList');
+// also when the list comes back after the editor
+watch(deckList, list => {
+  list
+    ?.querySelector('.is-selected')
+    ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+});
 const isChoosingFaction = ref(false);
 const startDeck = (id: (typeof DECK_FACTIONS)[number]['id']) => {
   isChoosingFaction.value = false;
@@ -215,21 +227,30 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="collection">
+  <main class="collection" :class="{ 'is-customizing': collection.look.value }">
     <div class="filters" data-in>
       <button
         v-for="faction in crests"
         :key="faction.id"
         class="crest"
         :aria-label="faction.name"
-        :aria-pressed="factionIds.includes(faction.id)"
+        :aria-pressed="isPicked('factionIds', faction.id)"
         :title="faction.name"
-        @click="toggleFaction(faction.id)"
+        @click="filters.toggle('factionIds', faction.id)"
       >
         <img
           :src="assets[`ui/faction-crest-${faction.id.toLowerCase()}`].path"
           alt=""
         />
+      </button>
+      <button
+        class="more"
+        :aria-expanded="areDetailsShown"
+        @click="areDetailsShown = !areDetailsShown"
+      >
+        <span class="i-mdi-tune-variant" />
+        Filters
+        <em v-if="detailCount">{{ detailCount }}</em>
       </button>
       <div class="toggles">
         <button
@@ -248,6 +269,11 @@ onBeforeUnmount(() => {
         aria-label="Search a card"
       />
       <span class="count">{{ cards.length }} cards</span>
+      <CardFilterDetails
+        v-if="areDetailsShown"
+        :filters="filters"
+        class="filter-details"
+      />
     </div>
 
     <ul
@@ -264,7 +290,11 @@ onBeforeUnmount(() => {
           :card="card"
           :is-foil="isFoil"
           :skin-id="(isEditing && builder.deck.cardSkinId) || undefined"
-          :foil-effect-id="isEditing ? builder.deck.foilEffectId : null"
+          :foil-effect-id="
+            isEditing
+              ? builder.getCardFoilEffectId(cardId(card.id, true))
+              : null
+          "
           :deck-faction-id="isEditing ? builder.factionId : null"
           :is-missing="ownedCopies(card, isFoil) === 0"
           :is-spent="isSpent(card)"
@@ -302,12 +332,48 @@ onBeforeUnmount(() => {
     </ul>
 
     <aside data-in="right">
-      <DeckEditor v-if="isEditing" :key="editedDeck?.id" />
+      <DeckEditor
+        v-if="isEditing"
+        :key="editedDeck?.id"
+        @show-locations="showLocations"
+      />
       <template v-else>
-        <h2>Your decks</h2>
-        <ul class="decks scroll">
+        <header class="decks-header">
+          <h2>Your decks</h2>
+          <button
+            class="create"
+            :aria-expanded="isChoosingFaction"
+            @click="isChoosingFaction = !isChoosingFaction"
+          >
+            {{ isChoosingFaction ? 'Cancel' : 'New deck' }}
+          </button>
+        </header>
+        <div v-if="isChoosingFaction" class="choice">
+          <button
+            v-for="faction in DECK_FACTIONS"
+            :key="faction.id"
+            class="crest"
+            :aria-label="`New ${faction.name} deck`"
+            :title="faction.name"
+            @click="startDeck(faction.id)"
+          >
+            <img
+              :src="assets[`ui/faction-crest-${faction.id.toLowerCase()}`].path"
+              alt=""
+            />
+          </button>
+        </div>
+        <input
+          v-else-if="decks.length > 6"
+          v-model="deckSearch"
+          class="deck-search"
+          type="search"
+          placeholder="Search a deck"
+          aria-label="Search a deck"
+        />
+        <ul ref="deckList" class="decks scroll">
           <li
-            v-for="(deck, index) in decks"
+            v-for="{ deck, index } in shownDecks"
             :key="deck.id"
             :class="{ 'is-selected': deckIndex === index }"
             :style="{ '--accent': deck.accent }"
@@ -335,6 +401,14 @@ onBeforeUnmount(() => {
               </span>
             </button>
             <button
+              class="edit is-look"
+              :aria-label="`Customize the look of ${deck.name}`"
+              title="Customize look"
+              @click="collection.openLook(deck.id)"
+            >
+              <span class="i-mdi-brush" />
+            </button>
+            <button
               class="edit"
               :aria-label="`Edit ${deck.name}`"
               @click="collection.editDeck(deck.id)"
@@ -342,28 +416,7 @@ onBeforeUnmount(() => {
               Edit
             </button>
           </li>
-          <li class="new-deck">
-            <div v-if="isChoosingFaction" class="choice">
-              <button
-                v-for="faction in DECK_FACTIONS"
-                :key="faction.id"
-                class="crest"
-                :aria-label="`New ${faction.name} deck`"
-                :title="faction.name"
-                @click="startDeck(faction.id)"
-              >
-                <img
-                  :src="
-                    assets[`ui/faction-crest-${faction.id.toLowerCase()}`].path
-                  "
-                  alt=""
-                />
-              </button>
-            </div>
-            <button v-else class="create" @click="isChoosingFaction = true">
-              New deck
-            </button>
-          </li>
+          <li v-if="!shownDecks.length" class="no-deck">No deck matches.</li>
         </ul>
       </template>
     </aside>
@@ -377,6 +430,13 @@ onBeforeUnmount(() => {
         @close="inspected = null"
       />
     </Transition>
+    <Transition name="inspector">
+      <DeckLook
+        v-if="collection.look.value"
+        v-bind="collection.look.value"
+        @close="collection.closeLook()"
+      />
+    </Transition>
   </main>
 </template>
 
@@ -387,10 +447,15 @@ onBeforeUnmount(() => {
   grid-template-rows: auto 1fr;
   column-gap: 2.5rem;
   padding: 7rem 3rem 0;
+  /* the look of a deck covers the Play button */
+  &.is-customizing {
+    z-index: 25;
+  }
 }
 
 .filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   padding-bottom: 1rem;
@@ -415,19 +480,44 @@ onBeforeUnmount(() => {
     filter: drop-shadow(0 0 0.6rem var(--cyan));
   }
 }
+.filter-details {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+.more {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: 0.8rem;
+  em {
+    padding: 0.05rem 0.45rem;
+    font-size: 0.95rem;
+    font-style: normal;
+    font-weight: 900;
+    color: var(--ink);
+    background: var(--cyan);
+  }
+  &[aria-expanded='true'] {
+    color: var(--cyan);
+  }
+}
 .toggles {
   display: flex;
   gap: 0.35rem;
-  margin-left: 0.8rem;
+}
+.more,
+.toggles button {
+  padding: 0.6rem 0.9rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--surface);
+  &:hover {
+    background: var(--raised);
+  }
+}
+.toggles {
   button {
-    padding: 0.6rem 0.9rem;
-    font-size: 1.1rem;
-    font-weight: 700;
-    white-space: nowrap;
-    background: #ffffff14;
-    &:hover {
-      background: #ffffff29;
-    }
     &[aria-pressed='true'] {
       color: var(--ink);
       background: var(--cyan);
@@ -441,8 +531,8 @@ input {
   padding: 0.7rem 1rem;
   font-size: 1.1rem;
   color: var(--bone);
-  background: #050714a6;
-  border: 0.1rem solid #6f78a8;
+  background: rgb(from var(--ink) r g b / 0.65);
+  border: 0.1rem solid var(--line);
   &::placeholder {
     color: var(--mute);
   }
@@ -499,7 +589,7 @@ input {
   padding-top: 0.5rem;
   font-size: 1.15rem;
   font-weight: 700;
-  color: #cfd3ea;
+  color: var(--soft);
   font-variant-numeric: tabular-nums;
   img {
     height: 1.5rem;
@@ -538,15 +628,16 @@ aside {
   }
 }
 .decks {
+  position: relative;
   display: grid;
   gap: 0.6rem;
-  max-height: calc(100dvh - 22.5rem);
+  max-height: calc(100dvh - 28rem);
   /* room for the selected deck, which sticks out */
   margin-left: -1.5rem;
   padding: 1rem 0 0.5rem 1.5rem;
   list-style: none;
-  > li {
-    --frame-line: #6f78a880;
+  > li:not(.no-deck) {
+    --frame-line: rgb(from var(--line) r g b / 0.5);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -560,8 +651,8 @@ aside {
       --frame-line: var(--accent);
       --frame-fill: linear-gradient(
         90deg,
-        color-mix(in srgb, var(--accent) 32%, #12172e),
-        #12172e 75%
+        color-mix(in srgb, var(--accent) 32%, var(--surface)),
+        var(--surface) 75%
       );
       translate: -1.25rem;
     }
@@ -598,29 +689,52 @@ aside {
     color: white;
   }
 }
-.decks > .new-deck {
-  height: 4.4rem;
-  .create {
-    width: 100%;
-    font: 700 1.5rem/1 var(--display);
-    text-align: center;
-    border: 0.12rem dashed #aab0d299;
-    &:hover {
-      color: var(--ink);
-      background: var(--gold);
-      border-color: var(--gold);
-    }
+.is-look {
+  display: grid;
+  place-items: center;
+  padding-inline: 0.6rem 0;
+  font-size: 1.5rem;
+}
+.no-deck {
+  padding: 1rem 0;
+  font-size: 1.15rem;
+  color: var(--mute);
+}
+.decks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.create {
+  padding: 0.6rem 1.1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold);
+  transition: scale 0.4s var(--spring);
+  &:hover {
+    scale: 1.05;
   }
-  .choice {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  &[aria-expanded='true'] {
+    color: var(--bone);
+    background: var(--raised);
   }
+}
+.choice {
+  height: 3.8rem;
+  margin-top: 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   .crest {
     opacity: 1;
     animation: proto-in 0.5s var(--spring) backwards;
   }
+}
+.deck-search {
+  width: 100%;
+  height: 3.2rem;
+  margin: 0.7rem 0 0.3rem;
 }
 .portrait {
   position: relative;
@@ -644,7 +758,7 @@ aside {
 
 .is-compact .decks {
   gap: 0.4rem;
-  max-height: calc(100dvh - 24rem);
+  max-height: calc(100dvh - 28.5rem);
   padding-top: 0;
   > li {
     height: 4.4rem;

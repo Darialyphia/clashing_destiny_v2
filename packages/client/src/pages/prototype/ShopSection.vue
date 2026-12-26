@@ -178,7 +178,7 @@ const purchase = async (currency: 'gold' | 'gems') => {
 const equip = () => {
   const { cardSkinId, foilEffectId } = wear(offer.value);
   goTo('collection');
-  collection.editDeck(deck.value.id);
+  collection.openLook(deck.value.id);
   if (cardSkinId) collection.builder.value.setCardSkin(cardSkinId);
   if (foilEffectId) collection.builder.value.setFoilEffect(foilEffectId);
   toast(`${deck.value.name} now uses ${offer.value.name}`);
@@ -356,10 +356,10 @@ const equip = () => {
     font-size: 1.2rem;
     font-weight: 700;
     white-space: nowrap;
-    background: #0a0d1c99;
+    background: rgb(from var(--ink) r g b / 0.6);
     transition: translate 0.4s var(--spring);
     &:hover {
-      background: #262d57;
+      background: var(--raised);
       translate: 0 -0.15rem;
     }
     &[aria-pressed='true'] {
@@ -379,7 +379,7 @@ const equip = () => {
   padding: 0;
   list-style: none;
   button {
-    --frame-line: #6f78a880;
+    --frame-line: rgb(from var(--line) r g b / 0.5);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -409,7 +409,11 @@ const equip = () => {
     }
     &[aria-pressed='true'] {
       --frame-line: linear-gradient(var(--cyan), var(--cyan-deep));
-      --frame-fill: linear-gradient(90deg, #14426a, #12172e 80%);
+      --frame-fill: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--cyan) 22%, var(--surface)),
+        var(--surface) 80%
+      );
       translate: 1.5rem;
     }
   }
@@ -421,7 +425,7 @@ const equip = () => {
     display: block;
     font-size: 1.05rem;
     line-height: 1.3;
-    color: #cfd3ea;
+    color: var(--soft);
   }
   em {
     position: absolute;
@@ -507,8 +511,8 @@ const equip = () => {
   strong {
     font: 900 5.5rem/1 var(--display);
     text-shadow:
-      0 0.3rem 0 #0a0d1c,
-      0 0 1.5rem #0a0d1c;
+      0 0.3rem 0 var(--ink),
+      0 0 1.5rem var(--ink);
   }
   > strong {
     position: absolute;
@@ -583,8 +587,8 @@ const equip = () => {
   gap: 0.5rem;
   button {
     position: relative;
-    background: #0a0d1cb3;
-    outline: 0.16rem solid #6f78a880;
+    background: rgb(from var(--ink) r g b / 0.7);
+    outline: 0.16rem solid rgb(from var(--line) r g b / 0.5);
     transition: translate 0.4s var(--spring);
     .sample-art {
       width: 4.6rem;
@@ -596,7 +600,7 @@ const equip = () => {
     }
     &[aria-pressed='true'] {
       outline-color: var(--cyan);
-      background: #14426a;
+      background: color-mix(in srgb, var(--cyan) 22%, var(--surface));
     }
   }
 }
@@ -606,7 +610,7 @@ const equip = () => {
   font-size: 0.95rem;
   font-weight: 700;
   text-align: center;
-  background: #0a0d1ccc;
+  background: rgb(from var(--ink) r g b / 0.8);
 }
 
 .checkout {

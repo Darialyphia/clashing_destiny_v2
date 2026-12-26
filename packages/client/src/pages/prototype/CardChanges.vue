@@ -180,7 +180,7 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #232a55;
+  background: var(--raised);
   margin-top: 0.15rem;
   button {
     display: flex;
@@ -193,14 +193,14 @@ h3 {
       sans-serif;
     color: var(--gold);
     &:hover {
-      background: #323b75;
+      background: var(--raised);
     }
   }
   small {
     margin-left: auto;
     font-size: 1rem;
     font-weight: 400;
-    color: #cfd3ea;
+    color: var(--soft);
   }
 }
 .chevron {
@@ -230,7 +230,7 @@ li > button {
   flex: none;
   width: 4.6rem;
   height: 4.6rem;
-  background: radial-gradient(#3a4486, #161b38);
+  background: radial-gradient(var(--raised), var(--surface));
   transition: scale 0.4s var(--spring);
 }
 .text {
@@ -241,7 +241,7 @@ li > button {
   column-gap: 0.9rem;
   font-size: 1.05rem;
   line-height: 1.3;
-  color: #cfd3ea;
+  color: var(--soft);
   strong {
     width: 100%;
     font-size: 1.15rem;
@@ -277,7 +277,7 @@ del {
   align-items: center;
   gap: 0.8rem;
   pointer-events: none;
-  filter: drop-shadow(0 1.5rem 2rem #050714cc);
+  filter: drop-shadow(0 1.5rem 2rem rgb(from var(--ink) r g b / 0.8));
 }
 .before {
   filter: brightness(0.75) saturate(0.7);

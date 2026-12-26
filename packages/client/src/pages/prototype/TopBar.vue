@@ -2,7 +2,7 @@
 import { useElementSize } from '@vueuse/core';
 import { assets } from '@/assets';
 import { useTweenedNumber } from '@/shared/composables/useTweenedNumber';
-import { FRIENDS } from './prototypeData';
+import { FRIENDS, PLAYER } from './prototypeData';
 import { usePrototype, type Section } from './usePrototype';
 
 const {
@@ -13,6 +13,7 @@ const {
   collectionFilter,
   wallet,
   packs,
+  giftsToOpen,
   toast
 } = usePrototype();
 
@@ -45,7 +46,10 @@ watch(
   [section, width],
   () => {
     const tab = nav.value?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (tab) marker.value = { left: tab.offsetLeft, width: tab.offsetWidth };
+    // the pages without a tab have none to mark
+    marker.value = tab
+      ? { left: tab.offsetLeft, width: tab.offsetWidth }
+      : { ...marker.value, width: 0 };
   },
   { flush: 'post' }
 );
@@ -59,9 +63,9 @@ const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
       class="profile"
       @click="toast('Profile isn’t part of this prototype')"
     >
-      <img :src="assets['avatars/argeon'].path" alt="" />
+      <img :src="assets[`avatars/${PLAYER.avatar}`].path" alt="" />
       <span>
-        <strong>Claude</strong>
+        <strong>{{ PLAYER.name }}</strong>
         <small>1200 MMR</small>
       </span>
     </button>
@@ -69,6 +73,7 @@ const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
     <nav ref="nav" :class="{ 'is-dimmed': isChoosingMode }">
       <button
         v-for="tab in TABS"
+        :id="`proto-tab-${tab.id}`"
         :key="tab.id"
         :aria-current="section === tab.id ? 'page' : undefined"
         @click="openTab(tab.id)"
@@ -121,11 +126,14 @@ const onlineCount = FRIENDS.filter(friend => friend.isOnline).length;
 
     <div class="tools">
       <button
-        aria-label="Gifts, 1 new"
-        @click="toast('Gifts aren’t part of this prototype')"
+        :aria-label="`Gifts, ${giftsToOpen.length} to open`"
+        :aria-current="section === 'gifts' ? 'page' : undefined"
+        @click="goTo('gifts')"
       >
         <img :src="assets['icons/gift'].path" alt="" />
-        <span class="badge">1</span>
+        <span v-if="giftsToOpen.length" class="badge">
+          {{ giftsToOpen.length }}
+        </span>
       </button>
       <button
         :aria-label="`Friends, ${onlineCount} online`"
@@ -189,8 +197,8 @@ nav {
     position: relative;
     padding: 1.1rem 1.6rem;
     font: 600 1.65rem/1 var(--display);
-    color: #d4d7ea;
-    text-shadow: 0 0.12rem 0.5rem #0a0d1c;
+    color: var(--soft);
+    text-shadow: 0 0.12rem 0.5rem var(--ink);
     transition:
       color 0.2s,
       translate 0.4s var(--spring);
@@ -242,7 +250,7 @@ nav {
     font-size: 1.3rem;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0.12rem 0.3rem #0a0d1c;
+    text-shadow: 0 0.12rem 0.3rem var(--ink);
     transition:
       color 0.3s,
       scale 0.4s var(--spring);
@@ -283,6 +291,9 @@ nav {
   }
   img {
     height: 2.1rem;
+  }
+  > [aria-current] {
+    filter: drop-shadow(0 0 0.6rem var(--cyan)) brightness(1.25);
   }
 }
 .badge {

@@ -1,13 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700;800;900&display=swap');
 
 .proto {
-  --ink: #0a0d1c;
-  --night: #12172e;
-  --dusk: #262d57;
+  /* what everything is made of: the colours of a card */
+  --surface: #221f27;
+  --raised: #3a3441;
+  --sunk: #17151b;
+  --ink: #100e13;
+  --line: #6d6174;
   --bronze: #a9794b;
   --gold: #f0d29a;
   --bone: #f7efdf;
-  --mute: #aab0d2;
+  --soft: #d8d1dc;
+  --mute: #aea5b5;
   --cyan: #45e6f5;
   --cyan-deep: #0c6d94;
   --blossom: #ee6aa8;
@@ -90,7 +94,7 @@
     position: absolute;
     inset: 0.16rem;
     clip-path: inherit;
-    background: var(--frame-fill, linear-gradient(#1b2145f5, #0d1126f5));
+    background: var(--frame-fill, var(--surface));
   }
 }
 
