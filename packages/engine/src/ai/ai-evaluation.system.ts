@@ -34,6 +34,10 @@ export type DestroyEvaluationContext = AIEvaluationContext & {
   target: MinionCard;
 };
 
+export type StunEvaluationContext = AIEvaluationContext & {
+  target: MinionCard;
+};
+
 export type MoveEvaluationContext = AIEvaluationContext & {
   // the minion has not moved yet: its location is where it moves from
   minion: MinionCard;
@@ -60,6 +64,7 @@ export type AIEvaluationInterceptors = {
   heal: Interceptable<number, HealEvaluationContext>;
   damage: Interceptable<number, DamageEvaluationContext>;
   destroy: Interceptable<number, DestroyEvaluationContext>;
+  stun: Interceptable<number, StunEvaluationContext>;
   move: Interceptable<number, MoveEvaluationContext>;
   score: Interceptable<number, ScoreEvaluationContext>;
   attack: Interceptable<number, AttackEvaluationContext>;
@@ -89,7 +94,7 @@ export type AIEvaluationSnapshot = Record<
 >;
 
 /**
- * evaluations of game effects (healing, damage, destruction), actions (moving, scoring, attacking) and stats (commandment) that cards in play can adjust
+ * evaluations of game effects (healing, damage, destruction, stuns), actions (moving, scoring, attacking) and stats (commandment) that cards in play can adjust
  * a card registers its adjustments with an AIEvaluationInterceptorMixin, so they only apply while its modifier does
  * interceptors only compute: they never change the game state
  */
@@ -99,6 +104,7 @@ export class AIEvaluationSystem extends Entity<AIEvaluationInterceptors> {
       heal: new Interceptable(),
       damage: new Interceptable(),
       destroy: new Interceptable(),
+      stun: new Interceptable(),
       move: new Interceptable(),
       score: new Interceptable(),
       attack: new Interceptable(),

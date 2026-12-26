@@ -231,6 +231,18 @@ export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) 
 };
 
 /**
+ * the worth for a player of a minion being Stunned
+ * cards in play can adjust it through the 'stun' AI evaluation (effects triggered by a stun...)
+ */
+export const evaluateStun = (game: Game, player: Player, target: MinionCard) =>
+  isStunned(target)
+    ? 0
+    : game.aiEvaluation.evaluate('stun', evaluateExhaust(game, player, target), {
+        player,
+        target
+      });
+
+/**
  * the worth for a player of readying an exhausted minion: the threat it gets back by being able to act this turn
  */
 export const evaluateReady = (game: Game, player: Player, minion: MinionCard) => {
@@ -1150,6 +1162,29 @@ export const evaluateMinionMovementReward = (
     minion,
     space
   });
+
+const evaluateExposureAt = (
+  game: Game,
+  minion: MinionCard,
+  zone: BoardSpace['position']['zone']
+) =>
+  zone !== CARD_LOCATIONS.BASE && isThreatenedOnBattlefield(minion, zone)
+    ? -evaluateDestroy(game, minion.player, minion)
+    : 0;
+
+/**
+ * the worth for a minion's owner of an effect moving it to a space
+ * a minion that cannot act anymore this turn only gains or loses safety by moving
+ */
+export const evaluateMoveByEffect = (
+  game: Game,
+  minion: MinionCard,
+  space: BoardSpace
+) =>
+  canStillAct(minion)
+    ? minion.blueprint.aiHints.shouldMove(game, minion, space)
+    : evaluateExposureAt(game, minion, minion.position!.position.zone) -
+      evaluateExposureAt(game, minion, space.position.zone);
 
 /**
  * for 'move' interceptors: the worth of a move after which the minion is exhausted on arrival

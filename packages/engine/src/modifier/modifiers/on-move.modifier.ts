@@ -8,13 +8,14 @@ import { GAME_EVENTS } from '../../game/game.events';
 import { GameEventModifierMixin } from '../mixins/game-event.mixin';
 import { KeywordModifierMixin } from '../mixins/keyword.mixin';
 import type { ModifierMixin } from '../modifier-mixin';
-import { Modifier } from '../modifier.entity';
+import { Modifier, type ModifierOptions } from '../modifier.entity';
 
 export class OnMoveModifier extends Modifier<MinionCard> {
   constructor(
     game: Game,
     source: AnyCard,
-    private options: {
+    // the name and description are for an effect given by another card, to tell players what it does
+    private options: Pick<ModifierOptions<MinionCard>, 'name' | 'description'> & {
       mixins?: ModifierMixin<MinionCard>[];
       handler: (event: CardAfterMoveEvent, modifier: Modifier<MinionCard>) => void;
       location?: 'base' | 'battlefield' | 'both';
@@ -23,8 +24,8 @@ export class OnMoveModifier extends Modifier<MinionCard> {
     }
   ) {
     super(KEYWORDS.ON_MOVE.id, game, source, {
-      name: KEYWORDS.ON_MOVE.name,
-      description: KEYWORDS.ON_MOVE.description,
+      name: options.name ?? KEYWORDS.ON_MOVE.name,
+      description: options.description ?? KEYWORDS.ON_MOVE.description,
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.ON_MOVE),
         new GameEventModifierMixin(game, {

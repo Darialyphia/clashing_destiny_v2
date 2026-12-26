@@ -1,6 +1,9 @@
 import { isDefined } from '@game/shared';
+import type { BoardSpace } from '../board/board-space.entity';
 import type { Game } from '../game/game';
+import { CardInterceptorModifierMixin } from '../modifier/mixins/interceptor.mixin';
 import type { ModifierMixin } from '../modifier/modifier-mixin';
+import { Modifier } from '../modifier/modifier.entity';
 import { SimpleAttackBuffModifier } from '../modifier/modifiers/simple-attack-buff.modifier';
 import { SimpleCommandmentBuffModifier } from '../modifier/modifiers/simple-commandment-modifier';
 import { SimpleHealthBuffModifier } from '../modifier/modifiers/simple-health-buff.modifier';
@@ -249,4 +252,31 @@ export const statsBuff = async (
       })
     );
   }
+};
+
+/**
+ * gives the control of a minion to the player whose space it is put on, for as long as it stays on the board
+ * it did not move: it keeps its damage, its effects and whether it is exhausted
+ */
+export const takeControl = async (
+  game: Game,
+  source: AnyCard,
+  minion: MinionCard,
+  destination: BoardSpace
+) => {
+  const controller = destination.player;
+  // Removing the card from the board clears its player interceptor,
+  // so control naturally ends whenever it leaves the board later on.
+  minion.removeFromCurrentLocation();
+  await minion.modifiers.add(
+    new Modifier<MinionCard>(`${source.blueprintId}-control`, game, source, {
+      mixins: [
+        new CardInterceptorModifierMixin(game, {
+          key: 'player',
+          interceptor: () => controller
+        })
+      ]
+    })
+  );
+  destination.placeCard(minion);
 };

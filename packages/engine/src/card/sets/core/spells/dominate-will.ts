@@ -3,14 +3,11 @@ import type { SpellBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
-import { Modifier } from '../../../../modifier/modifier.entity';
-import { CardInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { AnyCard } from '../../../entities/card.entity';
-import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
+import { takeControl } from '../../../card-actions-utils';
 
 const CONFIG = {
-  LOYALTY: 1,
   INFLUENCE_LOST: 2
 };
 
@@ -75,21 +72,8 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
     if (!destination) return;
     const allyBattlefield = target.battlefield?.opponentBattlefield;
 
-    // Removing the card from the board clears its player interceptor,
-    // so control naturally ends whenever it leaves the board later on.
-    target.removeFromCurrentLocation();
-    await target.modifiers.add(
-      new Modifier<MinionCard>('dominate-will-control', game, card, {
-        mixins: [
-          new CardInterceptorModifierMixin(game, {
-            key: 'player',
-            interceptor: () => card.player
-          })
-        ]
-      })
-    );
-    destination.placeCard(target);
-
+    await takeControl(game, card, target, destination);
+    await target.exhaust();
     if (allyBattlefield) {
       await allyBattlefield.loseScore(CONFIG.INFLUENCE_LOST);
     }

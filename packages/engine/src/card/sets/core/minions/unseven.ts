@@ -8,6 +8,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 
 export const unseven: MinionBlueprint = {
   id: 'unseven',
@@ -42,7 +43,7 @@ export const unseven: MinionBlueprint = {
     {
       id: 'unseven-empower',
       label: 'Empower Unseven',
-      description: 'Empower me.',
+      description: 'Empower me and give me <rt-keyword>Shield</rt-keyword>.',
       manaCost: 3,
       canUse: (game, card) => !card.modifiers.has(EmpoweredModifier),
       getTargets: (game, card) =>
@@ -57,6 +58,7 @@ export const unseven: MinionBlueprint = {
         }),
       async onResolve(game, card) {
         await card.modifiers.add(new EmpoweredModifier(game, card));
+        await card.modifiers.add(new ShieldModifier(game, card));
       },
       aiHints: {
         // Attacker X: worth X attack where I am now, nothing in base

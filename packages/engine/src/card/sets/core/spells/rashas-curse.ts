@@ -112,7 +112,7 @@ export const rashasCurse: SpellBlueprint<MinionCard> = {
   name: "Rasha's Curse",
   description: dedent /*html*/ `
   Give an enemy minion:
-  "after I attacks or scores, summon a <rt-card>Wind Dervish</rt-card> in front of me."
+  "after I attack or score, summon a <rt-card>Wind Dervish</rt-card> in front of me."
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

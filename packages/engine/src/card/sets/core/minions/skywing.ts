@@ -7,25 +7,14 @@ import {
   minionTargetRules,
   singleAllyMinionTargetRules
 } from '../../../card-utils';
-import {
-  CARD_SETS,
-  CARD_KINDS,
-  RARITIES,
-  CARD_SPEED,
-  CARD_LOCATIONS
-} from '../../../card.enums';
+import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import type { AnyCard } from '../../../entities/card.entity';
 import type { Game } from '../../../../game/game';
-import type { BoardSpace } from '../../../../board/board-space.entity';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
-import {
-  canStillAct,
-  evaluateDestroy,
-  isThreatenedOnBattlefield
-} from '../../../../ai/evaluation';
+import { evaluateMoveByEffect } from '../../../../ai/evaluation';
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
@@ -39,27 +28,13 @@ const isMovableAlly = (card: AnyCard) => (minion: MinionCard) =>
 const getDestinations = (minion: MinionCard) =>
   minion.player.boardSide.allSpaces.filter(space => minion.canMoveTo(space));
 
-const evaluateExposure = (
-  game: Game,
-  minion: MinionCard,
-  zone: BoardSpace['position']['zone']
-) =>
-  zone !== CARD_LOCATIONS.BASE && isThreatenedOnBattlefield(minion, zone)
-    ? -evaluateDestroy(game, minion.player, minion)
-    : 0;
-
-// a minion that cannot act anymore this turn only gains or loses safety by moving
-const evaluateMove = (game: Game, minion: MinionCard, space: BoardSpace) =>
-  canStillAct(minion)
-    ? minion.blueprint.aiHints.shouldMove(game, minion, space)
-    : evaluateExposure(game, minion, minion.position!.position.zone) -
-      evaluateExposure(game, minion, space.position.zone);
-
 const moveAlly: MinionTargeting = {
   getCandidates: (game, card) =>
     singleAllyMinionTargetRules.getCandidates(game, card, isMovableAlly(card)),
   evaluate: (game, card, target) =>
-    Math.max(...getDestinations(target).map(space => evaluateMove(game, target, space)))
+    Math.max(
+      ...getDestinations(target).map(space => evaluateMoveByEffect(game, target, space))
+    )
 };
 
 /**
@@ -97,7 +72,7 @@ const selectAndMoveAlly = async (
     label: `Select a space to move ${minion.blueprint.name} to`,
     predicate: space => space.player.equals(card.player) && minion.canMoveTo(space),
     canCancel: isOptional,
-    aiHints: { shouldPick: space => evaluateMove(game, minion, space) }
+    aiHints: { shouldPick: space => evaluateMoveByEffect(game, minion, space) }
   });
   if (spaceResult.cancelled) return false;
 

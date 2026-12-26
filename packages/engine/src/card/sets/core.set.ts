@@ -286,6 +286,41 @@ import { deathfireCrescendo } from './core/spells/deathfire-crescendo';
 import { netherSummoning } from './core/spells/nether-summoning';
 import { shadowNova } from './core/spells/shadow-nova';
 import { voidSteal } from './core/spells/void-steal';
+import { iceBarrier } from './core/minions/ice-barrier';
+import { frigidSpines } from './core/minions/frigid-spines';
+import { frostWell } from './core/minions/frost-well';
+import { bonechillBarrier } from './core/spells/bonechill-barrier';
+import { blazingSpines } from './core/spells/blazing-spines';
+import { gravityWell } from './core/spells/gravity-well';
+import { circulus } from './core/minions/circulus';
+import { ghostWolf } from './core/minions/ghost-wolf';
+import { fenrirWarmaster } from './core/minions/fenrir-warmaster';
+import { freeblade } from './core/minions/freeblade';
+import { faieBloodwing } from './core/minions/faie-bloodwing';
+import { hearthSister } from './core/minions/hearth-sister';
+import { sleetDasher } from './core/minions/sleet-dasher';
+import { snowChaser } from './core/minions/snow-chaser';
+import { iceElemental } from './core/minions/ice-elemental';
+import { winterMaerid } from './core/minions/winter-maerid';
+import { crystalCloaker } from './core/minions/crystal-cloaker';
+import { wolfRaven } from './core/minions/wolf-raven';
+import { cloudCaller } from './core/minions/cloud-caller';
+import { frosthornRhyno } from './core/minions/frosthorn-rhyno';
+import { frostiva } from './core/minions/frostiva';
+import { voiceOfTheWind } from './core/minions/voice-of-the-wind';
+import { ancientGrove } from './core/minions/ancient-grove';
+import { draugarLord } from './core/minions/draugar-lord';
+import { ghostSeraphim } from './core/minions/ghost-seraphim';
+import { huldra } from './core/minions/huldra';
+import { chromaticCold } from './core/spells/chromatic-cold';
+import { flashFreeze } from './core/spells/flash-freeze';
+import { frigidCorona } from './core/spells/frigid-corona';
+import { frostfire } from './core/spells/frostfire';
+import { hailstonePrison } from './core/spells/hailstone-prison';
+import { iceBlock } from './core/spells/ice-block';
+import { blindingSnowstorm } from './core/spells/blinding-snowstorm';
+import { boundlessCourage } from './core/spells/boundless-courage';
+import { wintersWake } from './core/spells/winters-wake';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -576,6 +611,41 @@ export const coreSet: CardSet = {
     deathfireCrescendo,
     netherSummoning,
     shadowNova,
-    voidSteal
+    voidSteal,
+    iceBarrier,
+    frigidSpines,
+    frostWell,
+    bonechillBarrier,
+    blazingSpines,
+    gravityWell,
+    circulus,
+    ghostWolf,
+    fenrirWarmaster,
+    freeblade,
+    faieBloodwing,
+    hearthSister,
+    sleetDasher,
+    snowChaser,
+    iceElemental,
+    winterMaerid,
+    crystalCloaker,
+    wolfRaven,
+    cloudCaller,
+    frosthornRhyno,
+    frostiva,
+    voiceOfTheWind,
+    ancientGrove,
+    draugarLord,
+    ghostSeraphim,
+    huldra,
+    chromaticCold,
+    flashFreeze,
+    frigidCorona,
+    frostfire,
+    hailstonePrison,
+    iceBlock,
+    blindingSnowstorm,
+    boundlessCourage,
+    wintersWake
   ]
 };

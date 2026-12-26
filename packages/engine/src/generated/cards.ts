@@ -293,6 +293,41 @@ export const cards = {
 "nether-summoning": "nether-summoning",
 "shadow-nova": "shadow-nova",
 "void-steal": "void-steal",
+"ice-barrier": "ice-barrier",
+"frigid-spines": "frigid-spines",
+"frost-well": "frost-well",
+"bonechill-barrier": "bonechill-barrier",
+"blazing-spines": "blazing-spines",
+"gravity-well": "gravity-well",
+"circulus": "circulus",
+"ghost-wolf": "ghost-wolf",
+"fenrir-warmaster": "fenrir-warmaster",
+"freeblade": "freeblade",
+"faie-bloodwing": "faie-bloodwing",
+"hearth-sister": "hearth-sister",
+"sleet-dasher": "sleet-dasher",
+"snow-chaser": "snow-chaser",
+"ice-elemental": "ice-elemental",
+"winter-maerid": "winter-maerid",
+"crystal-cloaker": "crystal-cloaker",
+"wolf-raven": "wolf-raven",
+"cloud-caller": "cloud-caller",
+"frosthorn-rhyno": "frosthorn-rhyno",
+"frostiva": "frostiva",
+"voice-of-the-wind": "voice-of-the-wind",
+"ancient-grove": "ancient-grove",
+"draugar-lord": "draugar-lord",
+"ghost-seraphim": "ghost-seraphim",
+"huldra": "huldra",
+"chromatic-cold": "chromatic-cold",
+"flash-freeze": "flash-freeze",
+"frigid-corona": "frigid-corona",
+"frostfire": "frostfire",
+"hailstone-prison": "hailstone-prison",
+"ice-block": "ice-block",
+"blinding-snowstorm": "blinding-snowstorm",
+"boundless-courage": "boundless-courage",
+"winters-wake": "winters-wake",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -610,7 +645,37 @@ export const collectableCards = {
 "deathfire-crescendo": "deathfire-crescendo",
 "nether-summoning": "nether-summoning",
 "shadow-nova": "shadow-nova",
-"void-steal": "void-steal"
+"void-steal": "void-steal",
+"bonechill-barrier": "bonechill-barrier",
+"blazing-spines": "blazing-spines",
+"gravity-well": "gravity-well",
+"circulus": "circulus",
+"fenrir-warmaster": "fenrir-warmaster",
+"freeblade": "freeblade",
+"faie-bloodwing": "faie-bloodwing",
+"hearth-sister": "hearth-sister",
+"sleet-dasher": "sleet-dasher",
+"snow-chaser": "snow-chaser",
+"ice-elemental": "ice-elemental",
+"crystal-cloaker": "crystal-cloaker",
+"wolf-raven": "wolf-raven",
+"cloud-caller": "cloud-caller",
+"frosthorn-rhyno": "frosthorn-rhyno",
+"frostiva": "frostiva",
+"voice-of-the-wind": "voice-of-the-wind",
+"ancient-grove": "ancient-grove",
+"draugar-lord": "draugar-lord",
+"ghost-seraphim": "ghost-seraphim",
+"huldra": "huldra",
+"chromatic-cold": "chromatic-cold",
+"flash-freeze": "flash-freeze",
+"frigid-corona": "frigid-corona",
+"frostfire": "frostfire",
+"hailstone-prison": "hailstone-prison",
+"ice-block": "ice-block",
+"blinding-snowstorm": "blinding-snowstorm",
+"boundless-courage": "boundless-courage",
+"winters-wake": "winters-wake"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2617,6 +2682,251 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SPELL",
     "factionId": "ABYSSIAN"
+  },
+  {
+    "id": "ice-barrier",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "frigid-spines",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "frost-well",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "bonechill-barrier",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "blazing-spines",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "gravity-well",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "circulus",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "ghost-wolf",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "fenrir-warmaster",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "freeblade",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "faie-bloodwing",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "hearth-sister",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "sleet-dasher",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "snow-chaser",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "ice-elemental",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "winter-maerid",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "crystal-cloaker",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "wolf-raven",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "cloud-caller",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "frosthorn-rhyno",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "frostiva",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "voice-of-the-wind",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "ancient-grove",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "draugar-lord",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "ghost-seraphim",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "huldra",
+    "collectable": true,
+    "rarity": "legendary",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "chromatic-cold",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "flash-freeze",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "frigid-corona",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "frostfire",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "hailstone-prison",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "ice-block",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "blinding-snowstorm",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "boundless-courage",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "winters-wake",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VANAR"
   }
 ],
 "TUTORIAL": [
@@ -3148,6 +3458,41 @@ export const cardShortIds: Record<string, number> = {
 "nether-summoning": 325,
 "shadow-nova": 326,
 "void-steal": 327,
+"ice-barrier": 328,
+"frigid-spines": 329,
+"frost-well": 330,
+"bonechill-barrier": 331,
+"blazing-spines": 332,
+"gravity-well": 333,
+"circulus": 334,
+"ghost-wolf": 335,
+"fenrir-warmaster": 336,
+"freeblade": 337,
+"faie-bloodwing": 338,
+"hearth-sister": 339,
+"sleet-dasher": 340,
+"snow-chaser": 341,
+"ice-elemental": 342,
+"winter-maerid": 343,
+"crystal-cloaker": 344,
+"wolf-raven": 345,
+"cloud-caller": 346,
+"frosthorn-rhyno": 347,
+"frostiva": 348,
+"voice-of-the-wind": 349,
+"ancient-grove": 350,
+"draugar-lord": 351,
+"ghost-seraphim": 352,
+"huldra": 353,
+"chromatic-cold": 354,
+"flash-freeze": 355,
+"frigid-corona": 356,
+"frostfire": 357,
+"hailstone-prison": 358,
+"ice-block": 359,
+"blinding-snowstorm": 360,
+"boundless-courage": 361,
+"winters-wake": 362,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3504,5 +3849,40 @@ export const cardIdByShortId: Record<number, string> = {
 "324": "deathfire-crescendo",
 "325": "nether-summoning",
 "326": "shadow-nova",
-"327": "void-steal"
+"327": "void-steal",
+"328": "ice-barrier",
+"329": "frigid-spines",
+"330": "frost-well",
+"331": "bonechill-barrier",
+"332": "blazing-spines",
+"333": "gravity-well",
+"334": "circulus",
+"335": "ghost-wolf",
+"336": "fenrir-warmaster",
+"337": "freeblade",
+"338": "faie-bloodwing",
+"339": "hearth-sister",
+"340": "sleet-dasher",
+"341": "snow-chaser",
+"342": "ice-elemental",
+"343": "winter-maerid",
+"344": "crystal-cloaker",
+"345": "wolf-raven",
+"346": "cloud-caller",
+"347": "frosthorn-rhyno",
+"348": "frostiva",
+"349": "voice-of-the-wind",
+"350": "ancient-grove",
+"351": "draugar-lord",
+"352": "ghost-seraphim",
+"353": "huldra",
+"354": "chromatic-cold",
+"355": "flash-freeze",
+"356": "frigid-corona",
+"357": "frostfire",
+"358": "hailstone-prison",
+"359": "ice-block",
+"360": "blinding-snowstorm",
+"361": "boundless-courage",
+"362": "winters-wake"
 } as const;

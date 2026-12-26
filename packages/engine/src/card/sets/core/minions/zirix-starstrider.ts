@@ -43,7 +43,7 @@ export const zirixStarstrider: MinionBlueprint = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 4,
+  atk: 3,
   maxHp: 6,
   commandment: 3,
   canPlay: () => true,

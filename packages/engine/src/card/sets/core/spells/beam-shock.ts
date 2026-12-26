@@ -12,7 +12,7 @@ import type { Player } from '../../../../player/player.entity';
 import {
   canStillAct,
   evaluateDestroy,
-  evaluateExhaust,
+  evaluateStun,
   predictCombat
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
@@ -50,7 +50,7 @@ const targeting: SpellTargeting<MinionCard> = {
   // one or the other: damage ends the stun
   evaluate: (game, card, target) =>
     Math.max(
-      evaluateExhaust(game, card.player, target),
+      evaluateStun(game, card.player, target),
       evaluateKill(game, card.player, target)
     )
 };

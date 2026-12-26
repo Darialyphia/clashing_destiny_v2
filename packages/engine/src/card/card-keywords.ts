@@ -355,6 +355,13 @@ export const KEYWORDS = {
     description: 'This minion takes X more damage from all sources.',
     aliases: [/vulnerable [0-9]+/]
   },
+  WALL: {
+    id: 'wall',
+    name: 'Wall',
+    description:
+      'This minion cannot move or score. Destroy this at the start of the turn.',
+    aliases: []
+  },
   WITHER: {
     id: 'wither',
     name: 'Wither X',

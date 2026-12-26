@@ -719,6 +719,7 @@ export const emptyBoardSpaceTargetRules = {
     timeoutFallback,
     predicate = () => true,
     canCancel,
+    count = 1,
     aiHints
   }: {
     game: Game;
@@ -727,6 +728,8 @@ export const emptyBoardSpaceTargetRules = {
     timeoutFallback?: BoardSpace[];
     predicate?: (space: BoardSpace) => boolean;
     canCancel?: TCancellable;
+    // how many spaces to select: all the ones there are when there are fewer
+    count?: number;
     aiHints: {
       shouldPick: SelectSpaceOnBoardAiHint;
     };
@@ -734,6 +737,11 @@ export const emptyBoardSpaceTargetRules = {
     InteractionResult<Targets> &
       (TCancellable extends true ? { cancelled: boolean } : { cancelled: false })
   > => {
+    const candidates = game.boardSystem.boardSpaces.filter(
+      space => space.isEmpty && predicate(space)
+    );
+    const requiredCount = Math.min(count, candidates.length);
+
     const result = await game.interaction.selectSpacesOnBoard<TCancellable>({
       source: card,
       player: card.player,
@@ -742,20 +750,16 @@ export const emptyBoardSpaceTargetRules = {
         isFunction(label)
           ? label(selectedSpaces)
           : (label ?? 'Select position to summon'),
-      isElligible: space => {
-        return space.isEmpty && predicate(space);
+      isElligible: (space, selectedSpaces) => {
+        return space.isEmpty && predicate(space) && !selectedSpaces.includes(space);
       },
       canCommit(selectedSpaces) {
-        return selectedSpaces.length === 1;
+        return selectedSpaces.length === requiredCount;
       },
       isDone(selectedSpaces) {
-        return selectedSpaces.length === 1;
+        return selectedSpaces.length === requiredCount;
       },
-      timeoutFallback: timeoutFallback ?? [
-        game.boardSystem.boardSpaces.find(
-          space => space.isEmpty && (predicate ? predicate(space) : true)
-        )!
-      ],
+      timeoutFallback: timeoutFallback ?? candidates.slice(0, requiredCount),
       getAOE: () =>
         new PointAOEShape(game, {
           targetingType: AOE_TARGETING_TYPE.EMPTY,
