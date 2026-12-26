@@ -310,6 +310,30 @@ export const evaluateMinionSummoned = (
   );
 
 /**
+ * the worth for a player of a minion being transformed into another one: the change in what it threatens
+ * the new minion is not Stunned, and it is as ready as the one it replaces unless it is readied
+ * it is not destroyed: its On Destroyed effects do not count
+ */
+export const evaluateTransform = (
+  game: Game,
+  player: Player,
+  target: MinionCard,
+  into: { atk: number; commandment: number; maxHp: number },
+  { ready = false }: { ready?: boolean } = {}
+) => {
+  if (!target.isOnBoard) return 0;
+  const transformedThreat =
+    stats(into.atk + into.commandment + into.maxHp) *
+    (target.isExhausted && !ready ? EXHAUSTED_THREAT_MODIFIER : 1) *
+    (target.location === CARD_LOCATIONS.BASE ? IN_BASE_THREAT_MODIFIER : 1);
+  return fromPerspectiveOf(
+    target.player,
+    player,
+    transformedThreat - evaluateMinionThreatOnBoard(game, target)
+  );
+};
+
+/**
  * Commandment projection
  */
 

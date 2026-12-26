@@ -328,6 +328,15 @@ export const cards = {
 "blinding-snowstorm": "blinding-snowstorm",
 "boundless-courage": "boundless-courage",
 "winters-wake": "winters-wake",
+"ravager": "ravager",
+"seismic-elemental": "seismic-elemental",
+"white-wyvern": "white-wyvern",
+"aspect-of-the-drake": "aspect-of-the-drake",
+"aspect-of-the-fox": "aspect-of-the-fox",
+"aspect-of-the-mountain": "aspect-of-the-mountain",
+"ice-sculpture": "ice-sculpture",
+"mark-of-solitude": "mark-of-solitude",
+"spirit-of-the-wild": "spirit-of-the-wild",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -675,7 +684,13 @@ export const collectableCards = {
 "ice-block": "ice-block",
 "blinding-snowstorm": "blinding-snowstorm",
 "boundless-courage": "boundless-courage",
-"winters-wake": "winters-wake"
+"winters-wake": "winters-wake",
+"aspect-of-the-drake": "aspect-of-the-drake",
+"aspect-of-the-fox": "aspect-of-the-fox",
+"aspect-of-the-mountain": "aspect-of-the-mountain",
+"ice-sculpture": "ice-sculpture",
+"mark-of-solitude": "mark-of-solitude",
+"spirit-of-the-wild": "spirit-of-the-wild"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -2927,6 +2942,69 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "epic",
     "kind": "SPELL",
     "factionId": "VANAR"
+  },
+  {
+    "id": "ravager",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "seismic-elemental",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "white-wyvern",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "aspect-of-the-drake",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "aspect-of-the-fox",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "aspect-of-the-mountain",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "ice-sculpture",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "mark-of-solitude",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VANAR"
+  },
+  {
+    "id": "spirit-of-the-wild",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "SPELL",
+    "factionId": "VANAR"
   }
 ],
 "TUTORIAL": [
@@ -3493,6 +3571,15 @@ export const cardShortIds: Record<string, number> = {
 "blinding-snowstorm": 360,
 "boundless-courage": 361,
 "winters-wake": 362,
+"ravager": 363,
+"seismic-elemental": 364,
+"white-wyvern": 365,
+"aspect-of-the-drake": 366,
+"aspect-of-the-fox": 367,
+"aspect-of-the-mountain": 368,
+"ice-sculpture": 369,
+"mark-of-solitude": 370,
+"spirit-of-the-wild": 371,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -3884,5 +3971,14 @@ export const cardIdByShortId: Record<number, string> = {
 "359": "ice-block",
 "360": "blinding-snowstorm",
 "361": "boundless-courage",
-"362": "winters-wake"
+"362": "winters-wake",
+"363": "ravager",
+"364": "seismic-elemental",
+"365": "white-wyvern",
+"366": "aspect-of-the-drake",
+"367": "aspect-of-the-fox",
+"368": "aspect-of-the-mountain",
+"369": "ice-sculpture",
+"370": "mark-of-solitude",
+"371": "spirit-of-the-wild"
 } as const;

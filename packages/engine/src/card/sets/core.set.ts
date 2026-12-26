@@ -321,6 +321,15 @@ import { iceBlock } from './core/spells/ice-block';
 import { blindingSnowstorm } from './core/spells/blinding-snowstorm';
 import { boundlessCourage } from './core/spells/boundless-courage';
 import { wintersWake } from './core/spells/winters-wake';
+import { ravager } from './core/minions/ravager';
+import { whiteWyvern } from './core/minions/white-wyvern';
+import { seismicElemental } from './core/minions/seismic-elemental';
+import { aspectOfTheFox } from './core/spells/aspect-of-the-fox';
+import { aspectOfTheDrake } from './core/spells/aspect-of-the-drake';
+import { aspectOfTheMountain } from './core/spells/aspect-of-the-mountain';
+import { markOfSolitude } from './core/spells/mark-of-solitude';
+import { iceSculpture } from './core/spells/ice-sculpture';
+import { spiritOfTheWild } from './core/spells/spirit-of-the-wild';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -646,6 +655,15 @@ export const coreSet: CardSet = {
     iceBlock,
     blindingSnowstorm,
     boundlessCourage,
-    wintersWake
+    wintersWake,
+    ravager,
+    seismicElemental,
+    whiteWyvern,
+    aspectOfTheDrake,
+    aspectOfTheFox,
+    aspectOfTheMountain,
+    iceSculpture,
+    markOfSolitude,
+    spiritOfTheWild
   ]
 };

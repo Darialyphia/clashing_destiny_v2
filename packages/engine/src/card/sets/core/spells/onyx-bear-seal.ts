@@ -4,6 +4,7 @@ import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-util
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { transformMinion } from '../../../transform-utils';
 import { panddo } from '../minions/panddo';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
 
@@ -47,27 +48,11 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   async onInit(game, card) {
     await card.modifiers.add(new LoyaltyModifier(game, card, { amount: CONFIG.LOYALTY }));
   },
-  async onPlay(game, card, targets) {
+  async onPlay(_game, card, targets) {
     const [target] = targets.cards;
     if (!target) return;
 
-    const space = target.player.boardSide.allSpaces.find(space =>
-      space.card?.equals(target)
-    );
-    if (!space) return;
-
-    // removing from the current location and not putting it anywhere basically removes it from the game
-    await target.removeFromCurrentLocation();
-
-    const token = await target.player.generateCard<MinionCard>(
-      panddo.id,
-      card.isFoil,
-      card.foilEffectId
-    );
-    await token.playImmediatelyAt(space, { shouldExhaust: false });
-    if (target.isExhausted) {
-      await token.exhaust();
-    }
+    await transformMinion(card, target, panddo);
   },
   aiHints: {
     shouldPlay: () => 1

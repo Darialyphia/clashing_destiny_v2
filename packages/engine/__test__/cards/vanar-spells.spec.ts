@@ -85,7 +85,9 @@ describe('Vanar spells', () => {
     blueprintId: string,
     target: AnyCard | BoardSpace = session.getBoardSpace(p1, LEFT, 0),
     // the answer to its "Choose one"
-    choice?: string
+    choice?: string,
+    // the space it asks for after its target
+    space?: BoardSpace
   ) => {
     const spell = await session.addCardToHand<SpellCard>(p1, blueprintId);
     await giveInitiativeTo(session, p1);
@@ -106,6 +108,13 @@ describe('Vanar spells', () => {
       await session.dispatch({
         type: 'answerQuestion',
         payload: { playerId: p1, id: choice }
+      });
+    }
+    if (space) {
+      await waitForInteraction(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: space.id }
       });
     }
     await playing;
@@ -495,6 +504,306 @@ describe('Vanar spells', () => {
       await add(session, p2, LEFT, 0, 'ice-barrier');
 
       expect(await canPlay(session, 'winters-wake')).toBe(false);
+    });
+  });
+
+  describe('Aspect of the Fox', () => {
+    it('transforms an enemy without destroying it', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 1, 'fenrir-warmaster');
+      const { reserve } = session.game.playerSystem.getPlayerById(p1)!.cardManager;
+
+      await cast(session, 'aspect-of-the-fox', enemy);
+
+      const ravager = cardAt(session, p2, LEFT, 1)!;
+      expect(ravager.blueprintId).toBe('ravager');
+      expect(ravager.player.id).toBe(p2);
+      // Fenrir Warmaster did not leave a Ghost Wolf
+      expect(ravager.player.minions).toHaveLength(1);
+      expect(reserve.size).toBe(0);
+    });
+
+    it('reserves a card if the minion was Stunned, and ends the stun', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, giant.id);
+      await cast(session, 'flash-freeze', enemy);
+      const { reserve } = session.game.playerSystem.getPlayerById(p1)!.cardManager;
+
+      await cast(session, 'aspect-of-the-fox', enemy);
+
+      expect(isStunned(cardAt(session, p2, LEFT, 0)!)).toBe(false);
+      expect(reserve.size).toBe(1);
+    });
+
+    it('leaves an exhausted minion exhausted', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, giant.id);
+      await enemy.exhaust();
+
+      await cast(session, 'aspect-of-the-fox', enemy);
+
+      expect(cardAt(session, p2, LEFT, 0)!.isExhausted).toBe(true);
+    });
+  });
+
+  describe('Aspect of the Drake', () => {
+    it('turns an exhausted ally into a ready White Wyvern', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await ally.exhaust();
+
+      await cast(session, 'aspect-of-the-drake', ally);
+
+      const wyvern = cardAt(session, p1, LEFT, 0)!;
+      expect(wyvern.blueprintId).toBe('white-wyvern');
+      expect(wyvern.isExhausted).toBe(false);
+      expect(wyvern.canMoveBetweenBattlefields).toBe(true);
+    });
+
+    it('makes a Wall outlive the turn', async () => {
+      const session = await start();
+      const barrier = await add(session, p1, LEFT, 0, 'ice-barrier');
+
+      await cast(session, 'aspect-of-the-drake', barrier);
+      await nextTurn(session);
+
+      expect(cardAt(session, p1, LEFT, 0)?.blueprintId).toBe('white-wyvern');
+    });
+
+    it('cannot target an enemy', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0);
+
+      expect(await canPlay(session, 'aspect-of-the-drake')).toBe(false);
+    });
+  });
+
+  describe('Aspect of the Mountain', () => {
+    it('damages all other minions at the battlefield', async () => {
+      const session = await start();
+      const target = await add(session, p1, LEFT, 0);
+      const ally = await add(session, p1, LEFT, 1);
+      const enemy = await add(session, p2, LEFT, 0);
+      const elsewhere = await add(session, p2, RIGHT, 0);
+
+      await cast(session, 'aspect-of-the-mountain', target);
+
+      const elemental = cardAt(session, p1, LEFT, 0)!;
+      expect(elemental.blueprintId).toBe('seismic-elemental');
+      expect(elemental.remainingHp).toBe(6);
+      expect([ally, enemy, elsewhere].map(minion => minion.remainingHp)).toEqual([
+        2, 2, 4
+      ]);
+    });
+
+    it('breaks an ally Ice Barrier, and the enemy in front stays Stunned', async () => {
+      const session = await start();
+      const target = await add(session, p1, LEFT, 0);
+      const barrier = await add(session, p1, LEFT, 1, 'ice-barrier');
+      const enemy = await add(session, p2, LEFT, 1);
+
+      await cast(session, 'aspect-of-the-mountain', target);
+
+      expect(barrier.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(enemy.remainingHp).toBe(2);
+      expect(isStunned(enemy)).toBe(true);
+    });
+
+    it('only transforms a minion in the base', async () => {
+      const session = await start();
+      const target = await add(session, p1, 'base', 0);
+      const ally = await add(session, p1, 'base', 1);
+
+      await cast(session, 'aspect-of-the-mountain', target);
+
+      expect(session.getBoardSpace(p1, 'base', 0).card?.blueprintId).toBe(
+        'seismic-elemental'
+      );
+      expect(ally.remainingHp).toBe(4);
+    });
+  });
+
+  describe('Mark of Solitude', () => {
+    const statsOf = (minion: MinionCard) => [
+      minion.commandment,
+      minion.atk,
+      minion.maxHp
+    ];
+
+    // moved in rather than put there: a bonus is only checked again when something happens
+    const joinedBy = async (session: TestSession) => {
+      const other = await add(session, p1, 'base', 5);
+      await other.moveToSpace(session.getBoardSpace(p1, LEFT, 1));
+      return other;
+    };
+
+    it('gives +2/+2/+2 only while the minion has no allies at its battlefield', async () => {
+      const session = await start();
+      const ally = await add(session, p1, 'base', 0);
+      await add(session, p2, LEFT, 0);
+      await cast(session, 'mark-of-solitude', ally);
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([1, 2, 4]));
+
+      await ally.moveToSpace(session.getBoardSpace(p1, LEFT, 0));
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([3, 4, 6]));
+
+      const other = await joinedBy(session);
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([1, 2, 4]));
+
+      await other.destroy(other);
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([3, 4, 6]));
+    });
+
+    it('destroys the minion if it loses the bonus with too much damage', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await cast(session, 'mark-of-solitude', ally);
+      await ally.takeDamage(ally, new AbilityDamage(4));
+      expect(ally.isAlive).toBe(true);
+
+      await joinedBy(session);
+
+      await vi.waitFor(() => expect(ally.location).toBe(CARD_LOCATIONS.DISCARD_PILE));
+    });
+
+    it('adds up with another one', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+
+      await cast(session, 'mark-of-solitude', ally);
+      await cast(session, 'mark-of-solitude', ally);
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([5, 6, 8]));
+
+      await joinedBy(session);
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([1, 2, 4]));
+    });
+
+    it('ends when the minion leaves the board', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await cast(session, 'mark-of-solitude', ally);
+
+      await ally.addToHand();
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([1, 2, 4]));
+
+      await ally.playImmediatelyAt(session.getBoardSpace(p1, LEFT, 0), {
+        shouldExhaust: false
+      });
+      await vi.waitFor(() => expect(statsOf(ally)).toEqual([1, 2, 4]));
+    });
+
+    it('is worth playing on a lone ally, but not on an enemy', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'mark-of-solitude')).toBeLessThan(0);
+
+      await add(session, p1, LEFT, 0);
+      expect(await evaluatePlay(session, 'mark-of-solitude')).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Ice Sculpture', () => {
+    it('summons a ready copy that is a Wall', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, giant.id);
+      await enemy.takeDamage(enemy, new AbilityDamage(3));
+
+      await cast(
+        session,
+        'ice-sculpture',
+        enemy,
+        undefined,
+        session.getBoardSpace(p1, LEFT, 2)
+      );
+      await giveInitiativeTo(session, p1);
+
+      const copy = cardAt(session, p1, LEFT, 2)!;
+      expect(copy.blueprintId).toBe(giant.id);
+      expect(copy.remainingHp).toBe(8);
+      expect(isWall(copy)).toBe(true);
+      expect(copy.canAttack(enemy)).toBe(true);
+      expect(copy.canScore).toBe(false);
+
+      await nextTurn(session);
+      expect(cardAt(session, p1, LEFT, 2)).toBeNull();
+      expect(enemy.location).toBe(LEFT);
+    });
+
+    it("makes a copy that stays with Winter's Wake", async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, giant.id);
+      await cast(
+        session,
+        'ice-sculpture',
+        ally,
+        undefined,
+        session.getBoardSpace(p1, LEFT, 1)
+      );
+      await cast(session, 'winters-wake');
+
+      await nextTurn(session);
+
+      expect(cardAt(session, p1, LEFT, 1)?.atk).toBe(7);
+    });
+
+    it('needs room on its side of the battlefield', async () => {
+      const session = await start();
+      await add(session, p2, LEFT, 0);
+      expect(await canPlay(session, 'ice-sculpture')).toBe(true);
+
+      for (const index of [0, 1, 2]) await add(session, p1, LEFT, index);
+
+      // the enemy is out of reach, and so are the allies next to it
+      expect(await canPlay(session, 'ice-sculpture')).toBe(false);
+    });
+  });
+
+  describe('Spirit of the Wild', () => {
+    it('readies all allies, with 1 less influence until the end of the turn', async () => {
+      const session = await start();
+      const big = await add(session, p1, LEFT, 0, giant.id);
+      const small = await add(session, p1, LEFT, 1);
+      const inBase = await add(session, p1, 'base', 0);
+      const ready = await add(session, p1, RIGHT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      for (const minion of [big, small, inBase, enemy]) await minion.exhaust();
+      const minions = [big, small, inBase, ready, enemy];
+
+      await cast(session, 'spirit-of-the-wild');
+
+      expect(minions.map(minion => minion.isExhausted)).toEqual([
+        false,
+        false,
+        false,
+        false,
+        true
+      ]);
+      expect(minions.map(minion => minion.commandment)).toEqual([2, 0, 0, 0, 1]);
+
+      await nextTurn(session);
+      expect(minions.map(minion => minion.commandment)).toEqual([3, 1, 1, 1, 1]);
+    });
+
+    it('adds up, without going below 0', async () => {
+      const session = await start();
+      const big = await add(session, p1, LEFT, 0, giant.id);
+      const small = await add(session, p1, LEFT, 1);
+
+      await cast(session, 'spirit-of-the-wild');
+      await cast(session, 'spirit-of-the-wild');
+
+      expect([big.commandment, small.commandment]).toEqual([1, 0]);
+    });
+
+    it('is only worth playing with exhausted allies', async () => {
+      const session = await start();
+      expect(await canPlay(session, 'spirit-of-the-wild')).toBe(false);
+
+      const ally = await add(session, p1, LEFT, 0, giant.id);
+      expect(await evaluatePlay(session, 'spirit-of-the-wild')).toBeLessThan(0);
+
+      await ally.exhaust();
+      expect(await evaluatePlay(session, 'spirit-of-the-wild')).toBeGreaterThan(0);
     });
   });
 });
