@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { GAME_REWARDS_LIMITS } from '@game/api/src/convex/currency/currency.constants';
 import gold from '@/assets/icons/currency-gold.png';
 import { useTweenedNumber } from '@/shared/composables/useTweenedNumber';
 import type { GoldGain } from '../prototypeBattle';
@@ -8,7 +7,7 @@ import { centerOf, usePrototype, type Point } from '../usePrototype';
 /** The gold of the game, line by line: the coins fly in from the one who earned them. */
 const { gain, source } = defineProps<{ gain: GoldGain; source: () => Point }>();
 
-const { wallet, fx, playSound } = usePrototype();
+const { fx, playSound } = usePrototype();
 
 const rows = [
   { label: 'Victory', amount: gain.victory },
@@ -50,12 +49,9 @@ onBeforeUnmount(() => timeouts.forEach(clearTimeout));
 <template>
   <section class="gold">
     <h2>Gold</h2>
-    <template v-if="gain.isCapped">
-      <p class="capped">
-        You reached today’s limit of rewarded games: this game gave no Gold.
-      </p>
-      <small>You have {{ wallet.gold.toLocaleString('en') }} Gold</small>
-    </template>
+    <p v-if="gain.isCapped" class="capped">
+      You reached today’s limit of rewarded games: this game gave no Gold.
+    </p>
     <template v-else>
       <p class="total">
         <span ref="coin" class="coin">
@@ -73,10 +69,6 @@ onBeforeUnmount(() => timeouts.forEach(clearTimeout));
           <dd>+{{ amount }}</dd>
         </div>
       </dl>
-      <small>
-        {{ gain.rewardedToday }} of
-        {{ GAME_REWARDS_LIMITS.DAILY_GAMES_CAP }} rewarded games today
-      </small>
     </template>
   </section>
 </template>
@@ -84,9 +76,8 @@ onBeforeUnmount(() => timeouts.forEach(clearTimeout));
 <style scoped lang="postcss">
 .gold {
   display: grid;
-  grid-template: auto 1fr auto / auto auto;
-  justify-content: end;
-  column-gap: 4rem;
+  grid-template-columns: auto auto;
+  column-gap: 2.4rem;
 }
 h2 {
   grid-column: 1 / -1;
@@ -147,12 +138,6 @@ dd {
   margin: 0;
   font-weight: 900;
 }
-small {
-  grid-column: 1 / -1;
-  margin-top: 0.5rem;
-  font-size: 1.1rem;
-  color: var(--mute);
-}
 .capped {
   grid-column: 1 / -1;
   align-self: center;
@@ -172,9 +157,6 @@ small {
   }
   dl {
     font-size: 1.35rem;
-  }
-  small {
-    font-size: 1.25rem;
   }
 }
 </style>

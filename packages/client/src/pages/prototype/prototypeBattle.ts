@@ -67,8 +67,6 @@ export type GoldGain = {
   victory: number;
   participation: number;
   isCapped: boolean;
-  /** the games that gave gold today, with this one */
-  rewardedToday: number;
 };
 export type FinishedGame = Turns & {
   id: number;
@@ -169,7 +167,8 @@ export const createBattle = ({ decks, deck, wallet, isFriend }: Options) => {
   const matchup = shallowRef<Matchup | null>(null);
   const finished = shallowRef<FinishedGame | null>(null);
   const endingId = ref<EndingId>('victory');
-  const rewardedToday = ref(6);
+  /** the games that gave gold today: only the first ones do */
+  let rewardedToday = 6;
   let nextId = 0;
   /** takes back what the game gave: the same game can be ended in several ways */
   let undo: (() => void) | null = null;
@@ -232,7 +231,7 @@ export const createBattle = ({ decks, deck, wallet, isFriend }: Options) => {
         userId,
         rewardedGamesToday: isCapped
           ? GAME_REWARDS_LIMITS.DAILY_GAMES_CAP
-          : rewardedToday.value
+          : rewardedToday
       }))
     });
     const [rating] = computeGameRatings({
@@ -248,10 +247,7 @@ export const createBattle = ({ decks, deck, wallet, isFriend }: Options) => {
       gold: reward && {
         victory: reward.victoryGold,
         participation: reward.participationGold,
-        isCapped: reward.dailyCapReached,
-        rewardedToday: isCapped
-          ? GAME_REWARDS_LIMITS.DAILY_GAMES_CAP
-          : rewardedToday.value + 1
+        isCapped: reward.dailyCapReached
       },
       mmr: rating && {
         before: Math.round(rating.before.mmr),
@@ -290,12 +286,12 @@ export const createBattle = ({ decks, deck, wallet, isFriend }: Options) => {
     const earned = gold ? gold.victory + gold.participation : 0;
     const isRewarded = !!gold && !gold.isCapped;
     wallet.gold += earned;
-    if (isRewarded) rewardedToday.value++;
+    if (isRewarded) rewardedToday++;
     if (mmr) me.mmr = mmr.after;
     undo = () => {
       history.splice(history.indexOf(entry), 1);
       wallet.gold -= earned;
-      if (isRewarded) rewardedToday.value--;
+      if (isRewarded) rewardedToday--;
       if (mmr) me.mmr = mmr.before;
     };
   };

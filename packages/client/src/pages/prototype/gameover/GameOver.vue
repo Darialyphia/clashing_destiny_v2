@@ -8,7 +8,7 @@ import { GAME_OVER_REASONS } from '@game/engine/src/game/game.enums';
 import PixelSprite from '../PixelSprite.vue';
 import { ENDINGS, type EndingId } from '../prototypeBattle';
 import { PLAYER } from '../prototypeData';
-import { findPlayer, gamesOf } from '../prototypePlayers';
+import { findPlayer } from '../prototypePlayers';
 import type { Side } from '../prototypeSetup';
 import { centerOf, usePrototype } from '../usePrototype';
 import GoldGain from './GoldGain.vue';
@@ -447,20 +447,10 @@ const seeOpponent = () => {
   openProfile(opponent!.name);
 };
 
-const LAST_GAMES = 10;
-const me = findPlayer(PLAYER.name)!;
 // a draw is not rated: it doesn't move
+const { mmr } = findPlayer(PLAYER.name)!;
 const rating =
-  kind === 'matchmaking'
-    ? (game.mmr ?? { before: me.mmr, after: me.mmr })
-    : null;
-const [lastGame, ...earlierGames] = gamesOf(me);
-const ratedGames = [
-  { ...lastGame, mmr: rating },
-  ...earlierGames.filter(({ mmr }) => mmr)
-]
-  .slice(0, LAST_GAMES)
-  .reverse();
+  kind === 'matchmaking' ? (game.mmr ?? { before: mmr, after: mmr }) : null;
 
 let isStriking = false;
 const showOff = async () => {
@@ -615,14 +605,8 @@ const endings = ENDINGS.filter(
     </ScoreTrack>
 
     <div v-if="isShown('settled')" class="results">
-      <RatingGain
-        v-if="rating"
-        class="panel is-start"
-        :mmr="rating"
-        :games="ratedGames"
-      />
+      <RatingGain v-if="rating" class="panel is-start" :mmr="rating" />
       <div class="center">
-        <p class="reason">{{ reason }}</p>
         <button
           ref="main"
           class="again play-face px-cut"
@@ -674,7 +658,7 @@ const endings = ENDINGS.filter(
 <style scoped lang="postcss">
 .game-over {
   /* what the champions stand on */
-  --floor: 20rem;
+  --floor: 17rem;
   --metal: #a9794b;
   position: absolute;
   inset: 0;
@@ -864,7 +848,7 @@ const endings = ENDINGS.filter(
 .ground {
   position: absolute;
   inset: 0;
-  transform: translateY(7.5rem);
+  transform: translateY(5rem);
   &.is-up {
     transform: none;
     transition: transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
@@ -1006,24 +990,18 @@ const endings = ENDINGS.filter(
   inset: auto 0 0;
   height: calc(var(--floor) - 2.95rem);
   display: grid;
-  grid-template-columns: 1fr 34rem 1fr;
-  gap: 4rem;
-  padding: 1.4rem 4rem 1.5rem;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 7rem;
+  padding: 0 4rem;
 }
 .center {
   grid-area: 1 / 2;
   display: grid;
-  align-content: space-between;
   justify-items: center;
-  text-align: center;
+  gap: 1.5rem;
   animation: proto-in 0.5s var(--spring) backwards;
   --from: 0 3rem;
-}
-.reason {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  text-wrap: balance;
 }
 .again {
   padding: 1.1rem 3.6rem 1.35rem;
@@ -1055,10 +1033,12 @@ const endings = ENDINGS.filter(
   animation: proto-in 0.55s 0.12s var(--spring) backwards;
   &.is-start {
     grid-column: 1;
+    justify-self: end;
     --from: -8rem 0;
   }
   &.is-end {
     grid-column: 3;
+    justify-self: start;
     --from: 8rem 0;
   }
 }
@@ -1103,22 +1083,21 @@ const endings = ENDINGS.filter(
 }
 
 .is-compact .game-over {
-  --floor: 18rem;
+  --floor: 15rem;
   .title {
     --title: 12.5rem;
     top: 8rem;
   }
   .results {
-    grid-template-columns: 1fr 31rem 1fr;
-    gap: 2.4rem;
-    padding: 1rem 2.4rem 1rem;
+    gap: 3.6rem;
+    padding: 0 2.4rem;
   }
-  .reason,
-  .others {
-    font-size: 1.35rem;
+  .center {
+    gap: 1rem;
   }
   .others {
     gap: 1.8rem;
+    font-size: 1.35rem;
   }
   .again {
     padding: 0.9rem 3.2rem 1.1rem;

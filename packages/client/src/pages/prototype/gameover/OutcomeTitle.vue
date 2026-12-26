@@ -127,6 +127,8 @@ const letters = computed(() => [...text.replaceAll(' ', '\u00a0')]);
   );
   .letter {
     transform: translateY(var(--drop)) rotate(var(--tilt));
+    /* drawn straight, then tilted: Chrome can lose the face of a tilted letter */
+    will-change: transform;
     animation: fall 0.7s calc(var(--n) * 70ms) backwards;
   }
 }
