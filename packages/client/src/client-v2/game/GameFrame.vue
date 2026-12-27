@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Fighters } from './fighters';
-import GameStage from './GameStage.vue';
+import ScreenStage from '../components/ScreenStage.vue';
 import MatchFound from './MatchFound.vue';
 
 /**
@@ -25,12 +25,12 @@ defineSlots<{ board?: () => any; end?: () => any }>();
 
 <template>
   <div class="game-frame">
-    <GameStage v-if="isOver">
+    <ScreenStage v-if="isOver">
       <slot name="end" />
-    </GameStage>
+    </ScreenStage>
     <template v-else>
       <slot name="board" />
-      <GameStage v-if="isIntroVisible" is-over-board>
+      <ScreenStage v-if="isIntroVisible" is-over-board>
         <MatchFound
           v-if="fighters"
           :fighters="fighters"
@@ -39,7 +39,7 @@ defineSlots<{ board?: () => any; end?: () => any }>();
           @opened="isIntroVisible = false"
         />
         <div v-else class="cover" />
-      </GameStage>
+      </ScreenStage>
     </template>
   </div>
 </template>

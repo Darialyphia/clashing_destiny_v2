@@ -3,6 +3,7 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@game/api';
 import { useChangePassword } from '@/auth/composables/useChangePassword';
 import { useDeleteAccount } from '@/auth/composables/useDeleteAccount';
 import { useLogout } from '@/auth/composables/useLogout';
+import { rememberHome } from '@/shared/composables/useHomeRoute';
 import { useUserSettings } from '@/shared/composables/useUserSettings';
 import { useToast } from '@/ui/composables/useToast';
 import { getErrorMessage } from '@/utils/formatters';
@@ -69,6 +70,10 @@ const {
   });
 });
 const router = useRouter();
+const goToOldUi = () => {
+  rememberHome('ClientHome');
+  router.push({ name: 'ClientHome' });
+};
 const {
   mutate: deleteAccount,
   error: deleteError,
@@ -216,9 +221,7 @@ const onPasswordSubmit = async () => {
         </div>
       </section>
 
-      <RouterLink :to="{ name: 'ClientHome' }" class="old-ui">
-        Back to the current UI
-      </RouterLink>
+      <button class="old-ui" @click="goToOldUi">Back to the old UI</button>
     </div>
 
     <form
@@ -457,8 +460,9 @@ li::marker {
 }
 .old-ui {
   display: block;
+  width: 100%;
   margin-top: 1.4rem;
-  padding-top: 1rem;
+  padding: 1rem 0 0;
   border-top: 0.06rem solid rgb(from var(--line) r g b / 0.5);
   color: var(--soft);
   &:hover {

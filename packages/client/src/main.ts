@@ -30,6 +30,7 @@ import Exhaust from './shared/components/RichText/Exhaust.vue';
 import Timing from './shared/components/RichText/Timing.vue';
 import LevelBonus from './shared/components/RichText/LevelBonus.vue';
 import { createConvexVue } from './convex/plugin';
+import { redirectToChosenUi } from './shared/composables/useHomeRoute';
 
 gsap.install(window);
 gsap.registerPlugin(MotionPathPlugin);
@@ -53,6 +54,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes
 });
+router.beforeEach(redirectToChosenUi);
 
 const pinia = createPinia();
 const convexVue = createConvexVue({

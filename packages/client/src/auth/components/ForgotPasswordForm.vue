@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import FancyButton from '@/ui/components/FancyButton.vue';
-import UiTextInput from '@/ui/components/UiTextInput.vue';
 import { toTypedSchema } from '@vee-validate/zod';
 import { useForm } from 'vee-validate';
 import { z } from 'zod';
-import { getErrorMessage } from '@/utils/formatters';
 import { useRequestPasswordReset } from '../composables/useRequestPasswordReset';
+import AuthField from './AuthField.vue';
+import AuthForm from './AuthForm.vue';
 
 const isSent = ref(false);
 const {
@@ -19,12 +18,16 @@ const {
 const { handleSubmit, defineField, errors } = useForm({
   validationSchema: toTypedSchema(
     z.object({
-      email: z.string().email('Invalid email address')
+      email: z
+        .string({ required_error: 'Enter your email' })
+        .email('Invalid email address')
     })
   )
 });
 
-const [email, emailProps] = defineField('email');
+const [email, emailProps] = defineField('email', {
+  validateOnModelUpdate: false
+});
 
 const onSubmit = handleSubmit(async values => {
   await requestReset(values);
@@ -32,55 +35,43 @@ const onSubmit = handleSubmit(async values => {
 </script>
 
 <template>
-  <form class="surface p-7" @submit.prevent="onSubmit">
-    <h2 class="text-xl font-bold">Forgot password</h2>
-
-    <template v-if="isSent">
-      <p class="mb-4">
-        If an account uses this email, we've sent it a link to choose a new
-        password. The link expires in 1 hour.
-      </p>
-      <RouterLink :to="{ name: 'Login' }" class="underline color-blue-4">
-        Back to login
+  <AuthForm v-if="isSent" title="Check your emails">
+    <template #intro>
+      If an account uses this email, we’ve sent it a link to choose a new
+      password. The link expires in 1 hour.
+    </template>
+    <template #links>
+      <RouterLink :to="{ name: 'Login' }" class="link">
+        Back to log in
       </RouterLink>
     </template>
+  </AuthForm>
 
-    <template v-else>
-      <p class="mb-4">
-        Enter your account's email and we'll send you a link to choose a new
-        password.
-      </p>
-      <div class="form-control">
-        <label for="email" class="mb-1 font-medium">Email</label>
-        <UiTextInput id="email" v-model="email" v-bind="emailProps" />
-        <p v-if="errors.email" class="text-red-500 mt-1">{{ errors.email }}</p>
-      </div>
-      <div class="flex items-center justify-between">
-        <RouterLink :to="{ name: 'Login' }" class="underline color-blue-4">
-          Back to login
-        </RouterLink>
-        <FancyButton
-          type="submit"
-          :disabled="isLoading"
-          :text="isLoading ? 'Loading...' : 'Send link'"
-        />
-      </div>
-      <p v-if="error" class="text-red-500 mt-2">{{ getErrorMessage(error) }}</p>
+  <AuthForm
+    v-else
+    title="Forgot your password?"
+    submit-text="Send me a link"
+    :is-loading="isLoading"
+    :error="error"
+    @submit="onSubmit()"
+  >
+    <template #intro>
+      Enter your account’s email and we’ll send you a link to choose a new
+      password.
     </template>
-  </form>
+    <AuthField
+      id="email"
+      v-model="email"
+      v-bind="emailProps"
+      label="Email"
+      type="email"
+      autocomplete="email"
+      :error="errors.email"
+    />
+    <template #links>
+      <RouterLink :to="{ name: 'Login' }" class="link">
+        Back to log in
+      </RouterLink>
+    </template>
+  </AuthForm>
 </template>
-
-<style scoped lang="postcss">
-form {
-  width: var(--size-sm);
-}
-h2 {
-  font-family: 'Cinzel Decorative', serif;
-  font-weight: var(--font-weight-7);
-  text-align: center;
-}
-
-.form-control {
-  margin-block-end: var(--size-4);
-}
-</style>

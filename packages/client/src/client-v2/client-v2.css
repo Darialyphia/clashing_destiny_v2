@@ -29,6 +29,8 @@
   --blossom: #ee6aa8;
   --display: 'Grenze', 'Cinzel Decorative', serif;
   --spring: var(--ease-spring-3);
+  /* how the camera of the scenes moves */
+  --travel: 1.1s cubic-bezier(0.3, 0.9, 0.25, 1);
   /* one step of a stepped corner: the same grid as the pixel art */
   --step: 0.25rem;
 

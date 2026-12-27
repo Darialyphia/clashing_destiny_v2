@@ -1,10 +1,11 @@
-import type { RouteLocationRaw } from 'vue-router';
-import { useSessionStorage } from '@vueuse/core';
+import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router';
+import { useLocalStorage } from '@vueuse/core';
 
 type HomeName = 'ClientHome' | 'ClientV2Home';
-const lastHome = useSessionStorage<HomeName>('client-home', 'ClientHome');
+/** The old UI (ClientHome) is still there for who prefers it: this is the one this device showed last. */
+const lastHome = useLocalStorage<HomeName>('client-home', 'ClientV2Home');
 
-/** Where "home" is while the UI revamp lives next to the current client: the one this tab showed last. */
+/** Where "home" is: the one this device showed last. */
 export const useHomeRoute = () => computed(() => ({ name: lastHome.value }));
 
 /** Where a lobby is shown: next to that home. */
@@ -20,4 +21,19 @@ export const currentGameRoute = (): RouteLocationRaw => ({
 
 export const rememberHome = (name: HomeName) => {
   lastHome.value = name;
+};
+
+/** Navigation guard: the addresses that are the same for everyone lead to the UI of this device. */
+export const redirectToChosenUi = (
+  to: RouteLocationNormalized
+): RouteLocationRaw | undefined => {
+  // /client, where the game always was
+  if (to.name === 'ClientHome' && lastHome.value !== 'ClientHome') {
+    return { name: lastHome.value };
+  }
+  // back from the payment page
+  const isBackFromPayment = to.name === 'ClientV2Shop' && to.query.checkout;
+  if (isBackFromPayment && lastHome.value === 'ClientHome') {
+    return { name: 'Shop', query: to.query };
+  }
 };

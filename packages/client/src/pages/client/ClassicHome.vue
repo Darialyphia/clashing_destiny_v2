@@ -56,7 +56,7 @@ const unclaimedGiftsCount = computed(() => {
         Try the overworld
         <span>Experimental</span>
       </button>
-      <RouterLink :to="{ name: 'ClientV2Home' }">Try the UI revamp</RouterLink>
+      <RouterLink :to="{ name: 'ClientV2Home' }">Back to the new UI</RouterLink>
     </div>
   </div>
 </template>

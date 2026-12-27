@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import GameStage from './GameStage.vue';
+import ScreenStage from '../components/ScreenStage.vue';
 
 /** Instead of a game, when there is none to show. */
 const { title } = defineProps<{ title: string }>();
 </script>
 
 <template>
-  <GameStage>
+  <ScreenStage>
     <main class="notice">
       <section data-in>
         <h1>{{ title }}</h1>
@@ -20,7 +20,7 @@ const { title } = defineProps<{ title: string }>();
         </RouterLink>
       </section>
     </main>
-  </GameStage>
+  </ScreenStage>
 </template>
 
 <style scoped lang="postcss">

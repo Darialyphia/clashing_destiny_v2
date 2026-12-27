@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { useMouse, useRafFn, useWindowSize } from '@vueuse/core';
+import { useWindowSize } from '@vueuse/core';
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import type { MinionBlueprint } from '@game/engine/src/card/card-blueprint';
 import { assets } from '@/assets';
 import { usePlay } from '../composables/usePlay';
 import { centerOf, useStage } from '../composables/useStage';
 import ScenePetals from './ScenePetals.vue';
+import SceneWorld from './SceneWorld.vue';
 import PixelSprite from './PixelSprite.vue';
 
 const { isIntroducing = false } = defineProps<{
@@ -13,7 +14,8 @@ const { isIntroducing = false } = defineProps<{
   isIntroducing?: boolean;
 }>();
 
-const { fx, shake, playSound, isMotionReduced } = useStage();
+const { fx, shake, playSound } = useStage();
+const { width } = useWindowSize();
 const { deck, areDecksLoading, mode, queue } = usePlay();
 const route = useRoute();
 const place = computed(() =>
@@ -45,23 +47,6 @@ const view = computed(
 const isSetup = computed(() => place.value === 'ClientV2Setup');
 const isShop = computed(() => place.value === 'ClientV2Shop');
 const isLobby = computed(() => place.value === 'ClientV2Lobbies');
-
-// --- parallax
-const { x, y } = useMouse({ type: 'client' });
-const { width, height } = useWindowSize();
-const world = useTemplateRef('world');
-const pan = { x: 0, y: 0 };
-useRafFn(({ delta }) => {
-  if (!world.value || isMotionReduced.value) return;
-  const smoothing = 1 - Math.exp(-0.004 * delta);
-  const hasMouse = x.value !== 0 || y.value !== 0;
-  const targetX = hasMouse ? x.value / width.value - 0.5 : 0;
-  const targetY = hasMouse ? y.value / height.value - 0.5 : 0;
-  pan.x += (targetX - pan.x) * smoothing;
-  pan.y += (targetY - pan.y) * smoothing;
-  world.value.style.setProperty('--pan-x', pan.x.toFixed(4));
-  world.value.style.setProperty('--pan-y', pan.y.toFixed(4));
-});
 
 // --- champion: the cover of the deck Play starts with
 const NO_DECK = {
@@ -139,45 +124,31 @@ watch(
       '--accent': champion?.accent
     }"
   >
-    <div ref="world" class="world">
-      <div class="layer" style="--depth: 0.35; --pan: 6">
-        <i class="back" />
-      </div>
-      <div class="layer" style="--depth: 0.45; --pan: 10">
-        <i class="clouds" />
-      </div>
-      <div class="layer" style="--depth: 1; --pan: 22">
-        <i class="middle" />
-        <button
-          ref="spot"
-          class="champion-spot"
-          :disabled="!isHome || !champion"
-          :aria-label="`Strike with ${champion?.name}’s champion`"
-          @click="strike"
-        >
-          <i class="aura" />
-          <Transition name="champion">
-            <span
-              v-if="champion"
-              :key="`${champion.id}-${champion.champion}`"
-              class="champion"
-            >
-              <PixelSprite
-                ref="sprite"
-                :id="champion.champion"
-                :size="5.5"
-                :loop="isSearching ? 'run' : 'breathing'"
-              />
-            </span>
-          </Transition>
-        </button>
-      </div>
-      <div class="layer" style="--depth: 1.5; --pan: 60">
-        <i class="front" />
-      </div>
-      <i class="light" />
-      <i class="rays" />
-    </div>
+    <SceneWorld>
+      <button
+        ref="spot"
+        class="champion-spot"
+        :disabled="!isHome || !champion"
+        :aria-label="`Strike with ${champion?.name}’s champion`"
+        @click="strike"
+      >
+        <i class="aura" />
+        <Transition name="champion">
+          <span
+            v-if="champion"
+            :key="`${champion.id}-${champion.champion}`"
+            class="champion"
+          >
+            <PixelSprite
+              ref="sprite"
+              :id="champion.champion"
+              :size="5.5"
+              :loop="isSearching ? 'run' : 'breathing'"
+            />
+          </span>
+        </Transition>
+      </button>
+    </SceneWorld>
     <ScenePetals
       ref="petals"
       class="petals"
@@ -197,100 +168,12 @@ watch(
 
 <style scoped lang="postcss">
 .scene {
-  --travel: 1.1s cubic-bezier(0.3, 0.9, 0.25, 1);
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: #474a8d;
   /* only the champion can be clicked, through the light and the shade */
   pointer-events: none;
-}
-
-/* covers the window at the background's ratio, so that the champion stays on its spot */
-.world {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100vw, 100dvh * 16 / 9);
-  aspect-ratio: 16 / 9;
-  translate: -50% -50%;
-}
-
-.layer {
-  position: absolute;
-  inset: 0;
-  transform-origin: var(--origin);
-  /* what is close grows more than what is far */
-  transform: scale(calc(1 + (var(--zoom) - 1) * var(--depth)));
-  transition:
-    transform var(--travel),
-    transform-origin var(--travel);
-  pointer-events: none;
-  > * {
-    translate: calc(var(--pan-x, 0) * var(--pan) * -1px)
-      calc(var(--pan-y, 0) * var(--pan) * -0.35px);
-  }
-  > i {
-    position: absolute;
-    inset: -1% 0;
-    background-size: cover;
-    background-position: center;
-  }
-}
-
-.back {
-  background-image: url('@/assets/backgrounds/main-menu-back.png');
-}
-.layer > .clouds {
-  background-image: url('@/assets/backgrounds/main-menu-clouds.png');
-  background-size: 50% auto;
-  background-repeat: repeat-x;
-  width: 200%;
-  animation: clouds 150s linear infinite;
-}
-@keyframes clouds {
-  to {
-    background-position-x: 200%;
-  }
-}
-.middle {
-  background-image: url('@/assets/backgrounds/main-menu-middle.png');
-}
-.layer > .front {
-  inset: -1% -5%;
-  background-image: url('@/assets/backgrounds/main-menu-front.png');
-}
-
-.light {
-  position: absolute;
-  inset: 0;
-  background: url('@/assets/backgrounds/main-menu-fx.png') center / cover;
-  mix-blend-mode: multiply;
-  opacity: calc(1 - var(--shade));
-  transition: opacity var(--travel);
-}
-.rays {
-  position: absolute;
-  inset: -20% -10%;
-  background: repeating-linear-gradient(
-    118deg,
-    #fff3d600 0 9%,
-    #fff3d640 13% 15%,
-    #fff3d600 20% 27%
-  );
-  mix-blend-mode: soft-light;
-  mask: linear-gradient(#000, #0000 78%);
-  animation: rays 9s ease-in-out infinite alternate;
-}
-@keyframes rays {
-  from {
-    opacity: 0.35;
-    transform: translateX(-3%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(3%);
-  }
 }
 
 .champion-spot {
@@ -436,7 +319,16 @@ watch(
     translate: -50% -50%;
     background: radial-gradient(closest-side, #45e6f573, #45e6f500);
     mix-blend-mode: screen;
-    animation: rays 4s ease-in-out infinite alternate;
+    animation: breathe 4s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  from {
+    opacity: 0.35;
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
   }
 }
 

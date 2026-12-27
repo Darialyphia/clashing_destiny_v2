@@ -19,6 +19,11 @@ declare module 'vue-router/auto-routes' {
    */
   export interface RouteNamedMap {
     'NotFound': RouteRecordInfo<'NotFound', '/:path(.*)', { path: ParamValue<true> }, { path: ParamValue<false> }>,
+    'Auth': RouteRecordInfo<'Auth', '/auth', Record<never, never>, Record<never, never>>,
+    'ForgotPassword': RouteRecordInfo<'ForgotPassword', '/forgot-password', Record<never, never>, Record<never, never>>,
+    'Login': RouteRecordInfo<'Login', '/login', Record<never, never>, Record<never, never>>,
+    'Register': RouteRecordInfo<'Register', '/register', Record<never, never>, Record<never, never>>,
+    'ResetPassword': RouteRecordInfo<'ResetPassword', '/reset-password', Record<never, never>, Record<never, never>>,
     'Client': RouteRecordInfo<'Client', '/client', Record<never, never>, Record<never, never>>,
     'ClientHome': RouteRecordInfo<'ClientHome', '/client', Record<never, never>, Record<never, never>>,
     'ClientNotFound': RouteRecordInfo<'ClientNotFound', '/client/:path(.*)', { path: ParamValue<true> }, { path: ParamValue<false> }>,
@@ -56,16 +61,11 @@ declare module 'vue-router/auto-routes' {
     'ClientV2Match': RouteRecordInfo<'ClientV2Match', '/client/v2/match', Record<never, never>, Record<never, never>>,
     'ClientV2Watch': RouteRecordInfo<'ClientV2Watch', '/client/v2/watch/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'FoilVisualizer': RouteRecordInfo<'FoilVisualizer', '/foil-visualizer', Record<never, never>, Record<never, never>>,
-    'ForgotPassword': RouteRecordInfo<'ForgotPassword', '/forgot-password', Record<never, never>, Record<never, never>>,
     'Home': RouteRecordInfo<'Home', '/', Record<never, never>, Record<never, never>>,
-    'Login': RouteRecordInfo<'Login', '/login', Record<never, never>, Record<never, never>>,
     'TutorialMission': RouteRecordInfo<'TutorialMission', '/missions/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'PackPlayground': RouteRecordInfo<'PackPlayground', '/pack-playground', Record<never, never>, Record<never, never>>,
     'PrivacyPolicy': RouteRecordInfo<'PrivacyPolicy', '/privacy', Record<never, never>, Record<never, never>>,
-    'ClientPrototype': RouteRecordInfo<'ClientPrototype', '/prototype', Record<never, never>, Record<never, never>>,
-    'Register': RouteRecordInfo<'Register', '/register', Record<never, never>, Record<never, never>>,
     'Replay': RouteRecordInfo<'Replay', '/replay/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
-    'ResetPassword': RouteRecordInfo<'ResetPassword', '/reset-password', Record<never, never>, Record<never, never>>,
     'HowToPlayPublic': RouteRecordInfo<'HowToPlayPublic', '/rules', Record<never, never>, Record<never, never>>,
   }
 }
