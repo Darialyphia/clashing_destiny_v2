@@ -386,6 +386,11 @@ const historyLabel = (input: SerializedInput) =>
     left: 0.75rem;
     border-radius: 0.5rem;
   }
+
+  /* phones: there is no room for them next to the board */
+  @media (pointer: coarse) and (max-height: 500px) {
+    display: none;
+  }
 }
 
 .sandbox-trigger:hover {
