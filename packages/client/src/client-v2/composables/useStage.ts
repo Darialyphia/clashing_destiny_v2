@@ -79,8 +79,8 @@ const createStage = ({ isRootScaled }: StageOptions) => {
   const playSound = usePlaySound();
   const hover = useSoundEffect('card-hover', {
     volume: 0.35,
-    throttle: 50,
-    rateVariance: 0.06
+    throttle: 150,
+    rateVariance: 0.08
   });
   const press = useSoundEffect('select', { volume: 0.7 });
 
