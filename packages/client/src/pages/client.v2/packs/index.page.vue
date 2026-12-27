@@ -203,8 +203,6 @@ onKeyStroke('Escape', () => {
   if (isPicking.value) isPicking.value = false;
   else leave();
 });
-
-const newCount = computed(() => cards.value.filter(card => card.isNew).length);
 </script>
 
 <template>
@@ -307,11 +305,7 @@ const newCount = computed(() => cards.value.filter(card => card.isNew).length);
         @pointerdown.stop
       >
         <p class="outcome">
-          <template v-if="isPicking">Choose the card to trade</template>
-          <template v-else-if="newCount">
-            {{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}
-          </template>
-          <template v-else>You had them all already</template>
+          <template v-if="isPicking">Choose the card to reroll</template>
         </p>
         <div class="row">
           <button

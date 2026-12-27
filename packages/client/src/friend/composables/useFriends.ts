@@ -4,6 +4,7 @@ import {
   useAuthedQuery
 } from '@/auth/composables/useAuth';
 import { useMe } from '@/auth/composables/useMe';
+import { lobbyRoute } from '@/shared/composables/useHomeRoute';
 import { useToast } from '@/ui/composables/useToast';
 import { getErrorMessage } from '@/utils/formatters';
 import { api, GAME_STATUS, type UserId } from '@game/api';
@@ -104,7 +105,7 @@ export const useAcceptChallenge = () => {
   const router = useRouter();
   return useAuthedMutation(api.friends.acceptChallengeRequest, {
     onSuccess(data) {
-      router.push({ name: 'Lobby', params: { id: data.lobbyId } });
+      router.push(lobbyRoute(data.lobbyId));
     },
     onError: useErrorToast('Could not accept challenge')
   });

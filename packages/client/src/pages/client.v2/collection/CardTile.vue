@@ -59,7 +59,7 @@ useIntersectionObserver(
     transform 0.5s var(--spring),
     filter 0.25s;
   &:hover {
-    transform: translateY(-0.6rem) scale(1.1);
+    transform: translateY(-0.6rem) scale(1.0125);
     filter: drop-shadow(0 1.4rem 1rem rgb(from var(--ink) r g b / 0.7))
       brightness(1.08);
   }

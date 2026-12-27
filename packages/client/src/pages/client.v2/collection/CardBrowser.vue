@@ -43,7 +43,7 @@ const {
 } = useCollection();
 
 // phones only have room for two cards at the full size
-const cardScale = computed(() => (isCompact.value ? 1 : 1.5));
+const cardScale = computed(() => (isCompact.value ? 1 : 2));
 
 // --- filters
 const { picked, search, isPicked, detailCount } = filters;

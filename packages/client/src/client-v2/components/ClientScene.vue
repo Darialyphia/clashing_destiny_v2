@@ -22,6 +22,10 @@ const SEARCHING: View = { zoom: 1.16, origin: '50% 72%', shade: 0.15 };
 const VIEWS: Record<string, View> = {
   ClientV2Collection: { zoom: 1.75, origin: '42% 12%', shade: 0.8 },
   ClientV2Shop: { zoom: 1.9, origin: '50% 55%', shade: 0.6 },
+  // the foot of the tree, left of the opened gifts
+  ClientV2Gifts: { zoom: 1.35, origin: '64% 107%', shade: 0.25 },
+  ClientV2Profile: { zoom: 1.7, origin: '0% 78%', shade: 0.45 },
+  ClientV2Lobbies: { zoom: 1.9, origin: '50% 90%', shade: 0.6 },
   ClientV2Modes: { zoom: 1.5, origin: '50% 72%', shade: 0.78 },
   ClientV2Setup: { zoom: 1.9, origin: '50% 72%', shade: 0.6 }
 };
@@ -30,6 +34,7 @@ const view = computed(
 );
 const isSetup = computed(() => route.name === 'ClientV2Setup');
 const isShop = computed(() => route.name === 'ClientV2Shop');
+const isLobby = computed(() => route.name === 'ClientV2Lobbies');
 
 // --- parallax
 const { x, y } = useMouse({ type: 'client' });
@@ -166,9 +171,10 @@ watch(
     <ScenePetals
       ref="petals"
       class="petals"
-      :class="{ 'is-hidden': isSetup || isShop }"
+      :class="{ 'is-hidden': isSetup || isShop || isLobby }"
     />
     <div class="shop" :class="{ 'is-visible': isShop }" />
+    <div class="lobby" :class="{ 'is-visible': isLobby }"><i /></div>
     <div
       class="arena"
       :class="{ 'is-visible': isSetup }"
@@ -389,6 +395,41 @@ watch(
   }
 }
 
+/* its glowing pool is where the players of a lobby stand: LobbyTable.vue uses the same point */
+.lobby {
+  position: absolute;
+  left: 53%;
+  top: 62%;
+  width: calc(1.16 * max(100vw, 100dvh * 16 / 9));
+  aspect-ratio: 736 / 1308;
+  background: url('@/assets/backgrounds/lobbies.jpg') center / cover;
+  image-rendering: pixelated;
+  opacity: 0;
+  filter: brightness(0.5) saturate(0.85);
+  translate: -51% -79.1%;
+  transform-origin: 51% 79.1%;
+  transform: scale(0.88);
+  transition:
+    opacity 0.5s,
+    transform var(--travel);
+  &.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+  /* the water breathes */
+  > i {
+    position: absolute;
+    left: 51%;
+    top: 79.1%;
+    width: 60%;
+    aspect-ratio: 2.4;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, #45e6f573, #45e6f500);
+    mix-blend-mode: screen;
+    animation: rays 4s ease-in-out infinite alternate;
+  }
+}
+
 /* the place of the chosen mode, behind the two champions of DeckSetup.vue */
 .arena {
   position: absolute;
@@ -415,6 +456,7 @@ watch(
   opacity: var(--shade);
   transition: opacity var(--travel);
   .shop.is-visible ~ &,
+  .lobby.is-visible ~ &,
   .arena.is-visible ~ & {
     opacity: 0;
   }

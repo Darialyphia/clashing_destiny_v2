@@ -3,6 +3,7 @@ import {
   DialogClose,
   DialogContent,
   DialogOverlay,
+  DialogPortal,
   DialogRoot,
   DialogTitle,
   DialogTrigger
@@ -68,60 +69,63 @@ const focusPanel = (event: Event) => {
       </button>
     </DialogTrigger>
 
-    <DialogOverlay class="overlay" />
-    <DialogContent
-      as-child
-      :aria-describedby="undefined"
-      @open-auto-focus="focusPanel"
-    >
-      <div ref="content" class="drawer" tabindex="-1">
-        <header>
-          <DialogTitle as="h2">Filters</DialogTitle>
-          <span class="count" role="status">
-            {{ count }} {{ count === 1 ? 'card' : 'cards' }}
-          </span>
-          <DialogClose class="close" aria-label="Close">
-            <span class="i-mdi-close" />
-          </DialogClose>
-        </header>
-        <div class="content scroll">
-          <input
-            v-model="search"
-            class="field"
-            type="search"
-            placeholder="Search a card"
-            aria-label="Search a card"
-          />
-          <div class="crests">
-            <button
-              v-for="faction in FILTER_FACTIONS"
-              :key="faction.id"
-              :aria-label="faction.name"
-              :aria-pressed="isPicked('factionIds', faction.id)"
-              @click="filters.toggle('factionIds', faction.id)"
-            >
-              <img
-                :src="
-                  assets[`ui/faction-crest-${faction.id.toLowerCase()}`].path
-                "
-                alt=""
-              />
-            </button>
+    <!-- out of the page, which is under the top bar -->
+    <DialogPortal to=".client-v2 .stage">
+      <DialogOverlay class="overlay" />
+      <DialogContent
+        as-child
+        :aria-describedby="undefined"
+        @open-auto-focus="focusPanel"
+      >
+        <div ref="content" class="drawer" tabindex="-1">
+          <header>
+            <DialogTitle as="h2">Filters</DialogTitle>
+            <span class="count" role="status">
+              {{ count }} {{ count === 1 ? 'card' : 'cards' }}
+            </span>
+            <DialogClose class="close" aria-label="Close">
+              <span class="i-mdi-close" />
+            </DialogClose>
+          </header>
+          <div class="content scroll">
+            <input
+              v-model="search"
+              class="field"
+              type="search"
+              placeholder="Search a card"
+              aria-label="Search a card"
+            />
+            <div class="crests">
+              <button
+                v-for="faction in FILTER_FACTIONS"
+                :key="faction.id"
+                :aria-label="faction.name"
+                :aria-pressed="isPicked('factionIds', faction.id)"
+                @click="filters.toggle('factionIds', faction.id)"
+              >
+                <img
+                  :src="
+                    assets[`ui/faction-crest-${faction.id.toLowerCase()}`].path
+                  "
+                  alt=""
+                />
+              </button>
+            </div>
+            <div class="toggles">
+              <button
+                v-for="{ id, label } in toggles"
+                :key="id"
+                :aria-pressed="picked[id]"
+                @click="picked[id] = !picked[id]"
+              >
+                {{ label }}
+              </button>
+            </div>
+            <CardFilterDetails :filters="filters" class="details" />
           </div>
-          <div class="toggles">
-            <button
-              v-for="{ id, label } in toggles"
-              :key="id"
-              :aria-pressed="picked[id]"
-              @click="picked[id] = !picked[id]"
-            >
-              {{ label }}
-            </button>
-          </div>
-          <CardFilterDetails :filters="filters" class="details" />
         </div>
-      </div>
-    </DialogContent>
+      </DialogContent>
+    </DialogPortal>
   </DialogRoot>
 </template>
 
@@ -166,10 +170,10 @@ const focusPanel = (event: Event) => {
   }
 }
 
-/* under the top bar, which stays in sight */
+/* over everything, the top bar included */
 .overlay {
   position: absolute;
-  z-index: 3;
+  z-index: 31;
   inset: 0;
   background: rgb(from var(--ink) r g b / 0.55);
   animation: fade 0.2s;
@@ -179,8 +183,8 @@ const focusPanel = (event: Event) => {
 }
 .drawer {
   position: absolute;
-  z-index: 4;
-  inset: 6rem auto 0 0;
+  z-index: 31;
+  inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
   width: 43rem;

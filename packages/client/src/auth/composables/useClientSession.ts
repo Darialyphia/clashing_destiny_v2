@@ -6,7 +6,9 @@ import { useAuth } from './useAuth';
 import { useCurrentGameRedirect, useMe } from './useMe';
 
 /** What a logged in player needs wherever they are in the client: shared by the current UI and its revamp. */
-export const useClientSession = () => {
+export const useClientSession = (
+  options?: Parameters<typeof useFriendlyChallengeNotifications>[0]
+) => {
   const auth = useAuth();
   const { error } = useMe();
   watch(error, err => {
@@ -16,7 +18,7 @@ export const useClientSession = () => {
   });
 
   useCurrentGameRedirect();
-  useFriendlyChallengeNotifications();
+  useFriendlyChallengeNotifications(options);
   useCheckIn();
   // shows the player as online to their friends
   usePresenceHeartbeat(ONLINE_ROOM_ID);

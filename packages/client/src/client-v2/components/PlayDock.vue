@@ -18,6 +18,7 @@ const {
   deckIndex,
   stepDeck,
   mode,
+  look,
   queue,
   lobby,
   isQueueKnown,
@@ -33,7 +34,9 @@ const isChoosingMode = computed(() => route.name === 'ClientV2Modes');
 const isDeckVisible = computed(
   () =>
     !areDecksLoading.value &&
-    (isChoosingMode.value || route.name === 'ClientV2Home')
+    (isChoosingMode.value ||
+      route.name === 'ClientV2Home' ||
+      !!pageAction.value?.hasDeck)
 );
 // the editor of a deck needs the whole side
 const isHidden = computed(
@@ -64,13 +67,14 @@ const action = computed<PlayAction>(() => {
     const { id } = lobby.value;
     return {
       label: 'Lobby',
-      run: () => void router.push({ name: 'Lobby', params: { id } })
+      run: () =>
+        void router.push({ name: 'ClientV2Lobbies', query: { lobby: id } })
     };
   }
   if (id === 'lobby') {
     return {
       label: cta,
-      run: () => void router.push({ name: 'Lobbies' })
+      run: () => void router.push({ name: 'ClientV2Lobbies' })
     };
   }
   if (sides) {
@@ -103,7 +107,7 @@ const onPlay = () => {
   if (!isStarted) return;
   fx.value.burst({
     ...centerOf(button.value!),
-    colors: ['#ffffff', ...mode.value.colors],
+    colors: ['#ffffff', ...look.value.colors],
     count: 60,
     power: 1.5
   });
@@ -200,12 +204,10 @@ onKeyStroke('ArrowRight', stepWithKey(1));
 
     <button class="mode" :disabled="!!waiting || !!lobby" @click="toggleModes">
       <template v-if="waiting">{{ waiting.label }}</template>
-      <template v-else-if="lobby">
-        You’re in the lobby {{ lobby.name }}
-      </template>
+      <template v-else-if="lobby">You’re in “{{ lobby.name }}”</template>
       <template v-else-if="isChoosingMode">Back</template>
       <template v-else>
-        {{ mode.name }}
+        {{ look.name }}
         <span class="change">Change</span>
       </template>
     </button>

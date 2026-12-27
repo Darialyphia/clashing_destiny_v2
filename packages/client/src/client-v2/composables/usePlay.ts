@@ -38,6 +38,8 @@ export type PlayAction = {
   /** returns true when it started something worth celebrating */
   run: () => boolean | void;
   isDisabled?: boolean;
+  /** the deck next to the button matters here */
+  hasDeck?: boolean;
   /** goes back rather than forward */
   isQuiet?: boolean;
   /** what the player waits for */
@@ -113,6 +115,14 @@ const createPlay = () => {
   const mode = computed(
     () => MODES.find(({ id }) => id === modeId.value) ?? MODES[0]
   );
+  const route = useRoute();
+  const lobby = computed(() => me.value?.currentLobby);
+  /** the mode as it is shown: a friend's challenge leads to a lobby, whatever Play starts */
+  const look = computed(() =>
+    lobby.value || route.name === 'ClientV2Lobbies'
+      ? MODES.find(({ id }) => id === 'lobby')!
+      : mode.value
+  );
 
   // --- the queue
   const queue = computed(() => me.value?.currentJoinedMatchmaking);
@@ -160,8 +170,9 @@ const createPlay = () => {
     stepDeck,
     modeId,
     mode,
+    look,
     queue,
-    lobby: computed(() => me.value?.currentLobby),
+    lobby,
     isQueueKnown,
     joinQueue,
     leaveQueue: () => leaveQueue({}),

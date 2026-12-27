@@ -3,16 +3,21 @@ import { useEventListener } from '@vueuse/core';
 import '../client-v2.css';
 import OnboardingOverlay from '@/tutorial/onboarding/OnboardingOverlay.vue';
 import { rememberHome } from '@/shared/composables/useHomeRoute';
+import { provideDrawers } from '../composables/useDrawers';
 import { providePlay } from '../composables/usePlay';
 import { provideStage } from '../composables/useStage';
+import ChallengeNotice from './ChallengeNotice.vue';
 import ClientScene from './ClientScene.vue';
 import ClientTopBar from './ClientTopBar.vue';
+import FriendsDrawer from './FriendsDrawer.vue';
 import PixelFx from './PixelFx.vue';
 import PlayDock from './PlayDock.vue';
+import SettingsDrawer from './SettingsDrawer.vue';
 
 /** The scene, the top bar and Play stay in place: only the page between them changes. */
-const { element, fx, isCompact, hover, press } = provideStage();
-const { mode } = providePlay();
+const { element, fx, isCompact, hover, press, playSound } = provideStage();
+provideDrawers({ playSound });
+const { look } = providePlay();
 rememberHome('ClientV2Home');
 
 // the packs are opened in a place of their own, with nothing around it
@@ -47,7 +52,7 @@ useEventListener(stage, 'pointerdown', (e: PointerEvent) => {
     <div
       class="client-v2"
       :class="{ 'is-compact': isCompact }"
-      :style="{ '--play': mode.colors[0], '--play-deep': mode.colors[1] }"
+      :style="{ '--play': look.colors[0], '--play-deep': look.colors[1] }"
     >
       <div ref="stage" class="stage">
         <ClientScene v-show="!isAway" />
@@ -61,7 +66,10 @@ useEventListener(stage, 'pointerdown', (e: PointerEvent) => {
         <template v-if="!isAway">
           <ClientTopBar />
           <PlayDock />
+          <FriendsDrawer />
+          <SettingsDrawer />
         </template>
+        <ChallengeNotice />
       </div>
       <PixelFx ref="fxCanvas" />
     </div>

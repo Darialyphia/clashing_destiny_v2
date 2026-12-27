@@ -12,7 +12,8 @@ definePage({
 });
 
 provideUserSettings();
-useClientSession();
+// the shell has its own notice for them
+useClientSession({ areIncomingToasted: false });
 </script>
 
 <template>

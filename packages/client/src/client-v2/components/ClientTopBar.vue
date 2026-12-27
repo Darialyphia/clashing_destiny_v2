@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core';
-import { PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { GIFT_STATES } from '@game/api';
 import { assets } from '@/assets';
 import { useMe } from '@/auth/composables/useMe';
-import FriendsPopover from '@/friend/components/FriendsPopover.vue';
 import { useUnseenFriendNotificationsCount } from '@/friend/composables/useFriends';
 import { useGifts } from '@/player/composables/useGifts';
 import {
@@ -12,7 +10,8 @@ import {
   usePremiumCurrencyEnabled
 } from '@/player/composables/usePremiumCurrency';
 import { useTweenedNumber } from '@/shared/composables/useTweenedNumber';
-import ClientMenu from './ClientMenu.vue';
+import { avatarOf } from '../avatars';
+import { useDrawers } from '../composables/useDrawers';
 
 const { data: me } = useMe();
 const route = useRoute();
@@ -61,8 +60,8 @@ const giftCount = computed(
   () =>
     gifts.value?.filter(gift => gift.state === GIFT_STATES.ISSUED).length ?? 0
 );
-const isFriendsOpened = ref(false);
 const friendNotificationCount = useUnseenFriendNotificationsCount();
+const { drawer, toggle } = useDrawers();
 </script>
 
 <template>
@@ -71,9 +70,9 @@ const friendNotificationCount = useUnseenFriendNotificationsCount();
       v-if="me"
       class="profile"
       title="Your profile"
-      :to="{ name: 'Profile', params: { slug: me.slug } }"
+      :to="{ name: 'ClientV2Profile', params: { slug: me.slug } }"
     >
-      <img :src="assets['avatars/argeon'].path" alt="" />
+      <img :src="avatarOf(me.username)" alt="" />
       <span>
         <strong>{{ me.username }}</strong>
         <small>{{ Math.round(me.mmr).toLocaleString('en') }} MMR</small>
@@ -86,6 +85,7 @@ const friendNotificationCount = useUnseenFriendNotificationsCount();
         v-for="tab in TABS"
         :key="tab.route"
         :to="{ name: tab.route }"
+        :data-tab="tab.route"
         :aria-current="route.name === tab.route ? 'page' : undefined"
       >
         {{ tab.label }}
@@ -138,34 +138,34 @@ const friendNotificationCount = useUnseenFriendNotificationsCount();
       <RouterLink
         title="Gifts"
         :aria-label="giftCount ? `Gifts, ${giftCount} to open` : 'Gifts'"
-        :to="{ name: 'Gifts' }"
+        :to="{ name: 'ClientV2Gifts' }"
       >
         <img :src="assets['icons/gift'].path" alt="" />
         <span v-if="giftCount" class="badge">{{ giftCount }}</span>
       </RouterLink>
-      <PopoverRoot v-model:open="isFriendsOpened">
-        <PopoverTrigger as-child>
-          <button
-            title="Friends"
-            :aria-label="
-              friendNotificationCount
-                ? `Friends, ${friendNotificationCount} new`
-                : 'Friends'
-            "
-          >
-            <img :src="assets['icons/friends'].path" alt="" />
-            <span v-if="friendNotificationCount" class="badge">
-              {{ friendNotificationCount }}
-            </span>
-          </button>
-        </PopoverTrigger>
-        <FriendsPopover
-          :is-opened="isFriendsOpened"
-          side="bottom"
-          conversation-side="left"
-        />
-      </PopoverRoot>
-      <ClientMenu />
+      <button
+        title="Friends"
+        :aria-label="
+          friendNotificationCount
+            ? `Friends, ${friendNotificationCount} new`
+            : 'Friends'
+        "
+        :aria-expanded="drawer === 'friends'"
+        @click="toggle('friends')"
+      >
+        <img :src="assets['icons/friends'].path" alt="" />
+        <span v-if="friendNotificationCount" class="badge">
+          {{ friendNotificationCount }}
+        </span>
+      </button>
+      <button
+        title="Settings"
+        aria-label="Settings"
+        :aria-expanded="drawer === 'settings'"
+        @click="toggle('settings')"
+      >
+        <img :src="assets['icons/settings'].path" alt="" />
+      </button>
     </div>
   </header>
 </template>
@@ -276,12 +276,11 @@ nav {
   }
 }
 
-/* the button of the menu belongs to another component */
 .tools {
   display: flex;
   gap: 0.5rem;
 }
-.tools > :deep(:is(a, button)) {
+.tools > :is(a, button) {
   position: relative;
   display: grid;
   place-items: center;
@@ -299,7 +298,7 @@ nav {
     filter: drop-shadow(0 0 0.6rem var(--cyan)) brightness(1.25);
   }
 }
-.tools :deep(img) {
+.tools img {
   height: 2.1rem;
 }
 .badge {

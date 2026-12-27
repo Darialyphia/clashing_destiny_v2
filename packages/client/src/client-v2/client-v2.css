@@ -252,4 +252,20 @@
 body:has(.client-v2) .ui-toast-viewport {
   top: 5.5rem;
   bottom: auto;
+  /* scales with the rest */
+  width: 28rem;
+  > * {
+    max-inline-size: none;
+  }
+}
+/* next to what is open there, rather than over it */
+body:has(.client-v2 .drawer) .ui-toast-viewport {
+  right: 34rem;
+}
+body:has(.client-v2 .friend-chat) .ui-toast-viewport {
+  right: 63rem;
+}
+body:has(.client-v2.is-compact .drawer) .ui-toast-viewport {
+  right: auto;
+  left: 0;
 }

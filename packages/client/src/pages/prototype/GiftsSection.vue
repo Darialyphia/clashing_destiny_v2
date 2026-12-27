@@ -21,12 +21,12 @@ const {
   toast
 } = usePrototype();
 
-const ART = import.meta.glob<string>('./gifts/*.png', {
+const ART = import.meta.glob<string>('../client.v2/gifts/art/*.png', {
   eager: true,
   import: 'default'
 });
 const artOf = (paper: GiftPaper, part: 'box' | 'lid') =>
-  ART[`./gifts/${paper}-${part}.png`];
+  ART[`../client.v2/gifts/art/${paper}-${part}.png`];
 const SPARKS: Record<GiftPaper, string[]> = {
   royal: ['#ffffff', '#5b8cff', '#ffd36b'],
   crimson: ['#ffffff', '#ff5a6e', '#ffd36b'],
