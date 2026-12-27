@@ -1,6 +1,10 @@
-import type { InjectionKey } from 'vue';
+import type { InjectionKey, Ref } from 'vue';
 import gsap from 'gsap';
-import { usePreferredReducedMotion, useWindowSize } from '@vueuse/core';
+import {
+  useEventListener,
+  usePreferredReducedMotion,
+  useWindowSize
+} from '@vueuse/core';
 import { clamp } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import {
@@ -37,8 +41,13 @@ export const centerOf = (el: Element): Point => {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 };
 
+type StageOptions = {
+  /** false over the board, which doesn't scale: `--rem` is then the unit to use instead of `rem` */
+  isRootScaled: boolean;
+};
+
 /** What the screens are shown on: its scale, its effects and its sounds. */
-const createStage = () => {
+const createStage = ({ isRootScaled }: StageOptions) => {
   const { width, height } = useWindowSize();
   const scale = computed(() =>
     clamp(
@@ -51,14 +60,17 @@ const createStage = () => {
   const isCompact = computed(() => height.value / scale.value < 950);
 
   // everything is laid out in rem: one font size scales it like a game screen
-  const root = document.documentElement;
-  watchEffect(() => {
-    root.style.fontSize = `${16 * scale.value}px`;
-  });
-  // the current UI doesn't scale
-  onScopeDispose(() => {
-    root.style.fontSize = '';
-  });
+  const rem = computed(() => `${16 * scale.value}px`);
+  if (isRootScaled) {
+    const root = document.documentElement;
+    watchEffect(() => {
+      root.style.fontSize = rem.value;
+    });
+    // the current UI doesn't scale
+    onScopeDispose(() => {
+      root.style.fontSize = '';
+    });
+  }
 
   const reducedMotion = usePreferredReducedMotion();
   const isMotionReduced = computed(() => reducedMotion.value === 'reduce');
@@ -93,6 +105,7 @@ const createStage = () => {
 
   return {
     scale,
+    rem,
     isCompact,
     isMotionReduced,
     playSound,
@@ -108,9 +121,37 @@ export type Stage = ReturnType<typeof createStage>;
 const STAGE_KEY = Symbol('client_v2_stage') as InjectionKey<Stage>;
 
 /** Needs the user settings: call `provideUserSettings` before. */
-export const provideStage = () => {
-  const stage = createStage();
+export const provideStage = (
+  options: StageOptions = { isRootScaled: true }
+) => {
+  const stage = createStage(options);
   provide(STAGE_KEY, stage);
   return stage;
 };
 export const useStage = () => useSafeInject(STAGE_KEY);
+
+const CONTROLS = 'button:not(:disabled), a';
+/** Connects the stage to its elements once they are there: every control gets its hover and press sounds from here. */
+export const mountStage = (
+  { element, fx, hover, press }: Stage,
+  root: Readonly<Ref<HTMLElement | null>>,
+  fxCanvas: Readonly<Ref<Fx | null>>
+) => {
+  onMounted(() => {
+    element.value = root.value;
+    fx.value = {
+      burst: options => fxCanvas.value?.burst(options),
+      flow: options => fxCanvas.value?.flow(options)
+    };
+  });
+
+  let hovered: Element | null = null;
+  useEventListener(root, 'pointerover', (e: PointerEvent) => {
+    const control = (e.target as Element).closest(CONTROLS);
+    if (control && control !== hovered && e.pointerType === 'mouse') hover();
+    hovered = control;
+  });
+  useEventListener(root, 'pointerdown', (e: PointerEvent) => {
+    if ((e.target as Element).closest(CONTROLS)) press();
+  });
+};

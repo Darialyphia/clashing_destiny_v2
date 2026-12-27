@@ -36,6 +36,8 @@ const IN_GAME_ROUTES = new Set<string>([
   'WatchGame',
   'Sandbox',
   'ClientV2Match',
+  'ClientV2Game',
+  'ClientV2Watch',
   'TutorialMission'
 ]);
 

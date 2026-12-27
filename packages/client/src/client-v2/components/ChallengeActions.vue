@@ -69,7 +69,7 @@ const onDecline = () => {
       class="btn px-cut"
       :title="`Watch ${friend.username}’s game`"
       :to="{
-        name: 'WatchGame',
+        name: 'ClientV2Watch',
         params: { id: friend.spectatableGameId },
         query: { player: friend.id }
       }"

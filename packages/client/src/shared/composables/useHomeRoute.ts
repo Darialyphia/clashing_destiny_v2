@@ -13,6 +13,11 @@ export const lobbyRoute = (id: string): RouteLocationRaw =>
     ? { name: 'ClientV2Lobbies', query: { lobby: id } }
     : { name: 'Lobby', params: { id } };
 
+/** Where the player's game is played: next to that home. */
+export const currentGameRoute = (): RouteLocationRaw => ({
+  name: lastHome.value === 'ClientV2Home' ? 'ClientV2Game' : 'CurrentGame'
+});
+
 export const rememberHome = (name: HomeName) => {
   lastHome.value = name;
 };

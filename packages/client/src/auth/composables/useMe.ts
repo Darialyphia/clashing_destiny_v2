@@ -1,4 +1,5 @@
 import { api, GAME_STATUS } from '@game/api';
+import { currentGameRoute } from '@/shared/composables/useHomeRoute';
 import { useAuthedQuery } from './useAuth';
 
 export const useMe = () => {
@@ -18,7 +19,7 @@ export const useCurrentGameRedirect = () => {
         newVal.currentGame.status !== GAME_STATUS.CANCELLED &&
         newVal.currentGame.status !== GAME_STATUS.FINISHED
       ) {
-        router.replace({ name: 'CurrentGame' });
+        router.replace(currentGameRoute());
       }
     },
     { immediate: true }

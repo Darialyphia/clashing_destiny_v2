@@ -246,7 +246,7 @@ const createLobbies = () => {
   // the players are taken to their game from everywhere: see useCurrentGameRedirect
   const watchGame = () => {
     const id = lobby.value?.gameId;
-    if (id) void router.push({ name: 'WatchGame', params: { id } });
+    if (id) void router.push({ name: 'ClientV2Watch', params: { id } });
   };
   watch(
     () => isWatching.value && lobby.value?.status,

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { until } from '@vueuse/core';
 import { ReplayPlayer } from '@game/engine/src/client/replay-player';
 import type { GameReplay } from '@game/engine/src/game/replay';
 import { provideGameClient } from '@/game/composables/useGameClient';
 import { useFxAdapter } from '@/game/composables/useFxAdapter';
+import { useIsGameCovered } from '@/game/composables/useGameCover';
 import GameScene from '@/game/components/GameScene.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { useReplayPlayer } from '../composables/useReplayPlayer';
@@ -52,10 +54,12 @@ const watchAgain = async () => {
   player.play();
 };
 
+const isCovered = useIsGameCovered();
 onMounted(async () => {
   await player.initialize(client.value);
   // the fx of the first snapshots need the board to be rendered
   await nextTick();
+  await until(isCovered).toBe(false);
   player.play();
 });
 </script>

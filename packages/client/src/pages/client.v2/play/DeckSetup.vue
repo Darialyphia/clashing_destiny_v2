@@ -6,6 +6,7 @@ import DeckShelf from '@/client-v2/components/DeckShelf.vue';
 import PixelSprite from '@/client-v2/components/PixelSprite.vue';
 import { usePlayAction, type Deck } from '@/client-v2/composables/usePlay';
 import { centerOf, useStage } from '@/client-v2/composables/useStage';
+import { deckFighter, type Fighters } from '@/client-v2/game/fighters';
 import { localMatch, makePlayer, makeSeed } from '@/client-v2/local-match';
 import type { Mode } from '@/client-v2/play-modes';
 import { useAIMatch } from '@/replay/composables/useAIMatch';
@@ -115,6 +116,10 @@ const open = (match: typeof localMatch.value) => {
   localMatch.value = match;
   router.push({ name: 'ClientV2Match' });
 };
+const fightersNamed = (left: string, right: string): Fighters => [
+  deckFighter(left, picked.value[0]),
+  deckFighter(right, picked.value[1])
+];
 const sources = computed(() => picked.value.map(({ source }) => source));
 
 const startSolo = () => {
@@ -130,6 +135,7 @@ const startSolo = () => {
       : turnOrder.value === 'first';
   open({
     kind: 'solo',
+    fighters: fightersNamed(player.name, ai.name),
     options: {
       // the first player takes the first turn
       players: goesFirst ? [player, ai] : [ai, player],
@@ -142,6 +148,7 @@ const startSolo = () => {
 const startSandbox = () => {
   open({
     kind: 'sandbox',
+    fighters: fightersNamed('Player 1', 'Player 2'),
     players: [
       makePlayer('p1', 'Player 1', sources.value[0]),
       makePlayer('p2', 'Player 2', sources.value[1])
@@ -155,11 +162,17 @@ const isPlaying = computed(() => aiMatch.value.status === 'playing');
 const turn = computed(() =>
   aiMatch.value.status === 'playing' ? aiMatch.value.turn : 0
 );
+let watchedFighters: Fighters;
 const startWatching = () => {
   const players = picked.value.map((deck, index) =>
     makePlayer(`p${index + 1}`, `AI ${index + 1} (${deck.name})`, deck.source)
   );
-  if (Math.random() < 0.5) players.reverse();
+  // the decks may still be changed while they play
+  watchedFighters = fightersNamed('AI 1', 'AI 2');
+  if (Math.random() < 0.5) {
+    players.reverse();
+    watchedFighters.reverse();
+  }
   startAIMatch({
     type: 'play',
     options: {
@@ -170,7 +183,13 @@ const startWatching = () => {
   });
 };
 watch(aiMatch, match => {
-  if (match.status === 'ready') open({ kind: 'watch', replay: match.replay });
+  if (match.status === 'ready') {
+    open({
+      kind: 'watch',
+      fighters: watchedFighters,
+      replay: match.replay
+    });
+  }
   if (match.status !== 'error') return;
   addToast({
     title: 'The game could not be played',

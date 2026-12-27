@@ -202,19 +202,19 @@ defineExpose({ play, height });
 canvas {
   position: absolute;
   max-width: none;
-  width: calc(var(--width) / 16 * 1rem);
-  height: calc(var(--height) / 16 * 1rem);
-  left: calc(var(--anchor-x) / -16 * 1rem);
-  top: calc(var(--anchor-bottom) / -16 * 1rem);
-  transform-origin: calc(var(--anchor-x) / 16 * 1rem) 0;
+  width: calc(var(--width) / 16 * var(--rem, 1rem));
+  height: calc(var(--height) / 16 * var(--rem, 1rem));
+  left: calc(var(--anchor-x) / -16 * var(--rem, 1rem));
+  top: calc(var(--anchor-bottom) / -16 * var(--rem, 1rem));
+  transform-origin: calc(var(--anchor-x) / 16 * var(--rem, 1rem)) 0;
   transform: scaleX(var(--flip));
   image-rendering: pixelated;
 }
 
 .shadow {
   position: absolute;
-  width: calc(var(--size) * 36 / 16 * 1rem);
-  height: calc(var(--size) * 9 / 16 * 1rem);
+  width: calc(var(--size) * 36 / 16 * var(--rem, 1rem));
+  height: calc(var(--size) * 9 / 16 * var(--rem, 1rem));
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(

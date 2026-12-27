@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { useEventListener } from '@vueuse/core';
 import '../client-v2.css';
 import { rememberHome } from '@/shared/composables/useHomeRoute';
 import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
 import { provideDrawers } from '../composables/useDrawers';
 import { providePlay } from '../composables/usePlay';
-import { provideStage } from '../composables/useStage';
+import { mountStage, provideStage } from '../composables/useStage';
 import ChallengeNotice from './ChallengeNotice.vue';
 import ClientScene from './ClientScene.vue';
 import ClientTopBar from './ClientTopBar.vue';
@@ -16,8 +15,9 @@ import PlayDock from './PlayDock.vue';
 import SettingsDrawer from './SettingsDrawer.vue';
 
 /** The scene, the top bar and Play stay in place: only the page between them changes. */
-const { element, fx, isCompact, hover, press, playSound } = provideStage();
-provideDrawers({ playSound });
+const stage = provideStage();
+const { isCompact } = stage;
+provideDrawers(stage);
 const { look, lobby } = providePlay();
 rememberHome('ClientV2Home');
 
@@ -39,27 +39,7 @@ const introduction = computed(() => {
   return isOpen ? null : progress.value;
 });
 
-const stage = useTemplateRef('stage');
-const fxCanvas = useTemplateRef('fxCanvas');
-onMounted(() => {
-  element.value = stage.value;
-  fx.value = {
-    burst: options => fxCanvas.value?.burst(options),
-    flow: options => fxCanvas.value?.flow(options)
-  };
-});
-
-// every control gets its hover and press sounds from here
-const CONTROLS = 'button:not(:disabled), a';
-let hovered: Element | null = null;
-useEventListener(stage, 'pointerover', (e: PointerEvent) => {
-  const control = (e.target as Element).closest(CONTROLS);
-  if (control && control !== hovered && e.pointerType === 'mouse') hover();
-  hovered = control;
-});
-useEventListener(stage, 'pointerdown', (e: PointerEvent) => {
-  if ((e.target as Element).closest(CONTROLS)) press();
-});
+mountStage(stage, useTemplateRef('stage'), useTemplateRef('fxCanvas'));
 </script>
 
 <template>

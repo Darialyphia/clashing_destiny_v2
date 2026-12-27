@@ -11,6 +11,7 @@ import PlayedCard from './PlayedCard.vue';
 import TriggeredSecret from './TriggeredSecret.vue';
 import ChooseCardModal from './ChooseCardModal.vue';
 import { useGameKeyboardControls } from '../composables/useGameKeyboardControls';
+import { useGameLifecycle } from '../composables/useGameLifecycle';
 import GameErrorModal from './GameErrorModal.vue';
 import AnswerQuestionModal from './AnswerQuestionModal.vue';
 import GameMenu from './GameMenu.vue';
@@ -125,6 +126,8 @@ const isScreenDimmed = computed(() => {
   return false;
 });
 
+// the pages of the UI revamp have a screen of their own for it
+const isEndShownByPage = useGameLifecycle();
 const winners = ref<string[]>([]);
 useFxEvent(
   FX_EVENTS.GAME_OVER,
@@ -219,7 +222,7 @@ const isDraw = computed(() => winners.value.length > 1);
   />
 
   <DraggedCard />
-  <div v-if="winners.length" class="game-over">
+  <div v-if="winners.length && !isEndShownByPage" class="game-over">
     <slot name="game-over" :has-won="hasWon" :is-draw="isDraw">
       <p v-if="hasWon">You have won the game!</p>
       <p v-else>You have lost the game.</p>
