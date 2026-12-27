@@ -83,12 +83,21 @@ const showPreview = (card: DeckCard, event: PointerEvent) => {
 const effectOf = (card: DeckCard) =>
   getFoilEffect(builder.value.getCardFoilEffectId(card.meta.cardId));
 
+// --- leaving without the changes
+let isGoingBack = false;
+const goBack = () => {
+  isGoingBack = true;
+  undoChanges();
+  void stopEditing();
+  playSound('cancel-interaction');
+};
+
 // --- the deck becomes ready
 const doneButton = useTemplateRef('doneButton');
 watch(
   () => openedDeck.value?.problem,
   (problem, before) => {
-    if (problem !== null || !before) return;
+    if (problem !== null || !before || isGoingBack) return;
     playSound('valid-deck');
     shake(0.6);
     fx.value.burst({
@@ -189,7 +198,12 @@ const undo = () => {
       </PopoverRoot>
     </header>
     <p class="counts">
-      <span :class="{ 'is-full': deckCount.main === MAIN_DECK_SIZE }">
+      <span
+        :class="{
+          'is-full': deckCount.main === MAIN_DECK_SIZE,
+          'is-over': deckCount.main > MAIN_DECK_SIZE
+        }"
+      >
         <strong>{{ deckCount.main }}</strong>
         /{{ MAIN_DECK_SIZE }} cards
       </span>
@@ -265,9 +279,13 @@ const undo = () => {
     </TransitionGroup>
 
     <footer>
-      <p :class="{ 'is-ready': !openedDeck.problem }">
-        {{ openedDeck.problem ?? 'Ready to play' }}
-      </p>
+      <button
+        class="back px-cut"
+        title="Cancel your changes and go back to your decks"
+        @click="goBack"
+      >
+        Back
+      </button>
       <button
         ref="doneButton"
         class="done px-cut"
@@ -432,6 +450,10 @@ header {
   .is-full,
   .is-full strong {
     color: var(--cyan);
+  }
+  .is-over,
+  .is-over strong {
+    color: #ff6b5c;
   }
 }
 
@@ -645,22 +667,26 @@ footer {
   flex: none;
   padding-top: 0.8rem;
   border-top: 0.1rem solid #ffffff24;
-  p {
-    font-size: 1.1rem;
-    color: #ffc58a;
-    &.is-ready {
-      color: var(--cyan);
-      font-weight: 700;
-    }
-  }
 }
+.back,
 .done {
+  flex: 1;
   height: 3.8rem;
-  min-width: 11rem;
-  margin-left: auto;
   padding-inline: 1.6rem;
   font: 800 2rem/1 var(--display);
   text-align: center;
+  transition: scale 0.45s var(--spring);
+  &:hover {
+    scale: 1.05;
+  }
+  &:active {
+    scale: 0.96;
+  }
+}
+.back {
+  background: var(--raised);
+}
+.done {
   text-shadow: 0 0.15rem 0 #06385499;
   background: linear-gradient(
     #a5fbff,
@@ -669,13 +695,6 @@ footer {
     #0d6f9c 54%,
     #1287b2
   );
-  transition: scale 0.45s var(--spring);
-  &:hover {
-    scale: 1.05;
-  }
-  &:active {
-    scale: 0.96;
-  }
 }
 
 .preview {

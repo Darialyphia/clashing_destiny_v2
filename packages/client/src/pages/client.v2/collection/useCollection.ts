@@ -263,14 +263,10 @@ const createCollection = () => {
     if (!owned || owned.copiesOwned <= used) {
       return `You don’t own another ${isFoil ? 'foil ' : ''}copy`;
     }
-    const { main, locations } = deckCount.value;
-    if (card.kind === CARD_KINDS.LOCATION) {
-      return locations >= LOCATION_COUNT
-        ? `The deck already has its ${LOCATION_COUNT} locations`
-        : null;
-    }
-    return main >= MAIN_DECK_SIZE
-      ? `The deck already has its ${MAIN_DECK_SIZE} cards`
+    // the other cards can go over the size of the deck: some players trim it down afterwards
+    return card.kind === CARD_KINDS.LOCATION &&
+      deckCount.value.locations >= LOCATION_COUNT
+      ? `The deck already has its ${LOCATION_COUNT} locations`
       : null;
   };
   const addToDeck = (card: CardBlueprint, isFoil: boolean) => {
