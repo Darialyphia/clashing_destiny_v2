@@ -65,7 +65,9 @@ const { method } = useInstall();
   min-height: 0;
   margin: 0.4rem;
   padding: 1.2rem 1.4rem 1.4rem;
-  font-size: 1.35rem;
+}
+p {
+  font-size: 1.4rem;
 }
 h2 {
   margin-bottom: 0.8rem;
@@ -77,6 +79,7 @@ h2 {
 ol {
   display: grid;
   gap: 1.2rem;
+  padding: 0;
   list-style: none;
 }
 li {
@@ -93,6 +96,7 @@ small {
   font-size: 1.2rem;
   color: var(--soft);
   > span {
+    display: inline-block;
     vertical-align: middle;
     font-size: 1.5em;
   }

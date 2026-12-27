@@ -46,7 +46,6 @@ const onInstall = () => {
   grid-template-columns: auto 1fr;
   column-gap: 1.2rem;
   align-items: center;
-  font-size: 1.3rem;
 }
 img {
   grid-row: span 2;
@@ -56,6 +55,7 @@ h2 {
   font-size: 2.1rem;
 }
 p {
+  font-size: 1.25rem;
   color: var(--soft);
 }
 footer {
@@ -63,5 +63,6 @@ footer {
   display: flex;
   gap: 0.7rem;
   margin-top: 1.2rem;
+  font-size: 1.3rem;
 }
 </style>
