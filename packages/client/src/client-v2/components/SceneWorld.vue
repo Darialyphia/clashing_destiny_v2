@@ -39,6 +39,8 @@ useRafFn(({ delta }) => {
     </div>
     <div class="layer" style="--depth: 1; --pan: 22">
       <i class="ground" />
+      <!-- moves with the ground: its pillars would slide on it otherwise -->
+      <i class="arch" />
       <div class="terrace"><slot /></div>
     </div>
     <div class="layer" style="--depth: 1.5; --pan: 44">
@@ -108,6 +110,9 @@ useRafFn(({ delta }) => {
 }
 .ground {
   background-image: url('@/assets/backgrounds/scene/ground.webp');
+}
+.arch {
+  background-image: url('@/assets/backgrounds/scene/arch.webp');
 }
 .front {
   background-image: url('@/assets/backgrounds/scene/front.webp');
