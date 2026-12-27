@@ -61,6 +61,10 @@ export const useAuth = () => {
   return useSafeInject(AUTH_INJECTION_KEY);
 };
 
+/**
+ * A query about the player's account: it only runs while logged in.
+ * Use `useConvexQuery` for one that works without an account.
+ */
 export const useAuthedQuery = <Query extends QueryReference>(
   query: Query,
   args: MaybeRefOrGetter<Omit<FunctionArgs<Query>, 'sessionId'>>,
@@ -70,7 +74,13 @@ export const useAuthedQuery = <Query extends QueryReference>(
   return useConvexQuery(
     query,
     computed(() => ({ ...toValue(args), sessionId: sessionId.value })),
-    options
+    {
+      ...options,
+      // logging out clears the session before the page is gone
+      enabled: computed(
+        () => !!sessionId.value && (unref(options.enabled) ?? true)
+      )
+    }
   );
 };
 

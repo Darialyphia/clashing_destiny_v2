@@ -1,4 +1,4 @@
-import { useAuthedQuery } from '@/auth/composables/useAuth';
+import { useConvexQuery } from '@/convex/composables';
 import { api, type GameId } from '@game/api';
 import { isReplayCompatible, type GameReplay } from '@game/engine/src/game/replay';
 
@@ -15,7 +15,7 @@ export type ReplayLoadingState =
  * Loads the replay of a game. Replays are public: no account is needed.
  */
 export const useReplay = (gameId: Ref<GameId>) => {
-  const { data: infos, error, isLoading } = useAuthedQuery(
+  const { data: infos, error, isLoading } = useConvexQuery(
     api.games.replay,
     computed(() => ({ gameId: gameId.value }))
   );

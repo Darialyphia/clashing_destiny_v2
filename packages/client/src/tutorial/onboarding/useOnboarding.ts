@@ -15,11 +15,7 @@ export const useOnboardingProgress = () => {
   const { sessionId } = useAuth();
   const isLoggedIn = computed(() => !!sessionId.value);
 
-  const { data, error } = useAuthedQuery(
-    api.tutorial.missionProgress,
-    {},
-    { enabled: isLoggedIn }
-  );
+  const { data, error } = useAuthedQuery(api.tutorial.missionProgress, {});
 
   const progress = computed(() => {
     if (!isLoggedIn.value || !data.value) return null;

@@ -13,9 +13,9 @@ import { useStage } from '@/client-v2/composables/useStage';
 import { ALL_CARDS, COLLECTABLE_CARDS } from './card-pool';
 import { useCollection } from './useCollection';
 
-/** The decks of the player: one is picked to play, any can be changed. */
+/** The decks of the player, to change them: the one to play is picked next to Play. */
 const { playSound } = useStage();
-const { decks, areDecksLoading, deck: playedDeck, chooseDeck } = usePlay();
+const { decks, areDecksLoading, deck: playedDeck } = usePlay();
 const {
   ownedCards,
   editDeck,
@@ -179,11 +179,7 @@ const importDeck = async () => {
         :style="{ '--accent': deck.accent }"
       >
         <i class="px-frame px-cut" />
-        <button
-          class="select"
-          :aria-pressed="deck.id === playedDeck?.id"
-          @click="chooseDeck(deck.id)"
-        >
+        <button class="open" :disabled="isDeleting" @click="editDeck(deck.id)">
           <span class="portrait">
             <PixelSprite :id="deck.champion" :size="1.65" />
           </span>
@@ -201,21 +197,13 @@ const importDeck = async () => {
           </span>
         </button>
         <button
-          class="edit is-look"
+          class="look"
           :aria-label="`Customize the look of ${deck.name}`"
           title="Customize look"
           :disabled="isDeleting"
           @click="openLook(deck.id)"
         >
           <span class="i-mdi-brush" />
-        </button>
-        <button
-          class="edit"
-          :aria-label="`Edit ${deck.name}`"
-          :disabled="isDeleting"
-          @click="editDeck(deck.id)"
-        >
-          Edit
         </button>
       </li>
       <li v-if="!shownDecks.length" class="note">No deck matches.</li>
@@ -357,7 +345,7 @@ header {
     }
   }
 }
-.select {
+.open {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -375,6 +363,7 @@ header {
   }
 }
 .name {
+  flex: 1;
   min-width: 0;
   strong {
     display: -webkit-box;
@@ -394,21 +383,26 @@ header {
 }
 .edit {
   flex: none;
-  padding-inline: 1rem 1.3rem;
+  padding-inline: 0.6rem;
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--gold);
   text-decoration: underline;
   text-underline-offset: 0.3em;
-  &:hover {
+  .open:hover & {
     color: white;
   }
 }
-.is-look {
+.look {
+  flex: none;
   display: grid;
   place-items: center;
-  padding-inline: 0.6rem 0;
+  padding-inline: 0.6rem 1.3rem;
   font-size: 1.5rem;
+  color: var(--gold);
+  &:hover {
+    color: white;
+  }
 }
 
 .is-compact .decks {
