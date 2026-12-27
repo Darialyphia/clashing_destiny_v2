@@ -9,15 +9,12 @@ import {
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { clamp } from '@game/shared';
 import { OnClickOutside } from '@vueuse/components';
-import {
-  useElementBounding,
-  useResizeObserver,
-  useWindowSize
-} from '@vueuse/core';
+import { useElementBounding, useResizeObserver } from '@vueuse/core';
 import type { ShallowRef } from 'vue';
 import HandCard from './HandCard.vue';
 import CardToHandGhost from './CardToHandGhost.vue';
 import { useCardToHandFx } from '../composables/useCardToHandFx';
+import { useHandBoardOverlap } from '../composables/useHandBoardOverlap';
 
 const { playerId, isRevealed } = defineProps<{
   playerId: string;
@@ -154,11 +151,25 @@ const isHoverable = computed(
   () => isRevealed || cards.value.some(c => c.card?.isRevealed)
 );
 
-const { height } = useWindowSize();
+// On short screens the hand would cover the opponent's base: it is raised by as much as they overlap,
+// and a hovered card comes back down by as much, so that it is fully visible.
+const boardOverlap = useHandBoardOverlap(
+  useTemplateRef('wrapper'),
+  ({ wrapper, board }) => {
+    const cardHeight =
+      parseInt(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          '--card-v3-height-unitless'
+        )
+      ) * pixelScale.value;
+    return wrapper.top + cardHeight - board.top;
+  }
+);
 </script>
 
 <template>
   <OnClickOutside
+    ref="wrapper"
     class="hand-wrapper"
     :class="{ 'is-hoverable': isHoverable }"
     :options="{ ignore: [`${ui.DOMSelectors.globalActionButtons.selector} *`] }"
@@ -172,7 +183,8 @@ const { height } = useWindowSize();
       }"
       :style="{
         '--hand-size': player.handSize,
-        '--hand-offset-y': handOffsetY
+        '--hand-offset-y': handOffsetY,
+        '--board-overlap': `${boardOverlap}px`
       }"
       ref="hand"
     >
@@ -189,7 +201,7 @@ const { height } = useWindowSize();
           '--z': card.z,
           '--keyboard-shortcut-right': '50%'
         }"
-        :hover-y-offset="height <= 920 ? 45 : 0"
+        :hover-y-offset="boardOverlap"
       />
     </section>
   </OnClickOutside>
@@ -209,11 +221,10 @@ const { height } = useWindowSize();
   left: 50%;
   transform: translateX(-50%);
   height: 50px;
-  &:not(.is-hoverable) {
+  /* only the cards take the mouse, and only when there is something to see on them */
+  pointer-events: none;
+  &:not(.is-hoverable) * {
     pointer-events: none;
-    * {
-      pointer-events: none;
-    }
   }
 }
 .hand {
@@ -221,6 +232,7 @@ const { height } = useWindowSize();
   position: relative;
   z-index: 1;
   width: 100%;
+  translate: 0 calc(-1 * var(--board-overlap));
   transition: transform 0.15s var(--ease-elastic-2);
 }
 

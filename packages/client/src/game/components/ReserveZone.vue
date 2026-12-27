@@ -133,7 +133,10 @@ const onCardEnter = (el: Element, done: () => void) => {
       :disabled="!!ui.draggedCard"
     >
       <template #trigger>
-        <div class="reserve-area">
+        <div
+          class="reserve-area"
+          :style="{ '--reserve-size': player.reserveSize }"
+        >
           <!-- keyed by player so that swapping perspective (sandbox) remounts the group instead of playing enter fx for every card -->
           <TransitionGroup
             :key="player.id"
@@ -159,6 +162,17 @@ const onCardEnter = (el: Element, done: () => void) => {
 
 <style scoped>
 .reserve-zone {
+  /* how far the mana counter moves to the right, from its place beside the board */
+  --mana-shift: 0px;
+  --reserve-area-left: 60px;
+
+  /* no room left beside the board: the counter goes inside the zone, before the reserved cards.
+     On the narrowest screens the zone is cut by the edge, the counter then sticks to that edge */
+  @media (min-width: 1024px) and (max-width: 1510px) {
+    --mana-shift: max(81px, 753px - 50vw);
+    --reserve-area-left: calc(var(--mana-shift) + 29px);
+  }
+
   width: 350px;
   position: relative;
   height: var(--card-small-v3-height);
@@ -169,13 +183,21 @@ const onCardEnter = (el: Element, done: () => void) => {
 /* the zone itself, beside the mana counter: what the tooltip explains */
 .reserve-area {
   position: absolute;
-  inset: 0 0 0 60px;
+  inset: 0 0 0 var(--reserve-area-left);
 }
 
 .reserve-card {
   position: absolute;
   top: 0;
-  left: calc(var(--child-index) * 30px);
+  /* closer to each other when there are too many of them for the zone */
+  left: calc(
+    var(--child-index) *
+      clamp(
+        0px,
+        (100% - var(--card-small-v3-width)) / max(1, var(--reserve-size) - 1),
+        30px
+      )
+  );
   width: var(--card-small-v3-width);
   height: var(--card-small-v3-height);
   background: url('@/assets/ui/card/v3/card-back.png') no-repeat center;
@@ -196,7 +218,7 @@ const onCardEnter = (el: Element, done: () => void) => {
 
 .cost-preview {
   position: absolute;
-  left: 22px;
+  left: calc(22px + var(--mana-shift));
   top: -16px;
   z-index: 1;
   font-size: 32px;
@@ -226,7 +248,7 @@ const onCardEnter = (el: Element, done: () => void) => {
 .player-mana {
   font-size: 10px;
   scale: 3;
-  translate: -15px 0;
+  translate: calc(var(--mana-shift) - 15px) 0;
   & * {
     -webkit-text-stroke: 2px black !important;
   }

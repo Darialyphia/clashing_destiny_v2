@@ -15,6 +15,7 @@ import type { ShallowRef } from 'vue';
 import HandCard from './HandCard.vue';
 import CardToHandGhost from './CardToHandGhost.vue';
 import { useCardToHandFx } from '../composables/useCardToHandFx';
+import { useHandBoardOverlap } from '../composables/useHandBoardOverlap';
 import {
   GAME_PHASES,
   INTERACTION_STATES
@@ -151,11 +152,20 @@ watch(width, v => {
   if (client.value.isPlayingFx) return;
   handWidth.value = Math.min(v * WIDTH_RATIO, window.innerWidth);
 });
+
+// On short screens the hand would cover the player's base: it is lowered by as much as they overlap,
+// and a hovered card goes up by as much on top of its usual offset, so that it is still fully visible.
+const HOVER_Y_OFFSET = -190;
+const boardOverlap = useHandBoardOverlap(
+  useTemplateRef('wrapper'),
+  ({ wrapper, board }) => board.bottom - wrapper.top
+);
 </script>
 
 <template>
   <OnClickOutside
     v-if="!isMulliganing"
+    ref="wrapper"
     class="hand-wrapper"
     :options="{ ignore: [`${ui.DOMSelectors.globalActionButtons.selector} *`] }"
   >
@@ -169,7 +179,8 @@ watch(width, v => {
       }"
       :style="{
         '--hand-size': player.hand.length,
-        '--hand-offset-y': handOffsetY
+        '--hand-offset-y': handOffsetY,
+        '--board-overlap': `${boardOverlap}px`
       }"
       ref="hand"
       @mouseleave="ui.unhoverCardInHand"
@@ -179,7 +190,7 @@ watch(width, v => {
         :key="card.card.id"
         :card="card.card"
         :is-interactive="isMyHand"
-        :hover-y-offset="-190"
+        :hover-y-offset="HOVER_Y_OFFSET - boardOverlap"
         :data-hand-card="card.card.id"
         :class="{ incoming: incomingCardIds.includes(card.card.id) }"
         :style="{
@@ -206,6 +217,8 @@ watch(width, v => {
   width: calc(1px * v-bind(handWidth));
   left: 50%;
   transform: translateX(-50%);
+  /* it stays over the player's base when the hand is lowered: only the cards take the mouse */
+  pointer-events: none;
 
   z-index: 10;
 }
@@ -215,6 +228,7 @@ watch(width, v => {
   z-index: 1;
   width: 100%;
   transition: transform 0.15s var(--ease-in-3);
+  translate: 0 var(--board-overlap);
   height: 200px;
   &.opponent-hand:not(.expanded) {
     position: absolute;

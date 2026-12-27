@@ -50,7 +50,7 @@ onUnmounted(() => {
   <InspectableCard
     v-if="entry.subjectCard"
     :card-id="entry.subjectCard.id"
-    side="right"
+    side="left"
     :side-offset="16"
     :close-delay="0"
     :open-delay="0"

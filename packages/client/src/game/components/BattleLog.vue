@@ -15,8 +15,12 @@ import {
 } from '../composables/useGameClient';
 import { useKeyboardControl } from '@/shared/composables/useKeyboardControl';
 import { useSettingsStore } from '@/shared/composables/useSettings';
+import { useElementSize } from '@vueuse/core';
 
-const RECENT_ACTIONS_SIZE = 5;
+const MAX_RECENT_ACTIONS = 5;
+// a tile with its padding, and the gap under it
+const RECENT_ACTION_HEIGHT = 88;
+const RECENT_ACTIONS_GAP = 8;
 const RECENT_ACTION_TYPES = new Set<LoggedInputType>([
   'declareAttack',
   'move',
@@ -24,6 +28,8 @@ const RECENT_ACTION_TYPES = new Set<LoggedInputType>([
   'declarePlayCard'
 ]);
 const BOTTOM_THRESHOLD = 32;
+
+const { hasClocks = false } = defineProps<{ hasClocks?: boolean }>();
 
 const { entries, onEntriesAdded, onRebuild } = useBattleLog();
 const ui = useGameUi();
@@ -139,9 +145,22 @@ watch(
 );
 watch([playerFilter, showDraws], () => scrollToBottom());
 
-// The last actions on the board, always shown above the button, most recent first
+// The last actions on the board, always shown above the button, most recent first.
+// Short screens only have room for some of them between the decks
+const recentActionsZone = useTemplateRef('recentActionsZone');
+const { height: recentActionsHeight } = useElementSize(recentActionsZone);
+const recentActionsSize = computed(() =>
+  Math.min(
+    MAX_RECENT_ACTIONS,
+    Math.floor(
+      (recentActionsHeight.value + RECENT_ACTIONS_GAP) /
+        (RECENT_ACTION_HEIGHT + RECENT_ACTIONS_GAP)
+    )
+  )
+);
 const recentActions = computed(() => {
   const result: BattleLogEntry[] = [];
+  if (recentActionsSize.value === 0) return result;
   for (let i = entries.value.length - 1; i >= 0; i--) {
     const entry = entries.value[i];
     if (
@@ -150,7 +169,7 @@ const recentActions = computed(() => {
       RECENT_ACTION_TYPES.has(entry.inputType)
     ) {
       result.push(entry);
-      if (result.length === RECENT_ACTIONS_SIZE) break;
+      if (result.length === recentActionsSize.value) break;
     }
   }
   return result;
@@ -199,22 +218,29 @@ useKeyboardControl(
 </script>
 
 <template>
-  <div v-if="ui.displayedElements.battleLog" class="battle-log-dock log-theme">
-    <TransitionGroup
-      tag="ul"
-      name="recent"
-      class="recent-actions"
-      aria-label="Last actions"
-      aria-live="polite"
-    >
-      <li v-for="entry in recentActions" :key="entry.id">
-        <BattleLogRecentAction :entry="entry" @click="isOpened = true" />
-      </li>
-    </TransitionGroup>
+  <div
+    v-if="ui.displayedElements.battleLog"
+    class="battle-log-dock log-theme"
+    :class="{ 'has-clocks': hasClocks }"
+  >
+    <div ref="recentActionsZone" class="recent-actions-zone">
+      <TransitionGroup
+        tag="ul"
+        name="recent"
+        class="recent-actions"
+        aria-label="Last actions"
+        aria-live="polite"
+      >
+        <li v-for="entry in recentActions" :key="entry.id">
+          <BattleLogRecentAction :entry="entry" @click="isOpened = true" />
+        </li>
+      </TransitionGroup>
+    </div>
 
     <div class="toggle">
       <FancyButton
-        :text="isOpened ? 'Hide Log' : 'Battle Log'"
+        text="Log"
+        :aria-label="isOpened ? 'Hide the battle log' : 'Show the battle log'"
         :aria-expanded="isOpened"
         aria-keyshortcuts="L"
         @click="toggle"
@@ -338,12 +364,39 @@ useKeyboardControl(
   --log-stripe: var(--log-enemy);
 }
 
-/* Dock: last actions + button, bottom left */
+/* Dock: last actions + button, on the right edge. It goes from under the opponent's deck
+   to above the camera switch, beside my deck */
 .battle-log-dock {
+  position: fixed;
+  right: var(--size-2);
+  top: 224px;
+  bottom: 160px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: var(--size-2);
+  /* only its content takes the mouse, the board is under it on narrow screens */
+  pointer-events: none;
+
+  /* the board gets close enough to the edge for its clocks to be in the way: go under them */
+  &.has-clocks {
+    @media (max-width: 1530px) {
+      top: calc(52dvh - 76px);
+    }
+  }
+
+  > .toggle,
+  .recent-actions {
+    pointer-events: auto;
+  }
+}
+
+.recent-actions-zone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
 .recent-actions {
@@ -399,10 +452,10 @@ useKeyboardControl(
   position: fixed;
   /* above the board, below modals */
   z-index: 1;
-  top: calc(var(--size-3) + var(--battle-log-offset, 0px));
-  /* beside the last actions, above the button */
-  bottom: calc(5.5rem + var(--battle-log-offset, 0px));
-  left: calc(var(--size-2) + 80px + var(--size-3));
+  top: var(--size-3);
+  /* beside the last actions, above the camera switch and the settings button */
+  bottom: 160px;
+  right: calc(var(--size-2) + 80px + var(--size-3));
   width: 28rem;
   padding: var(--size-5) var(--size-5) var(--size-4);
   display: flex;
@@ -633,7 +686,7 @@ li {
 .panel-enter-from,
 .panel-leave-to {
   opacity: 0;
-  translate: -24px 0;
+  translate: 24px 0;
 }
 
 .pop-enter-active,

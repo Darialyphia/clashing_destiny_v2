@@ -196,12 +196,7 @@ const isDraw = computed(() => winners.value.length > 1);
     />
   </div>
 
-  <div
-    class="battle-log-container"
-    :class="{ 'above-player': ui.displayedElements.playerInfos }"
-  >
-    <BattleLog />
-  </div>
+  <BattleLog :has-clocks="!!clocks" />
   <template v-if="ui.displayedElements.playerInfos">
     <PlayerInfos
       class="opponent-player"
@@ -284,9 +279,6 @@ const isDraw = computed(() => winners.value.length > 1);
   width: 100%;
   top: 0%;
   left: 0;
-  @media (max-height: 920px) {
-    top: -5%;
-  }
   @screen lt-lg {
     top: -35%;
   }
@@ -352,19 +344,6 @@ const isDraw = computed(() => winners.value.length > 1);
   > * > * {
     border-right: #73473a 1px solid;
     border-bottom: #af7d48 1px solid;
-  }
-}
-
-.battle-log-container {
-  position: absolute;
-  left: var(--size-2);
-  bottom: calc(var(--size-5) + var(--battle-log-offset, 0px));
-
-  &.above-player {
-    --battle-log-offset: 90px;
-    @media (max-width: 1600px), (max-height: 920px) {
-      --battle-log-offset: 60px;
-    }
   }
 }
 
