@@ -33,7 +33,7 @@ export const soulArbiter: MinionBlueprint = {
     death: 'sfx_neutral_sunelemental_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.EPIC,
+  rarity: RARITIES.RARE,
   manaCost: 4,
   manaSupply: 2,
   level: 3,

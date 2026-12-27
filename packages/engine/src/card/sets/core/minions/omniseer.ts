@@ -27,7 +27,7 @@ export const omniseer: MinionBlueprint = {
     death: 'sfx_neutral_silitharveteran_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 4,
   manaSupply: 2,
   level: 1,

@@ -1252,7 +1252,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "soul-arbiter",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "VETRUVIAN"
   },
@@ -1777,7 +1777,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "lantern-fox",
     "collectable": true,
-    "rarity": "common",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
@@ -2022,7 +2022,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "nightshroud",
     "collectable": true,
-    "rarity": "epic",
+    "rarity": "rare",
     "kind": "MINION",
     "factionId": "ABYSSIAN"
   },
@@ -2253,7 +2253,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "makantor-warbeast",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "MAGMAR"
   },
@@ -2267,7 +2267,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "omniseer",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "epic",
     "kind": "MINION",
     "factionId": "MAGMAR"
   },
@@ -2323,7 +2323,7 @@ export const cardsBySet: Record<string, CardSet> = {
   {
     "id": "oropsisaur",
     "collectable": true,
-    "rarity": "rare",
+    "rarity": "common",
     "kind": "MINION",
     "factionId": "MAGMAR"
   },

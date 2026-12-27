@@ -1,7 +1,7 @@
 import { defaultAIMinion } from '../../../../ai/hint-personas';
 import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, isSpell } from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
@@ -27,7 +27,7 @@ export const lanternFox: MinionBlueprint = {
     death: 'sfx_f2_lanternfox_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.COMMON,
+  rarity: RARITIES.RARE,
   manaCost: 3,
   manaSupply: 2,
   level: 1,

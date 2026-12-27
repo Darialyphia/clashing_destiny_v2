@@ -31,7 +31,7 @@ export const makantorWarbeast: MinionBlueprint = {
     death: 'sfx_neutral_makantorwarbeast_death'
   },
   kind: CARD_KINDS.MINION,
-  rarity: RARITIES.RARE,
+  rarity: RARITIES.EPIC,
   manaCost: 5,
   manaSupply: 2,
   level: 1,
