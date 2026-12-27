@@ -8,7 +8,9 @@ import { finalClashTutorial } from './final-clash';
 export type TutorialMission = {
   id: string;
   name: string;
-  // one line pitching the mission, shown in the onboarding overlay
+  // the art of a location card, which shows where the mission takes place
+  location: string;
+  // one line pitching the mission
   tagline: string;
   options: UseTutorialOptions;
   // id of the mission offered to the player once this one is won

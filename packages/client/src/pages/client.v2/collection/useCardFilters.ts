@@ -22,9 +22,9 @@ export const KINDS = Object.values(CARD_KINDS);
 export const CARD_RARITIES = Object.values(RARITIES).filter(rarity =>
   COLLECTABLE_CARDS.some(card => card.rarity === rarity)
 );
-export const FILTER_FACTIONS = Object.values(FACTIONS).filter(faction =>
-  COLLECTABLE_CARDS.some(card => card.factionId === faction.id)
-);
+export const FILTER_FACTIONS = Object.values(FACTIONS).filter(faction => {
+  return COLLECTABLE_CARDS.some(card => card.factionId === faction.id);
+});
 export const SUPPLIES = [
   ...new Set(COLLECTABLE_CARDS.map(card => card.manaSupply))
 ]

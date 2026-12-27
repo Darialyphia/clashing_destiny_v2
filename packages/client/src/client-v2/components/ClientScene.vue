@@ -8,12 +8,20 @@ import { centerOf, useStage } from '../composables/useStage';
 import ScenePetals from './ScenePetals.vue';
 import PixelSprite from './PixelSprite.vue';
 
+const { isIntroducing = false } = defineProps<{
+  /** the missions of new players are in the place of the page */
+  isIntroducing?: boolean;
+}>();
+
 const { fx, shake, playSound, isMotionReduced } = useStage();
 const { deck, areDecksLoading, mode, queue } = usePlay();
 const route = useRoute();
+const place = computed(() =>
+  isIntroducing ? 'ClientV2Learn' : (route.name as string)
+);
 
 const isSearching = computed(() => !!queue.value);
-const isHome = computed(() => route.name === 'ClientV2Home');
+const isHome = computed(() => place.value === 'ClientV2Home');
 
 // Where the camera looks: changing page moves it, the place itself never goes away
 type View = { zoom: number; origin: string; shade: number };
@@ -26,15 +34,17 @@ const VIEWS: Record<string, View> = {
   ClientV2Gifts: { zoom: 1.35, origin: '64% 107%', shade: 0.25 },
   ClientV2Profile: { zoom: 1.7, origin: '0% 78%', shade: 0.45 },
   ClientV2Lobbies: { zoom: 1.9, origin: '50% 90%', shade: 0.6 },
+  ClientV2Learn: { zoom: 1.45, origin: '50% 100%', shade: 0.66 },
+  ClientV2Rules: { zoom: 1.75, origin: '50% 100%', shade: 0.8 },
   ClientV2Modes: { zoom: 1.5, origin: '50% 72%', shade: 0.78 },
   ClientV2Setup: { zoom: 1.9, origin: '50% 72%', shade: 0.6 }
 };
 const view = computed(
-  () => VIEWS[route.name as string] ?? (isSearching.value ? SEARCHING : HOME)
+  () => VIEWS[place.value] ?? (isSearching.value ? SEARCHING : HOME)
 );
-const isSetup = computed(() => route.name === 'ClientV2Setup');
-const isShop = computed(() => route.name === 'ClientV2Shop');
-const isLobby = computed(() => route.name === 'ClientV2Lobbies');
+const isSetup = computed(() => place.value === 'ClientV2Setup');
+const isShop = computed(() => place.value === 'ClientV2Shop');
+const isLobby = computed(() => place.value === 'ClientV2Lobbies');
 
 // --- parallax
 const { x, y } = useMouse({ type: 'client' });

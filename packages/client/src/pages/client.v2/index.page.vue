@@ -10,6 +10,7 @@ import { useRecentCardChanges } from '@/balance/composables/useRecentCardChanges
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import { usePlay } from '@/client-v2/composables/usePlay';
 import { useStage } from '@/client-v2/composables/useStage';
+import { getMissionTitle } from '@/tutorial/onboarding/onboardingProgress';
 import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
 import CardChanges from './home/CardChanges.vue';
 import CardQuiz from './home/CardQuiz.vue';
@@ -79,11 +80,11 @@ const mission = computed(() => {
     return {
       title: 'Missions',
       text: 'Replay a battle',
-      to: { name: 'TutorialHome' as const }
+      to: { name: 'ClientV2Learn' as const }
     };
   }
   return {
-    title: nextMission.name,
+    title: getMissionTitle(nextMission),
     text: `Mission ${completedCount + 1} of ${missions.length}`,
     to: { name: 'TutorialMission' as const, params: { id: nextMission.id } }
   };

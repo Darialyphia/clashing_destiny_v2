@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core';
 import '../client-v2.css';
-import OnboardingOverlay from '@/tutorial/onboarding/OnboardingOverlay.vue';
 import { rememberHome } from '@/shared/composables/useHomeRoute';
+import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
 import { provideDrawers } from '../composables/useDrawers';
 import { providePlay } from '../composables/usePlay';
 import { provideStage } from '../composables/useStage';
 import ChallengeNotice from './ChallengeNotice.vue';
 import ClientScene from './ClientScene.vue';
 import ClientTopBar from './ClientTopBar.vue';
+import Introduction from './Introduction.vue';
 import FriendsDrawer from './FriendsDrawer.vue';
 import PixelFx from './PixelFx.vue';
 import PlayDock from './PlayDock.vue';
@@ -17,12 +18,26 @@ import SettingsDrawer from './SettingsDrawer.vue';
 /** The scene, the top bar and Play stay in place: only the page between them changes. */
 const { element, fx, isCompact, hover, press, playSound } = provideStage();
 provideDrawers({ playSound });
-const { look } = providePlay();
+const { look, lobby } = providePlay();
 rememberHome('ClientV2Home');
 
 // the packs are opened in a place of their own, with nothing around it
 const route = useRoute();
 const isAway = computed(() => route.name === 'ClientV2Packs');
+
+// new players start with the missions. What is about the missions stays open, and nobody is taken out of a lobby
+const { progress } = useOnboardingProgress();
+const isNewPlayer = computed(
+  () => !!progress.value && !progress.value.isComplete
+);
+const introduction = computed(() => {
+  if (!isNewPlayer.value) return null;
+  const isOpen =
+    route.name === 'ClientV2Learn' ||
+    route.name === 'ClientV2Rules' ||
+    (route.name === 'ClientV2Lobbies' && !!lobby.value);
+  return isOpen ? null : progress.value;
+});
 
 const stage = useTemplateRef('stage');
 const fxCanvas = useTemplateRef('fxCanvas');
@@ -55,17 +70,27 @@ useEventListener(stage, 'pointerdown', (e: PointerEvent) => {
       :style="{ '--play': look.colors[0], '--play-deep': look.colors[1] }"
     >
       <div ref="stage" class="stage">
-        <ClientScene v-show="!isAway" />
+        <ClientScene v-show="!isAway" :is-introducing="!!introduction" />
 
         <router-view v-slot="{ Component, route: page }">
           <Transition name="section" mode="out-in">
-            <component :is="Component" :key="page.path" class="section" />
+            <Introduction
+              v-if="introduction"
+              class="section"
+              :progress="introduction"
+            />
+            <component
+              :is="Component"
+              v-else
+              :key="page.path"
+              class="section"
+            />
           </Transition>
         </router-view>
 
-        <template v-if="!isAway">
+        <template v-if="!isAway && !introduction">
           <ClientTopBar />
-          <PlayDock />
+          <PlayDock v-if="!isNewPlayer || lobby" />
           <FriendsDrawer />
           <SettingsDrawer />
         </template>
@@ -73,9 +98,6 @@ useEventListener(stage, 'pointerdown', (e: PointerEvent) => {
       </div>
       <PixelFx ref="fxCanvas" />
     </div>
-
-    <!-- keeps the look of the current UI for now -->
-    <OnboardingOverlay />
   </div>
 </template>
 

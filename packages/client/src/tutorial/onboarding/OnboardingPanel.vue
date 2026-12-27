@@ -5,7 +5,7 @@ import CardSpriteThumb from '@/matchmaking/components/CardSpriteThumb.vue';
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import { SPEAKERS } from '@/pages/missions/speakers';
 import { assets } from '@/assets';
-import type { OnboardingProgress } from './onboardingProgress';
+import { getMissionTitle, type OnboardingProgress } from './onboardingProgress';
 import type { TutorialMission } from '@/pages/missions';
 
 const { progress, isSkipping = false } = defineProps<{
@@ -22,9 +22,6 @@ const lieutenant = CARDS_DICTIONARY[SPEAKERS.lieutenant.portrait];
 const nextMissionIndex = computed(() =>
   progress.missions.findIndex(m => m.status === 'next')
 );
-
-// mission names read "Mission 1: The Outpost", the overlay shows the number apart
-const toTitle = (name: string) => name.replace(/^Mission \d+:\s*/, '');
 
 const lieutenantLine = computed(() =>
   progress.completedCount
@@ -57,9 +54,9 @@ const lieutenantLine = computed(() =>
       <h2
         id="onboarding-mission-title"
         class="dual-text mission-title"
-        :data-text="toTitle(progress.nextMission.name)"
+        :data-text="getMissionTitle(progress.nextMission)"
       >
-        {{ toTitle(progress.nextMission.name) }}
+        {{ getMissionTitle(progress.nextMission) }}
       </h2>
       <p class="tagline">{{ progress.nextMission.tagline }}</p>
 
@@ -96,7 +93,7 @@ const lieutenantLine = computed(() =>
           <span class="sr-only">Mission {{ index + 1 }}, locked</span>
         </span>
         <span v-else class="label">
-          {{ toTitle(mission.name) }}
+          {{ getMissionTitle(mission) }}
           <span v-if="mission.status === 'completed'" class="sr-only">
             (done)
           </span>

@@ -16,13 +16,16 @@ import { useDrawers } from '../composables/useDrawers';
 const { data: me } = useMe();
 const route = useRoute();
 
-// the pages that are not ported yet open in the current UI
 const TABS = [
   { route: 'ClientV2Home', label: 'Home' },
   { route: 'ClientV2Collection', label: 'Collection' },
   { route: 'ClientV2Shop', label: 'Shop' },
-  { route: 'TutorialHome', label: 'Learn' }
+  { route: 'ClientV2Learn', label: 'Learn' }
 ] as const;
+// the rules are a part of Learn
+const isCurrent = (tab: (typeof TABS)[number]['route']) =>
+  route.name === tab ||
+  (route.name === 'ClientV2Rules' && tab === 'ClientV2Learn');
 
 const { value: gold, direction: goldDirection } = useTweenedNumber(
   () => me.value?.wallet.gold
@@ -86,7 +89,7 @@ const { drawer, toggle } = useDrawers();
         :key="tab.route"
         :to="{ name: tab.route }"
         :data-tab="tab.route"
-        :aria-current="route.name === tab.route ? 'page' : undefined"
+        :aria-current="isCurrent(tab.route) ? 'page' : undefined"
       >
         {{ tab.label }}
       </RouterLink>

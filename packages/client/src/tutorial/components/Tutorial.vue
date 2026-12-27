@@ -12,6 +12,7 @@ import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vu
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { useCompleteMission } from '../onboarding/useOnboarding';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import { useToast } from '@/ui/composables/useToast';
 
 const { missionId, options, nextMission } = defineProps<{
@@ -38,6 +39,7 @@ onUnmounted(stopGameOverListener);
 const avatars = { p1: 'argeon', p2: 'kaleos' };
 
 const router = useRouter();
+const home = useHomeRoute();
 const { add: addToast } = useToast();
 const isSkipping = ref(false);
 const onSkip = async () => {
@@ -55,7 +57,7 @@ const onSkip = async () => {
     await router.push(
       nextMission
         ? { name: 'TutorialMission', params: { id: nextMission } }
-        : { name: 'ClientHome' }
+        : home.value
     );
   } finally {
     isSkipping.value = false;
@@ -88,12 +90,7 @@ const onRetry = async () => {
         :is-loading="isSkipping"
         @click="onSkip"
       />
-      <FancyButton
-        text="Quit"
-        class="w-full"
-        variant="error"
-        :to="{ name: 'ClientHome' }"
-      />
+      <FancyButton text="Quit" class="w-full" variant="error" :to="home" />
     </template>
 
     <template #battlefield>
@@ -118,7 +115,7 @@ const onRetry = async () => {
           :is-loading="isRetrying"
           @click="onRetry"
         />
-        <FancyButton text="Main Menu" :to="{ name: 'ClientHome' }" />
+        <FancyButton text="Main Menu" :to="home" />
       </div>
     </template>
   </GameScene>
