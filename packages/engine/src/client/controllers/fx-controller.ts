@@ -1,5 +1,9 @@
 import { objectEntries, type Values } from '@game/shared';
-import { type GameEventMap, GAME_EVENTS } from '../../game/game.events';
+import {
+  type GameEventMap,
+  type SerializedStarEvent,
+  GAME_EVENTS
+} from '../../game/game.events';
 import { TypedEventEmitter } from '../../utils/typed-emitter';
 
 export type PreFXEvent<T extends keyof GameEventMap> = `pre_${T}`;
@@ -43,6 +47,10 @@ export class FxController {
 
   private _isSkipping = false;
 
+  private _upcoming: SerializedStarEvent[] = [];
+
+  private held: Promise<unknown>[] = [];
+
   /**
    * Checked at the start of every snapshot: when it returns true, the snapshot's fx are skipped.
    * Browsers pause animations and timers in a hidden tab, so the client sets it to skip them there:
@@ -63,12 +71,36 @@ export class FxController {
     return this._isPlaying;
   }
 
-  beginSnapshot() {
+  /**
+   * The events of the current snapshot that have not played yet, in order.
+   * Lets an fx show together what the rules resolve one after the other, like both blows of a fight.
+   */
+  get upcoming() {
+    return this._upcoming;
+  }
+
+  beginSnapshot(events: SerializedStarEvent[]) {
     this._isSkipping = this.skipWhen();
+    this._upcoming = [...events];
   }
 
   endSnapshot() {
     this._isSkipping = false;
+    this._upcoming = [];
+  }
+
+  /**
+   * Keeps the current snapshot from ending until the promise settles, without delaying its next events:
+   * for an fx that overlaps them, but still needs what it animates to be there.
+   */
+  hold(promise: Promise<unknown>) {
+    this.held.push(promise);
+  }
+
+  async waitForHeld() {
+    const held = this.held;
+    this.held = [];
+    await Promise.allSettled(held);
   }
 
   get on() {
@@ -85,6 +117,7 @@ export class FxController {
 
   async emit(eventName: keyof GameEventMap, event: FXEventMap[FXEventName]) {
     this._isPlaying = true;
+    this._upcoming.shift();
     await this.emitter.emit(`pre_${eventName}`, event as any);
     // console.log('[FX] emitting fx event', eventName);
     await this.emitter.emit(eventName, event as any);

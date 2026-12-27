@@ -44,6 +44,7 @@ export class ClientStateController {
   constructor(private client: GameClient) {}
 
   initialize(initialState: SerializedPlayerState | SerializedOmniscientState) {
+    this.previousEntities = undefined;
     this.state = {
       ...initialState,
       entities: {}

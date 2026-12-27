@@ -1,0 +1,153 @@
+import type {
+  CardArt,
+  MinionSounds
+} from '@game/engine/src/card/card-blueprint';
+import type { CardKind, Rarity } from '@game/engine/src/card/card.enums';
+import type { FactionId } from '@game/engine/src/card/factions/factions';
+import type { MoodId } from './looks';
+import type { BoardCardKeywords as UnitKeywords } from '../components/BoardCard/useBoardCardKeywords';
+
+/**
+ * A game as the screen draws it, made from the state of the real one in live/.
+ * Everything in it is plain data, and a place of the board is known by the id of its space.
+ */
+
+/** What is printed on a card, with the numbers it has now. Its art is made of asset keys. */
+export type CardFace = {
+  name: string;
+  description: string;
+  abilities: string[];
+  kind: CardKind;
+  rarity: Rarity;
+  faction: FactionId | null;
+  art: CardArt;
+  isFoil: boolean;
+  skinId?: string;
+  sounds: MinionSounds;
+  manaCost: number | null;
+  baseManaCost: number | null;
+  manaSupply: number | null;
+  baseManaSupply: number | null;
+  commandment: number | null;
+  atk: number | null;
+  hp: number | null;
+  durability: number | null;
+};
+export type BattleMinion = {
+  id: string;
+  kind: 'MINION';
+  face: CardFace;
+  commandment: number;
+  atk: number;
+  hp: number;
+  baseCommandment: number;
+  baseAtk: number;
+  baseMaxHp: number;
+  maxHp: number;
+  isExhausted: boolean;
+  hasMovedThisTurn: boolean;
+  keywords?: UnitKeywords;
+};
+export type BattleArtifact = {
+  id: string;
+  kind: 'ARTIFACT';
+  face: CardFace;
+  durability: number;
+  baseDurability: number;
+  isExhausted: boolean;
+  keywords?: UnitKeywords;
+};
+export type Occupant = BattleMinion | BattleArtifact;
+export type HandCard = {
+  id: string;
+  face: CardFace;
+  /** what playing it takes from the mana */
+  cost: number;
+};
+export type BattleSpace = { id: string; occupant: Occupant | null };
+export type SetSecret = {
+  /** of its card */
+  id?: string;
+  /** it's one of the opponent's when there is none: what it is isn't known */
+  face: CardFace | null;
+  /** it's about to be revealed */
+  isTriggered?: boolean;
+};
+export type BattleSide = 'mine' | 'theirs';
+export type BattlePlayer = {
+  id: string;
+  side: BattleSide;
+  name: string;
+  avatar: string;
+  victoryPoints: number;
+  mana: number;
+  reserveSize: number;
+  handSize: number;
+  remainingCardsInMainDeck: number;
+  /** the last card is on top */
+  discardPile: HandCard[];
+  banishPile: HandCard[];
+  base: BattleSpace[];
+  hand: HandCard[];
+  /** for the hand of an opponent who has to show it: the cards that aren't known are missing */
+  shownHand?: (CardFace | null)[];
+};
+export type BattleField = {
+  id: 'left' | 'right';
+  location: CardFace;
+  /** of its card */
+  locationId?: string;
+  mood: MoodId;
+  spaces: Record<BattleSide, BattleSpace[]>;
+  secret: Record<BattleSide, SetSecret | null>;
+  /** gained by the minions that scored there this turn */
+  influence: Record<BattleSide, number>;
+};
+export type Battle = {
+  pointsToWin: number;
+  /** from 1, or 0 before the first one */
+  turn: number;
+  maxTurns: number;
+  hasInitiative: boolean;
+  /** who has passed, as long as nobody has done anything since */
+  passed: BattleSide | null;
+  players: Record<BattleSide, BattlePlayer>;
+  fields: BattleField[];
+};
+
+/** Who would win the battlefield now. */
+export const leaderOf = (field: BattleField): BattleSide | null => {
+  const { mine, theirs } = field.influence;
+  if (mine === theirs) return null;
+  return mine > theirs ? 'mine' : 'theirs';
+};
+/** The id of the place where a minion is dropped to score. */
+export const scoreId = (field: Pick<BattleField, 'id'>) => `score-${field.id}`;
+/** The place of a secret on the board. */
+export const secretId = (field: Pick<BattleField, 'id'>, side: BattleSide) =>
+  `${field.id}-${side}`;
+
+/** Every space of the board, with where it is. */
+export const spacesOf = ({ players, fields }: Battle) =>
+  (['mine', 'theirs'] as const).flatMap(side => [
+    ...players[side].base.map(space => ({ space, side, field: null })),
+    ...fields.flatMap(field =>
+      field.spaces[side].map(space => ({ space, side, field }))
+    )
+  ]);
+export const spaceAt = (battle: Battle, spaceId: string) =>
+  spacesOf(battle).find(({ space }) => space.id === spaceId) ?? null;
+export const occupantAt = (battle: Battle, spaceId: string) =>
+  spaceAt(battle, spaceId)?.space.occupant ?? null;
+
+/** A card that is on the board, with the numbers it has now. */
+export const faceOnBoard = (unit: Occupant): CardFace => {
+  if (unit.kind === 'ARTIFACT') {
+    return { ...unit.face, durability: unit.durability };
+  }
+  const { face, commandment, atk, hp } = unit;
+  return { ...face, commandment, atk, hp };
+};
+/** It takes a space of the board, rather than being cast. */
+export const isPlaced = ({ face }: Pick<HandCard, 'face'>) =>
+  face.kind === 'MINION' || face.kind === 'ARTIFACT';

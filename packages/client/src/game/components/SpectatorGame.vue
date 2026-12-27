@@ -3,6 +3,7 @@ import type { NetworkAdapter } from '@game/engine/src/client/client';
 import { provideGameClient } from '../composables/useGameClient';
 import { useFxAdapter } from '../composables/useFxAdapter';
 import GameScene from './GameScene.vue';
+import GameSceneV2 from './GameSceneV2.vue';
 import GameSettingsButton from './GameSettingsButton.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { useMe } from '@/auth/composables/useMe';
@@ -12,9 +13,15 @@ import { useSpectatorSocket } from '../composables/useSpectatorSocket';
 import type { PlayerClockState } from '../composables/useGameSocket';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
 
-const { game, perspective } = defineProps<{
+const {
+  game,
+  perspective,
+  isNewScreen = false
+} = defineProps<{
   game: GameInfos;
   perspective: SpectatorPerspective;
+  /** the redesigned one, see GameSceneV2 */
+  isNewScreen?: boolean;
 }>();
 
 const emit = defineEmits<{ ready: [] }>();
@@ -77,7 +84,8 @@ const stopWatching = async () => {
 </script>
 
 <template>
-  <GameScene
+  <component
+    :is="isNewScreen ? GameSceneV2 : GameScene"
     v-if="client.isReady"
     :clocks="clocks"
     :options="{
@@ -97,5 +105,5 @@ const stopWatching = async () => {
     <template #battlefield>
       <DoubleBattlefield :clocks="clocks" />
     </template>
-  </GameScene>
+  </component>
 </template>

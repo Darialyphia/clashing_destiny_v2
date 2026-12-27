@@ -89,13 +89,15 @@ const otherActions: EndAction[] = [
         v-if="match.kind === 'solo'"
         :key="round"
         :options="match.options"
+        is-new-screen
       />
       <Sandbox
         v-else-if="match.kind === 'sandbox'"
         :key="round"
         :players="match.players"
+        is-new-screen
       />
-      <ReplayGame v-else :key="round" :replay="match.replay">
+      <ReplayGame v-else :key="round" :replay="match.replay" is-new-screen>
         <template #actions>
           <FancyButton text="New game" class="w-full" @click="backToSetup" />
         </template>

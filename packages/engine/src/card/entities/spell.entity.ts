@@ -17,11 +17,13 @@ import {
 import { CARD_EVENTS, type CardSpeed } from '../card.enums';
 import { CardPlayEvent } from '../card.events';
 import { GAME_PHASES } from '../../game/game.enums';
+import { noTargets } from '../no-targets';
 
 export type SerializedSpellCard = SerializedCard & {
   manaCost: number;
   baseManaCost: number;
   targets: SerializedTargets | null;
+  hasTargets: boolean;
   speed: CardSpeed;
 };
 export type SpellCardInterceptors = CardInterceptors & {
@@ -55,6 +57,11 @@ export class SpellCard extends Card<
 
   get canBeTargeted(): boolean {
     return this.interceptors.canBeTargeted.getValue(true, this);
+  }
+
+  // whether playing it asks for something: without targets, it resolves as soon as it is declared
+  get hasTargets() {
+    return this.blueprint.getTargets !== noTargets;
   }
 
   get isCorrectPhaseToPlay() {
@@ -105,6 +112,7 @@ export class SpellCard extends Card<
       manaCost: this.manaCost,
       baseManaCost: this.blueprint.manaCost,
       targets: this.targets ? serializeTargets(this.targets) : null,
+      hasTargets: this.hasTargets,
       speed: this.speed
     };
   }

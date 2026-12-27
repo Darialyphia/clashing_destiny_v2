@@ -19,7 +19,8 @@ const buildDeck = () => {
   ].map(blueprint => ({ blueprintId: blueprint.id, isFoil: false }));
 };
 
-const setup = async () => {
+/** Online, the game doesn't wait for its clients to play a snapshot before it goes on. */
+const setup = async ({ isOnline = false } = {}) => {
   const game = new Game({
     id: 'resync-test',
     rngSeed: 'resync-seed',
@@ -40,7 +41,10 @@ const setup = async () => {
   const networkAdapter: NetworkAdapter = {
     dispatch: input => game.dispatch(input),
     subscribe: cb => {
-      game.subscribeForPlayer(PLAYER_ID, cb);
+      game.subscribeForPlayer(PLAYER_ID, async snapshot => {
+        const isPlayed = cb(snapshot);
+        if (!isOnline) await isPlayed;
+      });
     },
     resync: vi.fn(async () => getFullState())
   };
@@ -105,5 +109,27 @@ describe('client state resync', () => {
     const latest = game.snapshotSystem.getLatestSnapshotForPlayer(PLAYER_ID);
     expect(latest.kind === 'state' && latest.hash).toBe(client.stateManager.hash);
     expect((client.state.entities[OPPONENT_ID] as PlayerViewModel).name).toBe('Player 2');
+  });
+
+  it('drops the snapshot that is still playing when it is initialized again', async () => {
+    const { game, client, networkAdapter, mulligan } = await setup({ isOnline: true });
+    let finishFx!: () => void;
+    vi.spyOn(client.fx, 'emit').mockReturnValueOnce(
+      new Promise(resolve => {
+        finishFx = resolve;
+      })
+    );
+
+    const isMulliganDone = mulligan();
+    await vi.waitFor(() => expect(game.inputSystem.serialize()).toHaveLength(2));
+    // as a reconnection does
+    await client.initialize(game.snapshotSystem.getLatestSnapshotForPlayer(PLAYER_ID));
+    finishFx();
+    await isMulliganDone;
+    await vi.waitFor(() => expect(client.isPlayingFx).toBe(false));
+
+    expect(networkAdapter.resync).not.toHaveBeenCalled();
+    const latest = game.snapshotSystem.getLatestSnapshotForPlayer(PLAYER_ID);
+    expect(latest.kind === 'state' && latest.hash).toBe(client.stateManager.hash);
   });
 });

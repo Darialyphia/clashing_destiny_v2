@@ -4,7 +4,12 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import { useKeyboardControl } from '@/shared/composables/useKeyboardControl';
 import { useSettingsStore } from '@/shared/composables/useSettings';
 
+const { hasButton = true } = defineProps<{
+  /** otherwise, it's opened by whoever has a button for it */
+  hasButton?: boolean;
+}>();
 const isOpened = ref(false);
+defineExpose({ open: () => (isOpened.value = true) });
 
 const settings = useSettingsStore();
 
@@ -19,6 +24,7 @@ useKeyboardControl(
 
 <template>
   <button
+    v-if="hasButton"
     aria-label="Settings"
     class="settings-button"
     @click="isOpened = true"

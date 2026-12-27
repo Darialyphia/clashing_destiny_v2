@@ -328,6 +328,14 @@ export class CardViewModel {
     return this.data.canPlay;
   }
 
+  // false for a Spell that resolves as soon as it is declared
+  get hasTargets() {
+    if ('hasTargets' in this.data) {
+      return this.data.hasTargets as boolean;
+    }
+    return true;
+  }
+
   get potentialAttackTargets() {
     if ('potentialAttackTargets' in this.data) {
       return (

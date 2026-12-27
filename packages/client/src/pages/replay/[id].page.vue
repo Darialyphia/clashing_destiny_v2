@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GameId } from '@game/api';
+import { isOnNewUi } from '@/shared/composables/useHomeRoute';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
@@ -18,6 +19,7 @@ const gameId = computed(() => route.params.id as GameId);
 provideUserSettings();
 
 const replay = useReplay(gameId);
+const isNewScreen = isOnNewUi();
 </script>
 
 <template>
@@ -26,6 +28,7 @@ const replay = useReplay(gameId);
     v-if="replay.status === 'ready'"
     :key="gameId"
     :replay="replay.replay"
+    :is-new-screen="isNewScreen"
   />
   <div v-else class="page">
     <section class="surface px-8 text-center flex flex-col items-center">

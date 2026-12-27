@@ -2,6 +2,7 @@
 import SandboxTools from './SandboxTools.vue';
 import { provideSandbox } from '../composables/useSandbox';
 import GameScene from './GameScene.vue';
+import GameSceneV2 from './GameSceneV2.vue';
 import GameSettingsButton from './GameSettingsButton.vue';
 import { useAutoPass } from '../composables/useAutoPass';
 import { useHomeRoute } from '@/shared/composables/useHomeRoute';
@@ -10,8 +11,10 @@ import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
 
 const homeRoute = useHomeRoute();
 
-const { players } = defineProps<{
+const { players, isNewScreen = false } = defineProps<{
   players: Parameters<typeof provideSandbox>[0]['players'];
+  /** the redesigned one, see GameSceneV2 */
+  isNewScreen?: boolean;
 }>();
 
 const sandbox = provideSandbox({
@@ -22,7 +25,8 @@ useAutoPass(sandbox);
 </script>
 
 <template>
-  <GameScene
+  <component
+    :is="isNewScreen ? GameSceneV2 : GameScene"
     v-if="sandbox.client.value.isReady"
     :options="{
       teachingMode: true
@@ -36,8 +40,8 @@ useAutoPass(sandbox);
     <template #battlefield>
       <DoubleBattlefield />
     </template>
-  </GameScene>
-  <SandboxTools :players="players" />
+  </component>
+  <SandboxTools :players="players" :is-new-screen="isNewScreen" />
 </template>
 
 <style scoped lang="postcss"></style>

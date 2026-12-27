@@ -56,6 +56,8 @@ export type UseTutorialContext = {
   currentStep: Ref<TutorialStep | null>;
   currentStepTextBox: Ref<Nullable<ClientTutorialTextBox>>;
   currentStepError: Ref<string | null>;
+  // how many times the player did something that the step doesn't allow
+  refusals: Ref<number>;
   // the free play objective line, null when hidden
   objective: Ref<Nullable<string>>;
   next: () => Promise<void>;
@@ -107,6 +109,7 @@ export const provideTutorial = (options: UseTutorialOptions) => {
       null) as Nullable<ClientTutorialTextBox>;
   });
   const currentStepError = ref<string | null>(null);
+  const refusals = ref(0);
   const gameKey = ref(0);
   let isDisposed = false;
 
@@ -153,6 +156,7 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     if (!result.isValid) {
       // the choice modal waits for the game once a choice is sent, let the player choose again
       client.value.optimisticStateManager.clearChooseCardSelection();
+      refusals.value++;
       currentStepError.value = result.reason || 'Invalid input';
       setTimeout(() => {
         currentStepError.value = null;
@@ -199,6 +203,7 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     currentStep,
     currentStepTextBox,
     currentStepError,
+    refusals,
     objective,
     next: advanceTextBox,
     start: async () => {

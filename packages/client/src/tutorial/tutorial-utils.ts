@@ -34,6 +34,11 @@ export {
   type BattlefieldZone
 } from '@game/engine/src/tutorial/v2/tutorial-goals';
 
+// The device is used with a finger: there is nothing to hover with, a card is read by holding it.
+// The missions are also run without a browser
+export const isTouchDevice =
+  globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+
 export const dispatchSequence = async (
   ctx: TutorialContext,
   sequence: Array<() => SerializedInput>,
@@ -323,8 +328,12 @@ export const cardInHandElement = (ctx: TutorialContext, card: AnyCard) => {
   ).element;
 };
 
+// in milliseconds: a card is large as soon as it's held, and a finger gets tired of holding it
+const HOLD_DELAY = 700;
+
 /**
- * Calls onRead once the player has kept the mouse on a card for delayMs, long enough to read it.
+ * Calls onRead once the player has kept the mouse on a card for delayMs, long enough to read it,
+ * or held it with a finger.
  * Listens on the document, as the hand and the board redraw their cards. The card is looked up on each hover,
  * so it may arrive after this is called. Returns a function that stops listening.
  */
@@ -341,22 +350,38 @@ const onCardRead = (
     if (!current || !(target instanceof Element)) return false;
     return target.closest(getSelector(current)) !== null;
   };
+  const stopWaiting = () => {
+    if (timeout) clearTimeout(timeout);
+    timeout = null;
+  };
   const onMouseOver = (event: MouseEvent) => {
     if (timeout || !isOnCard(event.target)) return;
     timeout = setTimeout(onRead, delayMs);
   };
   // moving between the card's own elements is not leaving it
   const onMouseOut = (event: MouseEvent) => {
-    if (!timeout || isOnCard(event.relatedTarget)) return;
-    clearTimeout(timeout);
-    timeout = null;
+    if (!isOnCard(event.relatedTarget)) stopWaiting();
+  };
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse' || !isOnCard(event.target)) return;
+    stopWaiting();
+    timeout = setTimeout(onRead, HOLD_DELAY);
+  };
+  const onPointerUp = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') stopWaiting();
   };
   document.addEventListener('mouseover', onMouseOver);
   document.addEventListener('mouseout', onMouseOut);
+  document.addEventListener('pointerdown', onPointerDown);
+  document.addEventListener('pointerup', onPointerUp);
+  document.addEventListener('pointercancel', onPointerUp);
   return () => {
     document.removeEventListener('mouseover', onMouseOver);
     document.removeEventListener('mouseout', onMouseOut);
-    if (timeout) clearTimeout(timeout);
+    document.removeEventListener('pointerdown', onPointerDown);
+    document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointercancel', onPointerUp);
+    stopWaiting();
   };
 };
 
@@ -506,6 +531,19 @@ export const highlight = (
   element: HTMLElement | null
 ) => {
   ctx.client.ui.highlightedElement = element;
+};
+
+/** For something that is still on its way, like a card that is being drawn, when the player goes through the texts fast. */
+export const highlightOnceThere = async (
+  ctx: TutorialContext,
+  find: () => Nullable<HTMLElement>
+) => {
+  highlight(ctx, null);
+  for (let tries = 0; tries < 30; tries++) {
+    const element = find();
+    if (element) return highlight(ctx, element);
+    await waitFor(100);
+  }
 };
 
 export const passButtonElement = (ctx: TutorialContext) =>

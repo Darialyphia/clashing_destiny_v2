@@ -26,8 +26,10 @@ import { usePlayer1, usePlayers } from '../composables/useGameClient';
 import { useSandbox } from '../composables/useSandbox';
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 
-const { players } = defineProps<{
+const { players, isNewScreen = false } = defineProps<{
   players: Array<{ id: string }>;
+  /** the redesigned one, see GameSceneV2 */
+  isNewScreen?: boolean;
 }>();
 
 const sandbox = useSandbox();
@@ -110,7 +112,12 @@ const historyLabel = (input: SerializedInput) =>
 
 <template>
   <PopoverRoot v-model:open="isSandboxPopoverOpened">
-    <PopoverTrigger class="sandbox-trigger">Sandbox Tools</PopoverTrigger>
+    <PopoverTrigger
+      class="sandbox-trigger"
+      :class="{ 'is-on-new-screen': isNewScreen }"
+    >
+      Sandbox Tools
+    </PopoverTrigger>
 
     <PopoverContent as-child>
       <div class="sandbox-content fancy-scrollbar" @keyup.stop>
@@ -372,6 +379,13 @@ const historyLabel = (input: SerializedInput) =>
   font-weight: 500;
   font-size: 0.875rem;
   transition: background-color 150ms;
+
+  /* below the opponent's infos, where nothing of the board is */
+  &.is-on-new-screen {
+    top: 7.5rem;
+    left: 0.75rem;
+    border-radius: 0.5rem;
+  }
 }
 
 .sandbox-trigger:hover {

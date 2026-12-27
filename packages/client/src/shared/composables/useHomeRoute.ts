@@ -8,15 +8,18 @@ const lastHome = useLocalStorage<HomeName>('client-home', 'ClientV2Home');
 /** Where "home" is: the one this device showed last. */
 export const useHomeRoute = () => computed(() => ({ name: lastHome.value }));
 
+/** For the pages that both UIs share: the old one keeps the old game screen. */
+export const isOnNewUi = () => lastHome.value === 'ClientV2Home';
+
 /** Where a lobby is shown: next to that home. */
 export const lobbyRoute = (id: string): RouteLocationRaw =>
-  lastHome.value === 'ClientV2Home'
+  isOnNewUi()
     ? { name: 'ClientV2Lobbies', query: { lobby: id } }
     : { name: 'Lobby', params: { id } };
 
 /** Where the player's game is played: next to that home. */
 export const currentGameRoute = (): RouteLocationRaw => ({
-  name: lastHome.value === 'ClientV2Home' ? 'ClientV2Game' : 'CurrentGame'
+  name: isOnNewUi() ? 'ClientV2Game' : 'CurrentGame'
 });
 
 export const rememberHome = (name: HomeName) => {

@@ -1,0 +1,91 @@
+/* everything is sized in units (--u) that follow the stage, see useBattleStage */
+.battle {
+  position: absolute;
+  inset: 0;
+  /* not hidden: that would still scroll when a card that sticks out gets the focus */
+  overflow: clip;
+  isolation: isolate;
+  background: var(--ink);
+  /* everything in it inherits this: the art of the cards is a background, not an image */
+  image-rendering: pixelated;
+  font-size: calc(var(--u) * 16);
+  --step: calc(var(--u) * 4);
+  --mine: #4aa8ff;
+  --theirs: #ff5a5a;
+
+  &.is-phone {
+    font-size: calc(var(--u) * 11);
+    --step: calc(var(--u) * 2);
+  }
+
+  img {
+    max-width: none;
+    image-rendering: pixelated;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+/* how far a card of the hand is from its place to its large size, from 0 to 1: declared to be animated */
+@property --lift {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* the time a player still has, around the button of the turn: declared to be animated */
+@property --time-left {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 360deg;
+}
+
+/* a dark panel with a metal edge, cut like the panels of the menus. Use it with px-cut */
+.battle .plaque {
+  position: relative;
+  background: linear-gradient(
+    var(--trim, var(--gold)),
+    var(--trim-deep, var(--bronze))
+  );
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--step) * 0.6);
+    clip-path: inherit;
+    background: linear-gradient(#2d2833, var(--surface) 40%, #1b181f);
+  }
+  > * {
+    position: relative;
+  }
+}
+
+.battle .outlined {
+  -webkit-text-stroke: calc(var(--u) * var(--stroke, 4)) #0d0a11;
+  paint-order: stroke fill;
+}
+
+/* over the ground of a player who has to wait: goes under everything that can be read or used */
+.battle .dusk {
+  position: absolute;
+  inset: 0;
+  background: hsl(230 45% 5%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  &.is-on {
+    opacity: 0.55;
+  }
+}
+
+/* its place stays free until it's shown */
+.battle .part {
+  transition:
+    opacity 0.4s ease,
+    visibility 0.4s;
+  &.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

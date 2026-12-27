@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import FancyButton from '@/ui/components/FancyButton.vue';
 import GameScene from '@/game/components/GameScene.vue';
+import GameSceneV2 from '@/game/components/GameSceneV2.vue';
 import { provideTutorial } from '../../pages/client/tutorial/useTutorial';
 import TutorialHighlight from './TutorialHighlight.vue';
 import TutorialTextBox from './TutorialTextBox.vue';
 import TutorialGesture from './TutorialGesture.vue';
 import TutorialRetryButton from './TutorialRetryButton.vue';
 import TutorialObjective from './TutorialObjective.vue';
+import TutorialGuide from '../guide/TutorialGuide.vue';
+import MissionEnd from '../guide/MissionEnd.vue';
 import SingleBattlefield from '@/game/components/MinionZone/SingleBattlefield.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { useCompleteMission } from '../onboarding/useOnboarding';
-import { useHomeRoute } from '@/shared/composables/useHomeRoute';
+import { isOnNewUi, useHomeRoute } from '@/shared/composables/useHomeRoute';
 import { useToast } from '@/ui/composables/useToast';
 
 const { missionId, options, nextMission } = defineProps<{
@@ -21,10 +24,13 @@ const { missionId, options, nextMission } = defineProps<{
   nextMission?: string;
 }>();
 
-const { client, currentStepError, start, retry, gameKey } =
+const { client, currentStepError, start, retry, gameKey, refusals } =
   provideTutorial(options);
+
 provideUserSettings();
 onMounted(start);
+/** the redesigned one, see GameSceneV2 */
+const isNewScreen = isOnNewUi();
 
 const { completeMission } = useCompleteMission();
 // a won mission is recorded as soon as the game ends, leaving mid-mission records nothing
@@ -77,9 +83,36 @@ const onRetry = async () => {
 
 <template>
   <!-- keyed so the game over screen goes away after a retry -->
-  <GameScene
-    v-if="client.isReady"
+  <GameSceneV2
+    v-if="client.isReady && isNewScreen"
     :key="gameKey"
+    :options="{ teachingMode: false }"
+    :avatars="avatars"
+    :is-single="options.boardType === 'single'"
+    :refusals="refusals"
+  >
+    <template #menu>
+      <FancyButton
+        text="Skip Mission"
+        class="w-full"
+        :is-loading="isSkipping"
+        @click="onSkip"
+      />
+      <FancyButton text="Quit" class="w-full" variant="error" :to="home" />
+    </template>
+    <template #over><TutorialGuide /></template>
+    <template #game-over="{ hasWon }">
+      <MissionEnd
+        :has-won="hasWon"
+        :next-mission="nextMission"
+        :is-retrying="isRetrying"
+        @retry="onRetry"
+      />
+    </template>
+  </GameSceneV2>
+  <GameScene
+    v-else-if="client.isReady"
+    :key="`current-${gameKey}`"
     :options="{ teachingMode: false }"
     :avatars="avatars"
   >
@@ -119,18 +152,20 @@ const onRetry = async () => {
       </div>
     </template>
   </GameScene>
-  <TutorialHighlight />
+  <template v-if="!isNewScreen">
+    <TutorialHighlight />
 
-  <Transition>
-    <div v-if="currentStepError" class="tutorial-error">
-      {{ currentStepError }}
-    </div>
-  </Transition>
+    <Transition>
+      <div v-if="currentStepError" class="tutorial-error">
+        {{ currentStepError }}
+      </div>
+    </Transition>
 
-  <TutorialObjective />
-  <TutorialTextBox />
-  <TutorialGesture />
-  <TutorialRetryButton />
+    <TutorialObjective />
+    <TutorialTextBox />
+    <TutorialGesture />
+    <TutorialRetryButton />
+  </template>
 </template>
 
 <style scoped lang="postcss">

@@ -79,7 +79,11 @@ const otherActions = computed<EndAction[]>(() => [
   >
     <template #board>
       <!-- when the connection fails, what is wrong is told over the board -->
-      <PVPGame v-if="isBoardOpen" @failed="isIntroVisible = false" />
+      <PVPGame
+        v-if="isBoardOpen"
+        is-new-screen
+        @failed="isIntroVisible = false"
+      />
     </template>
     <template #end>
       <GameOver

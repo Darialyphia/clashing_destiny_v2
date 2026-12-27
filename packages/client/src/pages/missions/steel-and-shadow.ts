@@ -12,6 +12,8 @@ import {
   hasRunOutOfTurns,
   hasTurnStarted,
   highlight,
+  highlightOnceThere,
+  isTouchDevice,
   locationElement,
   minionSpaceElement,
   passButtonElement,
@@ -484,7 +486,7 @@ export const steelAndShadowTutorial: TutorialMission = {
         validateInput() {
           return {
             isValid: false,
-            reason: 'Hover the Sunstone Templar to read what it does.'
+            reason: `${isTouchDevice ? 'Hold' : 'Hover'} the Sunstone Templar to read what it does.`
           };
         },
         textBoxes: [
@@ -517,13 +519,13 @@ export const steelAndShadowTutorial: TutorialMission = {
             }
           },
           {
-            text: 'A Sunstone Templar joins us. <b>HOVER</b> it to read what it does.',
+            text: `A Sunstone Templar joins us. <b>${isTouchDevice ? 'HOLD' : 'HOVER'}</b> it to read what it does.`,
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: false,
             advanceCondition: () => false,
             onEnter(ctx) {
-              highlight(ctx, templarInHandElement(ctx));
+              void highlightOnceThere(ctx, () => templarInHandElement(ctx));
               ctx.meta.stopWaitingForRead = onCardInHandRead(
                 ctx,
                 templar,

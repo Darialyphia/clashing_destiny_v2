@@ -112,6 +112,9 @@ export class GameClient {
   // while waiting for a full state, incoming snapshots are dropped: the full state will include them
   private isResyncing = false;
 
+  // goes up each time the client is initialized
+  private initializations = 0;
+
   history: SerializedInput[] = [];
 
   // every event that happened before the snapshot the client was initialized with
@@ -224,6 +227,7 @@ export class GameClient {
     this.logger.debug('Initializing Game Client', 'Initial Snapshot:', snapshot);
 
     this.isReady = false;
+    this.initializations++;
     this.history = history;
     this.pastEvents = pastEvents;
     this.lastSnapshotId = -1;
@@ -304,6 +308,11 @@ export class GameClient {
 
     this.lastSnapshotId = snapshot.id;
 
+    // a reconnection can bring a full state while the events are playing: this snapshot is part of it,
+    // and must not be applied on top
+    const initialization = this.initializations;
+    const isOutdated = () => initialization !== this.initializations;
+
     try {
       this._isPlayingFx = true;
       const isStateSnapshot = snapshot.kind === 'state';
@@ -311,19 +320,22 @@ export class GameClient {
         this.stateManager.preupdate(snapshot.state);
       }
 
-      this.fx.beginSnapshot();
+      this.fx.beginSnapshot(snapshot.events);
       try {
         for (const event of snapshot.events) {
+          if (isOutdated()) break;
           await this.stateManager.onEvent(event);
           await this.ui.onEvent(event);
           await this.optimisticStateManager.onEvent(event);
           await this.fx.emit(event.eventName, event.event);
           await this.emitter.emit('update', {});
         }
+        await this.fx.waitForHeld();
       } finally {
         this.fx.endSnapshot();
       }
       this._isPlayingFx = false;
+      if (isOutdated()) return;
 
       if (isStateSnapshot) {
         this.stateManager.update(snapshot.state);

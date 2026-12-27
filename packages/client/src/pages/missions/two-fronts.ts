@@ -505,7 +505,7 @@ export const twoFrontsTutorial: TutorialMission = {
         },
         textBoxes: [
           {
-            text: 'A <b>SECRET</b> stays face down until it its trigger condition is fulfilled.',
+            text: 'A <b>SECRET</b> stays face down until its trigger condition is fulfilled.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,
@@ -515,7 +515,7 @@ export const twoFrontsTutorial: TutorialMission = {
             }
           },
           {
-            text: 'To play it , you spend 1 of its mana cost. The remainder is spent when it triggers.',
+            text: 'To play it, you spend 1 of its mana cost. The remainder is spent when it triggers.',
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,
@@ -534,7 +534,7 @@ export const twoFrontsTutorial: TutorialMission = {
             }
           },
           {
-            text: "We successfully counter the executor's attack. Summon reinforcements: <b>PLAY</b> the Windblade Adept.",
+            text: "We successfully counter the executioner's attack. Summon reinforcements: <b>PLAY</b> the Windblade Adept.",
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: false,

@@ -6,16 +6,22 @@ import { provideGameClient } from '@/game/composables/useGameClient';
 import { useFxAdapter } from '@/game/composables/useFxAdapter';
 import { useIsGameCovered } from '@/game/composables/useGameCover';
 import GameScene from '@/game/components/GameScene.vue';
+import GameSceneV2 from '@/game/components/GameSceneV2.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { useReplayPlayer } from '../composables/useReplayPlayer';
 import ReplayControls from './ReplayControls.vue';
+import ReplayPad from './ReplayPad.vue';
 import ReplayGameOver from './ReplayGameOver.vue';
 import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 
 const homeRoute = useHomeRoute();
 
-const { replay } = defineProps<{ replay: GameReplay }>();
+const { replay, isNewScreen = false } = defineProps<{
+  replay: GameReplay;
+  /** the redesigned one, see GameSceneV2 */
+  isNewScreen?: boolean;
+}>();
 
 defineSlots<{
   // more buttons, shown in the menu and when the game is over
@@ -65,7 +71,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <GameScene
+  <component
+    :is="isNewScreen ? GameSceneV2 : GameScene"
     v-if="client.isReady"
     :key="sceneKey"
     :options="{ teachingMode: true }"
@@ -83,14 +90,31 @@ onMounted(async () => {
       <ReplayGameOver
         :has-won="hasWon"
         :is-draw="isDraw"
+        :is-new-screen="isNewScreen"
         @watch-again="watchAgain"
       >
         <slot name="actions" />
       </ReplayGameOver>
     </template>
 
+    <template #turn>
+      <ReplayPad
+        :cursor="playback.cursor.value"
+        :snapshot-count="playback.snapshotCount.value"
+        :is-playing="playback.isPlaying.value"
+        :is-at-start="playback.isAtStart.value"
+        :is-at-end="playback.isAtEnd.value"
+        @play="player.play()"
+        @pause="player.pause()"
+        @rewind="rewind"
+        @step-forward="player.stepForward()"
+        @switch-side="switchSide"
+      />
+    </template>
+
     <template #board-additional>
       <ReplayControls
+        v-if="!isNewScreen"
         :cursor="playback.cursor.value"
         :snapshot-count="playback.snapshotCount.value"
         :is-playing="playback.isPlaying.value"
@@ -104,5 +128,5 @@ onMounted(async () => {
         @switch-side="switchSide"
       />
     </template>
-  </GameScene>
+  </component>
 </template>

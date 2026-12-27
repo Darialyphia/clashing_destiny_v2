@@ -7,6 +7,7 @@ import { provideGameClient } from '../composables/useGameClient';
 import { useFxAdapter } from '../composables/useFxAdapter';
 import { useMe } from '@/auth/composables/useMe';
 import GameScene from './GameScene.vue';
+import GameSceneV2 from './GameSceneV2.vue';
 import GameSettingsButton from './GameSettingsButton.vue';
 import { useAutoPass } from '../composables/useAutoPass';
 import { useInitiativeNotification } from '../composables/useInitiativeNotification';
@@ -15,6 +16,10 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import UiModal from '@/ui/components/UiModal.vue';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
 
+const { isNewScreen = false } = defineProps<{
+  /** the redesigned one, see GameSceneV2 */
+  isNewScreen?: boolean;
+}>();
 const emit = defineEmits<{ ready: []; failed: [] }>();
 
 const { data: me } = useMe();
@@ -69,7 +74,8 @@ socket.value.on('clockUpdate', updatedClocks => {
 </script>
 
 <template>
-  <GameScene
+  <component
+    :is="isNewScreen ? GameSceneV2 : GameScene"
     v-if="client.isReady"
     :clocks="clocks"
     :options="{
@@ -97,7 +103,7 @@ socket.value.on('clockUpdate', updatedClocks => {
     <template #battlefield>
       <DoubleBattlefield :clocks="clocks" />
     </template>
-  </GameScene>
+  </component>
   <UiModal
     :is-opened="isDefined(socketError)"
     title="Connection Error"

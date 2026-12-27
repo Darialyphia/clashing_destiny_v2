@@ -23,6 +23,7 @@ import {
   hasRunOutOfTurns,
   hasTurnStarted,
   highlight,
+  isTouchDevice,
   nthCardOf,
   onCardOnBoardRead,
   startGoal,
@@ -197,8 +198,9 @@ const validateKeepingRegalia = (
 };
 
 const validateUsingRegalia = (input: SerializedInput, ctx: TutorialContext) => {
-  const reason =
-    'Hover the Arclyte Regalia, click Empower, then pick one of your soldiers.';
+  const reason = isTouchDevice
+    ? 'Tap the Arclyte Regalia, then Empower, then one of your soldiers.'
+    : 'Hover the Arclyte Regalia, click Empower, then pick one of your soldiers.';
   if (input.type === 'declareUseCardAbility') {
     return input.payload.cardId === regalia(ctx).id
       ? { isValid: true as const }
@@ -350,11 +352,11 @@ export const finalClashTutorial: TutorialMission = {
         solveCondition: () => false,
         validateInput: () => ({
           isValid: false,
-          reason: 'Hover the Location of the left battlefield to read it.'
+          reason: `${isTouchDevice ? 'Hold' : 'Hover'} the Location of the left battlefield to read it.`
         }),
         textBoxes: [
           {
-            text: 'This time the battlefields have special effects. <b>HOVER</b> the Location of the left battlefield to read it.',
+            text: `This time the battlefields have special effects. <b>${isTouchDevice ? 'HOLD' : 'HOVER'}</b> the Location of the left battlefield to read it.`,
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: false,
@@ -500,7 +502,7 @@ export const finalClashTutorial: TutorialMission = {
         validateInput: validateUsingRegalia,
         textBoxes: [
           {
-            text: 'Hover the Regalia and <b>EMPOWER</b> a soldier: +1 influence, +1 attack this turn. It works once per turn, costs 1 durability, and breaks at 0. It is <b>INSTANT</b>: you act again right after.',
+            text: `${isTouchDevice ? 'Tap' : 'Hover'} the Regalia and <b>EMPOWER</b> a soldier: +1 influence, +1 attack this turn. It works once per turn, costs 1 durability, and breaks at 0. It is <b>INSTANT</b>: you act again right after.`,
             speaker: SPEAKERS.lieutenant,
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: false,

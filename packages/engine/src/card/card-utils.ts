@@ -700,11 +700,7 @@ export const defaultCardArt = (
   }
 });
 
-export const noTargets = () =>
-  Promise.resolve({
-    cancelled: false as const,
-    result: { cards: [], spaces: [], effect: null }
-  });
+export { noTargets } from './no-targets';
 
 export const emptyBoardSpaceTargetRules = {
   canPlay: (game: Game, predicate?: (space: BoardSpace) => boolean) =>

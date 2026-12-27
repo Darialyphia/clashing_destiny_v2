@@ -58,6 +58,7 @@ const otherActions = [
         v-if="infos && isBoardOpen"
         :game="infos"
         :perspective="perspective"
+        is-new-screen
       />
     </template>
     <template #end>
