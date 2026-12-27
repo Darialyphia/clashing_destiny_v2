@@ -42,7 +42,7 @@ export const etherealObelysk: MinionBlueprint = {
     {
       id: 'ethereal-obelysk-ability',
       label: 'Summon Wind Dervish',
-      description: 'Summon a Wind Dervish in your base.',
+      description: 'Summon a <rt-card>Wind Dervish</rt-card> in your base.',
       shouldExhaust: true,
       canUse: (game, card) =>
         emptyBoardSpaceTargetRules.canPlay(

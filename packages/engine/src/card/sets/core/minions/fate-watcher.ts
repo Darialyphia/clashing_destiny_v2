@@ -13,7 +13,7 @@ export const fateWatcher: MinionBlueprint = {
   id: 'fate-watcher',
   name: 'Fate Watcher',
   description: dedent /*html*/ `
-  <rt-keyword>Channel</rt-keyword>: <rt-keyword>Predict</rt-keyword>, then draw a card into your <rt-keyword>Reserve</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location><rt-keyword>Channel</rt-keyword>: <rt-keyword>Predict</rt-keyword>, then draw a card into your <rt-keyword>Reserve</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

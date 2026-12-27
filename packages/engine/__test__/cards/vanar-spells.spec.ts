@@ -45,10 +45,10 @@ describe('Vanar spells', () => {
     for (const session of sessions.splice(0)) session.shutdown();
   });
 
-  const start = async () => {
+  const start = async (config: { SHOULD_PAY_MANA?: boolean } = {}) => {
     const session = await TestSession.builder()
       .withBlueprints(filler, giant)
-      .withConfig({ SHOULD_PAY_MANA: false })
+      .withConfig({ SHOULD_PAY_MANA: false, ...config })
       .withPlayer1Deck(deckOf(filler.id, 20))
       .withPlayer2Deck(deckOf(filler.id, 20))
       .build();
@@ -214,32 +214,65 @@ describe('Vanar spells', () => {
   });
 
   describe('Frigid Corona', () => {
-    it('stuns an enemy and reserves a card for each Stunned enemy there', async () => {
-      const session = await start();
+    // two Stunned enemies there once it is cast on the first one, and one elsewhere
+    const startWithStunned = async () => {
+      const session = await start({ SHOULD_PAY_MANA: true });
       const enemy = await add(session, p2, LEFT, 0);
       const stunned = await add(session, p2, LEFT, 1);
       const elsewhere = await add(session, p2, RIGHT, 0);
       await add(session, p2, LEFT, 2);
-      await cast(session, 'flash-freeze', stunned);
-      await cast(session, 'flash-freeze', elsewhere);
-      const { reserve } = session.game.playerSystem.getPlayerById(p1)!.cardManager;
-      expect(reserve.size).toBe(0);
+      for (const minion of [stunned, elsewhere]) {
+        await minion.modifiers.add(
+          new StunnedModifier(session.game, minion, { amount: 1 })
+        );
+      }
+      return { session, enemy, stunned };
+    };
 
-      await cast(session, 'frigid-corona', enemy);
+    const castCorona = async (session: TestSession, mana: number, target: MinionCard) => {
+      const { cardManager } = session.player1;
+      const [hand, reserve] = [cardManager.hand.length, cardManager.reserve.size];
+      await giveInitiativeTo(session, p1);
+      session.player1.manaManager.set(mana);
+      await cast(session, 'frigid-corona', target);
+      return {
+        drawn: cardManager.hand.length - hand,
+        reserved: cardManager.reserve.size - reserve,
+        mana: session.player1.mana
+      };
+    };
 
+    it('stuns an enemy and draws a card for each Stunned enemy there', async () => {
+      const { session, enemy } = await startWithStunned();
+      expect(await castCorona(session, 3, enemy)).toEqual({
+        drawn: 2,
+        reserved: 0,
+        mana: 1
+      });
       expect(isStunned(enemy)).toBe(true);
-      expect(reserve.size).toBe(2);
     });
 
-    it('still reserves a card for an enemy that was already Stunned', async () => {
-      const session = await start();
-      const enemy = await add(session, p2, LEFT, 0);
-      await cast(session, 'flash-freeze', enemy);
+    it('reserves them instead with 4 mana, and costs 4', async () => {
+      const { session, enemy } = await startWithStunned();
+      expect(await castCorona(session, 5, enemy)).toEqual({
+        drawn: 0,
+        reserved: 2,
+        mana: 1
+      });
+      expect(isStunned(enemy)).toBe(true);
+    });
 
-      await cast(session, 'frigid-corona', enemy);
+    it('still counts a target that was already Stunned', async () => {
+      const { session, stunned } = await startWithStunned();
+      expect((await castCorona(session, 2, stunned)).drawn).toBe(1);
+    });
 
-      const { reserve } = session.game.playerSystem.getPlayerById(p1)!.cardManager;
-      expect(reserve.size).toBe(1);
+    it('does not draw past a full hand', async () => {
+      const { session, enemy } = await startWithStunned();
+      while (session.getCardsInHand(p1).length < 9) {
+        await session.addCardToHand(p1, filler.id);
+      }
+      expect((await castCorona(session, 2, enemy)).drawn).toBe(1);
     });
   });
 
@@ -276,38 +309,45 @@ describe('Vanar spells', () => {
   });
 
   describe('Hailstone Prison', () => {
-    it('replaces an enemy with an Ice Barrier of its controller', async () => {
+    it("recalls a minion to its owner's hand, and leaves its space empty", async () => {
       const session = await start();
       const enemy = await add(session, p2, LEFT, 2);
 
       await cast(session, 'hailstone-prison', enemy);
 
-      expect(enemy.location).toBe(CARD_LOCATIONS.RESERVE);
-      const barrier = cardAt(session, p2, LEFT, 2);
-      expect(barrier?.blueprintId).toBe('ice-barrier');
-      expect(barrier?.player.id).toBe(p2);
+      expect(session.getCardsInHand(p2).some(card => card.equals(enemy))).toBe(true);
+      expect(cardAt(session, p2, LEFT, 2)).toBeNull();
     });
 
-    it('gives the minion back next turn, and the Ice Barrier stuns what faces it', async () => {
+    it('can be used on an ally, tokens included', async () => {
       const session = await start();
-      const ally = await add(session, p1, LEFT, 0);
-      const enemy = await add(session, p2, LEFT, 0);
-      await cast(session, 'hailstone-prison', enemy);
+      const wall = await add(session, p1, LEFT, 0, 'ice-barrier');
 
-      await nextTurn(session);
+      await cast(session, 'hailstone-prison', wall);
 
-      expect(enemy.location).toBe(CARD_LOCATIONS.HAND);
-      expect(isStunned(ally)).toBe(true);
+      expect(wall.location).toBe(CARD_LOCATIONS.HAND);
     });
 
-    it('can be used on an ally', async () => {
+    it('needs a minion at a battlefield, with room in the hand of its owner', async () => {
       const session = await start();
-      const ally = await add(session, p1, LEFT, 0);
+      await add(session, p2, 'base', 0);
+      expect(await canPlay(session, 'hailstone-prison')).toBe(false);
 
-      await cast(session, 'hailstone-prison', ally);
+      await add(session, p2, LEFT, 0);
+      expect(await canPlay(session, 'hailstone-prison')).toBe(true);
 
-      expect(ally.location).toBe(CARD_LOCATIONS.RESERVE);
-      expect(cardAt(session, p1, LEFT, 0)?.player.id).toBe(p1);
+      while (session.getCardsInHand(p2).length < 10) {
+        await session.addCardToHand(p2, filler.id);
+      }
+      expect(await canPlay(session, 'hailstone-prison')).toBe(false);
+    });
+
+    it('is worth it for the AI against an enemy, not an ally', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0, giant.id);
+      expect(await evaluatePlay(session, 'hailstone-prison')).toBeLessThanOrEqual(0);
+      await add(session, p2, RIGHT, 0, giant.id);
+      expect(await evaluatePlay(session, 'hailstone-prison')).toBeGreaterThan(0);
     });
   });
 

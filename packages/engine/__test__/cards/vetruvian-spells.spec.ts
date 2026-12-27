@@ -367,17 +367,26 @@ describe('Vetruvian spells', () => {
   });
 
   describe('Inner Oasis', () => {
-    it('reserves a card, and gives 1 Supply to the whole Reserve', async () => {
+    it('gives 1 Supply to the whole Reserve, without adding to it', async () => {
       const session = await start();
-      const reserved = await session.addCardToReserve(p1, filler.id);
+      const reserved = [
+        await session.addCardToReserve(p1, filler.id),
+        await session.addCardToReserve(p1, filler.id)
+      ];
       await cast(session, 'inner-oasis');
-      const cards = session.getCardsInReserve(p1);
-      expect(cards).toHaveLength(2);
-      expect(cards.map(card => card.manaSupply)).toEqual([3, 3]);
+      expect(session.getCardsInReserve(p1)).toHaveLength(2);
+      expect(reserved.map(card => card.manaSupply)).toEqual([3, 3]);
 
       await nextTurn(session);
-      expect(reserved.location).toBe(CARD_LOCATIONS.HAND);
+      expect(reserved.map(card => card.location)).toEqual(['hand', 'hand']);
       expect(session.getPlayer(p1).mana).toBe(5 * 2 + 2 * 3);
+    });
+
+    it('cannot be played with an empty Reserve', async () => {
+      const session = await start();
+      expect(await canPlay(session, 'inner-oasis')).toBe(false);
+      await session.addCardToReserve(p1, filler.id);
+      expect(await canPlay(session, 'inner-oasis')).toBe(true);
     });
   });
 

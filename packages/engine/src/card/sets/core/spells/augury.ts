@@ -7,7 +7,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
   INFLUENCE_GAINED: 1,
-  INFLUENCE_THRESHOLD: 3,
+  INFLUENCE_THRESHOLD: 5,
   MANA_GAINED: 1
 };
 

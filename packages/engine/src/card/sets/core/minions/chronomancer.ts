@@ -27,7 +27,7 @@ export const chronomancer: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.EPIC,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,

@@ -241,15 +241,20 @@ describe('Songhai and Lyonar spells', () => {
   });
 
   describe('Joseki', () => {
-    const castJoseki = async (session: TestSession, chosen: AnyCard[]) => {
+    const castJoseki = async (
+      session: TestSession,
+      { mana, chosen }: { mana: number; chosen: AnyCard[] }
+    ) => {
       const spell = await session.addCardToHand<SpellCard>(p1, 'joseki');
       await giveInitiativeTo(session, p1);
+      session.player1.manaManager.set(mana);
       const playing = session.declarePlay(p1, spell.id);
       await select(session, space(session, LEFT));
       await vi.waitFor(() =>
         expect(session.interaction.state).toBe(INTERACTION_STATES.CHOOSING_CARDS)
       );
       const { ctx } = session.interaction as any;
+      const { minChoiceCount, maxChoiceCount } = ctx.options.players[p1];
       const choices: AnyCard[] = ctx
         .getChoices(session.player1)
         .map((choice: { card: AnyCard }) => choice.card);
@@ -260,15 +265,25 @@ describe('Songhai and Lyonar spells', () => {
       });
       await playing;
       expect(spell.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      return [minChoiceCount, maxChoiceCount];
     };
 
-    it('puts cards of the hand away, for a bigger hand next turn', async () => {
-      const session = await start();
+    it('puts exactly one card away', async () => {
+      const session = await start({ SHOULD_PAY_MANA: true });
+      const card = await session.addCardToHand(p1, rich.id);
+      expect(await castJoseki(session, { mana: 4, chosen: [card] })).toEqual([1, 1]);
+      expect(card.location).toBe(CARD_LOCATIONS.RESERVE);
+      expect(session.player1.mana).toBe(2);
+    });
+
+    it('puts up to 2 cards away with 5 mana, for a bigger hand next turn', async () => {
+      const session = await start({ SHOULD_PAY_MANA: true });
       const cards = [
         await session.addCardToHand(p1, rich.id),
         await session.addCardToHand(p1, rich.id)
       ];
-      await castJoseki(session, cards);
+      expect(await castJoseki(session, { mana: 6, chosen: cards })).toEqual([0, 2]);
+      expect(session.player1.mana).toBe(1);
       expect(cards.map(card => card.location)).toEqual(['reserve', 'reserve']);
 
       await nextTurn(session);
@@ -276,12 +291,12 @@ describe('Songhai and Lyonar spells', () => {
       expect(session.getCardsInHand(p1)).toHaveLength(5 + 2);
     });
 
-    it('can put away a single card, or none', async () => {
+    it('can put away a single card, or none, once enhanced', async () => {
       const session = await start();
       const card = await session.addCardToHand(p1, rich.id);
-      await castJoseki(session, []);
+      await castJoseki(session, { mana: 5, chosen: [] });
       expect(card.location).toBe(CARD_LOCATIONS.HAND);
-      await castJoseki(session, [card]);
+      await castJoseki(session, { mana: 5, chosen: [card] });
       expect(card.location).toBe(CARD_LOCATIONS.RESERVE);
     });
 
@@ -289,7 +304,7 @@ describe('Songhai and Lyonar spells', () => {
       const session = await start();
       const card = await session.addCardToHand(p1, rich.id);
       await card.modifiers.add(new FleetingModifier(session.game, card));
-      await castJoseki(session, [card]);
+      await castJoseki(session, { mana: 2, chosen: [card] });
       await nextTurn(session);
       expect(card.location).toBe(CARD_LOCATIONS.HAND);
       await nextTurn(session);

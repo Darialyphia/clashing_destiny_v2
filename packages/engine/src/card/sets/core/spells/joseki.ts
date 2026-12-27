@@ -6,10 +6,19 @@ import type { AnyCard } from '../../../entities/card.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateCardsGained } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import {
+  EnhanceModifier,
+  isEnhanced
+} from '../../../../modifier/modifiers/enhance.modifier';
 
 const CONFIG = {
-  MAX_CARDS: 2
+  MAX_CARDS: 1,
+  MAX_ENHANCED_CARDS: 2,
+  ENHANCE_COST: 5
 };
+
+const getMaxCards = (card: AnyCard) =>
+  isEnhanced(card) ? CONFIG.MAX_ENHANCED_CARDS : CONFIG.MAX_CARDS;
 
 const getOtherCardsInHand = (card: AnyCard) =>
   card.player.cardManager.hand.filter(other => !other.equals(card));
@@ -24,7 +33,8 @@ export const joseki: SpellBlueprint = {
   id: 'joseki',
   name: 'Joseki',
   description: dedent /*html*/ `
-  Put up to ${CONFIG.MAX_CARDS} cards from your hand in your <rt-keyword>Reserve</rt-keyword>.
+  Put ${CONFIG.MAX_CARDS} card from your hand in your <rt-keyword>Reserve</rt-keyword>.
+  <rt-keyword>Enhance ${CONFIG.ENHANCE_COST}</rt-keyword>: put up to ${CONFIG.MAX_ENHANCED_CARDS} cards instead.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -50,24 +60,33 @@ export const joseki: SpellBlueprint = {
       canCancel: true,
       aiHints: { shouldPick: () => 1 }
     }),
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(
+      new EnhanceModifier(game, card, { amount: CONFIG.ENHANCE_COST })
+    );
+  },
   async onPlay(game, card) {
     const cards = getOtherCardsInHand(card);
     if (!cards.length) return;
+    const enhanced = isEnhanced(card);
+    const maxCards = getMaxCards(card);
 
     const choice = await game.interaction.chooseCards<AnyCard, false>({
       canCancel: false,
       players: {
         [card.player.id]: {
-          label: `Choose up to ${CONFIG.MAX_CARDS} cards to put in your Reserve`,
-          minChoiceCount: 0,
-          maxChoiceCount: Math.min(CONFIG.MAX_CARDS, cards.length),
+          label: enhanced
+            ? `Choose up to ${maxCards} cards to put in your Reserve`
+            : 'Choose a card to put in your Reserve',
+          // only the enhanced version says "up to"
+          minChoiceCount: enhanced ? 0 : maxCards,
+          maxChoiceCount: Math.min(maxCards, cards.length),
           // the costliest first: they are the hardest to play this turn
           choices: cards.map(other => ({
             card: other,
             aiHints: { shouldPick: () => other.manaCost }
           })),
-          timeoutFallback: []
+          timeoutFallback: enhanced ? [] : cards.slice(0, maxCards)
         }
       }
     });
@@ -80,7 +99,7 @@ export const joseki: SpellBlueprint = {
     evaluateCardsGained(
       card.player,
       card.player,
-      Math.min(CONFIG.MAX_CARDS, getStuckCards(card).length)
+      Math.min(getMaxCards(card), getStuckCards(card).length)
     )
   )
 };
