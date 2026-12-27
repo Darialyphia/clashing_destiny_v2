@@ -93,8 +93,14 @@ export const useConvexQuery = <Query extends QueryReference>(
 
   const readCache = (
     queryArgs: FunctionArgs<Query>
-  ): FunctionReturnType<Query> | undefined =>
-    client.client.localQueryResult(getFunctionName(query), queryArgs);
+  ): FunctionReturnType<Query> | undefined => {
+    try {
+      return client.client.localQueryResult(getFunctionName(query), queryArgs);
+    } catch {
+      // throws when the cached result is an error: onUpdate reports that one
+      return undefined;
+    }
+  };
 
   const data = ref<FunctionReturnType<Query>>(readCache(toValue(args)));
   const error = ref<Nullable<Error>>();

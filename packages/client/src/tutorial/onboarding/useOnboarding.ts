@@ -9,24 +9,20 @@ import { getOnboardingProgress } from './onboardingProgress';
 
 /**
  * The account's progress through the mandatory tutorial missions.
- * `progress` is null while loading or when logged out.
+ * `progress` is null while loading, when it couldn't be loaded, or when logged out.
  */
 export const useOnboardingProgress = () => {
   const { sessionId } = useAuth();
   const isLoggedIn = computed(() => !!sessionId.value);
 
-  const { data } = useAuthedQuery(
-    api.tutorial.missionProgress,
-    {},
-    { enabled: isLoggedIn }
-  );
+  const { data, error } = useAuthedQuery(api.tutorial.missionProgress, {});
 
   const progress = computed(() => {
     if (!isLoggedIn.value || !data.value) return null;
     return getOnboardingProgress(missions, data.value.completedMissionIds);
   });
 
-  return { progress };
+  return { progress, error };
 };
 
 /**

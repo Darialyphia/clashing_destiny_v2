@@ -169,8 +169,8 @@ type Ray = {
 };
 
 const root = useTemplateRef<HTMLElement>('root');
-const raysCanvas = useTemplateRef<HTMLCanvasElement>('rays');
-const leavesCanvas = useTemplateRef<HTMLCanvasElement>('leaves');
+const raysCanvas = useTemplateRef<HTMLCanvasElement>('raysCanvas');
+const leavesCanvas = useTemplateRef<HTMLCanvasElement>('leavesCanvas');
 const reducedMotion = usePreferredReducedMotion();
 
 const size = { width: 0, height: 0 };
@@ -517,8 +517,8 @@ watch(reducedMotion, applyMotionPreference);
 
 <template>
   <div ref="root" class="ambient-fx">
-    <canvas ref="rays" class="rays" />
-    <canvas ref="leaves" class="leaves" />
+    <canvas ref="raysCanvas" class="rays" />
+    <canvas ref="leavesCanvas" class="leaves" />
   </div>
 </template>
 

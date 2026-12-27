@@ -5,8 +5,11 @@ import GameOverScreen from '@/game/components/GameOverScreen.vue';
 import VersusScreen from '@/game/components/VersusScreen.vue';
 import { useGameInfos } from '@/game/composables/useGameInfos';
 import { useVersusScreen } from '@/game/composables/useVersusScreen';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { GAME_STATUS } from '@game/api';
+
+const homeRoute = useHomeRoute();
 
 definePage({
   name: 'CurrentGame'
@@ -30,13 +33,13 @@ const { players, statusText, isGameReady, isVisible } = useVersusScreen({
   <p v-if="!me">Loading player data...</p>
   <div v-else-if="!me?.currentGame">
     You have no ongoing game.
-    <RouterLink :to="{ name: 'ClientHome' }" custom v-slot="{ navigate, href }">
+    <RouterLink :to="homeRoute" custom v-slot="{ navigate, href }">
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>
   <div v-else-if="me.currentGame.status === GAME_STATUS.CANCELLED">
     The game was cancelled.
-    <RouterLink :to="{ name: 'ClientHome' }" custom v-slot="{ navigate, href }">
+    <RouterLink :to="homeRoute" custom v-slot="{ navigate, href }">
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>

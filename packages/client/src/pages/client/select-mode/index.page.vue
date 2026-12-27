@@ -14,10 +14,7 @@ definePage({
 
 <template>
   <div class="page">
-    <BackButton
-      class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0"
-      :to="{ name: 'ClientHome' }"
-    />
+    <BackButton class="absolute top-10 left-8 lt-lg:top-3 lt-lg:left-0" />
 
     <div class="page-container">
       <PageTitle title="Choose Your Game Mode" />

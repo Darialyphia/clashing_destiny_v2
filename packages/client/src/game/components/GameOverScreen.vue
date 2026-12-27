@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useMe } from '@/auth/composables/useMe';
 import { useGameInfos } from '../composables/useGameInfos';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import GodlIcon from '@/player/components/GodlIcon.vue';
 import {
@@ -13,6 +14,8 @@ import {
   GAME_OVER_REASONS,
   type GameOverReason
 } from '@game/engine/src/game/game.enums';
+
+const homeRoute = useHomeRoute();
 
 const { gameId, hasWon } = defineProps<{
   gameId: GameId;
@@ -114,8 +117,7 @@ const canAddFriend = computed(() => {
       <section v-if="isMatchmakingGame && (gold || mmr)" class="results">
         <div v-if="gold" class="gold">
           <p v-if="gold.dailyCapReached" class="cap-reached">
-            You reached today's limit of rewarded games: this game gave no
-            Gold.
+            You reached today's limit of rewarded games: this game gave no Gold.
           </p>
           <template v-else>
             <div v-if="gold.victory" class="row">
@@ -155,7 +157,7 @@ const canAddFriend = computed(() => {
         :is-loading="isJoiningMatchmaking"
         @click="playAgain({ gameId })"
       />
-      <FancyButton text="Back to menu" :to="{ name: 'ClientHome' }" />
+      <FancyButton text="Back to menu" :to="homeRoute" />
       <FancyButton
         v-if="opponent"
         variant="info"
@@ -168,7 +170,9 @@ const canAddFriend = computed(() => {
         :text="friendRequestSent ? 'Friend request sent' : 'Add friend'"
         :disabled="friendRequestSent"
         :is-loading="isSendingFriendRequest"
-        @click="sendFriendRequest({ receiverUsername: opponent!.user.username })"
+        @click="
+          sendFriendRequest({ receiverUsername: opponent!.user.username })
+        "
       />
     </footer>
   </div>

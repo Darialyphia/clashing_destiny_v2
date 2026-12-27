@@ -1,10 +1,4 @@
-import {
-  ref,
-  computed,
-  onMounted,
-  onBeforeUnmount,
-  type MaybeRefOrGetter
-} from 'vue';
+import { ref, computed, onBeforeUnmount, type MaybeRefOrGetter } from 'vue';
 import { unrefElement, useEventListener, onLongPress } from '@vueuse/core';
 import { throttle } from 'lodash-es';
 import { clamp, mapRange } from '@game/shared';
@@ -123,7 +117,6 @@ export const useCardTilt = (
     if (!el) return;
     boundingRect.value = el.getBoundingClientRect();
   };
-  onMounted(setBoundingRect);
 
   useEventListener('scroll', throttle(setBoundingRect, 100), {
     passive: true,

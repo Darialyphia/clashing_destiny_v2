@@ -24,11 +24,7 @@ export const provideUserSettings = () => {
   const settings = ref(getDefaultSettings());
   const isLoggedIn = computed(() => !!sessionId.value);
 
-  const { data: savedSettings } = useAuthedQuery(
-    api.users.settings,
-    {},
-    { enabled: isLoggedIn }
-  );
+  const { data: savedSettings } = useAuthedQuery(api.users.settings, {});
   watchEffect(() => {
     if (savedSettings.value) {
       settings.value = defu(

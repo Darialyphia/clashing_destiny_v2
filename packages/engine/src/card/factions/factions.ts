@@ -41,7 +41,6 @@ export const isDeckFactionId = (id: unknown): id is DeckFactionId =>
 export const FACTION_ORDER = Object.fromEntries(
   Object.values(FACTION_IDS).map((id, index) => [id, index])
 ) as Record<FactionId, number>;
-
 /**
  * Whether a card belongs to a deck of the given faction, i.e. is not Off-faction there.
  * Neutral cards and cards without a faction (Locations) belong to every deck.

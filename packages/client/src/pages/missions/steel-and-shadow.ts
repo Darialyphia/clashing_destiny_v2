@@ -96,6 +96,7 @@ const influenceElement = (
 export const steelAndShadowTutorial: TutorialMission = {
   id: 'steel-and-shadow',
   name: 'Mission 2: Steel and Shadow',
+  location: 'whistling-woods',
   tagline:
     'Songhai assassins strike from the shadows. Learn when to fight, and when to fall back.',
   nextMission: 'supply-lines',

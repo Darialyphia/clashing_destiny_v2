@@ -16,7 +16,16 @@ import FriendListItem from './FriendListItem.vue';
 import FriendConversation from './FriendConversation.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 
-const { isOpened } = defineProps<{ isOpened: boolean }>();
+const {
+  isOpened,
+  side = 'top',
+  conversationSide = 'right'
+} = defineProps<{
+  isOpened: boolean;
+  side?: 'top' | 'bottom';
+  /** where a conversation opens, next to the list */
+  conversationSide?: 'left' | 'right';
+}>();
 
 const { data: friends } = useFriends();
 const { data: requests } = usePendingFriendRequests();
@@ -62,7 +71,7 @@ const { mutate: declineRequest } = useDeclineFriendRequest();
         v-if="isOpened"
         force-mount
         as-child
-        side="top"
+        :side="side"
         align="start"
         :side-offset="12"
         :collision-padding="16"
@@ -153,6 +162,7 @@ const { mutate: declineRequest } = useDeclineFriendRequest();
               v-if="conversationFriend"
               :key="conversationFriend.id"
               class="conversation-panel surface"
+              :class="`is-${conversationSide}`"
             >
               <FriendConversation
                 :friend="conversationFriend"
@@ -278,7 +288,12 @@ h3 {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(100% + var(--size-3));
+  &.is-right {
+    left: calc(100% + var(--size-3));
+  }
+  &.is-left {
+    right: calc(100% + var(--size-3));
+  }
   width: 26rem;
   display: flex;
   flex-direction: column;

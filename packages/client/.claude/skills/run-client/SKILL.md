@@ -132,7 +132,7 @@ errors
 
 When a check needs an account that doesn't exist yet, `register <n> <username>` creates one and saves it to `.env.local` itself; `login <n>` works from then on. Registering creates a real account on that deployment that nobody cleans up: reuse existing test users, and create one only when the user asks or a check truly needs another player. A taken username fails with the form's error, pick another.
 
-`login` and `register` leave the page on `/client` (the main menu); `nav /client/collection` and so on from there. One driver run is one browser and one session: to see what the other account sees, run the driver again with `login 2`.
+`login` and `register` leave the page on `/client/v2` (the home page); `nav /client/v2/collection` and so on from there. The old UI is still at `/client/collection` and so on, but `/client` (its main menu) redirects to `/client/v2` unless it was chosen in the browser: `eval localStorage.setItem('client-home', 'ClientHome')`, then `nav /client`. One driver run is one browser and one session: to see what the other account sees, run the driver again with `login 2`.
 
 ## Simulate a mission in the engine (no browser)
 

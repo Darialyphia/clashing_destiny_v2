@@ -51,10 +51,13 @@ const unclaimedGiftsCount = computed(() => {
       <SettingsMenu />
     </div>
 
-    <button class="overworld-button" @click="emit('enterOverworld')">
-      Try the overworld
-      <span>Experimental</span>
-    </button>
+    <div class="experiments">
+      <button class="overworld-button" @click="emit('enterOverworld')">
+        Try the overworld
+        <span>Experimental</span>
+      </button>
+      <RouterLink :to="{ name: 'ClientV2Home' }">Back to the new UI</RouterLink>
+    </div>
   </div>
 </template>
 
@@ -126,19 +129,25 @@ const unclaimedGiftsCount = computed(() => {
   }
 }
 
-.overworld-button {
+.experiments {
   position: absolute;
   bottom: var(--size-8);
   right: var(--size-8);
   display: flex;
-  align-items: center;
-  gap: var(--size-2);
-  padding: var(--size-2) var(--size-4);
-  background: #000000aa;
-  border-radius: var(--radius-pill);
-  &:hover {
-    color: var(--primary);
+  gap: var(--size-3);
+  > * {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    padding: var(--size-2) var(--size-4);
+    background: #000000aa;
+    border-radius: var(--radius-pill);
+    &:hover {
+      color: var(--primary);
+    }
   }
+}
+.overworld-button {
   > span {
     font-size: var(--font-size-00);
     color: var(--text-3);

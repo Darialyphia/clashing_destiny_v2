@@ -11,6 +11,10 @@ export type OnboardingProgress<T extends Mission> = {
   isComplete: boolean;
 };
 
+// mission names read "Mission 1: The Outpost": the screens show the number apart
+export const getMissionTitle = ({ name }: Mission) =>
+  name.replace(/^Mission \d+:\s*/, '');
+
 export const getOnboardingProgress = <T extends Mission>(
   missions: T[],
   completedMissionIds: string[]

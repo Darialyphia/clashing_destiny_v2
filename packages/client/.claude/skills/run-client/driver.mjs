@@ -335,7 +335,7 @@ const commands = {
       });
     } catch {
       const message = await page
-        .locator('form .text-red-500')
+        .locator('form [role="alert"]')
         .first()
         .innerText({ timeout: 1000 })
         .catch(() => '(no error shown)');
@@ -360,11 +360,7 @@ const commands = {
 
     await page.goto(`${base}/register`, { waitUntil: 'domcontentloaded' });
     await page.locator('#email').fill(email);
-    // the username input has no id
-    await page
-      .locator('.form-control', { hasText: 'Username' })
-      .locator('input')
-      .fill(username);
+    await page.locator('#username').fill(username);
     await page.locator('#password').fill(password);
     await page.locator('form button[type="submit"]').click();
     try {
@@ -372,7 +368,9 @@ const commands = {
         timeout: 20_000
       });
     } catch {
-      const messages = await page.locator('form .text-red-500').allInnerTexts();
+      const messages = await page
+        .locator('form [role="alert"]')
+        .allInnerTexts();
       throw new Error(
         `registering test user ${user} failed: ${messages.join(' | ') || '(no error shown)'}`
       );

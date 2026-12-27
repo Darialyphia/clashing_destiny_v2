@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import { until } from '@vueuse/core';
 import { ReplayPlayer } from '@game/engine/src/client/replay-player';
 import type { GameReplay } from '@game/engine/src/game/replay';
 import { provideGameClient } from '@/game/composables/useGameClient';
 import { useFxAdapter } from '@/game/composables/useFxAdapter';
+import { useIsGameCovered } from '@/game/composables/useGameCover';
 import GameScene from '@/game/components/GameScene.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { useReplayPlayer } from '../composables/useReplayPlayer';
 import ReplayControls from './ReplayControls.vue';
 import ReplayGameOver from './ReplayGameOver.vue';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
+
+const homeRoute = useHomeRoute();
 
 const { replay } = defineProps<{ replay: GameReplay }>();
 
@@ -49,10 +54,12 @@ const watchAgain = async () => {
   player.play();
 };
 
+const isCovered = useIsGameCovered();
 onMounted(async () => {
   await player.initialize(client.value);
   // the fx of the first snapshots need the board to be rendered
   await nextTick();
+  await until(isCovered).toBe(false);
   player.play();
 });
 </script>
@@ -65,12 +72,7 @@ onMounted(async () => {
   >
     <template #menu>
       <slot name="actions" />
-      <FancyButton
-        :to="{ name: 'ClientHome' }"
-        text="Quit"
-        class="w-full"
-        variant="error"
-      />
+      <FancyButton :to="homeRoute" text="Quit" class="w-full" variant="error" />
     </template>
 
     <template #battlefield>

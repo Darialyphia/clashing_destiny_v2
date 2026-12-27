@@ -1,5 +1,6 @@
 import { useAuthedMutation } from '@/auth/composables/useAuth';
 import { useToast } from '@/ui/composables/useToast';
+import { getErrorMessage } from '@/utils/formatters';
 import {
   api,
   CRAFTING_COST_PER_RARITY,
@@ -23,13 +24,16 @@ export const useCrafting = (
   }>,
   {
     onCraftSuccess,
-    onDecraftSuccess
+    onDecraftSuccess,
+    isQuiet = false
   }: {
     onCraftSuccess?: (data: { cardId: CardId }) => void;
     onDecraftSuccess?: (data: {
       cardId: CardId;
       remainingCopies: number;
     }) => void;
+    /** the screen shows what was made itself: only the errors are notified */
+    isQuiet?: boolean;
   } = {}
 ) => {
   const { add: addToast } = useToast();
@@ -56,6 +60,7 @@ export const useCrafting = (
     {
       onSuccess: data => {
         onCraftSuccess?.({ cardId: data.cardId });
+        if (isQuiet) return;
         addToast({
           title: 'Card crafted',
           description: `${card.value.card.name} was added to your collection.`,
@@ -65,7 +70,7 @@ export const useCrafting = (
       onError: error => {
         addToast({
           title: 'Error crafting card',
-          description: error.message,
+          description: getErrorMessage(error),
           variant: 'error'
         });
       }
@@ -80,6 +85,7 @@ export const useCrafting = (
           cardId: data.cardId,
           remainingCopies: data.remainingCopies
         });
+        if (isQuiet) return;
         addToast({
           title:
             data.copiesDecrafted > 1
@@ -95,7 +101,7 @@ export const useCrafting = (
       onError: error => {
         addToast({
           title: 'Error disenchanting card',
-          description: error.message,
+          description: getErrorMessage(error),
           variant: 'error'
         });
       }
@@ -111,6 +117,7 @@ export const useCrafting = (
     api.cards.upgradeCardToFoil,
     {
       onSuccess: () => {
+        if (isQuiet) return;
         addToast({
           title: 'Card upgraded to foil',
           description: `${card.value.card.name} was upgraded to foil for ${upgradeCost.value} shards.`,
@@ -120,7 +127,7 @@ export const useCrafting = (
       onError: error => {
         addToast({
           title: 'Error upgrading card to foil',
-          description: error.message,
+          description: getErrorMessage(error),
           variant: 'error'
         });
       }

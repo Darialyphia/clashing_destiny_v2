@@ -144,7 +144,6 @@ const { add: addToast } = useToast();
 onMounted(() => {
   const checkout = route.query.checkout;
   if (checkout !== 'success' && checkout !== 'cancel') return;
-
   addToast(
     checkout === 'success'
       ? {

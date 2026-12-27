@@ -417,9 +417,7 @@ onUnmounted(() => {
           Decks
         </h2>
         <div class="space-y-4 text-slate-300 text-sm leading-relaxed">
-          <p>
-            Each player uses a Main Deck and a Location Deck.
-          </p>
+          <p>Each player uses a Main Deck and a Location Deck.</p>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
             <!-- Main Deck Box -->
@@ -684,8 +682,8 @@ onUnmounted(() => {
                 of the cards in your hand.
               </p>
               <p class="text-sm text-slate-400">
-                Cards you draw or play later in the turn don't change your
-                mana. Unspent mana is lost at the end of the turn.
+                Cards you draw or play later in the turn don't change your mana.
+                Unspent mana is lost at the end of the turn.
               </p>
             </div>
           </div>
@@ -774,10 +772,10 @@ onUnmounted(() => {
                 class="flex items-center gap-1.5 text-sm font-bold font-serif text-[#efef9f] mb-1"
               >
                 <span class="i-mdi-star-four-points text-indigo-400" />
-                Destiny Pile
+                Location Pile
               </div>
               <p class="text-sm text-slate-400">
-                Your face-down Destiny Deck stack.
+                Your face-down Location Deck.
               </p>
             </div>
             <!-- Base -->
@@ -881,7 +879,7 @@ onUnmounted(() => {
                 Decks Ready
               </h4>
               <p class="text-sm text-slate-400 leading-normal">
-                Prepare Main Deck, Hero card and Destiny deck pile.
+                Prepare Main Deck, Hero card and Location Deck.
               </p>
             </div>
 
@@ -1047,30 +1045,31 @@ onUnmounted(() => {
               class="absolute -left-[24px] top-1.5 w-3.5 h-3.5 rounded-full bg-[#0a0f1d] border-2 border-indigo-400"
             />
             <h3 class="text-sm font-bold font-serif text-indigo-350 mb-1">
-              4. Cleanup & Destiny Cycle
+              4. Cleanup & Location Cycle
             </h3>
             <p class="text-sm text-slate-350 mb-2">
-              Rotate the active Destiny cards dynamically across the
+              Rotate the active Location cards dynamically across the
               battlefields:
             </p>
             <ol class="list-decimal pl-4 text-sm text-slate-400 space-y-1">
               <li>
-                Place the Destiny card on player 2's left into the bottom of its
-                owner's destiny pile.
+                Place the Location card on player 2's left into the bottom of
+                its owner's Location Pile.
               </li>
               <li>
                 Shift the card on player 1's left to the other battlefield.
               </li>
               <li>
-                The player without a Destiny card in play draws their top
-                destiny card onto player 1's left slot.
+                The player without a Location card in play draws their top
+                Location card onto player 1's left slot.
               </li>
             </ol>
           </div>
         </div>
         <blockquote style="--color: #d7ad42" class="mt-4">
-          This means that, sice both players have 4 Destiny Cards, it will take
-          8 turns for a Destiny card to cycle back to its original position.
+          This means that, since both players have 4 Location cards, it will
+          take 8 turns for a Location card to cycle back to its original
+          position.
         </blockquote>
       </section>
 

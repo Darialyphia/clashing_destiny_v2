@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useAuth } from '@/auth/composables/useAuth';
-import { useCurrentGameRedirect, useMe } from '@/auth/composables/useMe';
+import { useClientSession } from '@/auth/composables/useClientSession';
 import PlayerMatchmakingStatus from '@/player/components/PlayerMatchmakingStatus.vue';
 import ClientParallaxBackground from './ClientParallaxBackground.vue';
 import OverworldBackground from '@/overworld/components/OverworldBackground.vue';
@@ -8,11 +7,7 @@ import { useHomeVariant } from '@/overworld/useHomeVariant';
 import { provideOverworld } from '@/overworld/useOverworld';
 import { provideUserSettings } from '@/shared/composables/useUserSettings.js';
 import FriendsButton from '@/friend/components/FriendsButton.vue';
-import { useFriendlyChallengeNotifications } from '@/friend/composables/useFriendlyChallengeNotifications';
 import OnboardingOverlay from '@/tutorial/onboarding/OnboardingOverlay.vue';
-import { useCheckIn } from '@/player/composables/useCheckIn';
-import { usePresenceHeartbeat } from '@/presence/composables/usePresence';
-import { ONLINE_ROOM_ID } from '@game/api';
 
 definePage({
   name: 'Client',
@@ -21,20 +16,8 @@ definePage({
   }
 });
 
-const auth = useAuth();
-const { error } = useMe();
-watch(error, err => {
-  if (err) {
-    auth.sessionId.value = null;
-  }
-});
-
 provideUserSettings();
-useCurrentGameRedirect();
-useFriendlyChallengeNotifications();
-useCheckIn();
-// shows the player as online to their friends
-usePresenceHeartbeat(ONLINE_ROOM_ID);
+useClientSession();
 
 const homeVariant = useHomeVariant();
 provideOverworld();

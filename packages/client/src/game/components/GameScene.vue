@@ -11,6 +11,7 @@ import PlayedCard from './PlayedCard.vue';
 import TriggeredSecret from './TriggeredSecret.vue';
 import ChooseCardModal from './ChooseCardModal.vue';
 import { useGameKeyboardControls } from '../composables/useGameKeyboardControls';
+import { useGameLifecycle } from '../composables/useGameLifecycle';
 import GameErrorModal from './GameErrorModal.vue';
 import AnswerQuestionModal from './AnswerQuestionModal.vue';
 import GameMenu from './GameMenu.vue';
@@ -36,10 +37,14 @@ import PileModal from './PileModal.vue';
 import { useInspectedPile } from '../composables/useInspectedPile';
 import BattleLog from './BattleLog.vue';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import HighlightedCard from './HighlightedCard.vue';
 import { useGlobalGameSounds } from '../composables/useGlobalGameSounds';
 import { GAME_FX_LAYER_ID } from './BoardCard/deathFx';
+
+const homeRoute = useHomeRoute();
 
 const { clocks, avatars = {} } = defineProps<{
   clocks?: Record<string, PlayerClockState>;
@@ -51,6 +56,7 @@ const { clocks, avatars = {} } = defineProps<{
 }>();
 
 useGlobalGameSounds();
+useBodyClass('has-game-board');
 const ui = useGameUi();
 const { client } = useGameClient();
 const state = useGameState();
@@ -122,6 +128,8 @@ const isScreenDimmed = computed(() => {
   return false;
 });
 
+// the pages of the UI revamp have a screen of their own for it
+const isEndShownByPage = useGameLifecycle();
 const winners = ref<string[]>([]);
 useFxEvent(
   FX_EVENTS.GAME_OVER,
@@ -216,11 +224,11 @@ const isDraw = computed(() => winners.value.length > 1);
   />
 
   <DraggedCard />
-  <div v-if="winners.length" class="game-over">
+  <div v-if="winners.length && !isEndShownByPage" class="game-over">
     <slot name="game-over" :has-won="hasWon" :is-draw="isDraw">
       <p v-if="hasWon">You have won the game!</p>
       <p v-else>You have lost the game.</p>
-      <FancyButton text="Back to Home" :to="{ name: 'ClientHome' }" />
+      <FancyButton text="Back to Home" :to="homeRoute" />
     </slot>
   </div>
   <GameMenu>
@@ -237,7 +245,7 @@ const isDraw = computed(() => winners.value.length > 1);
 </template>
 
 <style scoped lang="postcss">
-:global(body:has(.game-board-container)) {
+:global(body.has-game-board) {
   overflow: hidden;
 }
 

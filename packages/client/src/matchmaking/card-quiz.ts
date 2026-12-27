@@ -31,14 +31,14 @@ export type QuizQuestion = {
 };
 
 const PROMPTS: Record<QuizField, string> = {
-  name: "What is this card's name?",
+  name: 'What is this card’s name?',
   art: 'Which art belongs to this card?',
   manaCost: 'How much mana does this card cost?',
   manaSupply: 'How much mana does this card give while in your hand?',
   atk: 'How much attack does this minion have?',
   hp: 'How much health does this minion have?',
   commandment: 'How much influence does this minion have?',
-  silhouette: "Who's that minion?"
+  silhouette: 'Who’s that minion?'
 };
 
 // how likely a question type is to be picked compared to the others

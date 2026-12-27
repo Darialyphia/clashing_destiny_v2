@@ -1,3 +1,4 @@
+import { lobbyRoute } from '@/shared/composables/useHomeRoute';
 import { useToast } from '@/ui/composables/useToast';
 import {
   useAcceptChallenge,
@@ -12,12 +13,14 @@ const incomingChallengeToastKey = (challengeId: string) =>
 
 /**
  * Turns the player's friendly challenges into notifications, wherever they are in the client:
- * - incoming challenges get a toast that stays until it is answered, dismissed or the challenge is no longer pending.
+ * - incoming challenges get a toast, unless the UI shows them itself, that stays until it is answered, dismissed or the challenge is no longer pending.
  *   They are held back while the player is busy, and shown again once they are free.
  * - when an outgoing challenge is accepted, the challenger is taken to its lobby.
  * - when an outgoing challenge is declined, the challenger is told once.
  */
-export const useFriendlyChallengeNotifications = () => {
+export const useFriendlyChallengeNotifications = ({
+  areIncomingToasted = true
+} = {}) => {
   const { data: challenges } = useFriendlyChallenges();
   const isBusy = useIsBusy();
   const { add: addToast, removeByKey } = useToast();
@@ -45,7 +48,7 @@ export const useFriendlyChallengeNotifications = () => {
     () => {
       if (!challenges.value) return;
 
-      if (isBusy.value) {
+      if (isBusy.value || !areIncomingToasted) {
         clearIncomingToasts();
       } else {
         const incomingIds = new Set<string>(
@@ -84,16 +87,16 @@ export const useFriendlyChallengeNotifications = () => {
         if (handledAcceptedIds.has(challenge.id)) return;
         handledAcceptedIds.add(challenge.id);
 
+        const destination = lobbyRoute(challenge.lobbyId);
         const isAlreadyInLobby =
-          route.name === 'Lobby' &&
-          (route.params as { id?: string }).id === challenge.lobbyId;
+          router.resolve(destination).fullPath === route.fullPath;
         if (isAlreadyInLobby) return;
 
         addToast({
           title: `${challenge.challenged.username} accepted your challenge`,
           variant: 'success'
         });
-        router.push({ name: 'Lobby', params: { id: challenge.lobbyId } });
+        router.push(destination);
       });
 
       challenges.value.declined.forEach(challenge => {

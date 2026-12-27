@@ -1,3 +1,4 @@
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import {
   useConvexAction,
@@ -10,6 +11,7 @@ import {
 } from '@/convex/composables';
 import type { SessionId } from '@game/api';
 import type { Ref } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
 import type { FunctionArgs } from 'convex/server';
 import { useLocalStorage } from '@vueuse/core';
 
@@ -28,13 +30,14 @@ export const provideAuth = () => {
   );
 
   const router = useRouter();
+  const homeRoute = useHomeRoute();
 
-  router.beforeEach(to => {
+  router.beforeEach((to): RouteLocationRaw | undefined => {
     if (to.meta.requiresAuth && !sessionId.value) {
       return { name: 'Login' };
     }
     if (to.meta.publicOnly && sessionId.value) {
-      return { name: 'ClientHome' };
+      return homeRoute.value;
     }
   });
 
@@ -45,7 +48,7 @@ export const provideAuth = () => {
         router.push({ name: 'Login' });
       }
       if (sessionId.value && router.currentRoute.value.meta.publicOnly) {
-        router.push({ name: 'ClientHome' });
+        router.push(homeRoute.value);
       }
     },
     { immediate: true }
@@ -58,6 +61,10 @@ export const useAuth = () => {
   return useSafeInject(AUTH_INJECTION_KEY);
 };
 
+/**
+ * A query about the player's account: it only runs while logged in.
+ * Use `useConvexQuery` for one that works without an account.
+ */
 export const useAuthedQuery = <Query extends QueryReference>(
   query: Query,
   args: MaybeRefOrGetter<Omit<FunctionArgs<Query>, 'sessionId'>>,
@@ -67,7 +74,13 @@ export const useAuthedQuery = <Query extends QueryReference>(
   return useConvexQuery(
     query,
     computed(() => ({ ...toValue(args), sessionId: sessionId.value })),
-    options
+    {
+      ...options,
+      // logging out clears the session before the page is gone
+      enabled: computed(
+        () => !!sessionId.value && (unref(options.enabled) ?? true)
+      )
+    }
   );
 };
 
