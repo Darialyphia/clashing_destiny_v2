@@ -10,10 +10,12 @@ import { useRecentCardChanges } from '@/balance/composables/useRecentCardChanges
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import { usePlay } from '@/client-v2/composables/usePlay';
 import { useStage } from '@/client-v2/composables/useStage';
+import { useInstall } from '@/shared/composables/useInstall';
 import { getMissionTitle } from '@/tutorial/onboarding/onboardingProgress';
 import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
 import CardChanges from './home/CardChanges.vue';
 import CardQuiz from './home/CardQuiz.vue';
+import InstallInvite from './home/InstallInvite.vue';
 
 definePage({
   name: 'ClientV2Home',
@@ -23,6 +25,7 @@ definePage({
 });
 
 const { scale } = useStage();
+const { isInviteVisible } = useInstall();
 
 // --- the quiz takes the place of the tiles in the queue, until it is closed
 const { queue } = usePlay();
@@ -168,7 +171,9 @@ const mission = computed(() => {
       </RouterLink>
     </template>
 
-    <CardChanges />
+    <!-- not while an opponent is being looked for -->
+    <InstallInvite v-if="isInviteVisible && !queue" />
+    <CardChanges v-else />
   </main>
 </template>
 

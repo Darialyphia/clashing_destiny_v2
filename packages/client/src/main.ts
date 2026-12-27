@@ -31,6 +31,7 @@ import Timing from './shared/components/RichText/Timing.vue';
 import LevelBonus from './shared/components/RichText/LevelBonus.vue';
 import { createConvexVue } from './convex/plugin';
 import { keepLandscape } from './shared/landscape-lock';
+import { listenToInstallPrompt } from './shared/composables/useInstall';
 import { redirectToChosenUi } from './shared/composables/useHomeRoute';
 
 gsap.install(window);
@@ -38,6 +39,7 @@ gsap.registerPlugin(MotionPathPlugin);
 gsap.registerPlugin(Flip);
 
 keepLandscape();
+listenToInstallPrompt();
 
 const app = createApp(App);
 

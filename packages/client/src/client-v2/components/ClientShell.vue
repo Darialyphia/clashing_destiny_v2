@@ -11,6 +11,7 @@ import ClientScene from './ClientScene.vue';
 import ClientTopBar from './ClientTopBar.vue';
 import Introduction from './Introduction.vue';
 import FriendsDrawer from './FriendsDrawer.vue';
+import InstallDrawer from './InstallDrawer.vue';
 import PixelFx from './PixelFx.vue';
 import PlayDock from './PlayDock.vue';
 import SettingsDrawer from './SettingsDrawer.vue';
@@ -75,6 +76,7 @@ mountStage(stage, useTemplateRef('root'), useTemplateRef('fxCanvas'));
           <PlayDock v-if="!isNewPlayer || lobby" />
           <FriendsDrawer />
           <SettingsDrawer />
+          <InstallDrawer />
         </template>
         <ChallengeNotice />
       </div>

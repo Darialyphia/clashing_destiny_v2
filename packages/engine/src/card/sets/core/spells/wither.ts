@@ -1,11 +1,7 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
-import {
-  defaultCardArt,
-  singleEnemyMinionTargetRules,
-  singleEnemyTargetRules
-} from '../../../card-utils';
+import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -14,7 +10,7 @@ export const wither: SpellBlueprint<MinionCard> = {
   id: 'wither',
   name: 'Wither',
   description: dedent /*html*/ `
-  Give a minion at a battlefield <rt-keyword>Ephemeral</rt-keyword>.
+  Give a minion <rt-keyword>Ephemeral</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -32,12 +28,12 @@ export const wither: SpellBlueprint<MinionCard> = {
   speed: CARD_SPEED.FAST,
   tags: [],
   canPlay: (game, card) =>
-    singleEnemyMinionTargetRules.canPlay(game, card, minion => minion.isOnBattlefield),
+    singleMinionTargetRules.canPlay(game, card, minion => minion.isOnBattlefield),
   getTargets: (game, card) =>
-    singleEnemyMinionTargetRules.getTargets({
+    singleMinionTargetRules.getTargets({
       game,
       card,
-      timeoutFallback: singleEnemyTargetRules.defaultTimeoutFallback(game, card),
+      timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(game, card),
       canCancel: true,
       predicate: minion => minion.isOnBattlefield,
       aiHints: {

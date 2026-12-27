@@ -5,7 +5,7 @@ import { useSafeInject } from '@/shared/composables/useSafeInject';
 import { useStage } from './useStage';
 
 /** The panels that open under the icons of the top bar, one at a time. */
-export type Drawer = 'friends' | 'settings';
+export type Drawer = 'friends' | 'settings' | 'install';
 
 const createDrawers = ({
   playSound

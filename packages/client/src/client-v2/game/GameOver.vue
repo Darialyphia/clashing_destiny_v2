@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core';
 import { sprites } from '@/assets';
+import { earnInstallInvite } from '@/shared/composables/useInstall';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import PixelSprite from '../components/PixelSprite.vue';
 import { centerOf, useStage } from '../composables/useStage';
@@ -53,6 +54,7 @@ const { fx, shake, playSound, isMotionReduced, isCompact } = useStage();
 const { winner, isSurrender, score } = result;
 const points = score?.points ?? [];
 const { outcome, title, hero } = judge(result, fighters, isNeutral);
+if (outcome === 'victory' && !isNeutral) earnInstallInvite();
 const loser: Side | null = winner === null ? null : winner === 0 ? 1 : 0;
 
 const STEPS = ['race', 'cracked', 'broken', 'revealed', 'settled'] as const;

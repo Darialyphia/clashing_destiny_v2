@@ -9,9 +9,11 @@ import {
   SHOP_GEMS_CATEGORY,
   usePremiumCurrencyEnabled
 } from '@/player/composables/usePremiumCurrency';
+import { useInstall } from '@/shared/composables/useInstall';
 import { useTweenedNumber } from '@/shared/composables/useTweenedNumber';
 import { avatarOf } from '../avatars';
 import { useDrawers } from '../composables/useDrawers';
+import { useInstallAction } from '../composables/useInstallAction';
 
 const { data: me } = useMe();
 const route = useRoute();
@@ -65,6 +67,9 @@ const giftCount = computed(
 );
 const friendNotificationCount = useUnseenFriendNotificationsCount();
 const { drawer, toggle } = useDrawers();
+
+const { method: installMethod } = useInstall();
+const install = useInstallAction();
 </script>
 
 <template>
@@ -138,6 +143,17 @@ const { drawer, toggle } = useDrawers();
     </div>
 
     <div class="tools">
+      <button
+        v-if="installMethod"
+        title="Install the game"
+        aria-label="Install the game"
+        :aria-expanded="
+          installMethod === 'prompt' ? undefined : drawer === 'install'
+        "
+        @click="install"
+      >
+        <span class="install-icon i-mdi-cellphone-arrow-down" />
+      </button>
       <RouterLink
         title="Gifts"
         :aria-label="giftCount ? `Gifts, ${giftCount} to open` : 'Gifts'"
@@ -303,6 +319,10 @@ nav {
 }
 .tools img {
   height: 2.1rem;
+}
+.install-icon {
+  font-size: 2.1rem;
+  color: var(--gold);
 }
 .badge {
   position: absolute;

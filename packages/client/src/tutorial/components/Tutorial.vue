@@ -16,6 +16,7 @@ import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { useCompleteMission } from '../onboarding/useOnboarding';
 import { isOnNewUi, useHomeRoute } from '@/shared/composables/useHomeRoute';
+import { earnInstallInvite } from '@/shared/composables/useInstall';
 import { useToast } from '@/ui/composables/useToast';
 
 const { missionId, options, nextMission } = defineProps<{
@@ -37,6 +38,7 @@ const { completeMission } = useCompleteMission();
 const stopGameOverListener = client.value.fx.on(FX_EVENTS.GAME_OVER, event => {
   if (event.winners.includes(client.value.playerId)) {
     void completeMission(missionId);
+    if (!nextMission) earnInstallInvite();
   }
 });
 onUnmounted(stopGameOverListener);
