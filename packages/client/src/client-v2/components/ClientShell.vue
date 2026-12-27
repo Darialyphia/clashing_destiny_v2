@@ -39,7 +39,7 @@ const introduction = computed(() => {
   return isOpen ? null : progress.value;
 });
 
-mountStage(stage, useTemplateRef('stage'), useTemplateRef('fxCanvas'));
+mountStage(stage, useTemplateRef('root'), useTemplateRef('fxCanvas'));
 </script>
 
 <template>
@@ -49,22 +49,21 @@ mountStage(stage, useTemplateRef('stage'), useTemplateRef('fxCanvas'));
       :class="{ 'is-compact': isCompact }"
       :style="{ '--play': look.colors[0], '--play-deep': look.colors[1] }"
     >
-      <div ref="stage" class="stage">
+      <div ref="root" class="stage">
         <ClientScene v-show="!isAway" :is-introducing="!!introduction" />
 
         <router-view v-slot="{ Component, route: page }">
           <Transition name="section" mode="out-in">
-            <Introduction
-              v-if="introduction"
-              class="section"
-              :progress="introduction"
-            />
-            <component
-              :is="Component"
-              v-else
-              :key="page.path"
-              class="section"
-            />
+            <!-- the transition is stuck for good when a page swaps its own root while it is there, like once its
+                 data is loaded: it animates this element instead -->
+            <div :key="introduction ? 'introduction' : page.path">
+              <Introduction
+                v-if="introduction"
+                class="section"
+                :progress="introduction"
+              />
+              <component :is="Component" v-else class="section" />
+            </div>
           </Transition>
         </router-view>
 
@@ -86,11 +85,5 @@ mountStage(stage, useTemplateRef('stage'), useTemplateRef('fxCanvas'));
   position: absolute;
   inset: 0;
   isolation: isolate;
-}
-
-.section {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
 }
 </style>

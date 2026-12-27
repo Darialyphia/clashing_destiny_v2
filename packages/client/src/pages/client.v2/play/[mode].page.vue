@@ -28,7 +28,6 @@ onKeyStroke('Escape', () => {
 </script>
 
 <template>
-  <!-- a page needs a single root: the transition between pages animates it -->
   <DeckSetup v-if="mode && hasReadyDeck" :mode="mode" />
   <main v-else class="notice">
     <p v-if="areDecksLoading">Loading your decks…</p>

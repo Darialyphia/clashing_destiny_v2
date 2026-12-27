@@ -205,6 +205,13 @@
   }
 }
 
+/* a page fills the screen, between the scene and the menus. Pages may change this: it weighs less than their styles */
+:where(.client-v2) .section {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
 /* the section leaves at once and the next one comes in piece by piece: see [data-in] */
 .client-v2 .section-leave-active {
   transition: opacity 0.16s ease-in;

@@ -12,7 +12,7 @@ const { isOverBoard = false } = defineProps<{
 // a stage is one or the other for as long as it is there
 const stage = provideStage({ isRootScaled: !isOverBoard });
 const { isCompact, rem } = stage;
-mountStage(stage, useTemplateRef('stage'), useTemplateRef('fxCanvas'));
+mountStage(stage, useTemplateRef('root'), useTemplateRef('fxCanvas'));
 </script>
 
 <template>
@@ -21,7 +21,7 @@ mountStage(stage, useTemplateRef('stage'), useTemplateRef('fxCanvas'));
     :class="{ 'is-compact': isCompact, 'is-over-board': isOverBoard }"
     :style="{ '--rem': rem }"
   >
-    <div ref="stage" class="stage">
+    <div ref="root" class="stage">
       <slot />
     </div>
     <PixelFx ref="fxCanvas" />
