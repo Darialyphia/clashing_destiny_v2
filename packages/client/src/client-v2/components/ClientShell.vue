@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '../client-v2.css';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
 import { rememberHome } from '@/shared/composables/useHomeRoute';
 import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
 import { provideDrawers } from '../composables/useDrawers';
@@ -17,6 +18,8 @@ import SettingsDrawer from './SettingsDrawer.vue';
 /** The scene, the top bar and Play stay in place: only the page between them changes. */
 const stage = provideStage();
 const { isCompact } = stage;
+useBodyClass('has-client-v2');
+useBodyClass('is-client-v2-compact', isCompact);
 provideDrawers(stage);
 const { look, lobby } = providePlay();
 rememberHome('ClientV2Home');

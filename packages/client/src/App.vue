@@ -28,20 +28,6 @@ provideToast();
   </div>
 </template>
 
-<style lang="postcss">
-body:has(
-  :is(
-    .page-wrapper.slide-left-enter-active,
-    .page-wrapper.slide-left-leave-active,
-    .page-wrapper.slide-right-enter-active,
-    .page-wrapper.slide-right-leave-active
-  )
-) {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-</style>
-
 <style scoped>
 #card-portal {
   position: fixed;

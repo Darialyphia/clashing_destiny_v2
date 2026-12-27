@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useIntersectionObserver } from '@vueuse/core';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import type { FactionId } from '@game/engine/src/card/factions/factions';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import { useRenderTurn } from './useRenderTurn';
 
-/** A card of the collection. It only exists while it is near the screen: cards are slow to render. */
+/** A card of the collection. Its place is there at once, the card itself comes a bit later: cards are slow to render. */
 const { card, isFoil = false } = defineProps<{
   card: CardBlueprint;
   isFoil?: boolean;
@@ -17,30 +17,17 @@ const { card, isFoil = false } = defineProps<{
   isSpent?: boolean;
 }>();
 
-const root = useTemplateRef('root');
-const isNear = ref(false);
-const scroller = shallowRef<HTMLElement | null>(null);
-onMounted(() => {
-  scroller.value = root.value!.closest<HTMLElement>('.scroll');
-});
-useIntersectionObserver(
-  root,
-  entries => {
-    isNear.value = entries.at(-1)!.isIntersecting;
-  },
-  { root: scroller, rootMargin: '60% 0px' }
-);
+const isRendered = useRenderTurn();
 </script>
 
 <template>
   <button
-    ref="root"
     class="card-tile"
     :class="{ 'is-missing': isMissing, 'is-spent': isSpent }"
     :aria-label="card.name"
   >
     <BlueprintCard
-      v-if="isNear"
+      v-if="isRendered"
       :blueprint="card"
       :foil-effect-id="foilEffectId"
       :card-skin-id="skinId"

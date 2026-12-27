@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { FRIEND_MESSAGE_MAX_LENGTH } from '@game/api';
 import { useMe } from '@/auth/composables/useMe';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
 import {
   useConversation,
   useMarkConversationAsRead,
@@ -13,6 +14,7 @@ import { useStage } from '../composables/useStage';
 const { friend } = defineProps<{ friend: Friend }>();
 const { playSound } = useStage();
 const { chatId } = useDrawers();
+useBodyClass('has-friend-chat');
 const { data: me } = useMe();
 
 const {

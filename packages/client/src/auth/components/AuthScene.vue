@@ -26,11 +26,10 @@ import SceneWorld from '@/client-v2/components/SceneWorld.vue';
   /* closer than the home page, with the champion left of the panel */
   --zoom: 1.3;
   --origin: 100% 76%;
-  --shade: 0;
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #474a8d;
+  background: #8d78bd;
   /* the panel takes half of a phone */
   .is-compact & {
     --zoom: 1.5;

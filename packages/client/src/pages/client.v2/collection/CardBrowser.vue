@@ -12,6 +12,7 @@ import { centerOf, useStage } from '@/client-v2/composables/useStage';
 import { useToast } from '@/ui/composables/useToast';
 import CardFilterDetails from './CardFilterDetails.vue';
 import CardFilterDrawer from './CardFilterDrawer.vue';
+import CardGrid from './CardGrid.vue';
 import CardTile from './CardTile.vue';
 import { ALL_CARDS, maxCopies, type PoolCard } from './card-pool';
 import {
@@ -233,61 +234,56 @@ const onCard = (card: PoolCard, event: MouseEvent) => {
     <p v-else-if="!cards.length" class="empty">
       No card matches. Clear the search or a filter.
     </p>
-    <ul
+    <CardGrid
       v-else
+      v-slot="{ card }"
       :key="gridKey"
-      class="grid scroll"
-      :style="{ '--pixel-scale': cardScale }"
+      :cards="cards"
+      :card-scale="cardScale"
     >
-      <li
-        v-for="(card, index) in cards"
-        :key="card.id"
-        :style="{ '--i': Math.min(index, 18) }"
-      >
-        <CardTile
-          :card="card"
-          :is-foil="isFoil"
-          :skin-id="(isEditing && openedDeck?.skinId) || undefined"
-          :foil-effect-id="
-            isEditing
-              ? builder.getCardFoilEffectId(findOwned(card, true)?.id ?? '')
-              : null
-          "
-          :deck-faction-id="deckFactionId"
-          :is-missing="ownedCopies(card, isFoil) === 0"
-          :is-spent="isEditing && copiesInDeck(card) >= maxCopies(card)"
-          @click="onCard(card, $event)"
-          @contextmenu.prevent="emit('inspect', card, isFoil)"
-        />
-        <p class="caption">
-          <template v-if="ownedCopies(card, isFoil) === 0">
-            <template v-if="craftCost(card)">
-              Craft for
-              <img :src="assets['icons/currency-shard'].path" alt="shards" />
-              {{ craftCost(card) }}
-            </template>
-            <template v-else>Not owned</template>
+      <CardTile
+        :card="card"
+        :is-foil="isFoil"
+        :skin-id="(isEditing && openedDeck?.skinId) || undefined"
+        :foil-effect-id="
+          isEditing
+            ? builder.getCardFoilEffectId(findOwned(card, true)?.id ?? '')
+            : null
+        "
+        :deck-faction-id="deckFactionId"
+        :is-missing="ownedCopies(card, isFoil) === 0"
+        :is-spent="isEditing && copiesInDeck(card) >= maxCopies(card)"
+        @click="onCard(card, $event)"
+        @contextmenu.prevent="emit('inspect', card, isFoil)"
+      />
+      <p class="caption">
+        <template v-if="ownedCopies(card, isFoil) === 0">
+          <template v-if="craftCost(card)">
+            Craft for
+            <img :src="assets['icons/currency-shard'].path" alt="shards" />
+            {{ craftCost(card) }}
           </template>
-          <template v-else-if="isEditing">
-            <span
-              class="pips"
-              role="img"
-              :aria-label="`${copiesInDeck(card)} of ${maxCopies(card)} in deck`"
-            >
-              <i
-                v-for="n in maxCopies(card)"
-                :key="n"
-                :class="{ 'is-in': n <= copiesInDeck(card) }"
-              />
-            </span>
-            <button class="details" @click="emit('inspect', card, isFoil)">
-              Details
-            </button>
-          </template>
-          <template v-else>{{ ownedCopies(card, isFoil) }} owned</template>
-        </p>
-      </li>
-    </ul>
+          <template v-else>Not owned</template>
+        </template>
+        <template v-else-if="isEditing">
+          <span
+            class="pips"
+            role="img"
+            :aria-label="`${copiesInDeck(card)} of ${maxCopies(card)} in deck`"
+          >
+            <i
+              v-for="n in maxCopies(card)"
+              :key="n"
+              :class="{ 'is-in': n <= copiesInDeck(card) }"
+            />
+          </span>
+          <button class="details" @click="emit('inspect', card, isFoil)">
+            Details
+          </button>
+        </template>
+        <template v-else>{{ ownedCopies(card, isFoil) }} owned</template>
+      </p>
+    </CardGrid>
   </section>
 </template>
 
@@ -384,35 +380,6 @@ const onCard = (card: PoolCard, event: MouseEvent) => {
   font-variant-numeric: tabular-nums;
 }
 
-.grid {
-  flex: 1;
-  display: grid;
-  /* as many columns as fit */
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(calc(var(--card-v3-width) * var(--pixel-scale)), 1fr)
-  );
-  justify-items: center;
-  align-content: start;
-  gap: 1.2rem 1rem;
-  min-height: 0;
-  padding: 1.6rem 0.5rem 6rem;
-  list-style: none;
-  mask: linear-gradient(#0000, #000 1.6rem calc(100% - 5rem), #0000);
-  > li {
-    animation: deal 0.6s var(--spring) backwards;
-    animation-delay: calc(var(--i) * 22ms + 60ms);
-    &:hover {
-      z-index: 1;
-    }
-  }
-}
-@keyframes deal {
-  from {
-    opacity: 0;
-    transform: translateY(5rem) rotate(4deg) scale(0.85);
-  }
-}
 .caption {
   display: flex;
   align-items: center;

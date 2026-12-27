@@ -10,6 +10,7 @@ import {
 } from 'reka-ui';
 import { assets } from '@/assets';
 import { useStage } from '@/client-v2/composables/useStage';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
 import CardFilterDetails from './CardFilterDetails.vue';
 import {
   FILTER_FACTIONS,
@@ -28,6 +29,7 @@ const { picked, search, isPicked, detailCount } = filters;
 
 const { playSound } = useStage();
 const isOpened = ref(false);
+useBodyClass('has-drawer', isOpened);
 watch(isOpened, isOpened => {
   if (isOpened) playSound('sfx_ui_panel_swoosh_enter');
 });

@@ -37,6 +37,7 @@ import PileModal from './PileModal.vue';
 import { useInspectedPile } from '../composables/useInspectedPile';
 import BattleLog from './BattleLog.vue';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
 import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import HighlightedCard from './HighlightedCard.vue';
@@ -55,6 +56,7 @@ const { clocks, avatars = {} } = defineProps<{
 }>();
 
 useGlobalGameSounds();
+useBodyClass('has-game-board');
 const ui = useGameUi();
 const { client } = useGameClient();
 const state = useGameState();
@@ -243,7 +245,7 @@ const isDraw = computed(() => winners.value.length > 1);
 </template>
 
 <style scoped lang="postcss">
-:global(body:has(.game-board-container)) {
+:global(body.has-game-board) {
   overflow: hidden;
 }
 

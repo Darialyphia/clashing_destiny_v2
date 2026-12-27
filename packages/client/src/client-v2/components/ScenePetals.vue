@@ -2,7 +2,7 @@
 import { useRafFn, useWindowSize } from '@vueuse/core';
 import { useStage } from '@/client-v2/composables/useStage';
 
-// drawn in the scene, behind the UI, on the same chunky grid as the background
+// drawn in the scene, behind the UI, on the same chunky grid as the sprites
 const COUNT = 46;
 const COLORS = ['#f8c7d2', '#ec82b0', '#c9457f', '#ffe9dc'];
 

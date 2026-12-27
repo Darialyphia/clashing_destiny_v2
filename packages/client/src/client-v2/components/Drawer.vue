@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
 import { useDrawers, type Drawer } from '../composables/useDrawers';
 import { useStage } from '../composables/useStage';
 
@@ -19,6 +20,7 @@ const { isCompact } = useStage();
 const isSide = computed(() => isSideOnPhones && isCompact.value);
 
 const { drawer, close } = useDrawers();
+useBodyClass('has-drawer', () => drawer.value === name);
 const root = useTemplateRef('root');
 onClickOutside(
   root,

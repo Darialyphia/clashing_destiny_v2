@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '../client-v2.css';
+import { useBodyClass } from '@/shared/composables/useBodyClass';
 import PixelFx from './PixelFx.vue';
 import { mountStage, provideStage } from '../composables/useStage';
 
@@ -12,6 +13,7 @@ const { isOverBoard = false } = defineProps<{
 // a stage is one or the other for as long as it is there
 const stage = provideStage({ isRootScaled: !isOverBoard });
 const { isCompact, rem } = stage;
+useBodyClass('has-client-v2');
 mountStage(stage, useTemplateRef('root'), useTemplateRef('fxCanvas'));
 </script>
 

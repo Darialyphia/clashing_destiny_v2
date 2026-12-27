@@ -3,8 +3,8 @@ import { useMouse, useRafFn, useWindowSize } from '@vueuse/core';
 import { useStage } from '../composables/useStage';
 
 /**
- * The tree everything takes place around, seen with a camera: `--zoom`, `--origin` and `--shade` are set around it.
- * The slot stands on the hill.
+ * The tree everything takes place around, seen with a camera: `--zoom` and `--origin` are set around it.
+ * The slot stands on the terrace.
  */
 const { isMotionReduced } = useStage();
 
@@ -34,14 +34,16 @@ useRafFn(({ delta }) => {
     <div class="layer" style="--depth: 0.45; --pan: 10">
       <i class="clouds" />
     </div>
-    <div class="layer" style="--depth: 1; --pan: 22">
-      <i class="middle" />
-      <div class="hill"><slot /></div>
+    <div class="layer" style="--depth: 0.6; --pan: 14">
+      <i class="tree" />
     </div>
-    <div class="layer" style="--depth: 1.5; --pan: 60">
+    <div class="layer" style="--depth: 1; --pan: 22">
+      <i class="ground" />
+      <div class="terrace"><slot /></div>
+    </div>
+    <div class="layer" style="--depth: 1.5; --pan: 44">
       <i class="front" />
     </div>
-    <i class="light" />
     <i class="rays" />
   </div>
 </template>
@@ -68,52 +70,49 @@ useRafFn(({ delta }) => {
     transform-origin var(--travel);
   pointer-events: none;
   > * {
-    translate: calc(var(--pan-x, 0) * var(--pan) * -1px)
-      calc(var(--pan-y, 0) * var(--pan) * -0.35px);
+    /* of the size of the layer: it never shows its edges */
+    translate: calc(var(--pan-x, 0) * var(--pan) * -0.05%)
+      calc(var(--pan-y, 0) * var(--pan) * -0.03%);
   }
   > i {
     position: absolute;
-    inset: -1% 0;
+    inset: -1.5%;
     background-size: cover;
     background-position: center;
   }
 }
 
-.hill {
+.terrace {
   position: absolute;
   inset: 0;
 }
 .back {
-  background-image: url('@/assets/backgrounds/main-menu-back.png');
+  background-image: url('@/assets/backgrounds/scene/back.webp');
 }
+/* two times the same clouds, side by side */
 .layer > .clouds {
-  background-image: url('@/assets/backgrounds/main-menu-clouds.png');
-  background-size: 50% auto;
-  background-repeat: repeat-x;
-  width: 200%;
-  animation: clouds 150s linear infinite;
+  right: auto;
+  width: 206%;
+  background-image: url('@/assets/backgrounds/scene/clouds.webp');
+  background-size: 50% 100%;
+  background-position: 0 0;
+  animation: clouds 200s linear infinite;
 }
 @keyframes clouds {
-  to {
-    background-position-x: 200%;
+  from {
+    transform: translateX(-50%);
   }
 }
-.middle {
-  background-image: url('@/assets/backgrounds/main-menu-middle.png');
+.tree {
+  background-image: url('@/assets/backgrounds/scene/tree.webp');
 }
-.layer > .front {
-  inset: -1% -5%;
-  background-image: url('@/assets/backgrounds/main-menu-front.png');
+.ground {
+  background-image: url('@/assets/backgrounds/scene/ground.webp');
+}
+.front {
+  background-image: url('@/assets/backgrounds/scene/front.webp');
 }
 
-.light {
-  position: absolute;
-  inset: 0;
-  background: url('@/assets/backgrounds/main-menu-fx.png') center / cover;
-  mix-blend-mode: multiply;
-  opacity: calc(1 - var(--shade));
-  transition: opacity var(--travel);
-}
 .rays {
   position: absolute;
   inset: -20% -10%;

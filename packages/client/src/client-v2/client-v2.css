@@ -258,7 +258,7 @@
 }
 
 /* Play is where the notifications of the current UI show up */
-body:has(.client-v2) .ui-toast-viewport {
+body.has-client-v2 .ui-toast-viewport {
   top: 5.5rem;
   bottom: auto;
   /* scales with the rest */
@@ -268,13 +268,13 @@ body:has(.client-v2) .ui-toast-viewport {
   }
 }
 /* next to what is open there, rather than over it */
-body:has(.client-v2 .drawer) .ui-toast-viewport {
+body.has-drawer .ui-toast-viewport {
   right: 34rem;
 }
-body:has(.client-v2 .friend-chat) .ui-toast-viewport {
+body.has-friend-chat .ui-toast-viewport {
   right: 63rem;
 }
-body:has(.client-v2.is-compact .drawer) .ui-toast-viewport {
+body.is-client-v2-compact.has-drawer .ui-toast-viewport {
   right: auto;
   left: 0;
 }
