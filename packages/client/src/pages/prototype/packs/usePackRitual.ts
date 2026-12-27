@@ -16,14 +16,18 @@ import {
 } from '@/card/components/packV2/revealLadder';
 import type { OpenerCard } from '@/card/components/packV2/usePackOpener';
 import { usePrototype } from '../usePrototype';
-import type { RitualScene, ScreenPoint, Slash } from './RitualScene';
+import type {
+  RitualScene,
+  ScreenPoint,
+  Slash
+} from '@/pages/client.v2/packs/scene/RitualScene';
 import {
   rollPack,
   type Luck,
   type PulledCard,
   type RolledPack
 } from './rollPack';
-import { useRitualAudio } from './useRitualAudio';
+import { useRitualAudio } from '@/pages/client.v2/packs/useRitualAudio';
 
 /**
  * - idle: the packs turn around the altar
@@ -104,8 +108,8 @@ export const usePackRitual = ({
   /** where a legendary is shown */
   middle: () => ScreenPoint;
 }) => {
-  const { packs, collection, isMotionReduced } = usePrototype();
-  const audio = useRitualAudio();
+  const { packs, collection, isMotionReduced, playSound } = usePrototype();
+  const audio = useRitualAudio(playSound);
   const { cues } = audio;
 
   const phase = ref<RitualPhase>('idle');

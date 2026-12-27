@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHomeVariant } from '@/overworld/useHomeVariant';
 import OverworldHome from '@/overworld/components/OverworldHome.vue';
+import { rememberHome } from '@/shared/composables/useHomeRoute';
 import ClassicHome from './ClassicHome.vue';
 
 definePage({
@@ -10,6 +11,7 @@ definePage({
   }
 });
 
+rememberHome('ClientHome');
 const variant = useHomeVariant();
 </script>
 

@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { onKeyStroke, useEventListener } from '@vueuse/core';
 import { assets } from '@/assets';
-import LegendTitle from './packs/LegendTitle.vue';
+import LegendTitle from '@/pages/client.v2/packs/LegendTitle.vue';
 import PackCards from './packs/PackCards.vue';
 import PackOdds from './packs/PackOdds.vue';
-import { RitualScene, type ScreenPoint, type Slash } from './packs/RitualScene';
+import {
+  RitualScene,
+  type ScreenPoint,
+  type Slash
+} from '@/pages/client.v2/packs/scene/RitualScene';
 import { LUCKS, PACK } from './packs/rollPack';
 import { usePackRitual } from './packs/usePackRitual';
 import { usePrototype } from './usePrototype';

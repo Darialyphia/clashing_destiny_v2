@@ -4,8 +4,11 @@ import VersusScreen from '@/game/components/VersusScreen.vue';
 import { useGameInfos } from '@/game/composables/useGameInfos';
 import { useVersusScreen } from '@/game/composables/useVersusScreen';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { api, GAME_STATUS, type GameId, type UserId } from '@game/api';
+
+const homeRoute = useHomeRoute();
 
 definePage({
   name: 'WatchGame'
@@ -45,18 +48,18 @@ const { players, statusText, isGameReady, isVisible } = useVersusScreen({
 <template>
   <div v-if="error" class="h-screen flex flex-col items-center justify-center">
     <p class="c-red-6">{{ (error as any).data }}</p>
-    <RouterLink :to="{ name: 'ClientHome' }" custom v-slot="{ navigate, href }">
+    <RouterLink :to="homeRoute" custom v-slot="{ navigate, href }">
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>
 
   <div v-else-if="gameInfos?.status === GAME_STATUS.CANCELLED">
     The game was cancelled.
-    <FancyButton text="Back to Home" :to="{ name: 'ClientHome' }" />
+    <FancyButton text="Back to Home" :to="homeRoute" />
   </div>
   <div v-else-if="gameInfos?.status === GAME_STATUS.FINISHED">
     <p>The game has finished</p>
-    <RouterLink :to="{ name: 'ClientHome' }" custom v-slot="{ navigate, href }">
+    <RouterLink :to="homeRoute" custom v-slot="{ navigate, href }">
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>
@@ -65,7 +68,7 @@ const { players, statusText, isGameReady, isVisible } = useVersusScreen({
     class="h-screen flex flex-col items-center justify-center gap-4"
   >
     <p>{{ access.reason }}</p>
-    <RouterLink :to="{ name: 'ClientHome' }" custom v-slot="{ navigate, href }">
+    <RouterLink :to="homeRoute" custom v-slot="{ navigate, href }">
       <FancyButton :href="href" text="Back to Home" @click="navigate" />
     </RouterLink>
   </div>

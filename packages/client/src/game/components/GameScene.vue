@@ -36,10 +36,13 @@ import PileModal from './PileModal.vue';
 import { useInspectedPile } from '../composables/useInspectedPile';
 import BattleLog from './BattleLog.vue';
 import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import HighlightedCard from './HighlightedCard.vue';
 import { useGlobalGameSounds } from '../composables/useGlobalGameSounds';
 import { GAME_FX_LAYER_ID } from './BoardCard/deathFx';
+
+const homeRoute = useHomeRoute();
 
 const { clocks, avatars = {} } = defineProps<{
   clocks?: Record<string, PlayerClockState>;
@@ -220,7 +223,7 @@ const isDraw = computed(() => winners.value.length > 1);
     <slot name="game-over" :has-won="hasWon" :is-draw="isDraw">
       <p v-if="hasWon">You have won the game!</p>
       <p v-else>You have lost the game.</p>
-      <FancyButton text="Back to Home" :to="{ name: 'ClientHome' }" />
+      <FancyButton text="Back to Home" :to="homeRoute" />
     </slot>
   </div>
   <GameMenu>

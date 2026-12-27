@@ -4,8 +4,11 @@ import { provideSandbox } from '../composables/useSandbox';
 import GameScene from './GameScene.vue';
 import GameSettingsButton from './GameSettingsButton.vue';
 import { useAutoPass } from '../composables/useAutoPass';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
+
+const homeRoute = useHomeRoute();
 
 const { players } = defineProps<{
   players: Parameters<typeof provideSandbox>[0]['players'];
@@ -27,12 +30,7 @@ useAutoPass(sandbox);
   >
     <template #menu>
       <GameSettingsButton />
-      <FancyButton
-        :to="{ name: 'ClientHome' }"
-        text="Quit"
-        class="w-full"
-        variant="error"
-      />
+      <FancyButton :to="homeRoute" text="Quit" class="w-full" variant="error" />
     </template>
 
     <template #battlefield>

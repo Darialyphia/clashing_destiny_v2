@@ -1,0 +1,255 @@
+@import url('https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700;800;900&display=swap');
+
+/* the colours of the chosen mode: registered so that they can fade into one another */
+@property --play {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #38d3ea;
+}
+@property --play-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1498c4;
+}
+
+.client-v2 {
+  /* what everything is made of: the colours of a card */
+  --surface: #221f27;
+  --raised: #3a3441;
+  --sunk: #17151b;
+  --ink: #100e13;
+  --line: #6d6174;
+  --bronze: #a9794b;
+  --gold: #f0d29a;
+  --bone: #f7efdf;
+  --soft: #d8d1dc;
+  --mute: #aea5b5;
+  --cyan: #45e6f5;
+  --cyan-deep: #0c6d94;
+  --blossom: #ee6aa8;
+  --display: 'Grenze', 'Cinzel Decorative', serif;
+  --spring: var(--ease-spring-3);
+  /* one step of a stepped corner: the same grid as the pixel art */
+  --step: 0.25rem;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: 'Lato', sans-serif;
+  font-size: 1rem;
+  line-height: 1.35;
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-weight: 700;
+    line-height: 1;
+    text-wrap: balance;
+    max-inline-size: none;
+  }
+  p,
+  small,
+  li,
+  dt,
+  dd,
+  figcaption {
+    max-inline-size: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    text-align: inherit;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  :is(button, a, input):focus-visible {
+    outline: 0.19rem solid var(--cyan);
+    outline-offset: 0.25rem;
+  }
+}
+
+/* corners cut in two pixel steps, for frames and buttons */
+.client-v2 .px-cut {
+  --a: var(--step);
+  --b: calc(var(--step) * 2);
+  clip-path: polygon(
+    var(--b) 0,
+    calc(100% - var(--b)) 0,
+    calc(100% - var(--b)) var(--a),
+    calc(100% - var(--a)) var(--a),
+    calc(100% - var(--a)) var(--b),
+    100% var(--b),
+    100% calc(100% - var(--b)),
+    calc(100% - var(--a)) calc(100% - var(--b)),
+    calc(100% - var(--a)) calc(100% - var(--a)),
+    calc(100% - var(--b)) calc(100% - var(--a)),
+    calc(100% - var(--b)) 100%,
+    var(--b) 100%,
+    var(--b) calc(100% - var(--a)),
+    var(--a) calc(100% - var(--a)),
+    var(--a) calc(100% - var(--b)),
+    0 calc(100% - var(--b)),
+    0 var(--b),
+    var(--a) var(--b),
+    var(--a) var(--a),
+    var(--b) var(--a)
+  );
+}
+
+/* a panel's background. It is an element of its own, so that art can stick out of the panel */
+.client-v2 .px-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--frame-line, linear-gradient(var(--gold), var(--bronze)));
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0.16rem;
+    clip-path: inherit;
+    background: var(--frame-fill, var(--surface));
+  }
+}
+
+.client-v2 .scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) transparent;
+}
+
+/* the button that starts a game, lit from above */
+.client-v2 .play-face {
+  background: linear-gradient(
+    color-mix(in srgb, var(--play) 45%, white),
+    var(--play) 12%,
+    var(--play-deep) 52%,
+    color-mix(in srgb, var(--play-deep) 76%, var(--ink)) 54%,
+    color-mix(in srgb, var(--play-deep) 90%, var(--ink))
+  );
+  text-shadow:
+    0 0.2rem 0 color-mix(in srgb, var(--play-deep) 35%, #0e0c1499),
+    0 0 1.2rem color-mix(in srgb, var(--play-deep) 35%, #0e0c1499);
+}
+
+/* a small button and a text field: their size follows the text around them */
+.client-v2 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  height: 2.5em;
+  padding: 0 1em;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--bone);
+  background: var(--raised);
+  transition: scale 0.4s var(--spring);
+  &.is-main {
+    color: var(--ink);
+    background: linear-gradient(#a5fbff, #38d3ea 50%, #1fb4d4 52%, #38d3ea);
+  }
+  &.is-danger {
+    color: white;
+    background: linear-gradient(#e0566a, #b92f4c 50%, #a02540 52%, #b92f4c);
+  }
+  &:not(:disabled):hover {
+    scale: 1.06;
+    filter: brightness(1.12);
+  }
+  &:not(:disabled):active {
+    scale: 0.94;
+  }
+  &:disabled {
+    filter: saturate(0.2) brightness(0.65);
+  }
+  /* the corners are cut: an outline around the button would be too */
+  &:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -0.4rem;
+  }
+}
+.client-v2 .field {
+  width: 100%;
+  min-height: 2.5em;
+  padding: 0.5em 0.8em;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: var(--bone);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 0.12rem var(--line);
+  &::placeholder {
+    color: var(--mute);
+  }
+  &[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 0.16rem #ff7a86;
+  }
+  &:focus-visible {
+    outline: 0.19rem solid var(--cyan);
+    outline-offset: 0;
+  }
+}
+.client-v2 .link {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  &:hover {
+    color: white;
+  }
+}
+
+/* the section leaves at once and the next one comes in piece by piece: see [data-in] */
+.client-v2 .section-leave-active {
+  transition: opacity 0.16s ease-in;
+}
+.client-v2 .section-leave-to {
+  opacity: 0;
+}
+.client-v2 [data-in] {
+  animation: v2-in 0.65s var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 40ms);
+}
+.client-v2 [data-in='left'] {
+  --from: -6rem 0;
+}
+.client-v2 [data-in='right'] {
+  --from: 6rem 0;
+}
+@keyframes v2-in {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-v2 *,
+  .client-v2 *::before,
+  .client-v2 *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* the copy of a card on its way to a deck */
+.client-v2 .card-ghost {
+  position: fixed;
+  z-index: 64;
+  pointer-events: none;
+  filter: brightness(1.3);
+}
+
+/* Play is where the notifications of the current UI show up */
+body:has(.client-v2) .ui-toast-viewport {
+  top: 5.5rem;
+  bottom: auto;
+}

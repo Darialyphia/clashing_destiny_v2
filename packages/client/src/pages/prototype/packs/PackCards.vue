@@ -8,8 +8,8 @@ import { arcSlots, type CardSlot } from '@/card/components/packV2/packLayout';
 import { rarityRank } from '@/card/components/packV2/packRarity';
 import PixelSprite from '../PixelSprite.vue';
 import { usePrototype } from '../usePrototype';
-import CardCracks from './CardCracks.vue';
-import type { ScreenPoint } from './RitualScene';
+import CardCracks from '@/pages/client.v2/packs/CardCracks.vue';
+import type { ScreenPoint } from '@/pages/client.v2/packs/scene/RitualScene';
 import {
   BEATS,
   CLEAR_MS,

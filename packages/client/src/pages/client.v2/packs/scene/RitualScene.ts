@@ -582,6 +582,27 @@ export class RitualScene {
     );
   }
 
+  /** the pack could not be opened: its light goes out, and it leaves the altar */
+  async giveBack() {
+    const { group } = this.pack;
+    this.packState = { name: 'flying' };
+    this.cage.release(false);
+    this.rest();
+    const { position } = this.halo.home();
+    const duration = this.isStill ? 0.2 : 0.6;
+    gsap.to(group.rotation, { x: 0, y: 0, z: 0, duration });
+    gsap.to(group.scale, { x: 0, y: 0, z: 0, duration, ease: 'power2.in' });
+    await gsap.to(group.position, {
+      x: position.x,
+      y: position.y,
+      z: position.z,
+      duration,
+      ease: 'power2.inOut'
+    });
+    group.visible = false;
+    this.packState = { name: 'away' };
+  }
+
   /** the light goes out, and with it the sound: something is coming */
   blackout(duration: number) {
     if (this.isStill) return;

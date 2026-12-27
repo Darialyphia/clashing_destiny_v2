@@ -136,8 +136,7 @@ const words = computed(() => {
       rgb(from var(--ink) r g b / 0.85) 20% 80%,
       rgb(from var(--ink) r g b / 0)
     );
-    animation: proto-in 0.6s var(--spring) backwards 0.45s;
-    --from: 0 2rem;
+    animation: rise 0.6s var(--spring) backwards 0.45s;
   }
   img {
     height: 2.2rem;
@@ -165,6 +164,12 @@ const words = computed(() => {
   background-clip: text;
   animation: slam 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
   animation-delay: calc(var(--l) * 22ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
 }
 @keyframes slam {
   from {

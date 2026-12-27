@@ -1,6 +1,5 @@
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
-import { KEYWORDS } from '@game/engine/src/card/card-keywords';
 import {
   CARD_KINDS,
   RARITIES,
@@ -8,10 +7,11 @@ import {
   type Rarity
 } from '@game/engine/src/card/card.enums';
 import { CARD_SET_DICTIONARY } from '@game/engine/src/card/sets';
-import { isDefined, isFunction, isString } from '@game/shared';
+import { isDefined } from '@game/shared';
 import type { Ref, ComputedRef, InjectionKey } from 'vue';
 import { api, type CardId } from '@game/api';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
+import { matchesCardSearch } from '../card-search';
 import { useUrlSearchParams } from '@vueuse/core';
 import {
   FACTION_IDS,
@@ -219,37 +219,8 @@ export const provideCardList = () => {
           return false;
         }
 
-        if (textFilter.value) {
-          const searchText = textFilter.value.toLocaleLowerCase();
-          const description = isFunction(card.description)
-            ? card.description()
-            : card.description;
-          return (
-            card.name.toLocaleLowerCase().includes(searchText) ||
-            description.toLocaleLowerCase().includes(searchText) ||
-            card.tags.some(tag =>
-              tag.toLocaleLowerCase().includes(searchText)
-            ) ||
-            (card as any).subKind?.toLocaleLowerCase().includes(searchText) ||
-            card.tags.some(tag =>
-              tag.toLocaleLowerCase().includes(searchText)
-            ) ||
-            Object.values(KEYWORDS).some(k => {
-              return (
-                (k.name.toLocaleLowerCase().includes(searchText) &&
-                  description.includes(searchText)) ||
-                k.aliases.some(alias => {
-                  return isString(alias)
-                    ? alias.includes(searchText) &&
-                        description
-                          .toLocaleLowerCase()
-                          .includes(alias.toLocaleLowerCase())
-                    : searchText.match(alias) &&
-                        description.toLocaleLowerCase().match(alias);
-                })
-              );
-            })
-          );
+        if (textFilter.value && !matchesCardSearch(card, textFilter.value)) {
+          return false;
         }
 
         return true;

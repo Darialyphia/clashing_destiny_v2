@@ -8,7 +8,10 @@ import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vu
 import { useReplayPlayer } from '../composables/useReplayPlayer';
 import ReplayControls from './ReplayControls.vue';
 import ReplayGameOver from './ReplayGameOver.vue';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
+
+const homeRoute = useHomeRoute();
 
 const { replay } = defineProps<{ replay: GameReplay }>();
 
@@ -65,12 +68,7 @@ onMounted(async () => {
   >
     <template #menu>
       <slot name="actions" />
-      <FancyButton
-        :to="{ name: 'ClientHome' }"
-        text="Quit"
-        class="w-full"
-        variant="error"
-      />
+      <FancyButton :to="homeRoute" text="Quit" class="w-full" variant="error" />
     </template>
 
     <template #battlefield>

@@ -1,7 +1,6 @@
 import { useSfxVolume } from '@/shared/composables/useSoundEffect';
 import type { PackSoundCue } from '@/card/components/packV2/audio/packAudio';
 import { usePackAudio } from '@/card/components/packV2/audio/usePackAudio';
-import { usePrototype } from '../usePrototype';
 
 type Sound = { ctx: AudioContext; out: AudioNode; t: number };
 type Envelope = { at?: number; attack?: number; decay: number; gain: number };
@@ -204,8 +203,8 @@ const SOUNDS = {
 };
 type SoundName = keyof typeof SOUNDS;
 
-export const useRitualAudio = () => {
-  const { playSound } = usePrototype();
+/** @param playSound plays a sound file */
+export const useRitualAudio = (playSound: (id: string) => void) => {
   const packAudio = usePackAudio();
   const volume = useSfxVolume(1.15);
   let ctx: AudioContext | null = null;

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import Sound from './Sound.vue';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { useRoute, type RouterLinkProps } from 'vue-router';
+
+const homeRoute = useHomeRoute();
 
 const { to } = defineProps<{
   to?: RouterLinkProps['to'];
@@ -24,7 +27,7 @@ const route = useRoute();
           :to="
             route.query.from
               ? { name: route.query.from as any }
-              : (to ?? { name: 'ClientHome' })
+              : (to ?? homeRoute)
           "
         />
       </Sound>

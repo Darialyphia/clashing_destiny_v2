@@ -26,6 +26,7 @@ import UiSpinner from '@/ui/components/UiSpinner.vue';
 import PremiumGemIcon from '@/player/components/PremiumGemIcon.vue';
 import PremiumPacks from './PremiumPacks.vue';
 import { useToast } from '@/ui/composables/useToast';
+import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import { useSoundEffect } from '@/shared/composables/useSoundEffect';
 import { useRouteQuery } from '@vueuse/router';
 
@@ -140,10 +141,16 @@ const savings = computed(() =>
 // Stripe Checkout redirects back here with ?checkout=success|cancel
 const route = useRoute();
 const router = useRouter();
+const home = useHomeRoute();
 const { add: addToast } = useToast();
 onMounted(() => {
   const checkout = route.query.checkout;
   if (checkout !== 'success' && checkout !== 'cancel') return;
+  // the payment was started from the shop of the new UI: that page speaks for itself
+  if (home.value.name === 'ClientV2Home') {
+    router.replace({ name: 'ClientV2Shop', query: { checkout } });
+    return;
+  }
 
   addToast(
     checkout === 'success'
