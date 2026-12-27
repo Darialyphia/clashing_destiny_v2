@@ -36,6 +36,9 @@ export const boardKeywordsOf = (
     // read from the card's keywords: when it comes from an aura, the modifier has a type of its own
     vulnerable:
       card.isRevealed && card.keywords.includes(KEYWORDS.VULNERABLE.id),
+    empowered: has(KEYWORDS.EMPOWERED),
+    // from the card's keywords too, which only have it while there is enough influence
+    zeal: card.isRevealed && card.keywords.includes(KEYWORDS.ZEAL.id),
     onDestroyed: has(KEYWORDS.ON_DESTROYED),
     burn: modifiers
       .filter(modifier => modifier.modifierType === KEYWORDS.BURN.id)

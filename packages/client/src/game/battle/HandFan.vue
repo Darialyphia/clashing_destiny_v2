@@ -4,6 +4,7 @@ import BattleCard from './BattleCard.vue';
 import { usePlaySound } from '@/shared/composables/useSoundEffect';
 import type { BattlePlayer, HandCard } from './battle';
 import ReasonBubble from './ReasonBubble.vue';
+import HandCardFx from './HandCardFx.vue';
 import { useBattleFx } from './useBattleFx';
 import { useBattleStage, type StagePoint } from './useBattleStage';
 import { useCardDrag } from './useCardDrag';
@@ -346,6 +347,7 @@ const cards = computed(() => {
       class="card"
       :class="{
         'is-playable': isPlayable,
+        'is-enhanced': card.isEnhanced,
         'is-dim': isDim,
         'is-dragged': isDragged,
         'is-merged': isDragged && isLanding,
@@ -364,11 +366,16 @@ const cards = computed(() => {
       @dragstart.prevent
       @contextmenu.prevent
     >
-      <BattleCard
+      <div
         class="face"
-        :face="card.face"
         :style="large.has(card.id) && !isDragged ? styles.large : styles.small"
-      />
+      >
+        <BattleCard :face="card.face" />
+        <HandCardFx
+          :is-fleeting="card.isFleeting"
+          :is-enhanced="card.isEnhanced"
+        />
+      </div>
     </button>
   </section>
   <ReasonBubble
@@ -426,7 +433,10 @@ const cards = computed(() => {
     opacity: 0.75;
   }
   &.is-playable::before {
-    background: #7df3ff;
+    background: var(--playable, #7df3ff);
+  }
+  &.is-enhanced {
+    --playable: #ffb52e;
   }
   /* one after the other, like cards that are spread out */
   .is-tuckable & {
@@ -471,6 +481,7 @@ const cards = computed(() => {
     transform-origin: 50% 150%;
     /* it never shows its back here. In 3D, its layers would be drawn straight, then blurred when they are turned */
     transform-style: flat;
+    &:deep(.card-perspective-wrapper),
     &:deep(.card),
     &:deep(.card-front) {
       transform-style: flat;

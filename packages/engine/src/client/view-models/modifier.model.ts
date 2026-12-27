@@ -84,4 +84,8 @@ export class ModifierViewModel {
   get isEnabled() {
     return this.data.isEnabled;
   }
+
+  get isActive() {
+    return this.data.isActive ?? true;
+  }
 }

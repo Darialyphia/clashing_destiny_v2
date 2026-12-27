@@ -5,6 +5,7 @@ import type { BoardSpaceViewModel } from '@game/engine/src/client/view-models/bo
 import type { PlayerViewModel } from '@game/engine/src/client/view-models/player.model';
 import type { GameClientState } from '@game/engine/src/client/controllers/state-controller';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
+import { KEYWORDS } from '@game/engine/src/card/card-keywords';
 import { isDefined } from '@game/shared';
 import { formatAbilityText } from '@/utils/formatters';
 import { boardKeywordsOf } from '../../components/BoardCard/useBoardCardKeywords';
@@ -60,7 +61,14 @@ export const faceOfCard = (card: CardViewModel, find: Finder): CardFace => ({
 export const handCardOf = (card: CardViewModel, find: Finder): HandCard => ({
   id: card.id,
   face: faceOfCard(card, find),
-  cost: card.upfrontCost ?? 0
+  cost: card.upfrontCost ?? 0,
+  isFleeting: card.keywords.includes(KEYWORDS.FLEETING.id),
+  isEnhanced: idsOf(card, 'modifiers')
+    .map(find.modifier)
+    .some(
+      modifier =>
+        modifier?.modifierType === KEYWORDS.ENHANCE.id && modifier.isActive
+    )
 });
 
 // the piles only grow: what is in them is the same from one moment to the next

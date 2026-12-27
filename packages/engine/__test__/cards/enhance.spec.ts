@@ -91,6 +91,14 @@ describe('Enhance', () => {
     expect(onEnter).toHaveBeenLastCalledWith(false);
   });
 
+  it('tells the client whether it is active', async () => {
+    const { session, card } = await start(4);
+    const modifier = card.modifiers.get(EnhanceModifier)!;
+    expect(modifier.serialize().isActive).toBe(false);
+    session.player1.manaManager.set(5);
+    expect(modifier.serialize().isActive).toBe(true);
+  });
+
   it('is settled again after the play is cancelled', async () => {
     const { session, card } = await start(5);
     const playing = session.declarePlay(p1, card.id);

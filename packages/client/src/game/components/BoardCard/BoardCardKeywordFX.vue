@@ -44,6 +44,12 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
 
     <template v-else-if="layer === 'behind-art'">
       <Transition name="keyword">
+        <div v-if="keywords.zeal" class="zeal" />
+      </Transition>
+      <Transition name="keyword">
+        <div v-if="keywords.empowered" class="empowered" />
+      </Transition>
+      <Transition name="keyword">
         <div v-if="keywords.vulnerable" class="vulnerable" />
       </Transition>
       <Transition name="keyword">
@@ -53,6 +59,9 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
 
     <template v-else>
       <div class="behind-stats">
+        <Transition name="keyword">
+          <div v-if="keywords.empowered" class="empowered" />
+        </Transition>
         <Transition name="keyword">
           <div v-if="keywords.stealth" class="stealth" />
         </Transition>
@@ -280,6 +289,46 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
 @keyframes vulnerable {
   to {
     background-position-x: calc(-3360 * var(--u));
+  }
+}
+
+/* light falling on the minion from above */
+.zeal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(97 * var(--u));
+  height: calc(81 * var(--u));
+  background: url('@/assets/fx/keywords/zeal.png') 0 0 / calc(2328 * var(--u))
+    100%;
+  animation: zeal 3s calc(var(--phase) * -3s) steps(24) infinite;
+}
+
+@keyframes zeal {
+  to {
+    background-position-x: calc(-2328 * var(--u));
+  }
+}
+
+/* a circle of power around the minion's feet: the far half behind its sprite, the near half in front of it */
+.empowered {
+  position: absolute;
+  left: calc(-4 * var(--u));
+  top: calc(9 * var(--u));
+  width: calc(105 * var(--u));
+  height: calc(72 * var(--u));
+  background: url('@/assets/fx/keywords/empowered.png') 0 0 /
+    calc(2520 * var(--u)) 200%;
+  animation: empowered 1.8s calc(var(--phase) * -1.8s) steps(24) infinite;
+
+  .front & {
+    background-position-y: 100%;
+  }
+}
+
+@keyframes empowered {
+  to {
+    background-position-x: calc(-2520 * var(--u));
   }
 }
 

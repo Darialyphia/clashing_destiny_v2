@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@/client-v2/client-v2.css';
 import { useTimeoutFn } from '@vueuse/core';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import UiSpinner from '@/ui/components/UiSpinner.vue';
@@ -112,34 +113,31 @@ const reload = () => {
   </Transition>
 
   <Transition name="app-update-notice">
-    <div v-if="notice" class="app-update-notice" role="status">
-      <template v-if="notice === 'update-available'">
-        <p>A new version of the game is available.</p>
-        <div class="actions">
-          <FancyButton size="sm" text="Restart" @click="applyUpdate" />
-          <FancyButton
-            size="sm"
-            variant="info"
-            text="Later"
-            @click="dismissNotice"
-          />
-        </div>
-      </template>
-      <template v-else>
-        <p>
-          A required update is available. It will be installed when you leave
-          this game.
+    <section
+      v-if="notice"
+      class="client-v2 app-update-notice"
+      role="status"
+      aria-labelledby="app-update-notice-title"
+    >
+      <i class="px-frame px-cut" />
+      <img src="/icon/logo-192x192.png" alt="" />
+      <div class="texts">
+        <h2 id="app-update-notice-title">Update available</h2>
+        <p v-if="notice === 'update-available'">
+          Restart the game to play the new version.
         </p>
-        <div class="actions">
-          <FancyButton
-            size="sm"
-            variant="info"
-            text="OK"
-            @click="dismissNotice"
-          />
-        </div>
-      </template>
-    </div>
+        <p v-else>It will be installed when you leave this game.</p>
+      </div>
+      <footer>
+        <template v-if="notice === 'update-available'">
+          <button class="btn is-main px-cut" @click="applyUpdate">
+            Restart
+          </button>
+          <button class="btn px-cut" @click="dismissNotice">Later</button>
+        </template>
+        <button v-else class="btn px-cut" @click="dismissNotice">OK</button>
+      </footer>
+    </section>
   </Transition>
 </template>
 
@@ -207,25 +205,61 @@ const reload = () => {
   font-variant-numeric: tabular-nums;
 }
 
+/* sizes are in px: rem depends on the page that is open */
 .app-update-notice {
-  position: fixed;
-  right: var(--size-4);
-  bottom: var(--size-4);
+  --step: 4px;
+  --frame-line: linear-gradient(var(--gold), var(--bronze));
+  inset: calc(12px + env(safe-area-inset-top)) auto auto 50%;
   z-index: 1000;
   display: flex;
-  flex-direction: column;
-  gap: var(--size-3);
-  max-width: var(--size-content-1);
-  padding: var(--size-3) var(--size-4);
-  border: solid 1px var(--border);
-  border-radius: var(--radius-2);
-  background-color: var(--surface-2);
-  box-shadow: var(--shadow-2);
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 14px 20px 14px 16px;
+  overflow: visible;
+  background: none;
+  font-size: 15px;
+  translate: -50% 0;
+  isolation: isolate;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.6));
 
-  .actions {
+  .px-frame::before {
+    inset: 3px;
+  }
+  img {
+    width: 52px;
+  }
+  h2 {
+    font-size: 24px;
+    color: var(--gold);
+  }
+  p {
+    margin-top: 4px;
+    font-size: 1em;
+    color: var(--soft);
+  }
+  footer {
     display: flex;
-    justify-content: flex-end;
-    gap: var(--size-2);
+    flex-shrink: 0;
+    gap: 8px;
+    margin-left: 8px;
+  }
+
+  /* phones */
+  @media (max-height: 500px) {
+    gap: 12px;
+    padding: 8px 14px 8px 12px;
+    font-size: 13px;
+    img {
+      width: 38px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    p {
+      margin-top: 2px;
+    }
   }
 }
 
@@ -235,10 +269,18 @@ const reload = () => {
   }
 }
 
-.app-update-screen-leave-active,
+.app-update-screen-leave-active {
+  transition: opacity 0.3s var(--ease-2);
+}
 .app-update-notice-enter-active,
 .app-update-notice-leave-active {
-  transition: opacity 0.3s var(--ease-2);
+  transition:
+    opacity 0.3s var(--ease-2),
+    translate 0.4s var(--ease-out-3);
+}
+.app-update-notice-enter-from,
+.app-update-notice-leave-to {
+  translate: -50% calc(-100% - 24px);
 }
 
 .app-update-screen-leave-to,

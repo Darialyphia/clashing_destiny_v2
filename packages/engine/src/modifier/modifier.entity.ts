@@ -63,6 +63,7 @@ export type SerializedModifier = {
   stacks: number;
   isEnabled: boolean;
   groupKey: string; // Optional key to group similar modifiers in the UI
+  isActive?: boolean; // for the ones that only have an effect under a condition: whether it is met
 };
 
 export type ModifierInterceptors = {

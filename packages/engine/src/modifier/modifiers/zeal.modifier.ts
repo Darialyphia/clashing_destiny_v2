@@ -5,6 +5,7 @@ import type { MinionCard } from '../../card/entities/minion.entity';
 import type { Game } from '../../game/game';
 import { GAME_EVENTS } from '../../game/game.events';
 import { CardAuraModifierMixin } from '../mixins/aura.mixin';
+import { KeywordModifierMixin } from '../mixins/keyword.mixin';
 import { TogglableModifierMixin } from '../mixins/togglable.mixin';
 import type { ModifierMixin } from '../modifier-mixin';
 import type { Modifier } from '../modifier.entity';
@@ -27,6 +28,8 @@ export class ZealModifier extends WhileOnBoardModifier<MinionCard> {
       name: KEYWORDS.ZEAL.name,
       description: KEYWORDS.ZEAL.description.replace(' X', ` ${options.amount}`),
       mixins: [
+        // the card only has the keyword while its Zeal is active
+        new KeywordModifierMixin(game, KEYWORDS.ZEAL),
         new CardAuraModifierMixin<MinionCard>(game, source, {
           isElligible: candidate => {
             return candidate.equals(this.target);

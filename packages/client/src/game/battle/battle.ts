@@ -63,6 +63,10 @@ export type HandCard = {
   face: CardFace;
   /** what playing it takes from the mana */
   cost: number;
+  /** it disappears at the end of the turn */
+  isFleeting: boolean;
+  /** played now, it would have the additional effect of its Enhance */
+  isEnhanced: boolean;
 };
 export type BattleSpace = { id: string; occupant: Occupant | null };
 export type SetSecret = {

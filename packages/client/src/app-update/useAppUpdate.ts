@@ -156,6 +156,28 @@ export const useAppUpdate = () => {
     return pendingCheck;
   };
 
+  const watchRegistration = (r: ServiceWorkerRegistration) => {
+    if (registration.value) return;
+    registration.value = r;
+    r.addEventListener('updatefound', () => {
+      if (r.installing) trackInstallingWorker(r.installing);
+    });
+    if (r.installing) trackInstallingWorker(r.installing);
+  };
+
+  // The browser also checks for updates on its own shortly after a page load.
+  // If it finds one before we register, registering only resolves once that
+  // update is fully downloaded: the startup check would time out and start the
+  // app in the meantime. Looking up the existing registration doesn't wait.
+  if (hasController) {
+    navigator.serviceWorker
+      .getRegistration()
+      .then(r => {
+        if (r) watchRegistration(r);
+      })
+      .catch(() => {});
+  }
+
   const { needRefresh, updateServiceWorker } = useRegisterSW({
     // Register right away instead of waiting for the window load event.
     immediate: true,
@@ -164,11 +186,7 @@ export const useAppUpdate = () => {
         isSwCheckDone.value = true;
         return;
       }
-      registration.value = r;
-      r.addEventListener('updatefound', () => {
-        if (r.installing) trackInstallingWorker(r.installing);
-      });
-      if (r.installing) trackInstallingWorker(r.installing);
+      watchRegistration(r);
 
       // Registering doesn't check for a new version by itself. Unless one is
       // already waiting (downloaded during a previous session): no need to

@@ -7,7 +7,7 @@ import { GameEventModifierMixin } from '../mixins/game-event.mixin';
 import { CardInterceptorModifierMixin } from '../mixins/interceptor.mixin';
 import { KeywordModifierMixin } from '../mixins/keyword.mixin';
 import type { ModifierMixin } from '../modifier-mixin';
-import { Modifier } from '../modifier.entity';
+import { Modifier, type SerializedModifier } from '../modifier.entity';
 
 // after every other cost change
 const COST_PRIORITY = 100;
@@ -76,6 +76,10 @@ export class EnhanceModifier<T extends AnyCard> extends Modifier<T> {
       this.isPlayedEnhanced ||
       (this.target.location === CARD_LOCATIONS.HAND && this.isAffordable)
     );
+  }
+
+  serialize(): SerializedModifier {
+    return { ...super.serialize(), isActive: this.isEnhanced };
   }
 
   // a cost raised above X is paid in full
