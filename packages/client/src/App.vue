@@ -5,6 +5,7 @@ import SVGFilters from './game/components/SVGFilters.vue';
 import UiToaster from './ui/components/UiToaster.vue';
 import { provideToast } from './ui/composables/useToast';
 import AppUpdateGate from './app-update/AppUpdateGate.vue';
+import RotateDeviceOverlay from './client-v2/components/RotateDeviceOverlay.vue';
 
 provideAuth();
 provideToast();
@@ -25,6 +26,7 @@ provideToast();
       <div id="card-actions-portal"></div>
       <div id="tooltip-portal"></div>
     </AppUpdateGate>
+    <RotateDeviceOverlay />
   </div>
 </template>
 

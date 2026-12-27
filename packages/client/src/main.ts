@@ -30,23 +30,14 @@ import Exhaust from './shared/components/RichText/Exhaust.vue';
 import Timing from './shared/components/RichText/Timing.vue';
 import LevelBonus from './shared/components/RichText/LevelBonus.vue';
 import { createConvexVue } from './convex/plugin';
+import { keepLandscape } from './shared/landscape-lock';
 import { redirectToChosenUi } from './shared/composables/useHomeRoute';
 
 gsap.install(window);
 gsap.registerPlugin(MotionPathPlugin);
 gsap.registerPlugin(Flip);
 
-if (
-  (window.navigator as any).standalone ||
-  window.matchMedia('(display-mode: standalone)').matches
-) {
-  if (screen.orientation && (screen.orientation as any).lock) {
-    (screen.orientation as any)
-      .lock('landscape')
-      .then(() => console.log('Orientation locked to landscape'))
-      .catch((err: unknown) => console.error('Orientation lock failed: ', err));
-  }
-}
+keepLandscape();
 
 const app = createApp(App);
 
