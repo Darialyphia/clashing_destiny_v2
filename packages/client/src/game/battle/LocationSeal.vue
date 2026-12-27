@@ -152,6 +152,11 @@ const art = computed(() => assets[field.location.art.sprite].path);
   transition:
     scale 0.25s var(--spring),
     opacity 0.25s;
+  /* big enough to be read at a glance on a small screen */
+  .is-phone & {
+    width: calc(var(--s) * 50);
+    font-size: calc(var(--s) * 31);
+  }
   &.theirs {
     background-image: url('@/assets/ui/opponent-score.png');
   }
