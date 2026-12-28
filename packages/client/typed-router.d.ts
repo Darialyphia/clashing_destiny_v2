@@ -60,6 +60,7 @@ declare module 'vue-router/auto-routes' {
     'ClientV2Game': RouteRecordInfo<'ClientV2Game', '/client/v2/game', Record<never, never>, Record<never, never>>,
     'ClientV2Match': RouteRecordInfo<'ClientV2Match', '/client/v2/match', Record<never, never>, Record<never, never>>,
     'ClientV2Watch': RouteRecordInfo<'ClientV2Watch', '/client/v2/watch/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
+    'SharedDeck': RouteRecordInfo<'SharedDeck', '/deck', Record<never, never>, Record<never, never>>,
     'FoilVisualizer': RouteRecordInfo<'FoilVisualizer', '/foil-visualizer', Record<never, never>, Record<never, never>>,
     'Home': RouteRecordInfo<'Home', '/', Record<never, never>, Record<never, never>>,
     'TutorialMission': RouteRecordInfo<'TutorialMission', '/missions/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,

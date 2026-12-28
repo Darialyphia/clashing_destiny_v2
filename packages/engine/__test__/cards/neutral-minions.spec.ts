@@ -869,7 +869,34 @@ describe('Neutral minions', () => {
   });
 
   describe('Lodestar', () => {
-    it('moves its allies at both battlefields to the base when it channels in base', async () => {
+    it('moves its allies at both battlefields to the base on enter', async () => {
+      const session = await start();
+      const left = await addMinion(session, p1, filler.id, LEFT, 0);
+      const right = await addMinion(session, p1, filler.id, RIGHT, 2);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      await playMinion(session, p1, 'lodestar', 0);
+
+      expect(left.location).toBe(CARD_LOCATIONS.BASE);
+      expect(right.location).toBe(CARD_LOCATIONS.BASE);
+      expect(enemy.location).toBe(LEFT);
+    });
+
+    it('does nothing on enter when played at a battlefield', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      const lodestar = await session.addCardToHand<MinionCard>(p1, 'lodestar');
+
+      await lodestar.playImmediatelyAt(session.getBoardSpace(p1, LEFT, 1), {
+        triggersOnEnter: true
+      });
+      await giveInitiativeTo(session, p2);
+
+      expect(lodestar.location).toBe(LEFT);
+      expect(ally.location).toBe(LEFT);
+    });
+
+    it('moves its allies at both battlefields to the base at the end of the turn', async () => {
       const session = await start();
       await playMinion(session, p1, 'lodestar', 0);
       const left = await addMinion(session, p1, filler.id, LEFT, 0);
@@ -897,7 +924,7 @@ describe('Neutral minions', () => {
       expect(allies.map(ally => ally.location)).toEqual([CARD_LOCATIONS.BASE, LEFT]);
     });
 
-    it('does nothing when it is exhausted', async () => {
+    it('still triggers at the end of the turn when it is exhausted', async () => {
       const session = await start();
       const lodestar = await playMinion(session, p1, 'lodestar', 0);
       const ally = await addMinion(session, p1, filler.id, LEFT, 0);
@@ -905,10 +932,10 @@ describe('Neutral minions', () => {
 
       await passToNextTurn(session);
 
-      expect(ally.location).toBe(LEFT);
+      expect(ally.location).toBe(CARD_LOCATIONS.BASE);
     });
 
-    it('does nothing at a battlefield', async () => {
+    it('does nothing at the end of the turn at a battlefield', async () => {
       const session = await start();
       const lodestar = await playMinion(session, p1, 'lodestar', 0);
       const ally = await addMinion(session, p1, filler.id, LEFT, 0);

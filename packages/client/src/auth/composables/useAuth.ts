@@ -11,7 +11,7 @@ import {
 } from '@/convex/composables';
 import type { SessionId } from '@game/api';
 import type { Ref } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
+import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router';
 import type { FunctionArgs } from 'convex/server';
 import { useLocalStorage } from '@vueuse/core';
 
@@ -32,12 +32,20 @@ export const provideAuth = () => {
   const router = useRouter();
   const homeRoute = useHomeRoute();
 
+  /** The page that asked to log in, with ?redirect=<its path>. Only a path: never another website. */
+  const routeAfterLogin = (from: RouteLocationNormalized): RouteLocationRaw => {
+    const { redirect } = from.query;
+    return typeof redirect === 'string' && /^\/(?![/\\])/.test(redirect)
+      ? redirect
+      : homeRoute.value;
+  };
+
   router.beforeEach((to): RouteLocationRaw | undefined => {
     if (to.meta.requiresAuth && !sessionId.value) {
       return { name: 'Login' };
     }
     if (to.meta.publicOnly && sessionId.value) {
-      return homeRoute.value;
+      return routeAfterLogin(to);
     }
   });
 
@@ -48,7 +56,7 @@ export const provideAuth = () => {
         router.push({ name: 'Login' });
       }
       if (sessionId.value && router.currentRoute.value.meta.publicOnly) {
-        router.push(homeRoute.value);
+        router.push(routeAfterLogin(router.currentRoute.value));
       }
     },
     { immediate: true }

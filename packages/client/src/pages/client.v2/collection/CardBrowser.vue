@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import gsap from 'gsap';
+import { domToPng } from 'modern-screenshot';
 import { useLocalStorage } from '@vueuse/core';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
 import { assets } from '@/assets';
@@ -166,6 +167,20 @@ const onCard = (card: PoolCard, event: MouseEvent) => {
     void add(card, event.currentTarget as HTMLElement);
   } else emit('inspect', card, isFoil.value);
 };
+
+// --- a picture of the card, for whoever works on the game
+const isDev = import.meta.env.DEV;
+const screenshot = async (card: PoolCard, event: MouseEvent) => {
+  const front = (event.currentTarget as HTMLElement)
+    .closest('li')
+    ?.querySelector<HTMLElement>('.card-front');
+  // the card is not rendered yet
+  if (!front) return;
+  const link = document.createElement('a');
+  link.href = await domToPng(front, { backgroundColor: 'transparent' });
+  link.download = `${card.id}.png`;
+  link.click();
+};
 </script>
 
 <template>
@@ -282,6 +297,15 @@ const onCard = (card: PoolCard, event: MouseEvent) => {
           </button>
         </template>
         <template v-else>{{ ownedCopies(card, isFoil) }} owned</template>
+        <button
+          v-if="isDev"
+          class="screenshot"
+          :aria-label="`Screenshot ${card.name}`"
+          title="Screenshot"
+          @click="screenshot(card, $event)"
+        >
+          <span class="i-mdi-camera" />
+        </button>
       </p>
     </CardGrid>
   </section>
@@ -381,6 +405,7 @@ const onCard = (card: PoolCard, event: MouseEvent) => {
 }
 
 .caption {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -415,6 +440,16 @@ const onCard = (card: PoolCard, event: MouseEvent) => {
   text-underline-offset: 0.25em;
   &:hover {
     color: white;
+  }
+}
+.screenshot {
+  position: absolute;
+  right: 0;
+  display: flex;
+  padding: 0.2rem;
+  opacity: 0.5;
+  &:hover {
+    opacity: 1;
   }
 }
 .empty {

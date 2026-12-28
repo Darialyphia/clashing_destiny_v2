@@ -10,6 +10,7 @@ import { GetUnopenedPacksUseCase } from './usecases/getUnopenedPacks.usecase';
 import { PurchaseBoosterPacksUseCase } from './usecases/purchaseBoosterPacks.usecase';
 import { OpenBoosterPackUseCase } from './usecases/openBoosterPack.usecase';
 import { CraftCardUseCase } from './usecases/craftCard.usecase';
+import { CraftMissingCardsUseCase } from './usecases/craftMissingCards.usecase';
 import { DecraftCardUseCase } from './usecases/decraftCard.usecase';
 import { DecraftExtraCardsUseCase } from './usecases/decraftExtraCards.usecase';
 import type { DependenciesMap } from '../shared/container';
@@ -52,6 +53,9 @@ export const mutationDependencies = {
     resolver: asClass(RerollBoosterPackCardUseCase)
   },
   [CraftCardUseCase.INJECTION_KEY]: { resolver: asClass(CraftCardUseCase) },
+  [CraftMissingCardsUseCase.INJECTION_KEY]: {
+    resolver: asClass(CraftMissingCardsUseCase)
+  },
   [DecraftCardUseCase.INJECTION_KEY]: { resolver: asClass(DecraftCardUseCase) },
   [DecraftExtraCardsUseCase.INJECTION_KEY]: {
     resolver: asClass(DecraftExtraCardsUseCase)

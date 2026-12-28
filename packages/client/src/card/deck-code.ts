@@ -117,6 +117,34 @@ const guessFaction = (
   return [...copiesByFaction].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 };
 
+/** Finds the cards of a decoded deck, whoever owns them: one entry per card, up to the copies allowed. */
+export const resolveDeckCards = <T extends CardBlueprint>(
+  deck: DecodedDeck,
+  cardPool: T[]
+): {
+  /** null when neither the code nor its cards tell the faction */
+  factionId: DeckFactionId | null;
+  cards: Array<{ blueprint: T; copies: number }>;
+} => {
+  // foil and regular copies of a card are separate entries of the code
+  const copiesByBlueprint = new Map<string, number>();
+  for (const { blueprintId, copies } of deck.cards) {
+    copiesByBlueprint.set(
+      blueprintId,
+      (copiesByBlueprint.get(blueprintId) ?? 0) + copies
+    );
+  }
+
+  const cards = [...copiesByBlueprint].flatMap(([blueprintId, copies]) => {
+    const blueprint = cardPool.find(card => card.id === blueprintId);
+    if (!blueprint) return [];
+    const maxCopies = MAX_DECK_COPIES_PER_KIND[blueprint.kind];
+    return [{ blueprint, copies: Math.min(copies, maxCopies) }];
+  });
+
+  return { factionId: deck.factionId ?? guessFaction(cards), cards };
+};
+
 export type DeckImport = {
   name: string;
   factionId: DeckFactionId;
@@ -143,21 +171,7 @@ export const resolveDeckImport = (
   }>,
   cardPool: CardBlueprint[]
 ): DeckImportPreview => {
-  // foil and regular copies of a card are separate entries of the code
-  const copiesByBlueprint = new Map<string, number>();
-  for (const { blueprintId, copies } of deck.cards) {
-    copiesByBlueprint.set(
-      blueprintId,
-      (copiesByBlueprint.get(blueprintId) ?? 0) + copies
-    );
-  }
-
-  const wanted = [...copiesByBlueprint].flatMap(([blueprintId, copies]) => {
-    const blueprint = cardPool.find(card => card.id === blueprintId);
-    if (!blueprint) return [];
-    const maxCopies = MAX_DECK_COPIES_PER_KIND[blueprint.kind];
-    return [{ blueprint, copies: Math.min(copies, maxCopies) }];
-  });
+  const { factionId, cards: wanted } = resolveDeckCards(deck, cardPool);
 
   const cards: DeckImport['cards'] = [];
   const missing: DeckImportPreview['missing'] = [];
@@ -177,7 +191,7 @@ export const resolveDeckImport = (
 
   return {
     name: deck.name,
-    factionId: deck.factionId ?? guessFaction(wanted),
+    factionId,
     size: wanted.reduce((acc, card) => acc + card.copies, 0),
     cards,
     missing

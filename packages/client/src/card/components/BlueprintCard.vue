@@ -6,10 +6,8 @@ import { isFunction } from '@game/shared';
 import { provideRichTextContext } from '@/game/composables/useRichText';
 import { sprites } from '@/assets';
 import { getFoilEffect } from '@game/engine/src/card/foil-effects';
-import {
-  isEligibleForDeckFaction,
-  type FactionId
-} from '@game/engine/src/card/factions/factions';
+import type { FactionId } from '@game/engine/src/card/factions/factions';
+import { supplyInDeck } from '@/card/deck-supply';
 
 type MaskableCardField =
   | 'name'
@@ -46,17 +44,7 @@ const baseManaSupply = computed<number | undefined>(
   () => (blueprint as any).manaSupply
 );
 
-const manaSupply = computed(() => {
-  if (baseManaSupply.value === undefined || baseManaSupply.value === null) {
-    return baseManaSupply.value;
-  }
-  const isOffFaction =
-    !!deckFactionId && !isEligibleForDeckFaction(blueprint, deckFactionId);
-
-  return isOffFaction
-    ? Math.max(0, baseManaSupply.value - 1)
-    : baseManaSupply.value;
-});
+const manaSupply = computed(() => supplyInDeck(blueprint, deckFactionId));
 
 const mergedFoilOptions = computed(() => ({
   ...(foilEffectId

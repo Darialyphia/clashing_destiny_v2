@@ -10,11 +10,14 @@ import {
   CARD_LOCATIONS
 } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
-import { ChannelModifier } from '../../../../modifier/modifiers/channel.modifier';
-import { TogglableModifierMixin } from '../../../../modifier/mixins/togglable.mixin';
+import type { Game } from '../../../../game/game';
+import { GAME_EVENTS } from '../../../../game/game.events';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
+import { WhileOnBaseModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
-import { channelTrait } from '../../../../ai/minion-traits';
-import { evaluateDestroy } from '../../../../ai/evaluation';
+import { evaluateDestroy, evaluateRecurringEffect } from '../../../../ai/evaluation';
 
 // the share of an ally's worth gained by bringing it back: it is safe and can engage again, but gives up its position
 const RETREAT_VALUE_MODIFIER = 0.2;
@@ -25,11 +28,38 @@ const getAlliesToMove = (card: MinionCard) =>
 const getRetreatSpace = (minion: MinionCard) =>
   minion.player.boardSide.base.find(space => minion.canMoveTo(space));
 
+const retreatAllies = async (card: MinionCard) => {
+  for (const ally of getAlliesToMove(card)) {
+    // the effects of the other ones moving may have moved or destroyed it already
+    if (!ally.isOnBattlefield || !ally.canMove) continue;
+    const destination = getRetreatSpace(ally);
+    if (!destination) continue;
+    await ally.moveToSpace(destination);
+  }
+};
+
+/**
+ * what triggering the effect once is worth
+ */
+const evaluateRetreat = (game: Game, card: MinionCard) => {
+  const emptySpaces = card.player.boardSide.base.filter(space => space.isEmpty).length;
+  // it takes a space in the base itself once played
+  const room = Math.max(0, card.isOnBoard ? emptySpaces : emptySpaces - 1);
+  return getAlliesToMove(card)
+    .filter(ally => !ally.equals(card) && ally.canMove && getRetreatSpace(ally))
+    .slice(0, room)
+    .reduce(
+      (total, ally) =>
+        total - evaluateDestroy(game, card.player, ally) * RETREAT_VALUE_MODIFIER,
+      0
+    );
+};
+
 export const lodestar: MinionBlueprint = {
   id: 'lodestar',
   name: 'Lodestar',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> <rt-keyword>Channel</rt-keyword>: Move all your minions at a battlefield to your base.
+  <rt-location locations="base"></rt-location> <rt-trigger>On Enter</rt-trigger> and <rt-timing>End of turn</rt-timing>: Move all your minions at a battlefield to your base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -43,7 +73,7 @@ export const lodestar: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.LEGENDARY,
-  manaCost: 4,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -57,38 +87,51 @@ export const lodestar: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new ChannelModifier<MinionCard>('lodestar-channel', game, card, {
+      new OnEnterModifier(game, card, {
         async handler() {
-          for (const ally of getAlliesToMove(card)) {
-            // the effects of the other ones moving may have moved or destroyed it already
-            if (!ally.isOnBattlefield || !ally.canMove) continue;
-            const destination = getRetreatSpace(ally);
-            if (!destination) continue;
-            await ally.moveToSpace(destination);
-          }
-        },
+          // it can be played at a battlefield by other effects
+          if (card.location !== CARD_LOCATIONS.BASE) return;
+          await retreatAllies(card);
+        }
+      })
+    );
+
+    await card.modifiers.add(
+      new WhileOnBaseModifier<MinionCard>('lodestar-end-of-turn', game, card, {
         mixins: [
-          new TogglableModifierMixin(game, () => card.location === CARD_LOCATIONS.BASE)
+          new GameEventModifierMixin(game, {
+            eventName: GAME_EVENTS.TURN_END,
+            filter: () => getAlliesToMove(card).length > 0,
+            async handler() {
+              await game.emit(
+                GAME_EVENTS.CARD_EFFECT_TRIGGERED,
+                new CardEffectTriggeredEvent({
+                  card,
+                  message: 'Lodestar moves its allies back to the base.'
+                })
+              );
+              await retreatAllies(card);
+            }
+          })
         ]
       })
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(
-    defaultAIMinion,
-    channelTrait(
-      (game, card) => {
-        const room = card.player.boardSide.base.filter(space => space.isEmpty).length;
-        return getAlliesToMove(card)
-          .filter(ally => ally.canMove && getRetreatSpace(ally))
-          .slice(0, room)
-          .reduce(
-            (total, ally) =>
-              total - evaluateDestroy(game, card.player, ally) * RETREAT_VALUE_MODIFIER,
-            0
-          );
-      },
-      { where: 'base' }
-    )
-  )
+  // keeping the other minions from engaging while it is in the base is not evaluated
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    shouldPlay: (game, card, base) => base + evaluateRetreat(game, card),
+    // it triggers every turn it stays in the base
+    getAbilityThreat: (game, card, base) =>
+      card.location === CARD_LOCATIONS.BASE
+        ? base + evaluateRecurringEffect(game, evaluateRetreat(game, card))
+        : base,
+    shouldMove: (game, card, space, base) => {
+      const isActive = card.location === CARD_LOCATIONS.BASE;
+      const willBeActive = space.position.zone === CARD_LOCATIONS.BASE;
+      if (isActive === willBeActive) return base;
+      const value = evaluateRetreat(game, card);
+      return willBeActive ? base + value : base - value;
+    }
+  })
 };

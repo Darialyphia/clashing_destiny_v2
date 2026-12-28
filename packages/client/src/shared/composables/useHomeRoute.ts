@@ -17,6 +17,12 @@ export const lobbyRoute = (id: string): RouteLocationRaw =>
     ? { name: 'ClientV2Lobbies', query: { lobby: id } }
     : { name: 'Lobby', params: { id } };
 
+/** Where a deck is edited: next to that home. The old one has no address for each deck. */
+export const deckRoute = (id: string): RouteLocationRaw =>
+  isOnNewUi()
+    ? { name: 'ClientV2Collection', query: { deck: id } }
+    : { name: 'Decks' };
+
 /** Where the player's game is played: next to that home. */
 export const currentGameRoute = (): RouteLocationRaw => ({
   name: isOnNewUi() ? 'ClientV2Game' : 'CurrentGame'

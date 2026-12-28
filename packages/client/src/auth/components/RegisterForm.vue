@@ -13,6 +13,7 @@ import AuthField from './AuthField.vue';
 import AuthForm from './AuthForm.vue';
 
 const { mutate: register, error, isLoading } = useRegister();
+const route = useRoute();
 
 const { handleSubmit, defineField, errors } = useForm({
   validationSchema: toTypedSchema(
@@ -98,7 +99,12 @@ const onSubmit = handleSubmit(async values => {
     <template #links>
       <p>
         Already have an account?
-        <RouterLink :to="{ name: 'Login' }" class="link">Log in</RouterLink>
+        <RouterLink
+          :to="{ name: 'Login', query: { redirect: route.query.redirect } }"
+          class="link"
+        >
+          Log in
+        </RouterLink>
       </p>
       <p>
         Our

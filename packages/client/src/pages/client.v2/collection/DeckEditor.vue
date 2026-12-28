@@ -3,13 +3,13 @@ import { useClipboard, useLocalStorage } from '@vueuse/core';
 import { Icon } from '@iconify/vue';
 import { PopoverContent, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
-import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import { getFoilEffect } from '@game/engine/src/card/foil-effects';
 import { groupBy, sumBy } from 'lodash-es';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import { useMyFoilEffects } from '@/card/composables/useMyFoilEffects';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import CardStrip from '@/client-v2/components/CardStrip.vue';
+import ManaCurve from '@/client-v2/components/ManaCurve.vue';
 import DeckBox from '@/client-v2/components/DeckBox.vue';
 import { centerOf, useStage } from '@/client-v2/composables/useStage';
 import { useToast } from '@/ui/composables/useToast';
@@ -50,21 +50,6 @@ const cards = computed<DeckCard[]>(() => {
       meta: { ...card.meta, isFoil: false }
     };
   });
-});
-
-// --- mana curve
-const curve = computed(() => {
-  const counts = Array.from({ length: 7 }, () => 0);
-  for (const { blueprint, copies } of allCards.value) {
-    if (blueprint.kind === CARD_KINDS.LOCATION) continue;
-    counts[Math.min(6, blueprint.manaCost)] += copies;
-  }
-  const highest = Math.max(1, ...counts);
-  return counts.map((count, cost) => ({
-    count,
-    cost: cost === 6 ? '6+' : cost,
-    height: count / highest
-  }));
 });
 
 const remove = (cardId: string) => {
@@ -167,6 +152,15 @@ const undo = () => {
                 </button>
               </span>
             </label>
+            <RouterLink
+              class="option"
+              :to="{ name: 'SharedDeck', query: { code: builder.deckCode } }"
+              target="_blank"
+              @click="isMenuOpened = false"
+            >
+              Open the deck page
+              <span class="i-mdi-open-in-new" />
+            </RouterLink>
             <label class="option">
               <input v-model="areFoilsCollapsed" type="checkbox" />
               Collapse foils
@@ -217,13 +211,7 @@ const undo = () => {
       </button>
     </p>
 
-    <ol class="curve" aria-label="Cards by mana cost">
-      <li v-for="bar in curve" :key="bar.cost">
-        <span class="count">{{ bar.count || '' }}</span>
-        <i :style="{ transform: `scaleY(${bar.height})` }" />
-        <span class="cost">{{ bar.cost }}</span>
-      </li>
-    </ol>
+    <ManaCurve :cards="allCards" class="curve" />
 
     <button class="look" @click="openLook(openedDeck.id)">
       <span class="look-box"><DeckBox :deck="openedDeck" :size="1.1" /></span>
@@ -458,38 +446,10 @@ header {
 }
 
 .curve {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.3rem;
   height: 6rem;
   flex: none;
   margin: 0.4rem 0 0.8rem;
   padding: 0 0.3rem;
-  list-style: none;
-  text-align: center;
-  font-size: 0.95rem;
-  font-variant-numeric: tabular-nums;
-  li {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    justify-items: center;
-  }
-  .count {
-    height: 1.3rem;
-    font-weight: 900;
-  }
-  i {
-    width: 100%;
-    transform-origin: 50% 100%;
-    background: linear-gradient(
-      var(--accent),
-      color-mix(in srgb, var(--accent) 45%, var(--surface))
-    );
-    transition: transform 0.6s var(--spring);
-  }
-  .cost {
-    color: var(--mute);
-  }
 }
 
 .look {

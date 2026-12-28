@@ -13,6 +13,7 @@ import { OpenBoosterPackUseCase } from './card/usecases/openBoosterPack.usecase'
 import { RerollBoosterPackCardUseCase } from './card/usecases/rerollBoosterPackCard.usecase';
 import { GetBoosterPackRatesUseCase } from './card/usecases/getBoosterPackRates.usecase';
 import { CraftCardUseCase } from './card/usecases/craftCard.usecase';
+import { CraftMissingCardsUseCase } from './card/usecases/craftMissingCards.usecase';
 import { DecraftCardUseCase } from './card/usecases/decraftCard.usecase';
 import { DecraftExtraCardsUseCase } from './card/usecases/decraftExtraCards.usecase';
 import { UpgradeToFoilUseCase } from './card/usecases/upgradeToFoil.usecase';
@@ -137,6 +138,24 @@ export const craft = mutationWithContainer({
       blueprintId: args.blueprintId,
       isFoil: args.isFoil
     });
+  }
+});
+
+export const craftMissing = mutationWithContainer({
+  args: {
+    cards: v.array(
+      v.object({
+        blueprintId: v.string(),
+        copies: v.number()
+      })
+    )
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<CraftMissingCardsUseCase>(
+      CraftMissingCardsUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ cards: args.cards });
   }
 });
 

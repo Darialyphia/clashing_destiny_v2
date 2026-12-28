@@ -82,7 +82,7 @@ export const owlbeastSage: MinionBlueprint = {
   tags: [],
   atk: 2,
   maxHp: 3,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [
     {

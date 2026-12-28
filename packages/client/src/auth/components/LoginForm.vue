@@ -71,7 +71,10 @@ const onSubmit = handleSubmit(async values => {
     <template #links>
       <p>
         New here?
-        <RouterLink :to="{ name: 'Register' }" class="link">
+        <RouterLink
+          :to="{ name: 'Register', query: { redirect: route.query.redirect } }"
+          class="link"
+        >
           Create an account
         </RouterLink>
       </p>
