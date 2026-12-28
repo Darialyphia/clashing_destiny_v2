@@ -148,16 +148,17 @@ export const bloodrage: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f5_flashreincarnation',
           animation: 'default',
-          offset: { x: 0, y: 70 },
+          offset: { x: 0, y: 35 },
           reverse: true
         },
         {
           sprite: 'fx_f5_naturalselection',
           animation: 'default',
-          offset: { x: 0, y: 70 },
+          offset: { x: 0, y: 35 },
           tint: '#ff4b19',
           reverse: true
-        }
+        },
+        { type: 'light', color: '#ff7d32', duration: 1840 }
       ]
     })
   },

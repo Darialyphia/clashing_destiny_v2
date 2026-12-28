@@ -21,7 +21,7 @@ export const aurorasTear: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f3_aurorastears', animation: 'default', offset: { x: 0, y: -20 } }
+        { sprite: 'fx_f3_aurorastears', animation: 'default', offset: { x: 0, y: -10 } }
       ]
     })
   },

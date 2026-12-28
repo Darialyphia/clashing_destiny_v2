@@ -50,7 +50,7 @@ export const darkfireSacrifice: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f2_eightgates_purpleflame',
           animation: 'default',
-          offset: { x: -10, y: 70 },
+          offset: { x: -5, y: 35 },
           reverse: true
         },
         { sprite: 'fx_f4_darkfiresacrifice', animation: 'default' }

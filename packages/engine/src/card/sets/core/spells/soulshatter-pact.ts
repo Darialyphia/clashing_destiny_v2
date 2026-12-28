@@ -63,7 +63,10 @@ export const soulshatterPact: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f4_soulshatterpact', animation: 'default' }]
+      cast: [
+        { sprite: 'fx_f4_soulshatterpact', animation: 'default' },
+        { type: 'light', color: '#e100ff', duration: 1680 }
+      ]
     })
   },
   kind: CARD_KINDS.SPELL,

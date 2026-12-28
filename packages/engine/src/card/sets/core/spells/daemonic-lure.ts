@@ -51,7 +51,8 @@ export const daemonicLure: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_ringswirl', animation: 'default', tint: '#783cff' },
-        { sprite: 'fx_f4_daemoniclure', animation: 'default', offset: { x: 30, y: 80 } }
+        { sprite: 'fx_f4_daemoniclure', animation: 'default', offset: { x: 15, y: 40 } },
+        { type: 'light', color: '#c80064', duration: 2400, radius: 250 }
       ]
     })
   },

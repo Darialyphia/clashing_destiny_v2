@@ -102,6 +102,7 @@ export const blindingSnowstorm: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
+      cast: [{ type: 'light', color: '#3cffff', duration: 1000 }],
       applied: [
         { sprite: 'fx_bluewatersplash', animation: 'default' },
         { sprite: 'f6_flashfreeze', animation: 'appear' }

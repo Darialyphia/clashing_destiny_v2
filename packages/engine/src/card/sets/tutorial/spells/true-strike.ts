@@ -26,8 +26,8 @@ export const tutorialTrueStrike: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f1_truestrike', animation: 'default', offset: { x: 0, y: 60 } },
-        { sprite: 'fx_energyhaloground', animation: 'default', offset: { x: 0, y: -60 } }
+        { sprite: 'fx_f1_truestrike', animation: 'default', offset: { x: 0, y: 30 } },
+        { sprite: 'fx_energyhaloground', animation: 'default', offset: { x: 0, y: -30 } }
       ]
     })
   },

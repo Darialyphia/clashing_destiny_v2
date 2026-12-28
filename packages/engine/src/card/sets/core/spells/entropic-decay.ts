@@ -23,11 +23,12 @@ export const entropicDecay: SpellBlueprint = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'f3_fx_entropicdecay', animation: 'default', offset: { x: 0, y: 10 } },
+        { sprite: 'f3_fx_entropicdecay', animation: 'default', offset: { x: 0, y: 5 } },
+        { type: 'light', color: '#ff9600', duration: 2640 },
         {
           sprite: 'fx_vortexswirl',
           animation: 'default',
-          offset: { x: 0, y: 10 },
+          offset: { x: 0, y: 5 },
           tint: '#ffc832',
           reverse: true
         }

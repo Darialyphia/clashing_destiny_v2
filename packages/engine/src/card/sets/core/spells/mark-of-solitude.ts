@@ -103,8 +103,8 @@ export const markOfSolitude: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f6_markofsolitude', animation: 'default', offset: { x: 0, y: 90 } },
-        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -22.5 } }
+        { sprite: 'fx_f6_markofsolitude', animation: 'default', offset: { x: 0, y: 45 } },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -11.25 } }
       ]
     })
   },

@@ -49,8 +49,9 @@ export const spiritOfTheWild: SpellBlueprint = {
         {
           sprite: 'fx_f6_spiritofthewild',
           animation: 'default',
-          offset: { x: 0, y: 20 }
-        }
+          offset: { x: 0, y: 10 }
+        },
+        { type: 'light', color: '#3cffff', duration: 2320 }
       ]
     })
   },

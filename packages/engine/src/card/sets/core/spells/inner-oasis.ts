@@ -55,13 +55,17 @@ export const innerOasis: SpellBlueprint = {
         {
           sprite: 'fx_f1_divinebond',
           animation: 'default',
-          offset: { x: 0, y: 20 },
+          offset: { x: 0, y: 10 },
           tint: '#c86400',
           reverse: true
         },
-        { sprite: 'fx_cleanse', animation: 'ripples', offset: { x: 0, y: -50 } },
-        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: 125 } },
-        { sprite: 'fx_bluewatersplash', animation: 'default', offset: { x: 0, y: -35 } }
+        { sprite: 'fx_cleanse', animation: 'ripples', offset: { x: 0, y: -25 } },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: 62.5 } },
+        {
+          sprite: 'fx_bluewatersplash',
+          animation: 'default',
+          offset: { x: 0, y: -17.5 }
+        }
       ]
     })
   },

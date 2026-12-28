@@ -48,11 +48,12 @@ export const corporealCadence: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       applied: [
         { sprite: 'fx_crossslash_x', animation: 'default', tint: '#ff7dff' },
+        { type: 'light', color: '#ff00ff', duration: 1840 },
         { sprite: 'fx_tornadoswirl', animation: 'default', tint: '#c80064', flipY: true },
         {
           sprite: 'fx_f4_shadowreflection',
           animation: 'default',
-          offset: { x: 0, y: 25 },
+          offset: { x: 0, y: 12.5 },
           reverse: true
         }
       ]

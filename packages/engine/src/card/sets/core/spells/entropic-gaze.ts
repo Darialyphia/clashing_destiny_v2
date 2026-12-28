@@ -53,8 +53,9 @@ export const entropicGaze: SpellBlueprint = {
         {
           sprite: 'fx_f5_flashreincarnation',
           animation: 'default',
-          offset: { x: 0, y: 70 }
-        }
+          offset: { x: 0, y: 35 }
+        },
+        { type: 'light', color: '#ff7d32', duration: 1920 }
       ],
       castAt: chosenBattlefield
     })

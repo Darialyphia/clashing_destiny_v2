@@ -41,11 +41,12 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f1_martyrdom', animation: 'default', offset: { x: 0, y: 120 } },
+        { sprite: 'fx_f1_martyrdom', animation: 'default', offset: { x: 0, y: 60 } },
+        { type: 'light', color: '#ffa03c', duration: 2000 },
         {
           sprite: 'fx_martyrdom',
           animation: 'default',
-          offset: { x: 0, y: 22.5 },
+          offset: { x: 0, y: 11.25 },
           additive: true
         }
       ]

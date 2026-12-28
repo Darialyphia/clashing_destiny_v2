@@ -64,16 +64,17 @@ export const crimsonCoil: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_firetornado', animation: 'default' },
+        { type: 'light', color: '#ff003c', duration: 750 },
         {
           sprite: 'fx_smoke',
           animation: 'explosiondarkplume',
-          offset: { x: 0, y: -70 },
+          offset: { x: 0, y: -35 },
           rotation: 15
         },
         {
           sprite: 'fx_impactred',
           animation: 'impactredmedium',
-          offset: { x: 0, y: -60 },
+          offset: { x: 0, y: -30 },
           rotation: 90
         }
       ]

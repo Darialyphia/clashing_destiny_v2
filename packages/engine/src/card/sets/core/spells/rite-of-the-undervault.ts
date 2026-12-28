@@ -37,10 +37,15 @@ export const riteOfTheUndervault: SpellBlueprint = {
     play: spriteFx({
       cast: [
         {
-          sprite: 'fx_f4_riteundervault',
-          animation: 'default',
-          offset: { x: 0, y: 100 }
-        }
+          type: 'distortion',
+          shape: 'vortex',
+          radius: 70,
+          duration: 2000,
+          color: '#ff64ff',
+          offset: { x: 0, y: 50 }
+        },
+        { sprite: 'fx_f4_riteundervault', animation: 'default', offset: { x: 0, y: 50 } },
+        { type: 'light', color: '#e100ff', duration: 4640 }
       ]
     })
   },

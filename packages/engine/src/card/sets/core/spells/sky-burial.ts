@@ -34,7 +34,8 @@ export const skyBurial: SpellBlueprint = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_f1_decimate', animation: 'default' },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -70 } }
+        { type: 'light', color: '#ffa03c', duration: 1000 },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -35 } }
       ]
     })
   },

@@ -40,13 +40,14 @@ export const avalanche = defineSecretBlueprint({
   fx: {
     trigger: secretSpriteFx({
       cast: [
-        { sprite: 'fx_f6_cryogenesis', animation: 'default', offset: { x: 0, y: 200 } }
+        { sprite: 'fx_f6_cryogenesis', animation: 'default', offset: { x: 0, y: 100 } },
+        { type: 'light', color: '#3cffff', duration: 2160 }
       ],
       applied: [
         {
           sprite: 'fx_f5_earthsphere_blue',
           animation: 'default',
-          offset: { x: 0, y: -40 }
+          offset: { x: 0, y: -20 }
         }
       ],
       applyTo: (_game, card) => getEnemiesHere(card, card.location as BattlefieldZone)

@@ -33,8 +33,10 @@ export const scionsFirstWish: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f3_scionsfirstwish',
           animation: 'default',
-          offset: { x: 0, y: 90 }
-        }
+          offset: { x: 0, y: 45 }
+        },
+        { type: 'light', color: '#ff9600', duration: 1984 },
+        { type: 'particles', colors: ['#fff3d6', '#e8d4a3', '#a8946b'] }
       ]
     })
   },

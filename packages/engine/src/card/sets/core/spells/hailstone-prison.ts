@@ -47,8 +47,9 @@ export const hailstonePrison: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f6_hailstoneprison',
           animation: 'default',
-          offset: { x: 0, y: 20 }
-        }
+          offset: { x: 0, y: 10 }
+        },
+        { type: 'light', color: '#3cffff', duration: 2480 }
       ]
     })
   },

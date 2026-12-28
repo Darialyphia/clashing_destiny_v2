@@ -66,7 +66,7 @@ export const diretideFrenzy: SpellBlueprint = {
         {
           sprite: 'fx_animalslash',
           animation: 'default',
-          offset: { x: -20, y: 0 },
+          offset: { x: -10, y: 0 },
           tint: '#5af0aa',
           flipX: true,
           flipY: true,

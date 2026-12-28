@@ -48,7 +48,11 @@ export const earthSphere: SpellBlueprint<MinionCard> = {
   },
   fx: {
     play: spriteFx({
-      applied: [{ sprite: 'fx_f5_earthsphere', animation: 'default', reverse: true }]
+      applied: [
+        { sprite: 'fx_f5_earthsphere', animation: 'default', reverse: true },
+        { type: 'light', color: '#00ff7d', duration: 2480 },
+        { type: 'distortion', shape: 'vortex', radius: 75, duration: 2000 }
+      ]
     })
   },
   kind: CARD_KINDS.SPELL,

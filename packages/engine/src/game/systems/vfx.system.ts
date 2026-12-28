@@ -11,13 +11,18 @@ export type VFXAnchor =
   | { space: string }
   /** the center of the board */
   | 'center';
+/** Where an effect that stays in one place is played. */
+export type VFXPlace = { at: VFXAnchor };
+/** What an effect that goes from one place to another links. */
+export type VFXPath = { from: VFXAnchor; to: VFXAnchor };
 
+/** Distances are in pixels of the sprites, whatever the size they are drawn at. Durations are in milliseconds. */
 export type VFXSprite = {
   /** file name in the client's `assets/fx` folder, without its extension */
   sprite: string;
   /** the tag of the animation to play in that file */
   animation: string;
-  /** from the center of the anchor, in pixels. A positive y goes up */
+  /** from the center of the anchor. A positive y goes up */
   offset?: Point;
   /** hex color the sprite is multiplied by */
   tint?: string;
@@ -33,17 +38,52 @@ export type VFXSprite = {
   behind?: boolean;
 };
 
-/** Durations are in milliseconds. */
+/** A flash that colors what it reaches. */
+export type VFXLight = {
+  type: 'light';
+  /** in hex */
+  color: string;
+  duration: number;
+  /** the whole board without one */
+  radius?: number;
+};
+
+/** A sprite stretched from one place to the other. It has to be drawn from left to right. */
+export type VFXBeam = { type: 'beam' } & Pick<
+  VFXSprite,
+  'sprite' | 'animation' | 'tint' | 'reverse' | 'additive'
+>;
+
+/** Sparks that burst out of a place, or fly from one to the other. */
+export type VFXParticles = {
+  type: 'particles';
+  /** in hex: each spark has one of them */
+  colors: string[];
+  count?: number;
+};
+
+/** Bends the image of the board. Only the browsers made from Chromium can: the others show its outline. */
+export type VFXDistortion = {
+  type: 'distortion';
+  /** something that spins, a ring that spreads or a sphere */
+  shape: 'vortex' | 'shockwave' | 'bubble';
+  radius: number;
+  duration: number;
+  /** in hex */
+  color?: string;
+  /** from the center of the anchor. A positive y goes up */
+  offset?: Point;
+};
+
 export type VFXStep =
   /** lasts as long as its animation */
-  | ({ type: 'sprite'; at: VFXAnchor } & VFXSprite)
-  | {
-      type: 'light';
-      at: VFXAnchor;
-      color: string;
-      radius: number;
-      duration: number;
-    }
+  | ({ type: 'sprite' } & VFXPlace & VFXSprite)
+  | (VFXPlace & VFXLight)
+  /** lasts as long as its animation */
+  | (VFXPath & VFXBeam)
+  /** the next step doesn't wait for a burst, but it does for what flies to a place */
+  | ((VFXPlace | VFXPath) & VFXParticles)
+  | (VFXPlace & VFXDistortion)
   | { type: 'shakeScreen'; strength: number }
   | { type: 'wait'; duration: number }
   /**

@@ -22,8 +22,12 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_defense', animation: 'floatingshield', offset: { x: -25, y: -25 } },
-        { sprite: 'fx_defense', animation: 'forcefield', offset: { x: 0, y: -4.5 } },
+        {
+          sprite: 'fx_defense',
+          animation: 'floatingshield',
+          offset: { x: -12.5, y: -12.5 }
+        },
+        { sprite: 'fx_defense', animation: 'forcefield', offset: { x: 0, y: -2.25 } },
         { sprite: 'fx_fairiefire', animation: 'fairiefireblue' }
       ]
     })

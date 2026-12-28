@@ -30,8 +30,9 @@ export const lionheartBlessing: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f1_lionheartblessing',
           animation: 'default',
-          offset: { x: 0, y: 90 }
-        }
+          offset: { x: 0, y: 45 }
+        },
+        { type: 'light', color: '#ffa03c', duration: 2160 }
       ]
     })
   },

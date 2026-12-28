@@ -45,12 +45,13 @@ export const ritualBanishing: SpellBlueprint<MinionCard> = {
   },
   fx: {
     play: spriteFx({
+      cast: [{ type: 'light', color: '#e100ff', duration: 1000 }],
       applied: [
         { sprite: 'fx_f4_darkfiresacrifice', animation: 'default', reverse: true },
         {
           sprite: 'fx_f2_eightgates_purpleflame',
           animation: 'default',
-          offset: { x: -10, y: 75 }
+          offset: { x: -5, y: 37.5 }
         }
       ]
     })

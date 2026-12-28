@@ -69,7 +69,7 @@ export const equalityConstraint: SpellBlueprint = {
         {
           sprite: 'fx_multislash_outro',
           animation: 'default',
-          offset: { x: 30, y: -30 },
+          offset: { x: 15, y: -15 },
           tint: '#ff7d32',
           flipX: true,
           flipY: true
@@ -77,19 +77,19 @@ export const equalityConstraint: SpellBlueprint = {
         {
           sprite: 'fx_multislash_outro',
           animation: 'default',
-          offset: { x: -30, y: 30 },
+          offset: { x: -15, y: 15 },
           tint: '#327dff'
         },
         {
           sprite: 'fx_impactblue',
           animation: 'impactbluebig',
-          offset: { x: 35, y: -35 },
+          offset: { x: 17.5, y: -17.5 },
           rotation: -90
         },
         {
           sprite: 'fx_impact',
           animation: 'impactorangebig',
-          offset: { x: -35, y: 15 },
+          offset: { x: -17.5, y: 7.5 },
           rotation: 90
         }
       ]

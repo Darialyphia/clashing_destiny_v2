@@ -44,13 +44,14 @@ export const homeostaticRebuke: SpellBlueprint = {
         {
           sprite: 'fx_beamfire',
           animation: 'default',
-          offset: { x: 0, y: 250 },
+          offset: { x: 0, y: 125 },
           tint: '#ff7d00'
         },
+        { type: 'light', color: '#ff7d00', duration: 2480 },
         {
           sprite: 'fx_f5_kinectequilibrium',
           animation: 'default',
-          offset: { x: 5, y: 350 }
+          offset: { x: 2.5, y: 175 }
         }
       ],
       applied: [

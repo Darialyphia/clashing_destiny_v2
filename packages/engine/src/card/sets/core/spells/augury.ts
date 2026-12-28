@@ -28,6 +28,7 @@ export const augury: SpellBlueprint<LocationCard> = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_teleportyelloworb', animation: 'default' },
+        { type: 'light', color: '#ffa03c', duration: 1520 },
         { sprite: 'fx_f1_warsurge', animation: 'default' }
       ]
     })

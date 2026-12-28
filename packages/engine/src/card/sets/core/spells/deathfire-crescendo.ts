@@ -96,12 +96,12 @@ export const deathfireCrescendo: SpellBlueprint = {
         {
           sprite: 'fx_f2_eightgates_purpleflame',
           animation: 'default',
-          offset: { x: -5, y: 60 }
+          offset: { x: -2.5, y: 30 }
         },
         {
           sprite: 'fx_f4_deathfire_crescendo',
           animation: 'default',
-          offset: { x: 0, y: -25 }
+          offset: { x: 0, y: -12.5 }
         }
       ],
       castAt: chosenBattlefield

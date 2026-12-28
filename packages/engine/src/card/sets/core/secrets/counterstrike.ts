@@ -33,13 +33,13 @@ export const counterstrike = defineSecretBlueprint({
         {
           sprite: 'fx_bladestorm',
           animation: 'default',
-          offset: { x: 0, y: 30 },
+          offset: { x: 0, y: 15 },
           tint: '#ffaf3c'
         },
         {
           sprite: 'fx_bladestorm',
           animation: 'default',
-          offset: { x: 0, y: -30 },
+          offset: { x: 0, y: -15 },
           tint: '#ffaf3c',
           flipX: true
         }

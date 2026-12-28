@@ -36,7 +36,11 @@ export const voidPulse: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
-      applied: [{ sprite: 'fx_f4_voidpulse', animation: 'default' }],
+      cast: [{ type: 'light', color: '#e100ff', duration: 1000 }],
+      applied: [
+        { sprite: 'fx_f4_voidpulse', animation: 'default' },
+        { type: 'light', color: '#e100ff', duration: 2240 }
+      ],
       applyTo: (...args) => [chosenBattlefield(...args)]
     })
   },

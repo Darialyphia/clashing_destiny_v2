@@ -45,17 +45,18 @@ export const sunstrike: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_heavenlystrike',
           animation: 'default',
-          offset: { x: 240, y: -30 },
+          offset: { x: 120, y: -15 },
           rotation: 90
         },
         {
           sprite: 'fx_heavenlystrike',
           animation: 'default',
-          offset: { x: -240, y: -30 },
+          offset: { x: -120, y: -15 },
           flipX: true,
           rotation: -90
         },
-        { sprite: 'fx_f1_decimate', animation: 'default', offset: { x: 0, y: -25 } }
+        { sprite: 'fx_f1_decimate', animation: 'default', offset: { x: 0, y: -12.5 } },
+        { type: 'light', color: '#ffa03c', duration: 1520 }
       ]
     })
   },

@@ -56,7 +56,7 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f3_blindscorch', animation: 'default', offset: { x: 0, y: 30 } },
+        { sprite: 'fx_f3_blindscorch', animation: 'default', offset: { x: 0, y: 15 } },
         { sprite: 'fx_cleanse', animation: 'ripples', flipX: true, behind: true }
       ]
     })

@@ -40,12 +40,12 @@ export const backstep: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_bladestorm', animation: 'default', offset: { x: 0, y: 30 } },
+        { sprite: 'fx_bladestorm', animation: 'default', offset: { x: 0, y: 15 } },
         { sprite: 'fx_f2', animation: 'attack', tint: '#ff3232' },
         {
           sprite: 'fx_bladestorm',
           animation: 'default',
-          offset: { x: 0, y: -30 },
+          offset: { x: 0, y: -15 },
           flipX: true
         }
       ]

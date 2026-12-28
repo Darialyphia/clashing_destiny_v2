@@ -24,7 +24,8 @@ export const lastStand = defineSecretBlueprint({
   fx: {
     trigger: secretSpriteFx({
       applied: [
-        { sprite: 'fx_f1_sunbloom', animation: 'default', offset: { x: 0, y: 50 } },
+        { sprite: 'fx_f1_sunbloom', animation: 'default', offset: { x: 0, y: 25 } },
+        { type: 'light', color: '#ffffff', duration: 2080 },
         { sprite: 'fx_teleportblueorb', animation: 'default' },
         { sprite: 'fx_f1_warsurge', animation: 'default' }
       ],

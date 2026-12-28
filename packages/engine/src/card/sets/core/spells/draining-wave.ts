@@ -53,18 +53,19 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f3_blaststarfire',
           animation: 'default',
-          offset: { x: 0, y: 350 },
+          offset: { x: 0, y: 175 },
           rotation: -90
         },
         {
           sprite: 'fx_f3_fountainofyouth',
           animation: 'default',
-          offset: { x: 0, y: -25 }
+          offset: { x: 0, y: -12.5 }
         },
+        { type: 'light', color: '#7dd7ff', duration: 1250 },
         {
           sprite: 'fx_f1_lionheartblessing',
           animation: 'default',
-          offset: { x: 0, y: 100 }
+          offset: { x: 0, y: 50 }
         }
       ]
     })

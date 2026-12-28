@@ -5,6 +5,7 @@ import {
   type SerializedEvent,
   type SerializedStarEvent
 } from '@game/engine/src/game/game.events';
+import type { VFXSequence } from '@game/engine/src/game/systems/vfx.system';
 import { usePlaySound } from '@/shared/composables/useSoundEffect';
 import { useFxEvent } from '../../composables/useGameClient';
 import {
@@ -294,6 +295,12 @@ export const useLiveEffects = (
   useFxEvent(FX_EVENTS.VFX_PLAY_SEQUENCE, ({ sequence }) =>
     vfx.play(sequence, findCard)
   );
+  // to try effects from the console, without a card that has them
+  if (import.meta.env.DEV) {
+    Object.assign(window, {
+      playVfx: (sequence: VFXSequence) => vfx.play(sequence, findCard)
+    });
+  }
 
   useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async ({ card }) => {
     loadVfx();

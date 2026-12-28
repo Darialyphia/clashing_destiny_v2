@@ -46,11 +46,11 @@ export const joseki: SpellBlueprint = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: -10 } },
+        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: -5 } },
         {
           sprite: 'fx_fireslash',
           animation: 'default',
-          offset: { x: 0, y: 30 },
+          offset: { x: 0, y: 15 },
           flipX: true
         }
       ]

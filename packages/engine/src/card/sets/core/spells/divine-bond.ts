@@ -99,10 +99,10 @@ export const divineBond: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_ringswirl',
           animation: 'default',
-          offset: { x: 0, y: 25 },
+          offset: { x: 0, y: 12.5 },
           tint: '#4be1ff'
         },
-        { sprite: 'fx_f1_divinebond', animation: 'default', offset: { x: 0, y: 100 } }
+        { sprite: 'fx_f1_divinebond', animation: 'default', offset: { x: 0, y: 50 } }
       ]
     })
   },

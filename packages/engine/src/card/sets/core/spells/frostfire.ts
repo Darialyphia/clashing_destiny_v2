@@ -48,7 +48,7 @@ export const frostfire: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       applied: [
         { sprite: 'fx_frozen', animation: 'default' },
-        { sprite: 'fx_teleportblueorb', animation: 'default', offset: { x: 0, y: 15 } }
+        { sprite: 'fx_teleportblueorb', animation: 'default', offset: { x: 0, y: 7.5 } }
       ]
     })
   },

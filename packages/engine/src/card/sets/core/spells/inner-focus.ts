@@ -29,7 +29,7 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f2_innerfocus', animation: 'default', offset: { x: 0, y: 120 } },
+        { sprite: 'fx_f2_innerfocus', animation: 'default', offset: { x: 0, y: 60 } },
         { sprite: 'fx_buff', animation: 'default' }
       ]
     })

@@ -1,7 +1,14 @@
 import { isDefined } from '@game/shared';
 import type { BoardSpace } from '../board/board-space.entity';
 import type { Game } from '../game/game';
-import type { VFXAnchor, VFXSequence, VFXSprite } from '../game/systems/vfx.system';
+import type {
+  VFXAnchor,
+  VFXDistortion,
+  VFXLight,
+  VFXParticles,
+  VFXSequence,
+  VFXSprite
+} from '../game/systems/vfx.system';
 import type { Targets } from './card-blueprint';
 import type { AnyCard } from './entities/card.entity';
 import type { SecretCard } from './entities/secret.entity';
@@ -14,25 +21,30 @@ type FxTarget = AnyCard | BoardSpace;
 type SpellArgs = [game: Game, card: SpellCard, targets: Targets];
 type SecretArgs<TEvent> = [game: Game, card: SecretCard, event: TEvent];
 
-/** All the sprites play together. */
+/** What is played in one place: a sprite, or an effect that has a `type`. */
+type FxLayer = VFXSprite | VFXLight | VFXParticles | VFXDistortion;
+
+/** All the layers play together. */
 type SpriteFxOptions<TArgs extends unknown[]> = {
   /** played once */
-  cast?: VFXSprite[];
+  cast?: FxLayer[];
   /** where `cast` is played, the center of the board when there is nothing */
   castAt?: (...args: TArgs) => FxTarget | null | undefined;
   /** played on everything the card affects */
-  applied?: VFXSprite[];
+  applied?: FxLayer[];
   /** what `applied` is played on */
   applyTo?: (...args: TArgs) => (FxTarget | null | undefined)[];
   /** when the card does what it does, in milliseconds */
   impactAt?: number;
 };
 
-const toAnchor = (target: FxTarget): VFXAnchor =>
+export const toAnchor = (target: FxTarget): VFXAnchor =>
   'kind' in target ? { card: target.id } : { space: target.id };
 
-const playAt = (at: VFXAnchor, sprites: VFXSprite[]): VFXSequence =>
-  sprites.map(sprite => [{ type: 'sprite', at, ...sprite }]);
+const playAt = (at: VFXAnchor, layers: FxLayer[]): VFXSequence =>
+  layers.map(layer => [
+    'type' in layer ? { at, ...layer } : { type: 'sprite', at, ...layer }
+  ]);
 
 const makeSpriteFx =
   <TArgs extends unknown[]>({
@@ -85,8 +97,8 @@ export const secretSpriteFx = <TEvent>(options: SpriteFxOptions<SecretArgs<TEven
   });
 
 /** A puff of smoke, for the spells and secrets without effects of their own. */
-const PUFF: VFXSprite[] = [
-  { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -45 } }
+const PUFF: FxLayer[] = [
+  { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -22 } }
 ];
 export const DEFAULT_SPELL_FX = { play: spriteFx({ cast: PUFF }) };
 export const DEFAULT_SECRET_FX = { trigger: secretSpriteFx({ cast: PUFF }) };

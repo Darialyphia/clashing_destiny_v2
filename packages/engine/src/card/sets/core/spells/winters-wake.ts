@@ -49,7 +49,8 @@ export const wintersWake: SpellBlueprint = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'f6_fx_winterswake', animation: 'default', offset: { x: 0, y: 150 } }
+        { sprite: 'f6_fx_winterswake', animation: 'default', offset: { x: 0, y: 75 } },
+        { type: 'light', color: '#ffffff', duration: 2320 }
       ],
       applied: [{ sprite: 'fx_teleportblueorb', animation: 'default' }],
       applyTo: (_game, card) => getWalls(card)

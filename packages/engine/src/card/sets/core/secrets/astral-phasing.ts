@@ -38,10 +38,10 @@ export const astralPhasing = defineSecretBlueprint({
         {
           sprite: 'fx_martyrdom',
           animation: 'default',
-          offset: { x: 0, y: 22.5 },
+          offset: { x: 0, y: 11.25 },
           additive: true
         },
-        { sprite: 'fx_plasma', animation: 'blueplasma', offset: { x: 0.1, y: 11.25 } }
+        { sprite: 'fx_plasma', animation: 'blueplasma', offset: { x: 0.05, y: 5.625 } }
       ],
       applyTo: (_game, _card, event) => [event.data.target]
     })

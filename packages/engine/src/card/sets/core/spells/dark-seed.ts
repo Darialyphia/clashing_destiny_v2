@@ -69,7 +69,8 @@ export const darkSeed: SpellBlueprint = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f4_darkseed', animation: 'default', offset: { x: 0, y: 60 } }
+        { sprite: 'fx_f4_darkseed', animation: 'default', offset: { x: 0, y: 30 } },
+        { type: 'light', color: '#ff00ff', duration: 1000 }
       ],
       applyTo: (_game, card, { spaces: [space] }) =>
         space ? getEnemiesAt(card, space.position.zone as BattlefieldZone) : []

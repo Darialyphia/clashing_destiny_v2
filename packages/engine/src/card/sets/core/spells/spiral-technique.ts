@@ -53,22 +53,23 @@ export const spiralTechnique: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: 10 } },
+        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: 5 } },
         {
           sprite: 'fx_fireslash',
           animation: 'default',
-          offset: { x: 0, y: 50 },
+          offset: { x: 0, y: 25 },
           flipX: true
         },
         {
           sprite: 'fx_f2_spiraltechnique02',
           animation: 'default',
-          offset: { x: 5, y: 70 }
+          offset: { x: 2.5, y: 35 }
         },
+        { type: 'light', color: '#ff003c', duration: 2640 },
         {
           sprite: 'fx_f2_eightgates_teallotus',
           animation: 'default',
-          offset: { x: 0, y: 85 },
+          offset: { x: 0, y: 42.5 },
           behind: true
         }
       ]

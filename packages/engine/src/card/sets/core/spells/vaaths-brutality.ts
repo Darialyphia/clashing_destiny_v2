@@ -72,7 +72,8 @@ export const vaathsBrutality: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       applied: [
         { sprite: 'fx_searingchasm', animation: 'default' },
-        { sprite: 'fx_f5_manaburn', animation: 'default' }
+        { sprite: 'fx_f5_manaburn', animation: 'default' },
+        { type: 'light', color: '#ff7d32', duration: 1920 }
       ]
     })
   },

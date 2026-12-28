@@ -30,6 +30,7 @@ export const punish = defineSecretBlueprint({
           flipY: true,
           reverse: true
         },
+        { type: 'light', color: '#783cff', duration: 3200 },
         { sprite: 'fx_f4_deathfire_crescendo', animation: 'default', reverse: true }
       ],
       castAt: (_game, _card, event) => event.data.source

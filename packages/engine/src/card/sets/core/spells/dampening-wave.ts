@@ -73,10 +73,11 @@ export const dampeningWave: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
+        { type: 'particles', colors: ['#99ff99', '#00ff00', '#00a600'] },
         {
           sprite: 'fx_cleanse',
           animation: 'ripples',
-          offset: { x: 0, y: -45 },
+          offset: { x: 0, y: -22.5 },
           tint: '#00ff7d'
         },
         { sprite: 'fx_cleanse', animation: 'ripples', tint: '#00ff7d' }

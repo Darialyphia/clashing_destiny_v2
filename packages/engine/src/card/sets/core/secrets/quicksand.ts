@@ -40,10 +40,10 @@ export const quicksand = defineSecretBlueprint({
         {
           sprite: 'fx_buff',
           animation: 'default',
-          offset: { x: 0, y: -20 },
+          offset: { x: 0, y: -10 },
           reverse: true
         },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -65 } }
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -32.5 } }
       ],
       castAt: (_game, _card, event) => event.data.card
     })

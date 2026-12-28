@@ -32,10 +32,11 @@ export const cobraStrike = defineSecretBlueprint({
         {
           sprite: 'fx_f2_twinstrike_part2',
           animation: 'default',
-          offset: { x: 45, y: 90 }
+          offset: { x: 22.5, y: 45 }
         },
-        { sprite: 'fx_f2_teleport', animation: 'default', offset: { x: 160, y: 20 } },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 160, y: -45 } }
+        { type: 'light', color: '#ff003c', duration: 1000 },
+        { sprite: 'fx_f2_teleport', animation: 'default', offset: { x: 80, y: 10 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 80, y: -22.5 } }
       ],
       castAt: (_game, _card, event) => event.data.card
     })

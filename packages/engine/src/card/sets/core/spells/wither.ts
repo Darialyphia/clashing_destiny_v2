@@ -22,7 +22,8 @@ export const wither: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_ringswirl', animation: 'default', offset: { x: 0, y: 25 } },
+        { sprite: 'fx_ringswirl', animation: 'default', offset: { x: 0, y: 12.5 } },
+        { type: 'light', color: '#ff9600', duration: 3200 },
         { sprite: 'fx_teleportrecall', animation: 'default', reverse: true }
       ]
     })

@@ -56,7 +56,10 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f1_circlelife', animation: 'default' }]
+      cast: [
+        { sprite: 'fx_f1_circlelife', animation: 'default' },
+        { type: 'light', color: '#ffa03c', duration: 4080 }
+      ]
     })
   },
   kind: CARD_KINDS.SPELL,

@@ -50,7 +50,8 @@ export const twilightReiki: SpellBlueprint = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f2_twilightreiki', animation: 'default', offset: { x: 0, y: 20 } }
+        { sprite: 'fx_f2_twilightreiki', animation: 'default', offset: { x: 0, y: 10 } },
+        { type: 'light', color: '#ffffff', duration: 2560 }
       ],
       castAt: chosenBattlefield
     })

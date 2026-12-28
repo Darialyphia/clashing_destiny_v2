@@ -32,15 +32,16 @@ export const tempest: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
+      cast: [{ type: 'light', color: '#ffa03c', duration: 1000 }],
       applied: [
-        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: 10 } },
+        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: 5 } },
         {
           sprite: 'fx_fireslash',
           animation: 'default',
-          offset: { x: 0, y: 100 },
+          offset: { x: 0, y: 50 },
           flipX: true
         },
-        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 170 } }
+        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 85 } }
       ],
       applyTo: (game, card) => CONFIG.targets(game, card)
     })

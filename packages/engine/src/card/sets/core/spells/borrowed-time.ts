@@ -25,8 +25,9 @@ export const borrowedTime: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_blueplasma_vertical', animation: 'default' },
-        { sprite: 'fx_f3_rashascurse', animation: 'default', offset: { x: 0, y: 200 } },
-        { sprite: 'fx_explosionblue', animation: 'ground', offset: { x: 0, y: -22.5 } }
+        { type: 'light', color: '#ff9600', duration: 640 },
+        { sprite: 'fx_f3_rashascurse', animation: 'default', offset: { x: 0, y: 100 } },
+        { sprite: 'fx_explosionblue', animation: 'ground', offset: { x: 0, y: -11.25 } }
       ]
     })
   },

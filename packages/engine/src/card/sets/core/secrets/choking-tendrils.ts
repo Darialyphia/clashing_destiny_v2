@@ -28,7 +28,10 @@ export const chokingTendrils = defineSecretBlueprint({
   },
   fx: {
     trigger: secretSpriteFx({
-      applied: [{ sprite: 'fx_f4_shadownova', animation: 'default', reverse: true }],
+      applied: [
+        { sprite: 'fx_f4_shadownova', animation: 'default', reverse: true },
+        { type: 'light', color: '#ff00ff', duration: 1760 }
+      ],
       applyTo: (_game, _card, event) => [event.data.card]
     })
   },

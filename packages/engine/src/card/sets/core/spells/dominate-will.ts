@@ -41,11 +41,12 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f3_drainmorale', animation: 'default', offset: { x: 0, y: 90 } },
+        { sprite: 'fx_f3_drainmorale', animation: 'default', offset: { x: 0, y: 45 } },
+        { type: 'light', color: '#ff647f', duration: 1680 },
         {
           sprite: 'fx_roots',
           animation: 'default',
-          offset: { x: 0, y: -15 },
+          offset: { x: 0, y: -7.5 },
           tint: '#00c8ff',
           reverse: true
         }

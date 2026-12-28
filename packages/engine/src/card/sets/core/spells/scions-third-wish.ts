@@ -35,19 +35,20 @@ export const scionsThirdWish: SpellBlueprint = {
         {
           sprite: 'fx_f3_scionsthirdwish',
           animation: 'default',
-          offset: { x: 0, y: 90 }
+          offset: { x: 0, y: 45 }
         },
+        { type: 'light', color: '#ff9600', duration: 2480 },
         {
           sprite: 'fx_cleanse',
           animation: 'ripples',
-          offset: { x: 0, y: -45 },
+          offset: { x: 0, y: -22.5 },
           flipX: true,
           behind: true
         },
         {
           sprite: 'fx_cleanse',
           animation: 'ripples',
-          offset: { x: 0, y: -20 },
+          offset: { x: 0, y: -10 },
           behind: true
         }
       ],

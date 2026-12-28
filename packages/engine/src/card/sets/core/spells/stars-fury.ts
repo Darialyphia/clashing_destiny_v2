@@ -37,8 +37,8 @@ export const starsFury: SpellBlueprint = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f3_starsfury', animation: 'default', offset: { x: 0, y: 375 } },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -45 } }
+        { sprite: 'fx_f3_starsfury', animation: 'default', offset: { x: 0, y: 187.5 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -22.5 } }
       ],
       applyTo: (_game, card) => getSpacesToFill(card)
     })

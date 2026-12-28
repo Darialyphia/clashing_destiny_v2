@@ -31,8 +31,9 @@ export const eightGates: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f2_eightgates_bluelotus',
           animation: 'default',
-          offset: { x: 0, y: 90 }
-        }
+          offset: { x: 0, y: 45 }
+        },
+        { type: 'light', color: '#ff003c', duration: 2800 }
       ]
     })
   },

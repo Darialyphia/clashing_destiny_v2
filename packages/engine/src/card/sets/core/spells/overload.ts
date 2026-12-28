@@ -40,7 +40,7 @@ export const overload: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f5_bbs_overload', animation: 'default', offset: { x: 0, y: 50 } }
+        { sprite: 'fx_f5_bbs_overload', animation: 'default', offset: { x: 0, y: 25 } }
       ]
     })
   },

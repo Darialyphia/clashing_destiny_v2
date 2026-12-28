@@ -31,10 +31,13 @@ export const decimate: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f1_decimate', animation: 'default' }],
+      cast: [
+        { sprite: 'fx_f1_decimate', animation: 'default' },
+        { type: 'light', color: '#ffa03c', duration: 1520 }
+      ],
       applied: [
-        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 170 } },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -65 } },
+        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 85 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -32.5 } },
         { sprite: 'fx_f1_decimate', animation: 'default' }
       ],
       applyTo: game => getMinionsOnBattlefields(game).filter(isDoomed)

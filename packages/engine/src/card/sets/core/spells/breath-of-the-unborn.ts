@@ -46,12 +46,15 @@ export const breathOfTheUnborn: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f4_darkfiresacrifice', animation: 'default', reverse: true }],
+      cast: [
+        { sprite: 'fx_f4_darkfiresacrifice', animation: 'default', reverse: true },
+        { type: 'light', color: '#ff00ff', duration: 2000 }
+      ],
       applied: [
         {
           sprite: 'fx_f4_nethersummoning',
           animation: 'default',
-          offset: { x: 0, y: 70 }
+          offset: { x: 0, y: 35 }
         }
       ],
       castAt: chosenBattlefield,

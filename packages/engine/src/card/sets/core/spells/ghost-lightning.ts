@@ -1,5 +1,6 @@
 import dedent from 'dedent';
 import type { Game } from '../../../../game/game';
+import type { VFXSequence } from '../../../../game/systems/vfx.system';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import type { AnyCard } from '../../../entities/card.entity';
 import { anywhereTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
@@ -20,6 +21,38 @@ const getVictims = (game: Game, card: AnyCard) =>
     .getAllCardsInPlay()
     .filter(c => isMinion(c) && c.isEnemy(card) && c.isOnBattlefield) as MinionCard[];
 
+const playPlasma = spriteFx({
+  cast: [
+    {
+      sprite: 'fx_redplasma_vertical',
+      animation: 'default',
+      offset: { x: 7.5, y: 10 },
+      rotation: 65
+    },
+    { type: 'light', color: '#ffffff', duration: 750, radius: 25 },
+    {
+      sprite: 'fx_redplasma_vertical',
+      animation: 'default',
+      offset: { x: -7.5, y: -20 },
+      rotation: -130
+    }
+  ],
+  applied: [{ sprite: 'fx_redplasma_vertical', animation: 'default' }],
+  applyTo: (game, card) => getVictims(game, card)
+});
+
+/** The lightning jumps from one minion to the next. */
+const getChain = (victims: MinionCard[]): VFXSequence =>
+  victims.slice(1).map((victim, index) => [
+    {
+      type: 'beam',
+      from: { card: victims[index]!.id },
+      to: { card: victim.id },
+      sprite: 'fx_redlightning',
+      animation: 'default'
+    }
+  ]);
+
 export const ghostLightning: SpellBlueprint = {
   id: 'ghostLightning',
   name: 'Ghost Lightning',
@@ -33,24 +66,10 @@ export const ghostLightning: SpellBlueprint = {
     play: 'sfx_spell_ghostlightning'
   },
   fx: {
-    play: spriteFx({
-      cast: [
-        {
-          sprite: 'fx_redplasma_vertical',
-          animation: 'default',
-          offset: { x: 15, y: 20 },
-          rotation: 65
-        },
-        {
-          sprite: 'fx_redplasma_vertical',
-          animation: 'default',
-          offset: { x: -15, y: -40 },
-          rotation: -130
-        }
-      ],
-      applied: [{ sprite: 'fx_redplasma_vertical', animation: 'default' }],
-      applyTo: (game, card) => getVictims(game, card)
-    })
+    play: (game, card, targets) => [
+      ...playPlasma(game, card, targets),
+      ...getChain(getVictims(game, card))
+    ]
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

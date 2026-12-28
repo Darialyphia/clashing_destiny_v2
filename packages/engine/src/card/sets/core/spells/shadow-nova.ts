@@ -54,7 +54,10 @@ export const shadowNova: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f4_shadownova', animation: 'default' }],
+      cast: [
+        { sprite: 'fx_f4_shadownova', animation: 'default' },
+        { type: 'light', color: '#ff00ff', duration: 1760 }
+      ],
       castAt: chosenBattlefield
     })
   },

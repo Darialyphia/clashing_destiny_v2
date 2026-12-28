@@ -93,8 +93,9 @@ export const flashReincarnation: SpellBlueprint = {
         {
           sprite: 'fx_f5_flashreincarnation',
           animation: 'default',
-          offset: { x: 0, y: 90 }
-        }
+          offset: { x: 0, y: 45 }
+        },
+        { type: 'light', color: '#00ff7f', duration: 1920 }
       ]
     })
   },

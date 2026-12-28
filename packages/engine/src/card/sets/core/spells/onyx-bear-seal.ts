@@ -30,9 +30,9 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_redplasma_vertical', animation: 'default' },
-        { sprite: 'fx_f2_onyxbearseal', animation: 'default', offset: { x: 0, y: 100 } },
+        { sprite: 'fx_f2_onyxbearseal', animation: 'default', offset: { x: 0, y: 50 } },
         { sprite: 'fx_explosionyellowelectrical', animation: 'default' },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -45 } }
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -22.5 } }
       ]
     })
   },

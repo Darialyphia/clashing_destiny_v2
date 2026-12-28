@@ -122,9 +122,10 @@ export const graspOfAgony: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f4_nethersummoning',
           animation: 'default',
-          offset: { x: 0, y: 70 }
+          offset: { x: 0, y: 35 }
         },
-        { sprite: 'fx_f4_curseofagony', animation: 'default', offset: { x: 0, y: 50 } }
+        { type: 'light', color: '#e100ff', duration: 3120 },
+        { sprite: 'fx_f4_curseofagony', animation: 'default', offset: { x: 0, y: 25 } }
       ]
     })
   },

@@ -55,7 +55,7 @@ export const magnetize: SpellBlueprint = {
         {
           sprite: 'fx_martyrdom',
           animation: 'default',
-          offset: { x: 0, y: 25 },
+          offset: { x: 0, y: 12.5 },
           additive: true
         },
         { sprite: 'fx_buff', animation: 'default' }

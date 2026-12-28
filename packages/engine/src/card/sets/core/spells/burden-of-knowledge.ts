@@ -98,7 +98,7 @@ export const burdenOfKnowledge: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_impact',
           animation: 'impactbluemedium',
-          offset: { x: 0, y: 20 },
+          offset: { x: 0, y: 10 },
           rotation: 90
         }
       ]

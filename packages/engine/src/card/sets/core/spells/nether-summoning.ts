@@ -88,7 +88,10 @@ export const netherSummoning: SpellBlueprint<MinionCard> = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f4_soulshatterpact', animation: 'default' }],
+      cast: [
+        { sprite: 'fx_f4_soulshatterpact', animation: 'default' },
+        { type: 'light', color: '#e100ff', duration: 1680 }
+      ],
       applied: [
         {
           sprite: 'fx_teleportpurpleorb',
@@ -99,7 +102,7 @@ export const netherSummoning: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f4_nethersummoning',
           animation: 'default',
-          offset: { x: 0, y: 70 }
+          offset: { x: 0, y: 35 }
         }
       ]
     })

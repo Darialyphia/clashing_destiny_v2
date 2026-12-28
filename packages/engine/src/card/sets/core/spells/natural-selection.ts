@@ -73,7 +73,7 @@ export const naturalSelection: SpellBlueprint = {
         {
           sprite: 'fx_f5_naturalselection',
           animation: 'default',
-          offset: { x: 0, y: 75 }
+          offset: { x: 0, y: 37.5 }
         }
       ],
       castAt: chosenBattlefield

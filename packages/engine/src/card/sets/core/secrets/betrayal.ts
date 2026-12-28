@@ -53,9 +53,10 @@ export const betrayal = defineSecretBlueprint({
         {
           sprite: 'fx_f4_nethersummoning',
           animation: 'default',
-          offset: { x: 0, y: 25 }
+          offset: { x: 0, y: 12.5 }
         },
-        { sprite: 'fx_f4_darkseed', animation: 'default', offset: { x: 0, y: 75 } }
+        { type: 'light', color: '#ff00ff', duration: 3120 },
+        { sprite: 'fx_f4_darkseed', animation: 'default', offset: { x: 0, y: 37.5 } }
       ],
       castAt: (_game, _card, event) => event.data.attacker
     })

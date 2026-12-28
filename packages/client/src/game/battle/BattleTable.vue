@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AimArrows from './AimArrows.vue';
 import BoardSideFloor from './BoardSideFloor.vue';
+import BattleLights from './BattleLights.vue';
 import BattleParticles from './BattleParticles.vue';
 import BattleVfx from './BattleVfx.vue';
 import BoardSpace from './BoardSpace.vue';
@@ -250,6 +251,7 @@ const isDark = (side: BattleSide) =>
         </div>
         <BattleVfx :scale="size.card" />
       </div>
+      <BattleLights :scale="size.card" />
     </div>
 
     <aside class="rail is-left">

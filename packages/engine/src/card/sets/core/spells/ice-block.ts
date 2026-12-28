@@ -62,7 +62,7 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_teleportblueorb',
           animation: 'default',
-          offset: { x: 0, y: -25 },
+          offset: { x: 0, y: -12.5 },
           flipY: true
         }
       ]

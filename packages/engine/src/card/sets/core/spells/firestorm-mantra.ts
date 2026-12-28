@@ -24,19 +24,20 @@ export const firestormMantra: SpellBlueprint<LocationCard> = {
         {
           sprite: 'fx_flamesphere',
           animation: 'default',
-          offset: { x: 0, y: 15 },
+          offset: { x: 0, y: 7.5 },
           tint: '#ff643c'
         },
+        { type: 'light', color: '#ff0001', duration: 3280 },
         {
           sprite: 'fx_f2_spiraltechnique02',
           animation: 'default',
-          offset: { x: 0, y: 50 },
+          offset: { x: 0, y: 25 },
           reverse: true
         },
         {
           sprite: 'fx_ringswirl',
           animation: 'default',
-          offset: { x: 0, y: 15 },
+          offset: { x: 0, y: 7.5 },
           tint: '#ffc832'
         }
       ]

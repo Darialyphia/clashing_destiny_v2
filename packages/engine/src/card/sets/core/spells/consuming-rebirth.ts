@@ -76,7 +76,7 @@ export const consumingRebirth: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f4_consumingrebirth',
           animation: 'default',
-          offset: { x: 0, y: 15 }
+          offset: { x: 0, y: 7.5 }
         }
       ]
     })

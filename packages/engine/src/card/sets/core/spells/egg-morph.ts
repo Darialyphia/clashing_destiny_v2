@@ -60,12 +60,13 @@ export const eggMorph: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f5_earthsphere', animation: 'default', offset: { x: 0, y: -35 } },
-        { sprite: 'fx_heal', animation: 'default', offset: { x: -10, y: 40 } },
+        { sprite: 'fx_f5_earthsphere', animation: 'default', offset: { x: 0, y: -17.5 } },
+        { type: 'light', color: '#00ff7f', duration: 2480 },
+        { sprite: 'fx_heal', animation: 'default', offset: { x: -5, y: 20 } },
         {
           sprite: 'fx_heal',
           animation: 'default',
-          offset: { x: 10, y: 25 },
+          offset: { x: 5, y: 12.5 },
           flipX: true
         }
       ]

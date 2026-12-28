@@ -100,12 +100,13 @@ export const lastingJudgment: SpellBlueprint = {
         {
           sprite: 'fx_f1_lasting_judgment',
           animation: 'default',
-          offset: { x: 0, y: 120 }
+          offset: { x: 0, y: 60 }
         },
+        { type: 'light', color: '#ffa03c', duration: 1920 },
         {
           sprite: 'fx_martyrdom',
           animation: 'default',
-          offset: { x: 0, y: 22.5 },
+          offset: { x: 0, y: 11.25 },
           additive: true
         }
       ],

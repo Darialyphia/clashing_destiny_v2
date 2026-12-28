@@ -35,7 +35,7 @@ export const polarity = defineSecretBlueprint({
     trigger: secretSpriteFx({
       applied: [
         { sprite: 'fx_swirl', animation: 'swirlloop' },
-        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -40 } }
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -20 } }
       ],
       applyTo: (_game, _card, event) => [event.data.attacker, event.data.target]
     })

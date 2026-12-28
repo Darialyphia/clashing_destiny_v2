@@ -27,15 +27,23 @@ export const timeMaelstrom: SpellBlueprint = {
     play: spriteFx({
       cast: [
         {
+          type: 'distortion',
+          shape: 'vortex',
+          radius: 62.5,
+          duration: 2000,
+          color: '#ff9600',
+          offset: { x: 0, y: 40 }
+        },
+        {
           sprite: 'f3_fx_entropicdecay',
           animation: 'default',
-          offset: { x: 0, y: 90 },
+          offset: { x: 0, y: 45 },
           reverse: true
         },
         {
           sprite: 'fx_f5_earthsphere_orange',
           animation: 'default',
-          offset: { x: 0, y: 45 }
+          offset: { x: 0, y: 22.5 }
         }
       ]
     })

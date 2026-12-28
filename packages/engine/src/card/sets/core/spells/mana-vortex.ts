@@ -29,14 +29,14 @@ export const manaVortex: SpellBlueprint = {
         {
           sprite: 'fx_impactred',
           animation: 'impactredbig',
-          offset: { x: 0, y: 70 },
+          offset: { x: 0, y: 35 },
           rotation: -90
         },
-        { sprite: 'fx_f2_manavortex', animation: 'default', offset: { x: 0, y: 90 } },
+        { sprite: 'fx_f2_manavortex', animation: 'default', offset: { x: 0, y: 45 } },
         {
           sprite: 'fx_smoke',
           animation: 'explosiondarkplume',
-          offset: { x: 5, y: -50 },
+          offset: { x: 2.5, y: -25 },
           rotation: 15
         }
       ]

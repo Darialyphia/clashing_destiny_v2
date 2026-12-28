@@ -37,11 +37,11 @@ export const razorskin: SpellBlueprint = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_roots', animation: 'default', offset: { x: 0, y: -30 } },
+        { sprite: 'fx_roots', animation: 'default', offset: { x: 0, y: -15 } },
         {
           sprite: 'fx_lightninghitgreen',
           animation: 'default',
-          offset: { x: 0, y: 30 },
+          offset: { x: 0, y: 15 },
           reverse: true
         }
       ],

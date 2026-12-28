@@ -22,7 +22,10 @@ export const mindSteal = defineSecretBlueprint({
   },
   fx: {
     trigger: secretSpriteFx({
-      cast: [{ sprite: 'fx_f5_mindsteal', animation: 'default', offset: { x: 0, y: 90 } }]
+      cast: [
+        { sprite: 'fx_f5_mindsteal', animation: 'default', offset: { x: 0, y: 45 } },
+        { type: 'light', color: '#00ff7f', duration: 2240 }
+      ]
     })
   },
   kind: CARD_KINDS.SECRET,

@@ -48,8 +48,9 @@ export const darkTransformation: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f4_darkfiretransformation',
           animation: 'default',
-          offset: { x: 0, y: 40 }
-        }
+          offset: { x: 0, y: 20 }
+        },
+        { type: 'light', color: '#e100ff', duration: 2080 }
       ]
     })
   },

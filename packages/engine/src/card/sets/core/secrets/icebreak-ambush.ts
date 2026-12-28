@@ -38,10 +38,11 @@ export const icebreakAmbush = defineSecretBlueprint({
         {
           sprite: 'fx_frozen',
           animation: 'default',
-          offset: { x: 0, y: -25 },
+          offset: { x: 0, y: -12.5 },
           reverse: true
         },
-        { sprite: 'fx_f6_mesmerize', animation: 'default' }
+        { sprite: 'fx_f6_mesmerize', animation: 'default' },
+        { type: 'light', color: '#ffffff', duration: 2160 }
       ]
     })
   },

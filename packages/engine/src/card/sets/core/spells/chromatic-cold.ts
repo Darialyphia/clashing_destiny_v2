@@ -42,10 +42,11 @@ export const chromaticCold: SpellBlueprint = {
         {
           sprite: 'fx_crossslash_x',
           animation: 'default',
-          offset: { x: 0, y: 25 },
+          offset: { x: 0, y: 12.5 },
           tint: '#c819e6'
         },
-        { sprite: 'fx_f6_chromaticcold', animation: 'default', offset: { x: 0, y: 70 } }
+        { type: 'light', color: '#3cffff', duration: 1840 },
+        { sprite: 'fx_f6_chromaticcold', animation: 'default', offset: { x: 0, y: 35 } }
       ]
     })
   },

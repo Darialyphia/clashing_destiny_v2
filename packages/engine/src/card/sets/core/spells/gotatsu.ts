@@ -48,9 +48,10 @@ export const gotatsu: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_fireslash',
           animation: 'default',
-          offset: { x: -15, y: 0 },
+          offset: { x: -7.5, y: 0 },
           rotation: -90
-        }
+        },
+        { type: 'light', color: '#ff003c', duration: 1040 }
       ]
     })
   },

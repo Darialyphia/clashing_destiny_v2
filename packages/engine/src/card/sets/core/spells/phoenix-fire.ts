@@ -42,7 +42,8 @@ export const phoenixFire: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       applied: [
-        { sprite: 'fx_f2_phoenixfire', animation: 'default', offset: { x: 0, y: 45 } },
+        { sprite: 'fx_f2_phoenixfire', animation: 'default', offset: { x: 0, y: 22.5 } },
+        { type: 'light', color: '#ff003c', duration: 1500 },
         { sprite: 'fx_firetornado', animation: 'default' }
       ]
     })

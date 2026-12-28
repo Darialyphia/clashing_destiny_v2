@@ -79,6 +79,15 @@ export const voidSteal: SpellBlueprint = {
   },
   fx: {
     play: spriteFx({
+      cast: [
+        {
+          type: 'distortion',
+          shape: 'vortex',
+          radius: 50,
+          duration: 1000,
+          color: '#ff64ff'
+        }
+      ],
       applied: [{ sprite: 'fx_f4_voidpulse', animation: 'default', reverse: true }],
       applyTo: (_game, card, { spaces: [space] }) =>
         space

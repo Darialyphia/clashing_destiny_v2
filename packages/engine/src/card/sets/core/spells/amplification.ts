@@ -43,7 +43,7 @@ export const amplification: SpellBlueprint<MinionCard> = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f5_amplification', animation: 'default', offset: { x: 0, y: 90 } },
+        { sprite: 'fx_f5_amplification', animation: 'default', offset: { x: 0, y: 45 } },
         { sprite: 'fx_heal', animation: 'default', flipX: true }
       ]
     })

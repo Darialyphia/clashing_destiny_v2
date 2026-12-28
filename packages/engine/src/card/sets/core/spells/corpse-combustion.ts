@@ -42,7 +42,7 @@ export const corpseCombustion: SpellBlueprint = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f3_cosmicflesh', animation: 'default', offset: { x: 0, y: 90 } }
+        { sprite: 'fx_f3_cosmicflesh', animation: 'default', offset: { x: 0, y: 45 } }
       ],
       castAt: chosenBattlefield
     })

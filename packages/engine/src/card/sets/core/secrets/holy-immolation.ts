@@ -30,14 +30,19 @@ export const holyImmolation = defineSecretBlueprint({
   fx: {
     trigger: secretSpriteFx({
       cast: [
-        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 170 } },
+        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 85 } },
         {
           sprite: 'fx_vortexswirl',
           animation: 'default',
-          offset: { x: 0, y: 15 },
+          offset: { x: 0, y: 7.5 },
           tint: '#ffc800'
         },
-        { sprite: 'fx_f1_inmolation', animation: 'default', offset: { x: -5, y: -25 } }
+        { type: 'light', color: '#ffc800', duration: 3200 },
+        {
+          sprite: 'fx_f1_inmolation',
+          animation: 'default',
+          offset: { x: -2.5, y: -12.5 }
+        }
       ],
       castAt: (_game, _card, event) => event.data.target
     })

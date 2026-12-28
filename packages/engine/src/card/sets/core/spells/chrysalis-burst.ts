@@ -39,20 +39,15 @@ export const chrysalisBurst: SpellBlueprint = {
   fx: {
     play: spriteFx({
       cast: [
-        { sprite: 'fx_f5_amplification', animation: 'default', offset: { x: 0, y: 90 } },
+        { sprite: 'fx_f5_amplification', animation: 'default', offset: { x: 0, y: 45 } },
         {
           sprite: 'fx_roots',
           animation: 'default',
-          offset: { x: -50, y: 55 },
+          offset: { x: -25, y: 27.5 },
           flipX: true
         },
-        { sprite: 'fx_roots', animation: 'default', offset: { x: 50, y: 45 } },
-        {
-          sprite: 'fx_roots',
-          animation: 'default',
-          offset: { x: 10, y: 0 },
-          flipX: true
-        }
+        { sprite: 'fx_roots', animation: 'default', offset: { x: 25, y: 22.5 } },
+        { sprite: 'fx_roots', animation: 'default', offset: { x: 5, y: 0 }, flipX: true }
       ]
     })
   },

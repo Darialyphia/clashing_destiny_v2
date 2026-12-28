@@ -95,6 +95,7 @@ export const accumulonimbus: SpellBlueprint = {
       cast: [
         { sprite: 'fx_f3_sandportal', animation: 'default', reverse: true },
         { sprite: 'fx_tornadoswirl', animation: 'default', tint: '#c8961e' },
+        { type: 'light', color: '#ff9600', duration: 2800 },
         { sprite: 'fx_ringswirl', animation: 'default', flipY: true }
       ]
     })

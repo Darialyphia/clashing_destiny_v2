@@ -45,10 +45,10 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_f2_innerfocus',
           animation: 'default',
-          offset: { x: 0, y: 50 },
+          offset: { x: 0, y: 25 },
           reverse: true
         },
-        { sprite: 'fx_f2_manavortex', animation: 'default', offset: { x: 5, y: 50 } }
+        { sprite: 'fx_f2_manavortex', animation: 'default', offset: { x: 2.5, y: 25 } }
       ]
     })
   },

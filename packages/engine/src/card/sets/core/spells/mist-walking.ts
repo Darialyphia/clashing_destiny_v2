@@ -30,11 +30,11 @@ export const mistWalking: SpellBlueprint<MinionCard> = {
         {
           sprite: 'fx_smoke',
           animation: 'explosiondarkplume',
-          offset: { x: 10, y: -50 },
+          offset: { x: 5, y: -25 },
           rotation: 15
         },
-        { sprite: 'fx_f2_teleport', animation: 'default', offset: { x: -10, y: 20 } },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -60 } }
+        { sprite: 'fx_f2_teleport', animation: 'default', offset: { x: -5, y: 10 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -30 } }
       ]
     })
   },

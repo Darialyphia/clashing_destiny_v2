@@ -35,15 +35,16 @@ export const plasmaStorm: SpellBlueprint = {
         {
           sprite: 'fx_f5_kinectequilibrium',
           animation: 'default',
-          offset: { x: 0, y: 350 }
-        }
+          offset: { x: 0, y: 175 }
+        },
+        { type: 'light', color: '#00ff7d', duration: 1680 }
       ],
       applied: [
-        { sprite: 'fx_f5_manaburn', animation: 'default', offset: { x: 0, y: 30 } },
+        { sprite: 'fx_f5_manaburn', animation: 'default', offset: { x: 0, y: 15 } },
         {
           sprite: 'fx_f3_blaststarfire',
           animation: 'default',
-          offset: { x: 0, y: 400 },
+          offset: { x: 0, y: 200 },
           rotation: -90
         },
         { sprite: 'fx_explosionblueelectrical', animation: 'default' }

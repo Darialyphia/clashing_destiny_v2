@@ -68,8 +68,9 @@ export const kineticEquilibrium: SpellBlueprint = {
         {
           sprite: 'fx_f5_kinectequilibrium',
           animation: 'default',
-          offset: { x: 0, y: 360 }
-        }
+          offset: { x: 0, y: 180 }
+        },
+        { type: 'light', color: '#00ff7f', duration: 1680 }
       ],
       castAt: chosenBattlefield
     })

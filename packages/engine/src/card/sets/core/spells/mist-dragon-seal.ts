@@ -39,13 +39,9 @@ export const mistDragonSeal: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_blueplasma_vertical', animation: 'default' },
-        {
-          sprite: 'fx_f2_mistdragonseal',
-          animation: 'default',
-          offset: { x: 0, y: 100 }
-        },
+        { sprite: 'fx_f2_mistdragonseal', animation: 'default', offset: { x: 0, y: 50 } },
         { sprite: 'fx_explosionblueelectrical', animation: 'default', flipX: true },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -45 } }
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -22.5 } }
       ]
     })
   },

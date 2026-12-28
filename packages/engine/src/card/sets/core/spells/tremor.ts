@@ -109,7 +109,8 @@ export const tremor: SpellBlueprint = {
     play: spriteFx({
       cast: [
         { sprite: 'fx_f5_tremor', animation: 'default' },
-        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -50 } }
+        { type: 'light', color: '#00ff7f', duration: 2560 },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -25 } }
       ],
       castAt: chosenBattlefield
     })

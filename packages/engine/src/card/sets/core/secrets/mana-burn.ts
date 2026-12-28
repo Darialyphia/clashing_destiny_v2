@@ -31,7 +31,10 @@ export const manaBurn = defineSecretBlueprint({
   },
   fx: {
     trigger: secretSpriteFx({
-      cast: [{ sprite: 'fx_f5_manaburn', animation: 'default', offset: { x: 0, y: 30 } }],
+      cast: [
+        { sprite: 'fx_f5_manaburn', animation: 'default', offset: { x: 0, y: 15 } },
+        { type: 'light', color: '#00ff7f', duration: 1920 }
+      ],
       castAt: (_game, _card, event) => event.data.card
     })
   },

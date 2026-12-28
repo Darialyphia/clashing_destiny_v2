@@ -38,7 +38,16 @@ export const divineSpark: SpellBlueprint<MinionCard> = {
   },
   fx: {
     play: spriteFx({
-      cast: [{ sprite: 'fx_f5_earthsphere_orange', animation: 'default', reverse: true }]
+      cast: [
+        { sprite: 'fx_f5_earthsphere_orange', animation: 'default', reverse: true },
+        {
+          type: 'distortion',
+          shape: 'vortex',
+          radius: 75,
+          duration: 1500,
+          color: '#ff9600'
+        }
+      ]
     })
   },
   kind: CARD_KINDS.SPELL,

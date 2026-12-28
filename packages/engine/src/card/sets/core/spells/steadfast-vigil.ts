@@ -32,7 +32,8 @@ export const steadfastVigil: SpellBlueprint<MinionCard> = {
     play: spriteFx({
       applied: [
         { sprite: 'fx_f1_hallowedground', animation: 'default' },
-        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: 15 } },
+        { type: 'light', color: '#7dd7ff', duration: 1250 },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: 7.5 } },
         { sprite: 'fx_f1_truestrike', animation: 'default' }
       ]
     })
