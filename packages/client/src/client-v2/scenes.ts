@@ -12,6 +12,10 @@ import songhaiBack from '@/assets/backgrounds/scene/flamewind_monastery/back.web
 import songhaiClouds from '@/assets/backgrounds/scene/flamewind_monastery/clouds.webp';
 import songhaiFront from '@/assets/backgrounds/scene/flamewind_monastery/front.webp';
 import songhaiMonastery from '@/assets/backgrounds/scene/flamewind_monastery/middle.webp';
+import sentinelBack from '@/assets/backgrounds/scene/sleeping-sentinel/back.webp';
+import sentinelClouds from '@/assets/backgrounds/scene/sleeping-sentinel/clouds.webp';
+import sentinelFront from '@/assets/backgrounds/scene/sleeping-sentinel/front.webp';
+import sentinelHead from '@/assets/backgrounds/scene/sleeping-sentinel/middle.webp';
 
 export type SceneLayer = {
   image: string;
@@ -86,6 +90,22 @@ export const SCENES = {
     particles: {
       colors: ['#f8c7d2', '#ec82b0', '#c9457f', '#ffe9dc'],
       motion: 'fall'
+    }
+  },
+  'sleeping-sentinel': {
+    name: 'Sleeping Sentinel',
+    color: '#d98a4a',
+    behindChampion: [
+      { image: sentinelBack, depth: 0.35, pan: 6 },
+      { image: sentinelClouds, depth: 0.45, pan: 10, motion: 'float' },
+      { image: sentinelHead, depth: 0.55, pan: 13 },
+      { image: sentinelFront, ...GROUND }
+    ],
+    inFrontOfChampion: [],
+    light: 'rays',
+    particles: {
+      colors: ['#ffe2a8', '#f5b45c', '#d98a4a', '#fff3d6'],
+      motion: 'rise'
     }
   }
 } satisfies Record<string, Scene>;

@@ -9,6 +9,7 @@ import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
 import { EmpoweredModifier } from '../../src/modifier/modifiers/empowered.modifier';
 import { OnEnterModifier } from '../../src/modifier/modifiers/on-enter.modifier';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
+import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion, makeTestSecret } from '../helpers/test-cards';
 import {
@@ -948,29 +949,31 @@ describe('Neutral minions', () => {
   });
 
   describe('Bastion', () => {
-    it('exhausts the minions of both players as they enter, while at a battlefield', async () => {
+    it('stuns the minions of both players as they enter, while at a battlefield', async () => {
       const session = await start();
       const bastion = await addMinion(session, p1, 'bastion', 'base', 0);
       await moveMinion(session, bastion, LEFT, 0);
-      expect(bastion.isExhausted).toBe(false);
+      expect(bastion.modifiers.has(StunnedModifier)).toBe(false);
 
       const ally = await playMinion(session, p1, filler.id, 1);
       const enemy = await playMinion(session, p2, filler.id, 1);
 
-      expect(ally.isExhausted).toBe(true);
-      expect(enemy.isExhausted).toBe(true);
+      for (const minion of [ally, enemy]) {
+        expect(minion.modifiers.get(StunnedModifier)?.stacks).toBe(2);
+        expect(minion.isExhausted).toBe(false);
+      }
 
       await passToNextTurn(session);
-      expect(enemy.isExhausted).toBe(false);
+      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
     });
 
-    it('does nothing in the base, where it enters ready', async () => {
+    it('does nothing in the base, and does not stun itself', async () => {
       const session = await start();
       const bastion = await playMinion(session, p1, 'bastion', 0);
       const enemy = await playMinion(session, p2, filler.id, 1);
 
-      expect(bastion.isExhausted).toBe(false);
-      expect(enemy.isExhausted).toBe(false);
+      expect(bastion.modifiers.has(StunnedModifier)).toBe(false);
+      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
     });
 
     it('stops when it leaves the battlefield', async () => {
@@ -981,7 +984,7 @@ describe('Neutral minions', () => {
 
       const enemy = await playMinion(session, p2, filler.id, 1);
 
-      expect(enemy.isExhausted).toBe(false);
+      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
     });
   });
 
