@@ -23,6 +23,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   INFLUENCE_GAINED: 1
@@ -118,6 +119,20 @@ export const beamShock: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/beam-shock'),
   sounds: {
     play: 'sfx_neutral_alcuinloremaster_attack_impact'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -70 } },
+        {
+          sprite: 'fx_f1_casterprojectile',
+          animation: 'f1casterprojectile',
+          offset: { x: 0, y: 60 },
+          rotation: -90
+        },
+        { sprite: 'fx_impact', animation: 'impactorangebig', rotation: 90 }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -21,6 +21,7 @@ import {
   isLastTurn
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 1, atk: 1, hp: 1 }
@@ -44,6 +45,15 @@ export const wintersWake: SpellBlueprint = {
   art: defaultCardArt('spells/winters-wake'),
   sounds: {
     play: 'sfx_spell_kineticequilibrium'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'f6_fx_winterswake', animation: 'default', offset: { x: 0, y: 150 } }
+      ],
+      applied: [{ sprite: 'fx_teleportblueorb', animation: 'default' }],
+      applyTo: (_game, card) => getWalls(card)
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

@@ -11,6 +11,7 @@ import {
   evaluateReady,
   isThreatenedOnBattlefield
 } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 // none when the minion cannot move there (Rooted...) or when the base is full
 const getBaseSpace = (minion: MinionCard) =>
@@ -29,6 +30,21 @@ export const astralPhasing = defineSecretBlueprint({
   art: defaultCardArt('secrets/astral-phasing'),
   sounds: {
     play: 'sfx_unit_run_magical_4'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      applied: [
+        { sprite: 'fx_plasma', animation: 'blueplasma', flipX: true },
+        {
+          sprite: 'fx_martyrdom',
+          animation: 'default',
+          offset: { x: 0, y: 22.5 },
+          additive: true
+        },
+        { sprite: 'fx_plasma', animation: 'blueplasma', offset: { x: 0.1, y: 11.25 } }
+      ],
+      applyTo: (_game, _card, event) => [event.data.target]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

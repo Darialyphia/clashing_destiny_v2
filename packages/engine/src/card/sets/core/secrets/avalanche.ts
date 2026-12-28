@@ -15,6 +15,7 @@ import {
   evaluateStun,
   type BattlefieldZone
 } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -37,6 +38,21 @@ export const avalanche = defineSecretBlueprint({
   art: defaultCardArt('secrets/avalanche'),
   sounds: {
     play: 'sfx_neutral_crossbones_hit'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        { sprite: 'fx_f6_cryogenesis', animation: 'default', offset: { x: 0, y: 200 } }
+      ],
+      applied: [
+        {
+          sprite: 'fx_f5_earthsphere_blue',
+          animation: 'default',
+          offset: { x: 0, y: -40 }
+        }
+      ],
+      applyTo: (_game, card) => getMinionsHere(card, card.location as BattlefieldZone)
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,

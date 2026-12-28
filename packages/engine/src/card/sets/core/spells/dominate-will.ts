@@ -6,6 +6,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { AnyCard } from '../../../entities/card.entity';
 import { takeControl } from '../../../card-actions-utils';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   INFLUENCE_LOST: 2
@@ -36,6 +37,20 @@ export const dominateWill: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/dominate-will'),
   sounds: {
     play: 'sfx_spell_voidpulse'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f3_drainmorale', animation: 'default', offset: { x: 0, y: 90 } },
+        {
+          sprite: 'fx_roots',
+          animation: 'default',
+          offset: { x: 0, y: -15 },
+          tint: '#00c8ff',
+          reverse: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

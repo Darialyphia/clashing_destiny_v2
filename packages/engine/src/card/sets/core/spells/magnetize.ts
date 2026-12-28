@@ -13,6 +13,7 @@ import {
   type BattlefieldZone
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MAX_INFLUENCE: 2
@@ -46,6 +47,21 @@ export const magnetize: SpellBlueprint = {
   art: defaultCardArt('spells/magnetize'),
   sounds: {
     play: 'sfx_spell_naturalselection'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_bladestorm', animation: 'default' },
+        {
+          sprite: 'fx_martyrdom',
+          animation: 'default',
+          offset: { x: 0, y: 25 },
+          additive: true
+        },
+        { sprite: 'fx_buff', animation: 'default' }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

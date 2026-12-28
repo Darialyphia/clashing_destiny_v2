@@ -23,6 +23,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 // the ones holding the battlefield: Structures (Eggs...) do not scare anyone
 const getReadyAllies = (card: AnyCard, zone: BattlefieldZone) =>
@@ -119,6 +120,18 @@ export const bellow: SpellBlueprint = {
   art: defaultCardArt('spells/bellow'),
   sounds: {
     play: 'sfx_neutral_windstopper_attack_impact'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f5_flashreincarnation',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -14,6 +14,7 @@ import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-
 import { pickTarget } from '../../../../ai/targeting';
 import { getHatchling, layEgg } from '../../../egg-utils';
 import { egg } from '../minions/egg';
+import { spriteFx } from '../../../sprite-fx';
 
 // an Egg with nothing to hatch into can be neither hatched nor turned into an Egg
 const isTarget = (minion: MinionCard) =>
@@ -55,6 +56,20 @@ export const eggMorph: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/eggmorph'),
   sounds: {
     play: 'sfx_spell_boneswarm'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f5_earthsphere', animation: 'default', offset: { x: 0, y: -35 } },
+        { sprite: 'fx_heal', animation: 'default', offset: { x: -10, y: 40 } },
+        {
+          sprite: 'fx_heal',
+          animation: 'default',
+          offset: { x: 10, y: 25 },
+          flipX: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

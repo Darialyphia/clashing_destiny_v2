@@ -23,6 +23,7 @@ import { AbilityDamage } from '../../../../utils/damage';
 import { AI_SCORE, stats } from '../../../../ai/ai-score';
 import { evaluateManaGained } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DISCOUNT: 2,
@@ -85,6 +86,17 @@ export const flashReincarnation: SpellBlueprint = {
   art: defaultCardArt('spells/flash-reincarnation'),
   sounds: {
     play: 'sfx_spell_flashreincarnation'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f5_flashreincarnation',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

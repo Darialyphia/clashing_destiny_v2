@@ -4,6 +4,7 @@ import { anywhereTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   LOYALTY: 2
@@ -21,6 +22,23 @@ export const timeMaelstrom: SpellBlueprint = {
   art: defaultCardArt('spells/time-maelstrom'),
   sounds: {
     play: 'sfx_spell_manavortex'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'f3_fx_entropicdecay',
+          animation: 'default',
+          offset: { x: 0, y: 90 },
+          reverse: true
+        },
+        {
+          sprite: 'fx_f5_earthsphere_orange',
+          animation: 'default',
+          offset: { x: 0, y: 45 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,

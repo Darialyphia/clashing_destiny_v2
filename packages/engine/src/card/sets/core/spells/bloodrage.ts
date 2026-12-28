@@ -21,6 +21,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const EFFECT = 'The next time I take damage this turn, ready me';
 
@@ -140,6 +141,25 @@ export const bloodrage: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/bloodrage'),
   sounds: {
     play: 'sfx_neutral_chaoselemental_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        {
+          sprite: 'fx_f5_flashreincarnation',
+          animation: 'default',
+          offset: { x: 0, y: 70 },
+          reverse: true
+        },
+        {
+          sprite: 'fx_f5_naturalselection',
+          animation: 'default',
+          offset: { x: 0, y: 70 },
+          tint: '#ff4b19',
+          reverse: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

@@ -16,6 +16,7 @@ import type { Player } from '../../../../player/player.entity';
 import { evaluateMinionSummoned } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 import { windDervish } from '../minions/wind-dervish';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   LOYALTY: 1
@@ -88,6 +89,15 @@ export const accumulonimbus: SpellBlueprint = {
   art: defaultCardArt('spells/accumulonimbus'),
   sounds: {
     play: 'sfx_spell_entropicdecay'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f3_sandportal', animation: 'default', reverse: true },
+        { sprite: 'fx_tornadoswirl', animation: 'default', tint: '#c8961e' },
+        { sprite: 'fx_ringswirl', animation: 'default', flipY: true }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

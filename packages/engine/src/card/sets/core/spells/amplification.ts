@@ -13,6 +13,7 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 2, hp: 3 }
@@ -38,6 +39,14 @@ export const amplification: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/amplification'),
   sounds: {
     play: 'sfx_spell_amplification'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f5_amplification', animation: 'default', offset: { x: 0, y: 90 } },
+        { sprite: 'fx_heal', animation: 'default', flipX: true }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

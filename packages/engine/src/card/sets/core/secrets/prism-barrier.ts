@@ -11,6 +11,7 @@ import {
   evaluateStatBuff,
   isThreatenedOnBattlefield
 } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 // what the AI considers the Shield worth on an ally that would survive the attack anyway
 const ESTIMATED_DAMAGE_PREVENTED = 2;
@@ -26,6 +27,12 @@ export const prismBarrier = defineSecretBlueprint({
   art: defaultCardArt('secrets/prism-barrier'),
   sounds: {
     play: 'sfx_spell_forcebarrier'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [{ sprite: 'fx_f1_aurynnexus', animation: 'default' }],
+      castAt: (_game, _card, event) => event.data.target
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

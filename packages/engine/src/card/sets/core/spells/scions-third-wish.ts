@@ -11,6 +11,7 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { FlankingModifier } from '../../../../modifier/modifiers/flanking.modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { FACTION_IDS } from '../../../factions/factions';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 3, hp: 3 }
@@ -27,6 +28,31 @@ export const scionsThirdWish: SpellBlueprint = {
   art: defaultCardArt('spells/scions-third-wish'),
   sounds: {
     play: 'sfx_spell_scionsfirstwish'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f3_scionsthirdwish',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        },
+        {
+          sprite: 'fx_cleanse',
+          animation: 'ripples',
+          offset: { x: 0, y: -45 },
+          flipX: true,
+          behind: true
+        },
+        {
+          sprite: 'fx_cleanse',
+          animation: 'ripples',
+          offset: { x: 0, y: -20 },
+          behind: true
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

@@ -10,6 +10,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 0, hp: 2 }
@@ -26,6 +27,15 @@ export const steadfastVigil: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/steadfast-vigil'),
   sounds: {
     play: 'sfx_spell_truestrike'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f1_hallowedground', animation: 'default' },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: 15 } },
+        { sprite: 'fx_f1_truestrike', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

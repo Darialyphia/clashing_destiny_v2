@@ -14,6 +14,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2
@@ -42,6 +43,23 @@ export const breathOfTheUnborn: SpellBlueprint = {
   art: defaultCardArt('spells/breath-of-the-unborn'),
   sounds: {
     play: 'sfx_spell_manavortex'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f4_darkfiresacrifice', animation: 'default', reverse: true }],
+      applied: [
+        {
+          sprite: 'fx_f4_nethersummoning',
+          animation: 'default',
+          offset: { x: 0, y: 70 }
+        }
+      ],
+      castAt: chosenBattlefield,
+      applyTo: (_game, card, { spaces: [space] }) =>
+        [card.player.opponent, card.player].flatMap(player =>
+          space ? getMinionsAt(player, space.position.zone as BattlefieldZone) : []
+        )
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

@@ -11,6 +11,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1,
@@ -28,6 +29,14 @@ export const trueStrike: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/true-strike'),
   sounds: {
     play: 'sfx_spell_truestrike'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f1_truestrike', animation: 'default', offset: { x: 0, y: 60 } },
+        { sprite: 'fx_energyhaloground', animation: 'default', offset: { x: 0, y: -60 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

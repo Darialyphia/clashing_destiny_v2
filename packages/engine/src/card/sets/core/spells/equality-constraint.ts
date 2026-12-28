@@ -14,6 +14,7 @@ import {
   type BattlefieldZone
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 /**
  * what a player has to move from their strongest battlefield to the other one to even them out
@@ -61,6 +62,38 @@ export const equalityConstraint: SpellBlueprint = {
   art: defaultCardArt('spells/equality-constraint'),
   sounds: {
     play: 'sfx_spell_divineblood'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_multislash_outro',
+          animation: 'default',
+          offset: { x: 30, y: -30 },
+          tint: '#ff7d32',
+          flipX: true,
+          flipY: true
+        },
+        {
+          sprite: 'fx_multislash_outro',
+          animation: 'default',
+          offset: { x: -30, y: 30 },
+          tint: '#327dff'
+        },
+        {
+          sprite: 'fx_impactblue',
+          animation: 'impactbluebig',
+          offset: { x: 35, y: -35 },
+          rotation: -90
+        },
+        {
+          sprite: 'fx_impact',
+          animation: 'impactorangebig',
+          offset: { x: -35, y: 15 },
+          rotation: 90
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

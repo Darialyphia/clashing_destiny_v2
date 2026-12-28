@@ -20,6 +20,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -60,6 +61,18 @@ export const kineticEquilibrium: SpellBlueprint = {
   art: defaultCardArt('spells/kinetic-equilibrium'),
   sounds: {
     play: 'sfx_spell_kineticequilibrium'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f5_kinectequilibrium',
+          animation: 'default',
+          offset: { x: 0, y: 360 }
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

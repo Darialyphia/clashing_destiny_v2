@@ -11,6 +11,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1,
@@ -58,6 +59,25 @@ export const crimsonCoil: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/crimson-coil'),
   sounds: {
     play: 'sfx_neutral_windstopper_attack_impact'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_firetornado', animation: 'default' },
+        {
+          sprite: 'fx_smoke',
+          animation: 'explosiondarkplume',
+          offset: { x: 0, y: -70 },
+          rotation: 15
+        },
+        {
+          sprite: 'fx_impactred',
+          animation: 'impactredmedium',
+          offset: { x: 0, y: -60 },
+          rotation: 90
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

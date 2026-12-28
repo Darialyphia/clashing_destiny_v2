@@ -9,6 +9,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 // the influence of the player casting it, where the enemy is
 const getDamage = (target: MinionCard) =>
@@ -37,6 +38,26 @@ export const sunstrike: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/sun-strike'),
   sounds: {
     play: 'sfx_f2_jadeogre_attack_impact'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_heavenlystrike',
+          animation: 'default',
+          offset: { x: 240, y: -30 },
+          rotation: 90
+        },
+        {
+          sprite: 'fx_heavenlystrike',
+          animation: 'default',
+          offset: { x: -240, y: -30 },
+          flipX: true,
+          rotation: -90
+        },
+        { sprite: 'fx_f1_decimate', animation: 'default', offset: { x: 0, y: -25 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

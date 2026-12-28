@@ -16,6 +16,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1
@@ -87,6 +88,24 @@ export const deathfireCrescendo: SpellBlueprint = {
   art: defaultCardArt('spells/deathfire-crescendo'),
   sounds: {
     play: 'sfx_spell_deathfirecrescendo'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_flamesphere', animation: 'default', tint: '#c80064' },
+        {
+          sprite: 'fx_f2_eightgates_purpleflame',
+          animation: 'default',
+          offset: { x: -5, y: 60 }
+        },
+        {
+          sprite: 'fx_f4_deathfire_crescendo',
+          animation: 'default',
+          offset: { x: 0, y: -25 }
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

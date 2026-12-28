@@ -22,6 +22,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2
@@ -103,6 +104,15 @@ export const tremor: SpellBlueprint = {
   art: defaultCardArt('spells/tremor'),
   sounds: {
     play: 'sfx_spell_disintegrate'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f5_tremor', animation: 'default' },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -50 } }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

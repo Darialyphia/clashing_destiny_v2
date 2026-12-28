@@ -71,18 +71,56 @@ interface AsepriteJson {
     format: string;
     size: { w: number; h: number };
     scale: string;
+    frameTags?: { name: string; from: number; to: number }[];
   };
 }
+
+type SpriteAnimations = Record<
+  string,
+  { startFrame: number; endFrame: number; frameDuration: number }
+>;
 
 export type SpriteData = {
   id: string;
   frameSize: { w: number; h: number };
   sheetSize: { w: number; h: number };
   frameDuration: number;
-  animations: Record<
-    string,
-    { startFrame: number; endFrame: number; frameDuration: number }
-  >;
+  /** where each frame is in the sheet: the ones of a packed sheet aren't in a row, and can have their own size */
+  frames: { x: number; y: number; w: number; h: number }[];
+  animations: SpriteAnimations;
+};
+
+/** Reads the names from the frames themselves ("attack-0" is of "attack"), for the sheets exported without tags. */
+const readAnimationsFromFilenames = (frames: AsepriteFrame[]) => {
+  const animations: SpriteAnimations = {};
+  let current: string | null = null;
+  frames.forEach((frame, index) => {
+    const name = frame.filename.match(/^(.+)-\d+$/)?.[1] ?? 'default';
+    if (name !== current) {
+      current = name;
+      animations[name] = {
+        startFrame: index,
+        endFrame: index,
+        frameDuration: frame.duration
+      };
+    }
+    animations[name].endFrame = index;
+  });
+  return animations;
+};
+
+const readAnimations = ({ frames, meta }: AsepriteJson): SpriteAnimations => {
+  if (!meta.frameTags?.length) return readAnimationsFromFilenames(frames);
+  return Object.fromEntries(
+    meta.frameTags.map(({ name, from, to }) => [
+      name,
+      {
+        startFrame: from,
+        endFrame: to,
+        frameDuration: frames[from].duration
+      }
+    ])
+  );
 };
 
 export const rawSprites = import.meta.glob('./**/*.json', {
@@ -94,47 +132,9 @@ for (const [path, data] of Object.entries(rawSprites)) {
   const json = data.default;
   const spriteId = cleanedPath;
 
-  const animations: Record<
-    string,
-    { startFrame: number; endFrame: number; frameDuration: number }
-  > = {};
-
-  let currentAnimName: string | null = null;
-  let currentAnimStart = 0;
-  let currentAnimFrameDuration = 0;
   if (!Array.isArray(json.frames)) {
     console.warn(`Sprite JSON file ${path} has no frames array.`);
-  } else {
-    json.frames?.forEach((frame, index) => {
-      // Parse animation name from filename (e.g. "attack-0" -> "attack")
-      // Assumes format "name-index"
-      const match = frame.filename.match(/^(.+)-\d+$/);
-      const animName = match ? match[1] : 'default';
-
-      if (animName !== currentAnimName) {
-        // Close previous animation
-        if (currentAnimName) {
-          animations[currentAnimName] = {
-            startFrame: currentAnimStart,
-            endFrame: index - 1,
-            frameDuration: currentAnimFrameDuration
-          };
-        }
-        // Start new animation
-        currentAnimName = animName;
-        currentAnimStart = index;
-        currentAnimFrameDuration = frame.duration;
-      }
-    });
-  }
-
-  // Close last animation
-  if (currentAnimName) {
-    animations[currentAnimName] = {
-      startFrame: currentAnimStart,
-      endFrame: json.frames.length - 1,
-      frameDuration: currentAnimFrameDuration
-    };
+    continue;
   }
 
   // Extract common data from the first frame
@@ -148,6 +148,7 @@ for (const [path, data] of Object.entries(rawSprites)) {
     },
     sheetSize: { w: json.meta.size.w, h: json.meta.size.h },
     frameDuration: firstFrame?.duration ?? 0,
-    animations
+    frames: json.frames.map(({ frame }) => frame),
+    animations: readAnimations(json)
   };
 }

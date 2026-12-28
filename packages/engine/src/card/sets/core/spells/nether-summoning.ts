@@ -18,6 +18,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   COST_INCREASE: 2
@@ -84,6 +85,24 @@ export const netherSummoning: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/nether-summoning'),
   sounds: {
     play: 'sfx_spell_nethersummoning'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f4_soulshatterpact', animation: 'default' }],
+      applied: [
+        {
+          sprite: 'fx_teleportpurpleorb',
+          animation: 'default',
+          flipY: true,
+          reverse: true
+        },
+        {
+          sprite: 'fx_f4_nethersummoning',
+          animation: 'default',
+          offset: { x: 0, y: 70 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

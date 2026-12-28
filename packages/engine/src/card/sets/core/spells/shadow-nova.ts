@@ -17,6 +17,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const getInfluence = (card: AnyCard, zone: BattlefieldZone) =>
   getBattlefield(card.player, zone).commandmentScore;
@@ -50,6 +51,12 @@ export const shadowNova: SpellBlueprint = {
   art: defaultCardArt('spells/shadow-nova'),
   sounds: {
     play: 'sfx_spell_shadownova'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f4_shadownova', animation: 'default' }],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

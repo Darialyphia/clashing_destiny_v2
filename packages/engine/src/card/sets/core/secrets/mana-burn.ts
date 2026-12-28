@@ -9,6 +9,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage, evaluateManaGained } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MAX_MANA_LOST: 2
@@ -27,6 +28,12 @@ export const manaBurn = defineSecretBlueprint({
   art: defaultCardArt('secrets/mana-burn'),
   sounds: {
     play: 'sfx_spell_manaburn'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [{ sprite: 'fx_f5_manaburn', animation: 'default', offset: { x: 0, y: 30 } }],
+      castAt: (_game, _card, event) => event.data.card
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,

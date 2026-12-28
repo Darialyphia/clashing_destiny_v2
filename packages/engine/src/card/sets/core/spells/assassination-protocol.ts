@@ -11,6 +11,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { BackstabModifier } from '../../../../modifier/modifiers/backstab.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BACKSTAB: 1
@@ -37,6 +38,19 @@ export const assassinationProtocol: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/assassination-protocol'),
   sounds: {
     play: 'sfx_spell_innerfocus'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f2_innerfocus',
+          animation: 'default',
+          offset: { x: 0, y: 50 },
+          reverse: true
+        },
+        { sprite: 'fx_f2_manavortex', animation: 'default', offset: { x: 5, y: 50 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

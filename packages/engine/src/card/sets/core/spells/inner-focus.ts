@@ -7,6 +7,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateReady } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) => singleAllyMinionTargetRules.getCandidates(game, card),
@@ -24,6 +25,14 @@ export const innerFocus: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/inner_focus'),
   sounds: {
     play: 'sfx_spell_innerfocus'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f2_innerfocus', animation: 'default', offset: { x: 0, y: 120 } },
+        { sprite: 'fx_buff', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

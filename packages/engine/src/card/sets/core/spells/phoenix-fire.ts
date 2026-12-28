@@ -12,6 +12,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 3
@@ -37,6 +38,14 @@ export const phoenixFire: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/phoenix-fire'),
   sounds: {
     play: 'sfx_spell_phoenixfire'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f2_phoenixfire', animation: 'default', offset: { x: 0, y: 45 } },
+        { sprite: 'fx_firetornado', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

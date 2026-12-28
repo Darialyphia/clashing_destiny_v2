@@ -14,6 +14,7 @@ import {
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
 import { AI_SCORE } from '../../../../ai/ai-score';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const getMinionsHere = (card: AnyCard, zone: BattlefieldZone) => [
   ...getMinionsAt(card.player, zone),
@@ -64,6 +65,19 @@ export const naturalSelection: SpellBlueprint = {
   art: defaultCardArt('spells/natural-selection'),
   sounds: {
     play: 'sfx_spell_naturalselection'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f5_manaburn', animation: 'default', tint: '#afafaf' },
+        {
+          sprite: 'fx_f5_naturalselection',
+          animation: 'default',
+          offset: { x: 0, y: 75 }
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

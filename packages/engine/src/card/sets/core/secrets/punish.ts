@@ -6,6 +6,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDestroy, predictCombat } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 export const punish = defineSecretBlueprint({
   id: 'punish',
@@ -18,6 +19,21 @@ export const punish = defineSecretBlueprint({
   art: defaultCardArt('secrets/punish'),
   sounds: {
     play: 'sfx_spell_darkfiresacrifice'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        {
+          sprite: 'fx_vortexswirl',
+          animation: 'default',
+          tint: '#c80064',
+          flipY: true,
+          reverse: true
+        },
+        { sprite: 'fx_f4_deathfire_crescendo', animation: 'default', reverse: true }
+      ],
+      castAt: (_game, _card, event) => event.data.source
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

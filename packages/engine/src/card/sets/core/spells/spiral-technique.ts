@@ -9,6 +9,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateCommandmentGain, evaluateDamage } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 6
@@ -48,6 +49,30 @@ export const spiralTechnique: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/spiral-technique'),
   sounds: {
     play: 'sfx_spell_spiraltechnique'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: 10 } },
+        {
+          sprite: 'fx_fireslash',
+          animation: 'default',
+          offset: { x: 0, y: 50 },
+          flipX: true
+        },
+        {
+          sprite: 'fx_f2_spiraltechnique02',
+          animation: 'default',
+          offset: { x: 5, y: 70 }
+        },
+        {
+          sprite: 'fx_f2_eightgates_teallotus',
+          animation: 'default',
+          offset: { x: 0, y: 85 },
+          behind: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

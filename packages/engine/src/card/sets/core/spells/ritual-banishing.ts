@@ -11,6 +11,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateDestroy, evaluateMinionThreatOnBoard } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
 
@@ -41,6 +42,18 @@ export const ritualBanishing: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/ritual-banishing'),
   sounds: {
     play: 'sfx_f2tank_death'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f4_darkfiresacrifice', animation: 'default', reverse: true },
+        {
+          sprite: 'fx_f2_eightgates_purpleflame',
+          animation: 'default',
+          offset: { x: -10, y: 75 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

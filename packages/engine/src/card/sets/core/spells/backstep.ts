@@ -16,6 +16,7 @@ import {
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1
@@ -35,6 +36,20 @@ export const backstep: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/backstep'),
   sounds: {
     play: 'sfx_neutral_khymera_death'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_bladestorm', animation: 'default', offset: { x: 0, y: 30 } },
+        { sprite: 'fx_f2', animation: 'attack', tint: '#ff3232' },
+        {
+          sprite: 'fx_bladestorm',
+          animation: 'default',
+          offset: { x: 0, y: -30 },
+          flipX: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -14,6 +14,7 @@ import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-e
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { evaluateReady, evaluateStatBuff } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DEBUFF: { cmd: -1, atk: 0, hp: 0 }
@@ -41,6 +42,17 @@ export const spiritOfTheWild: SpellBlueprint = {
   art: defaultCardArt('spells/spirit-of-the-wild'),
   sounds: {
     play: 'sfx_spell_tranquility'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f6_spiritofthewild',
+          animation: 'default',
+          offset: { x: 0, y: 20 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

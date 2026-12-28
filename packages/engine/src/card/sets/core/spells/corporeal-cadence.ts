@@ -10,6 +10,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateDamage, evaluateReady } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2
@@ -42,6 +43,20 @@ export const corporealCadence: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/corporeal-cadence'),
   sounds: {
     play: 'sfx_spell_darkfiresacrifice'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_crossslash_x', animation: 'default', tint: '#ff7dff' },
+        { sprite: 'fx_tornadoswirl', animation: 'default', tint: '#c80064', flipY: true },
+        {
+          sprite: 'fx_f4_shadowreflection',
+          animation: 'default',
+          offset: { x: 0, y: 25 },
+          reverse: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

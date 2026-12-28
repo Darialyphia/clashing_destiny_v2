@@ -13,6 +13,7 @@ import { spellPersona } from '../../../../ai/spell-personas';
 import { frigidSpines } from '../minions/frigid-spines';
 import { frostWell } from '../minions/frost-well';
 import { iceBarrier } from '../minions/ice-barrier';
+import { spriteFx } from '../../../sprite-fx';
 
 const WALLS: [WallOptions, ...WallOptions[]] = [
   { wall: iceBarrier, affectsMinionInFront: true },
@@ -34,6 +35,19 @@ export const chromaticCold: SpellBlueprint = {
   art: defaultCardArt('spells/chromatic-cold'),
   sounds: {
     play: 'sfx_spell_icepillar'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_crossslash_x',
+          animation: 'default',
+          offset: { x: 0, y: 25 },
+          tint: '#c819e6'
+        },
+        { sprite: 'fx_f6_chromaticcold', animation: 'default', offset: { x: 0, y: 70 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

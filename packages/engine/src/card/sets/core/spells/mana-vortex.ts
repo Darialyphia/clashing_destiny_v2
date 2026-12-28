@@ -4,6 +4,7 @@ import { anywhereTargetRules, defaultCardArt, isSpell } from '../../../card-util
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { SimpleManacostModifier } from '../../../../modifier/modifiers/simple-manacost-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   COST_REDUCTION: 1,
@@ -21,6 +22,25 @@ export const manaVortex: SpellBlueprint = {
   art: defaultCardArt('spells/mana-vortex'),
   sounds: {
     play: 'sfx_spell_manavortex'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_impactred',
+          animation: 'impactredbig',
+          offset: { x: 0, y: 70 },
+          rotation: -90
+        },
+        { sprite: 'fx_f2_manavortex', animation: 'default', offset: { x: 0, y: 90 } },
+        {
+          sprite: 'fx_smoke',
+          animation: 'explosiondarkplume',
+          offset: { x: 5, y: -50 },
+          rotation: 15
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

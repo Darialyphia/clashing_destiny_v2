@@ -17,6 +17,7 @@ import { evaluateAoeDamage, evaluateStatBuff } from '../../../../ai/evaluation';
 import { getMinionsAt, onDestroyedEvaluation } from '../../../../ai/minion-traits';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   VULNERABLE: 1,
@@ -114,6 +115,18 @@ export const graspOfAgony: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/grasp-of-agony'),
   sounds: {
     play: 'sfx_spell_graspofagony'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f4_nethersummoning',
+          animation: 'default',
+          offset: { x: 0, y: 70 }
+        },
+        { sprite: 'fx_f4_curseofagony', animation: 'default', offset: { x: 0, y: 50 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -6,6 +6,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { ZealModifier } from '../../../../modifier/modifiers/zeal.modifier';
 import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   ZEAL: 2
@@ -22,6 +23,17 @@ export const lionheartBlessing: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/lionheart-blessing'),
   sounds: {
     play: 'sfx_spell_lionheartblessing'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f1_lionheartblessing',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

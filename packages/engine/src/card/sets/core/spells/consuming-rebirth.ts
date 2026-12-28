@@ -25,6 +25,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 1, atk: 1, hp: 1 }
@@ -67,6 +68,18 @@ export const consumingRebirth: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/consuming-rebirth'),
   sounds: {
     play: 'sfx_spell_flashreincarnation'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_crossslash', animation: 'default', tint: '#c80064' },
+        {
+          sprite: 'fx_f4_consumingrebirth',
+          animation: 'default',
+          offset: { x: 0, y: 15 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

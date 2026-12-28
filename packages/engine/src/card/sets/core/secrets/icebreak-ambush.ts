@@ -15,6 +15,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { ghostWolf } from '../minions/ghost-wolf';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateMinionSummoned, getBattlefield } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const isHere = (card: AnyCard) => (space: BoardSpace) =>
   space.player.equals(card.player) && space.position.zone === card.location;
@@ -30,6 +31,19 @@ export const icebreakAmbush = defineSecretBlueprint({
   art: defaultCardArt('secrets/icebreak-ambush'),
   sounds: {
     play: 'sfx_neutral_dancingblades_death'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        {
+          sprite: 'fx_frozen',
+          animation: 'default',
+          offset: { x: 0, y: -25 },
+          reverse: true
+        },
+        { sprite: 'fx_f6_mesmerize', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

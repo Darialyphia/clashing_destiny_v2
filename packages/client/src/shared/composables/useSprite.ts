@@ -10,6 +10,7 @@ export interface SpriteData {
   id: string;
   frameSize: { w: number; h: number };
   sheetSize: { w: number; h: number };
+  frames: { x: number; y: number; w: number; h: number }[];
   animations: Record<
     string,
     { startFrame: number; endFrame: number; frameDuration: number }
@@ -146,20 +147,24 @@ export function useSprite({
   );
 
   const activeFrameRect = computed(() => {
-    if (!spriteRef.value) {
+    const frames = spriteRef.value?.frames;
+    // the sprite can change for one with fewer frames
+    const frame = frames?.[currentFrame.value] ?? frames?.[0];
+    if (!frame) {
       return { x: 0, y: 0, width: 0, height: 0 };
     }
     return {
-      x: currentFrame.value * spriteRef.value.frameSize.w,
-      y: 0,
-      width: spriteRef.value.frameSize.w * scale,
-      height: spriteRef.value.frameSize.h * scale
+      x: frame.x,
+      y: frame.y,
+      width: frame.w * scale,
+      height: frame.h * scale
     };
   });
 
   const bgPosition = computed(() => {
-    const { y } = activeFrameRect.value;
-    return `calc(-${scale} * ${currentFrame.value} * ${spriteRef.value?.frameSize.w ?? 0} ${scalePositionByPixelScale ? '* var(--pixel-scale)' : ''} * 1px) calc(-${scale} ${scalePositionByPixelScale ? '* var(--pixel-scale)' : ''} * ${y}px)`;
+    const { x, y } = activeFrameRect.value;
+    const pixelScale = scalePositionByPixelScale ? '* var(--pixel-scale)' : '';
+    return `calc(-${scale} * ${x} ${pixelScale} * 1px) calc(-${scale} * ${y} ${pixelScale} * 1px)`;
   });
 
   const imageBg = computed(() => {

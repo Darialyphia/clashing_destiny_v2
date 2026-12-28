@@ -11,7 +11,7 @@ const { sheet, animation, pixel } = defineProps<{
   pixel: number;
 }>();
 const sprite = computed(() => sprites[sheet]!);
-const { bgPosition, imageBg, isDone } = useSprite({
+const { activeFrameRect, bgPosition, imageBg, isDone } = useSprite({
   sprite,
   animationSequence: () => [animation],
   kind: CARD_KINDS.SPELL,
@@ -26,8 +26,8 @@ const { bgPosition, imageBg, isDone } = useSprite({
     class="fx"
     :style="{
       '--pixel-scale': pixel,
-      width: `${pixel * sprite.frameSize.w}px`,
-      height: `${pixel * sprite.frameSize.h}px`,
+      width: `${pixel * activeFrameRect.width}px`,
+      height: `${pixel * activeFrameRect.height}px`,
       backgroundImage: imageBg,
       backgroundPosition: bgPosition,
       backgroundSize: `${pixel * sprite.sheetSize.w}px ${pixel * sprite.sheetSize.h}px`

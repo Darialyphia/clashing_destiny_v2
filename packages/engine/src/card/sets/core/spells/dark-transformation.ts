@@ -8,6 +8,7 @@ import { evaluateDestroy, evaluateMinionSummoned } from '../../../../ai/evaluati
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 import { wraithling } from '../minions/wraithling';
+import { spriteFx } from '../../../sprite-fx';
 
 const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
 
@@ -40,6 +41,17 @@ export const darkTransformation: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/dark-transformation'),
   sounds: {
     play: 'sfx_spell_darktransformation'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f4_darkfiretransformation',
+          animation: 'default',
+          offset: { x: 0, y: 40 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

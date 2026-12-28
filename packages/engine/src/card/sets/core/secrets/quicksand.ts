@@ -15,6 +15,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DEBUFF: { cmd: -1, atk: -1, hp: 0 }
@@ -31,6 +32,21 @@ export const quicksand = defineSecretBlueprint({
   art: defaultCardArt('secrets/quicksand'),
   sounds: {
     play: 'sfx_spell_drainmorale'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        { sprite: 'fx_teleportrecall', animation: 'default', reverse: true },
+        {
+          sprite: 'fx_buff',
+          animation: 'default',
+          offset: { x: 0, y: -20 },
+          reverse: true
+        },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -65 } }
+      ],
+      castAt: (_game, _card, event) => event.data.card
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

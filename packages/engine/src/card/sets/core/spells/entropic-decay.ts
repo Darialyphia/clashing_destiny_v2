@@ -6,6 +6,7 @@ import type { CardAfterScoreEvent } from '../../../card.events';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { TURN_EVENTS } from '../../../../game/game.enums';
 import { FACTION_IDS } from '../../../factions/factions';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 export const entropicDecay: SpellBlueprint = {
   id: 'entropicDecay',
@@ -18,6 +19,21 @@ export const entropicDecay: SpellBlueprint = {
   art: defaultCardArt('spells/entropic-decay'),
   sounds: {
     play: 'sfx_spell_entropicdecay'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'f3_fx_entropicdecay', animation: 'default', offset: { x: 0, y: 10 } },
+        {
+          sprite: 'fx_vortexswirl',
+          animation: 'default',
+          offset: { x: 0, y: 10 },
+          tint: '#ffc832',
+          reverse: true
+        }
+      ],
+      applyTo: (...args) => [chosenBattlefield(...args)]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

@@ -10,6 +10,7 @@ import {
   EnhanceModifier,
   isEnhanced
 } from '../../../../modifier/modifiers/enhance.modifier';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MAX_CARDS: 1,
@@ -41,6 +42,19 @@ export const joseki: SpellBlueprint = {
   art: defaultCardArt('spells/joseki'),
   sounds: {
     play: 'sfx_spell_flashreincarnation'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: -10 } },
+        {
+          sprite: 'fx_fireslash',
+          animation: 'default',
+          offset: { x: 0, y: 30 },
+          flipX: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

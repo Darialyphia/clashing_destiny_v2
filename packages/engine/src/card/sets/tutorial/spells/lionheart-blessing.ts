@@ -5,6 +5,7 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const tutorialLionheartBlessing: SpellBlueprint<MinionCard> = {
   id: 'tutorial-lionheart-blessing',
@@ -17,6 +18,17 @@ export const tutorialLionheartBlessing: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/lionheart-blessing'),
   sounds: {
     play: 'sfx_spell_lionheartblessing'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f1_lionheartblessing',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.TOKEN,

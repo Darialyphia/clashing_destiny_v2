@@ -18,6 +18,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getEnemyInFront, getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   INFLUENCE_STOLEN: 1
@@ -75,6 +76,17 @@ export const voidSteal: SpellBlueprint = {
   art: defaultCardArt('spells/voidsteal'),
   sounds: {
     play: 'sfx_spell_voidpulse02'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [{ sprite: 'fx_f4_voidpulse', animation: 'default', reverse: true }],
+      applyTo: (_game, card, { spaces: [space] }) =>
+        space
+          ? getThefts(card, space.position.zone as BattlefieldZone).flatMap(
+              ({ enemy, ally }) => [enemy, ally]
+            )
+          : []
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

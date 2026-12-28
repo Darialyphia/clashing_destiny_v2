@@ -21,6 +21,7 @@ import {
 import type { LocationCard } from './location.entity';
 import type { Battlefield } from '../../board/battlefield';
 import { type GameEventMap } from '../../game/game.events';
+import { DEFAULT_SECRET_FX } from '../sprite-fx';
 
 export type SerializedSecretCard = SerializedCard & {
   // the part of the cost paid when the Secret is set, the rest is paid when it triggers
@@ -159,6 +160,9 @@ export class SecretCard extends Card<
     await this.game.emit(
       CARD_EVENTS.SECRET_TRIGGERED,
       new SecretTriggeredEvent({ card: this })
+    );
+    await this.game.vfxSystem.playSequence(() =>
+      (this.blueprint.fx ?? DEFAULT_SECRET_FX).trigger(this.game, this, event)
     );
     await this.blueprint.onTrigger(this.game, this, event, this.targets!);
     await this.dispose();

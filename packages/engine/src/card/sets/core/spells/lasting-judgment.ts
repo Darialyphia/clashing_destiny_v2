@@ -18,6 +18,7 @@ import {
   type BattlefieldZone
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MAX_INFLUENCE: 3
@@ -92,6 +93,24 @@ export const lastingJudgment: SpellBlueprint = {
   art: defaultCardArt('spells/lasting-judgement'),
   sounds: {
     play: 'sfx_spell_lastingjudgement'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f1_lasting_judgment',
+          animation: 'default',
+          offset: { x: 0, y: 120 }
+        },
+        {
+          sprite: 'fx_martyrdom',
+          animation: 'default',
+          offset: { x: 0, y: 22.5 },
+          additive: true
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

@@ -14,6 +14,7 @@ import { CombatDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage, predictCombat } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const isVictimOf = (attacker: MinionCard) => (minion: MinionCard) =>
   !minion.equals(attacker) && minion.location === attacker.location;
@@ -45,6 +46,19 @@ export const betrayal = defineSecretBlueprint({
   art: defaultCardArt('secrets/betrayal'),
   sounds: {
     play: 'sfx_neutral_windstopper_attack_impact'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        {
+          sprite: 'fx_f4_nethersummoning',
+          animation: 'default',
+          offset: { x: 0, y: 25 }
+        },
+        { sprite: 'fx_f4_darkseed', animation: 'default', offset: { x: 0, y: 75 } }
+      ],
+      castAt: (_game, _card, event) => event.data.attacker
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,

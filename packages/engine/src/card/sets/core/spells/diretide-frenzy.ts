@@ -15,6 +15,7 @@ import {
 import { stats } from '../../../../ai/ai-score';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const getReadyAllies = (card: AnyCard, zone: BattlefieldZone) =>
   getMinionsAt(card.player, zone).filter(minion => !minion.isExhausted);
@@ -57,6 +58,28 @@ export const diretideFrenzy: SpellBlueprint = {
   art: defaultCardArt('spells/diretide-frenzy'),
   sounds: {
     play: 'sfx_spell_diretidefrenzy'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_slashfrenzy', animation: 'default' },
+        {
+          sprite: 'fx_animalslash',
+          animation: 'default',
+          offset: { x: -20, y: 0 },
+          tint: '#5af0aa',
+          flipX: true,
+          flipY: true,
+          rotation: 45
+        }
+      ],
+      applyTo: (_game, card, { spaces: [space] }) =>
+        space
+          ? getStrikes(card, space.position.zone as BattlefieldZone).map(
+              ({ target }) => target
+            )
+          : []
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

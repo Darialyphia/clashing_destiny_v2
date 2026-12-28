@@ -8,6 +8,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 3
@@ -24,6 +25,20 @@ export const cobraStrike = defineSecretBlueprint({
   art: defaultCardArt('secrets/cobra-strike'),
   sounds: {
     play: 'sfx_spell_twinstrike'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        {
+          sprite: 'fx_f2_twinstrike_part2',
+          animation: 'default',
+          offset: { x: 45, y: 90 }
+        },
+        { sprite: 'fx_f2_teleport', animation: 'default', offset: { x: 160, y: 20 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 160, y: -45 } }
+      ],
+      castAt: (_game, _card, event) => event.data.card
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,

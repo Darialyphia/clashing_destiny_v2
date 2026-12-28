@@ -9,6 +9,7 @@ import { RegenerationModifier } from '../../../../modifier/modifiers/regeneratio
 import { evaluateRecurringEffect, evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   REGENERATION: 3
@@ -44,6 +45,11 @@ export const earthSphere: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/earth-sphere'),
   sounds: {
     play: 'sfx_neutral_spelljammer_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [{ sprite: 'fx_f5_earthsphere', animation: 'default', reverse: true }]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -23,6 +23,7 @@ import {
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 import { windDervish } from '../minions/wind-dervish';
+import { spriteFx } from '../../../sprite-fx';
 
 const CURSE_ID = 'rashas-curse';
 
@@ -119,6 +120,15 @@ export const rashasCurse: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/rashas-curse'),
   sounds: {
     play: 'sfx_spell_entropicdecay'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_blueplasma_vertical', animation: 'default' },
+        { sprite: 'fx_f3_rashascurse', animation: 'default', offset: { x: 0, y: 200 } },
+        { sprite: 'fx_explosionblue', animation: 'ground', offset: { x: 0, y: -22.5 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

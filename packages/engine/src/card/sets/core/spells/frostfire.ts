@@ -10,6 +10,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -42,6 +43,14 @@ export const frostfire: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/frost-fire'),
   sounds: {
     play: 'sfx_spell_icepillar'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_frozen', animation: 'default' },
+        { sprite: 'fx_teleportblueorb', animation: 'default', offset: { x: 0, y: 15 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

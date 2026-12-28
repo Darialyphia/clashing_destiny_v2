@@ -11,6 +11,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const isRecallable = (card: AnyCard) => (minion: MinionCard) =>
   minion.isOnBattlefield && minion.owner.cardManager.getRoomInHand(card) > 0;
@@ -39,6 +40,17 @@ export const hailstonePrison: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/hailstone-prison'),
   sounds: {
     play: 'sfx_spell_icepillar'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f6_hailstoneprison',
+          animation: 'default',
+          offset: { x: 0, y: 20 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

@@ -8,6 +8,7 @@ import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-e
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateReady, evaluateStatBuff } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   ATTACK_BUFF: 2
@@ -24,6 +25,27 @@ export const counterstrike = defineSecretBlueprint({
   art: defaultCardArt('secrets/counterstrike'),
   sounds: {
     play: 'sfx_neutral_bluetipscorpion_attack_impact'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        { sprite: 'fx_multislash_intro', animation: 'default', tint: '#ff5555' },
+        {
+          sprite: 'fx_bladestorm',
+          animation: 'default',
+          offset: { x: 0, y: 30 },
+          tint: '#ffaf3c'
+        },
+        {
+          sprite: 'fx_bladestorm',
+          animation: 'default',
+          offset: { x: 0, y: -30 },
+          tint: '#ffaf3c',
+          flipX: true
+        }
+      ],
+      castAt: (_game, _card, event) => event.data.target
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

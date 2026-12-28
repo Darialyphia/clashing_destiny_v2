@@ -7,6 +7,7 @@ import { DAMAGE_TYPES } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateCommandmentGain } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 export const lastStand = defineSecretBlueprint({
   id: 'last-stand',
@@ -19,6 +20,16 @@ export const lastStand = defineSecretBlueprint({
   art: defaultCardArt('secrets/last-stand'),
   sounds: {
     play: 'sfx_spell_warsurge'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      applied: [
+        { sprite: 'fx_f1_sunbloom', animation: 'default', offset: { x: 0, y: 50 } },
+        { sprite: 'fx_teleportblueorb', animation: 'default' },
+        { sprite: 'fx_f1_warsurge', animation: 'default' }
+      ],
+      applyTo: (_game, _card, event) => [event.data.card]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

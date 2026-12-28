@@ -17,6 +17,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2
@@ -66,6 +67,14 @@ export const vaathsBrutality: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/vaaths-brutality'),
   sounds: {
     play: 'sfx_division_crest_outline_reveal'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_searingchasm', animation: 'default' },
+        { sprite: 'fx_f5_manaburn', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

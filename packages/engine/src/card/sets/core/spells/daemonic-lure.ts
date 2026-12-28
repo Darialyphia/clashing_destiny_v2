@@ -12,6 +12,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateDamage, evaluateForcedRetreat } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1
@@ -45,6 +46,14 @@ export const daemonicLure: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/daemonic-lure'),
   sounds: {
     play: 'sfx_spell_daemoniclure'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_ringswirl', animation: 'default', tint: '#783cff' },
+        { sprite: 'fx_f4_daemoniclure', animation: 'default', offset: { x: 30, y: 80 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

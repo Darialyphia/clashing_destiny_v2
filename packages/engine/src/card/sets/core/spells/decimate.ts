@@ -1,12 +1,21 @@
 import dedent from 'dedent';
+import type { Game } from '../../../../game/game';
 import type { SpellBlueprint } from '../../../card-blueprint';
+import type { MinionCard } from '../../../entities/minion.entity';
 import { anywhereTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MAX_INFLUENCE: 3
 };
+
+const getMinionsOnBattlefields = (game: Game) =>
+  game.cardSystem.cards.filter(isMinion).filter(minion => minion.isOnBattlefield);
+
+const isDoomed = (minion: MinionCard) =>
+  minion.battlefield!.commandmentScore <= CONFIG.MAX_INFLUENCE;
 
 export const decimate: SpellBlueprint = {
   id: 'decimate',
@@ -19,6 +28,17 @@ export const decimate: SpellBlueprint = {
   art: defaultCardArt('spells/decimate'),
   sounds: {
     play: 'sfx_spell_heavenstrike'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f1_decimate', animation: 'default' }],
+      applied: [
+        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 170 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -65 } },
+        { sprite: 'fx_f1_decimate', animation: 'default' }
+      ],
+      applyTo: game => getMinionsOnBattlefields(game).filter(isDoomed)
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
@@ -40,12 +60,8 @@ export const decimate: SpellBlueprint = {
     }),
   async onInit() {},
   async onPlay(game, card) {
-    const targets = game.cardSystem.cards
-      .filter(isMinion)
-      .filter(minion => minion.isOnBattlefield);
-
-    for (const target of targets) {
-      if (target.battlefield!.commandmentScore > CONFIG.MAX_INFLUENCE) continue;
+    for (const target of getMinionsOnBattlefields(game)) {
+      if (!isDoomed(target)) continue;
       await target.destroy(card);
     }
   },

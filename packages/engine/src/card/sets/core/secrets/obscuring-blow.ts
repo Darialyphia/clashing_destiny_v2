@@ -20,6 +20,7 @@ import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-e
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateReady, evaluateStatBuff } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BACKSTAB: 2
@@ -36,6 +37,14 @@ export const obscuringBlow = defineSecretBlueprint({
   art: defaultCardArt('secrets/obscuring-blow'),
   sounds: {
     play: 'sfx_neutral_khymera_death'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        { sprite: 'fx_f2_backstab', animation: 'default' },
+        { sprite: 'fx_fireslash', animation: 'default', flipX: true }
+      ]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

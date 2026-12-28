@@ -16,6 +16,7 @@ import {
   isLastTurn
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   SUPPLY: 1,
@@ -47,6 +48,22 @@ export const innerOasis: SpellBlueprint = {
   art: defaultCardArt('spells/inner-oasis'),
   sounds: {
     play: 'sfx_spell_tranquility'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f1_divinebond',
+          animation: 'default',
+          offset: { x: 0, y: 20 },
+          tint: '#c86400',
+          reverse: true
+        },
+        { sprite: 'fx_cleanse', animation: 'ripples', offset: { x: 0, y: -50 } },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: 125 } },
+        { sprite: 'fx_bluewatersplash', animation: 'default', offset: { x: 0, y: -35 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

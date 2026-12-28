@@ -19,6 +19,7 @@ import { AI_SCORE } from '../../../../ai/ai-score';
 import { evaluateBurn, evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 1, atk: 0, hp: 0 }
@@ -89,6 +90,19 @@ export const burdenOfKnowledge: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/burden-of-knowledge'),
   sounds: {
     play: 'sfx_unit_run_magical_4'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_teleportrecallblue', animation: 'default' },
+        {
+          sprite: 'fx_impact',
+          animation: 'impactbluemedium',
+          offset: { x: 0, y: 20 },
+          rotation: 90
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

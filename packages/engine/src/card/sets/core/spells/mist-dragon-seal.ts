@@ -17,6 +17,7 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 1, atk: 1, hp: 1 }
@@ -33,6 +34,20 @@ export const mistDragonSeal: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/mist-dragon-seal'),
   sounds: {
     play: 'sfx_spell_mistdragonseal'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_blueplasma_vertical', animation: 'default' },
+        {
+          sprite: 'fx_f2_mistdragonseal',
+          animation: 'default',
+          offset: { x: 0, y: 100 }
+        },
+        { sprite: 'fx_explosionblueelectrical', animation: 'default', flipX: true },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -45 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -1,7 +1,7 @@
 import { defaultConfig, type Config } from '../config';
 import { InputSystem, type SerializedInput } from '../input/input-system';
 import type { Player, PlayerOptions } from '../player/player.entity';
-import { RngSystem } from '../rng/rng.system';
+import { VFXSystem } from './systems/vfx.system';
 import { TypedSerializableEventEmitter } from '../utils/typed-emitter';
 import { type BetterOmit, type IndexedRecord, type Serializable } from '@game/shared';
 import {
@@ -31,6 +31,7 @@ import { WinConditionsDictionary, type WinConditionKey } from './victory-conditi
 import type { GameScript, GameScriptRegistry } from './scripts/game-script';
 import { BUILT_IN_SCRIPTS } from './scripts/built-in-scripts';
 import { AIEvaluationSystem } from '../ai/ai-evaluation.system';
+import { RngSystem } from '../rng/rng.system';
 
 export type GameOptions = {
   id: string;
@@ -81,6 +82,8 @@ export class Game implements Serializable<SerializedGame> {
   readonly scoringSystem = new ScoringSystem(this);
 
   readonly effectChainSystem = new EffectChainSystem(this);
+
+  readonly vfxSystem = new VFXSystem(this);
 
   // readonly unitSystem = new UnitSystem(this);
 

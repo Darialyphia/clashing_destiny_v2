@@ -7,6 +7,7 @@ import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   ATTACK_BUFF: 4
@@ -23,6 +24,17 @@ export const eightGates: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/eight-gates'),
   sounds: {
     play: 'sfx_neutral_chaoselemental_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f2_eightgates_bluelotus',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

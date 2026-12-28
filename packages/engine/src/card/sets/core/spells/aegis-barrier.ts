@@ -5,6 +5,7 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { ShieldModifier } from '../../../../modifier/modifiers/shield.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const aegisBarrier: SpellBlueprint<MinionCard> = {
   id: 'aegisBarrier',
@@ -17,6 +18,15 @@ export const aegisBarrier: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/aegis-barrier'),
   sounds: {
     play: 'sfx_spell_forcebarrier'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_defense', animation: 'floatingshield', offset: { x: -25, y: -25 } },
+        { sprite: 'fx_defense', animation: 'forcefield', offset: { x: 0, y: -4.5 } },
+        { sprite: 'fx_fairiefire', animation: 'fairiefireblue' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -10,6 +10,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateDamage, evaluateDestroy } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1,
@@ -82,6 +83,11 @@ export const shadowBlossom: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/shadow-blossom'),
   sounds: {
     play: 'sfx_spell_disintegrate'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f4_shadownova', animation: 'default' }]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

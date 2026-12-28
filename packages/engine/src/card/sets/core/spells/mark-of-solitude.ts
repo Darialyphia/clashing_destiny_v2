@@ -24,6 +24,7 @@ import {
 } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 2, atk: 2, hp: 2 }
@@ -98,6 +99,14 @@ export const markOfSolitude: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/mark-of-solitude'),
   sounds: {
     play: 'sfx_f6_voiceofthewind_attack_impact'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f6_markofsolitude', animation: 'default', offset: { x: 0, y: 90 } },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -22.5 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

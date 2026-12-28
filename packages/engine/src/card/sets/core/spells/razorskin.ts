@@ -12,6 +12,7 @@ import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/rem
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { evaluateCardsGained, evaluateStatBuff } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 1, hp: 0 },
@@ -32,6 +33,20 @@ export const razorskin: SpellBlueprint = {
   art: defaultCardArt('spells/razorskin'),
   sounds: {
     play: 'sfx_spell_flashreincarnation'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_roots', animation: 'default', offset: { x: 0, y: -30 } },
+        {
+          sprite: 'fx_lightninghitgreen',
+          animation: 'default',
+          offset: { x: 0, y: 30 },
+          reverse: true
+        }
+      ],
+      applyTo: (_game, card) => card.player.minions
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

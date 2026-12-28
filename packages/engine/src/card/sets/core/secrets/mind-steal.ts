@@ -6,6 +6,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateCardsGained } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 export const mindSteal = defineSecretBlueprint({
   id: 'mind-steal',
@@ -18,6 +19,11 @@ export const mindSteal = defineSecretBlueprint({
   art: defaultCardArt('secrets/mind-steal'),
   sounds: {
     play: 'sfx_spell_flashreincarnation'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [{ sprite: 'fx_f5_mindsteal', animation: 'default', offset: { x: 0, y: 90 } }]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

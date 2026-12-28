@@ -8,6 +8,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateDamage, evaluateHeal } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -45,6 +46,28 @@ export const drainingWave: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/draining-wave'),
   sounds: {
     play: 'sfx_neutral_alcuinloremaster_attack_impact'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        {
+          sprite: 'fx_f3_blaststarfire',
+          animation: 'default',
+          offset: { x: 0, y: 350 },
+          rotation: -90
+        },
+        {
+          sprite: 'fx_f3_fountainofyouth',
+          animation: 'default',
+          offset: { x: 0, y: -25 }
+        },
+        {
+          sprite: 'fx_f1_lionheartblessing',
+          animation: 'default',
+          offset: { x: 0, y: 100 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

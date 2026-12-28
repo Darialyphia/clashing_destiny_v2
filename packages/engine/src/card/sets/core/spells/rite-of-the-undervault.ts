@@ -7,6 +7,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateCardsGained } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 import { SimpleSupplyModifier } from '../../../../modifier/modifiers/simple-supply-modifier';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   RESERVE_SIZE: 3
@@ -31,6 +32,17 @@ export const riteOfTheUndervault: SpellBlueprint = {
   art: defaultCardArt('spells/rite-of-the-undervault'),
   sounds: {
     play: 'sfx_spell_manavortex'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f4_riteundervault',
+          animation: 'default',
+          offset: { x: 0, y: 100 }
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

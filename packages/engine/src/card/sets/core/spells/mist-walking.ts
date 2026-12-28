@@ -9,6 +9,7 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import type { MinionCard } from '../../../entities/minion.entity';
 import { InstantModifier } from '../../../../modifier/modifiers/instant.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const mistWalking: SpellBlueprint<MinionCard> = {
   id: 'mistWalking',
@@ -22,6 +23,20 @@ export const mistWalking: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/mist-walking'),
   sounds: {
     play: 'sfx_neutral_crossbones_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        {
+          sprite: 'fx_smoke',
+          animation: 'explosiondarkplume',
+          offset: { x: 10, y: -50 },
+          rotation: 15
+        },
+        { sprite: 'fx_f2_teleport', animation: 'default', offset: { x: -10, y: 20 } },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -60 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

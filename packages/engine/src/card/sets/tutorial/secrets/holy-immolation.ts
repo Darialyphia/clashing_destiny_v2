@@ -7,6 +7,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 export const tutorialHolyImmolation = defineSecretBlueprint({
   id: 'tutorial-holy-immolation',
@@ -19,6 +20,21 @@ export const tutorialHolyImmolation = defineSecretBlueprint({
   art: defaultCardArt('secrets/holy-immolation'),
   sounds: {
     play: 'sfx_f2_jadeogre_attack_impact'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      cast: [
+        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 170 } },
+        {
+          sprite: 'fx_vortexswirl',
+          animation: 'default',
+          offset: { x: 0, y: 15 },
+          tint: '#ffc800'
+        },
+        { sprite: 'fx_f1_inmolation', animation: 'default', offset: { x: -5, y: -25 } }
+      ],
+      castAt: (_game, _card, event) => event.data.attacker
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.TOKEN,

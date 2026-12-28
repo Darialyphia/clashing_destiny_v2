@@ -8,6 +8,7 @@ import { evaluateAoeDamage, evaluateDamage } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 import type { SpellCard } from '../../../entities/spell.entity';
 import type { Game } from '../../../..';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 2,
@@ -28,6 +29,21 @@ export const tempest: SpellBlueprint = {
   art: defaultCardArt('spells/tempest'),
   sounds: {
     play: 'sfx_spell_heavenstrike'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_fireslash', animation: 'default', offset: { x: 0, y: 10 } },
+        {
+          sprite: 'fx_fireslash',
+          animation: 'default',
+          offset: { x: 0, y: 100 },
+          flipX: true
+        },
+        { sprite: 'fx_heavenlystrike', animation: 'default', offset: { x: 0, y: 170 } }
+      ],
+      applyTo: (game, card) => CONFIG.targets(game, card)
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

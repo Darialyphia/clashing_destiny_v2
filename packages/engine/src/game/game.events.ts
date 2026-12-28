@@ -37,6 +37,7 @@ import { EFFECT_CHAIN_EVENTS, type EffectChainEventMap } from './effect-chain';
 import { END_PHASE_EVENTS, type EndPhaseEventMap } from './phases/end.phase';
 import { DRAW_PHASE_EVENTS, type DrawPhaseEventMap } from './phases/draw.phase';
 import { BATTLEFIELD_EVENTS, type BattlefieldEventMap } from '../board/battlefield';
+import { VFX_EVENTS, type VFXEventMap } from './systems/vfx.system';
 
 export class GameInputEvent extends TypedSerializableEvent<
   { input: Input<any> },
@@ -172,7 +173,8 @@ export type GameEventMap = Prettify<
     ArtifactCardEventMap &
     EndPhaseEventMap &
     DrawPhaseEventMap &
-    BattlefieldEventMap
+    BattlefieldEventMap &
+    VFXEventMap
 >;
 
 export type GameEvent = Values<{
@@ -205,7 +207,8 @@ export const GAME_EVENTS = {
   ...ARTIFACT_EVENTS,
   ...END_PHASE_EVENTS,
   ...DRAW_PHASE_EVENTS,
-  ...BATTLEFIELD_EVENTS
+  ...BATTLEFIELD_EVENTS,
+  ...VFX_EVENTS
 } as const satisfies Record<string, GameEventName>;
 
 export type SerializedEvent<T extends keyof typeof GAME_EVENTS> = ReturnType<

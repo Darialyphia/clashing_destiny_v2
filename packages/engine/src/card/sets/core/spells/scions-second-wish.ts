@@ -11,6 +11,7 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { windDervish } from '../minions/wind-dervish';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 2, hp: 2 }
@@ -27,6 +28,25 @@ export const scionsSecondWish: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/scions-second-wish'),
   sounds: {
     play: 'sfx_spell_scionsfirstwish'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f3_scionssecondwish',
+          animation: 'default',
+          offset: { x: 0, y: 90 }
+        },
+        {
+          sprite: 'fx_cleanse',
+          animation: 'ripples',
+          offset: { x: 0, y: -45 },
+          flipX: true,
+          behind: true
+        },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -12.5 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

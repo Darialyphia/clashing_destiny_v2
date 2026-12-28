@@ -19,6 +19,7 @@ import { getMinionsAt } from '../../../../ai/minion-traits';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 import type { Player } from '../../../../player/player.entity';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DEBUFF: { cmd: -1, atk: 0, hp: 0 }
@@ -68,6 +69,19 @@ export const dampeningWave: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/dampening-wave'),
   sounds: {
     play: 'sfx_spell_drainmorale'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        {
+          sprite: 'fx_cleanse',
+          animation: 'ripples',
+          offset: { x: 0, y: -45 },
+          tint: '#00ff7d'
+        },
+        { sprite: 'fx_cleanse', animation: 'ripples', tint: '#00ff7d' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

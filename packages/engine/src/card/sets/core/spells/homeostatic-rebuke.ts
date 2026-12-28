@@ -13,6 +13,7 @@ import {
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 import { stats } from '../../../../ai/ai-score';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 // how much the opponent leads by: negative when the player does
 const getOpponentLead = (card: AnyCard, zone: BattlefieldZone) => {
@@ -36,6 +37,29 @@ export const homeostaticRebuke: SpellBlueprint = {
   art: defaultCardArt('spells/homeostatic-rebuke'),
   sounds: {
     play: 'sfx_spell_entropicdecay'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_beamfire',
+          animation: 'default',
+          offset: { x: 0, y: 250 },
+          tint: '#ff7d00'
+        },
+        {
+          sprite: 'fx_f5_kinectequilibrium',
+          animation: 'default',
+          offset: { x: 5, y: 350 }
+        }
+      ],
+      applied: [
+        { sprite: 'fx_fairiefire', animation: 'fairiefirered' },
+        { sprite: 'fx_impact', animation: 'impactorangebig', rotation: 90 }
+      ],
+      castAt: chosenBattlefield,
+      applyTo: (...args) => [chosenBattlefield(...args)]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

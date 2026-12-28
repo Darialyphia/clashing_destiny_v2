@@ -14,6 +14,7 @@ import {
   type BattlefieldZone
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   INFLUENCE_LOST: 2,
@@ -44,6 +45,19 @@ export const entropicGaze: SpellBlueprint = {
   art: defaultCardArt('spells/entropic-gaze'),
   sounds: {
     play: 'sfx_neutral_spelljammer_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_teleportorangeorb', animation: 'default' },
+        {
+          sprite: 'fx_f5_flashreincarnation',
+          animation: 'default',
+          offset: { x: 0, y: 70 }
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

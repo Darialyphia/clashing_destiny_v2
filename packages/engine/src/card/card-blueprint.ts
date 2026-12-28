@@ -17,6 +17,7 @@ import type { ArtifactCard } from './entities/artifact.entity';
 import type { BoardSpace } from '../board/board-space.entity';
 import type { LocationCard } from './entities/location.entity';
 import type { Effect } from '../game/effect-chain';
+import type { VFXSequence } from '../game/systems/vfx.system';
 import type { Nullable } from '@game/shared';
 import type { GameEventMap } from '../game/game.events';
 import type { EventMapWithStarEvent } from '../utils/typed-emitter';
@@ -206,6 +207,11 @@ export type SpellBlueprint<T extends AnyCard = AnyCard> = CardBlueprintBase &
   LeveledCardBlueprint & {
     kind: Extract<CardKind, typeof CARD_KINDS.SPELL>;
     sounds?: CardSounds;
+    // a puff of smoke when it has none. Only reads the game: see VFXSystem
+    fx?: {
+      // right before onPlay
+      play: (game: Game, card: SpellCard, targets: Targets<T>) => VFXSequence;
+    };
     manaCost: number;
     manaSupply: number;
     speed: CardSpeed;
@@ -247,6 +253,15 @@ export type SecretBlueprint<
   LeveledCardBlueprint & {
     kind: Extract<CardKind, typeof CARD_KINDS.SECRET>;
     sounds?: CardSounds;
+    // a puff of smoke when it has none. Only reads the game: see VFXSystem
+    fx?: {
+      // right before onTrigger
+      trigger: (
+        game: Game,
+        card: SecretCard,
+        event: EventMapWithStarEvent<GameEventMap>[TEvent]
+      ) => VFXSequence;
+    };
     manaCost: number;
     manaSupply: number;
     onInit: (game: Game, card: SecretCard) => Promise<void>;

@@ -13,6 +13,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDestroy } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const getEnemyMinionsHere = (card: SecretCard) => {
   if (card.location === CARD_LOCATIONS.LEFT_BATTLEFIELD) {
@@ -35,6 +36,15 @@ export const lostInTheDesert = defineSecretBlueprint({
   art: defaultCardArt('secrets/lost-in-the-desert'),
   sounds: {
     play: 'sfx_spell_phoenixfire'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      applied: [
+        { sprite: 'fx_ringswirl', animation: 'default', tint: '#ffc832', flipY: true },
+        { sprite: 'fx_f3_sandportal', animation: 'default' }
+      ],
+      applyTo: (_game, card) => getEnemyMinionsHere(card).slice(0, 1)
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,

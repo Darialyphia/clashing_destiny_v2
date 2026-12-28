@@ -9,6 +9,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { canStillAct, evaluateStatBuff } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 // what the minion gains or loses by getting the current stats of the other
 // the HP are the remaining ones, so neither can be destroyed by the swap
@@ -29,6 +30,15 @@ export const polarity = defineSecretBlueprint({
   art: defaultCardArt('secrets/polarity'),
   sounds: {
     play: 'sfx_spell_manavortex'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      applied: [
+        { sprite: 'fx_swirl', animation: 'swirlloop' },
+        { sprite: 'fx_swirl', animation: 'swirlloop', offset: { x: 0, y: -40 } }
+      ],
+      applyTo: (_game, _card, event) => [event.data.attacker, event.data.target]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,

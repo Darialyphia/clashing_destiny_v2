@@ -7,6 +7,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { transformMinion } from '../../../transform-utils';
 import { panddo } from '../minions/panddo';
 import { LoyaltyModifier } from '../../../../modifier/modifiers/loyalty.modifier';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   LOYALTY: 1
@@ -24,6 +25,16 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/onyx-bear-seal'),
   sounds: {
     play: 'sfx_spell_onyxbearseal'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_redplasma_vertical', animation: 'default' },
+        { sprite: 'fx_f2_onyxbearseal', animation: 'default', offset: { x: 0, y: 100 } },
+        { sprite: 'fx_explosionyellowelectrical', animation: 'default' },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -45 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

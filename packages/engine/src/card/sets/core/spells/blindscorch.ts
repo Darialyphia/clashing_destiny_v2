@@ -16,6 +16,7 @@ import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-e
 import { evaluateBurn, evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BURN: 1
@@ -51,6 +52,14 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/blindscorch'),
   sounds: {
     play: 'sfx_spell_blindscorch'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f3_blindscorch', animation: 'default', offset: { x: 0, y: 30 } },
+        { sprite: 'fx_cleanse', animation: 'ripples', flipX: true, behind: true }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

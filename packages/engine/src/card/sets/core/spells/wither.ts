@@ -5,6 +5,7 @@ import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const wither: SpellBlueprint<MinionCard> = {
   id: 'wither',
@@ -17,6 +18,14 @@ export const wither: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/wither'),
   sounds: {
     play: 'sfx_f6_icebeetle_death'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_ringswirl', animation: 'default', offset: { x: 0, y: 25 } },
+        { sprite: 'fx_teleportrecall', animation: 'default', reverse: true }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

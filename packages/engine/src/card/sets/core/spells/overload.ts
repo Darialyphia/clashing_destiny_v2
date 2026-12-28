@@ -13,6 +13,7 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 2, hp: 0 }
@@ -35,6 +36,13 @@ export const overload: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/overload'),
   sounds: {
     play: 'sfx_division_crest_outline_reveal'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f5_bbs_overload', animation: 'default', offset: { x: 0, y: 50 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

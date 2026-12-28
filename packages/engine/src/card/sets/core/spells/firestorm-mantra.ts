@@ -4,6 +4,7 @@ import { battlefieldTargetingRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { LocationCard } from '../../../entities/location.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const firestormMantra: SpellBlueprint<LocationCard> = {
   id: 'firestormMantra',
@@ -16,6 +17,30 @@ export const firestormMantra: SpellBlueprint<LocationCard> = {
   art: defaultCardArt('spells/firestorm-mantra'),
   sounds: {
     play: 'sfx_spell_voidpulse02'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_flamesphere',
+          animation: 'default',
+          offset: { x: 0, y: 15 },
+          tint: '#ff643c'
+        },
+        {
+          sprite: 'fx_f2_spiraltechnique02',
+          animation: 'default',
+          offset: { x: 0, y: 50 },
+          reverse: true
+        },
+        {
+          sprite: 'fx_ringswirl',
+          animation: 'default',
+          offset: { x: 0, y: 15 },
+          tint: '#ffc832'
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,

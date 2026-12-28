@@ -13,6 +13,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 // the other ones stay where they are: the hand of their owner has no room left for them
 const getRecalledMinions = (card: AnyCard, zone: BattlefieldZone) =>
@@ -45,6 +46,14 @@ export const twilightReiki: SpellBlueprint = {
   art: defaultCardArt('spells/twilight-reiki'),
   sounds: {
     play: 'sfx_spell_immolation_a'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f2_twilightreiki', animation: 'default', offset: { x: 0, y: 20 } }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

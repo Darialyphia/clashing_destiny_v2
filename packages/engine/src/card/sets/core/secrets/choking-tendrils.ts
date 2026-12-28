@@ -8,6 +8,7 @@ import { VulnerableModifier } from '../../../../modifier/modifiers/vulnerable.mo
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateExhaust, evaluateStatBuff } from '../../../../ai/evaluation';
+import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   VULNERABLE: 1
@@ -24,6 +25,12 @@ export const chokingTendrils = defineSecretBlueprint({
   art: defaultCardArt('secrets/choking-tendrils'),
   sounds: {
     play: 'sfx_spell_icepillar'
+  },
+  fx: {
+    trigger: secretSpriteFx({
+      applied: [{ sprite: 'fx_f4_shadownova', animation: 'default', reverse: true }],
+      applyTo: (_game, _card, event) => [event.data.card]
+    })
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.COMMON,

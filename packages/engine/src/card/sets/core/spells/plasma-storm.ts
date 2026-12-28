@@ -6,6 +6,7 @@ import type { AnyCard } from '../../../entities/card.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateDestroy } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MAX_ATTACK: 2
@@ -27,6 +28,28 @@ export const plasmaStorm: SpellBlueprint = {
   art: defaultCardArt('spells/plasma-storm'),
   sounds: {
     play: 'sfx_spell_immolation_a'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f5_kinectequilibrium',
+          animation: 'default',
+          offset: { x: 0, y: 350 }
+        }
+      ],
+      applied: [
+        { sprite: 'fx_f5_manaburn', animation: 'default', offset: { x: 0, y: 30 } },
+        {
+          sprite: 'fx_f3_blaststarfire',
+          animation: 'default',
+          offset: { x: 0, y: 400 },
+          rotation: -90
+        },
+        { sprite: 'fx_explosionblueelectrical', animation: 'default' }
+      ],
+      applyTo: (_game, card) => getVictims(card)
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

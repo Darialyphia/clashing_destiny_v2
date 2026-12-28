@@ -16,6 +16,7 @@ import { GAME_EVENTS } from '../../../../game/game.events';
 import type { CardAfterDestroyEvent } from '../../../card.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const skyBurial: SpellBlueprint = {
   id: 'sky-burial',
@@ -28,6 +29,14 @@ export const skyBurial: SpellBlueprint = {
   art: defaultCardArt('spells/sky-burial'),
   sounds: {
     play: 'sfx_neutral_swordmechaz0r_death'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f1_decimate', animation: 'default' },
+        { sprite: 'fx_smoke2', animation: 'smokeground', offset: { x: 0, y: -70 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

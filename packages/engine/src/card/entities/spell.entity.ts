@@ -18,6 +18,7 @@ import { CARD_EVENTS, type CardSpeed } from '../card.enums';
 import { CardPlayEvent } from '../card.events';
 import { GAME_PHASES } from '../../game/game.enums';
 import { noTargets } from '../no-targets';
+import { DEFAULT_SPELL_FX } from '../sprite-fx';
 
 export type SerializedSpellCard = SerializedCard & {
   manaCost: number;
@@ -84,6 +85,9 @@ export class SpellCard extends Card<
     await this.insertInChainOrExecute(
       async () => {
         await this.reveal();
+        await this.game.vfxSystem.playSequence(() =>
+          (this.blueprint.fx ?? DEFAULT_SPELL_FX).play(this.game, this, this.targets!)
+        );
         await this.blueprint.onPlay(this.game, this, this.targets!);
         await this.dispose();
         this.targets = null;

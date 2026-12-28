@@ -8,6 +8,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateDestroy, evaluateManaGained } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   MANA_GAINED: 4
@@ -42,6 +43,19 @@ export const darkfireSacrifice: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/darkfire-sacrifice'),
   sounds: {
     play: 'sfx_spell_darkfiresacrifice'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f2_eightgates_purpleflame',
+          animation: 'default',
+          offset: { x: -10, y: 70 },
+          reverse: true
+        },
+        { sprite: 'fx_f4_darkfiresacrifice', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

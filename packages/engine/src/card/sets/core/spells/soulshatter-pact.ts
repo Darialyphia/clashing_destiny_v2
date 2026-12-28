@@ -20,6 +20,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 2, hp: 0 }
@@ -59,6 +60,11 @@ export const soulshatterPact: SpellBlueprint = {
   art: defaultCardArt('spells/soulshatter-pact'),
   sounds: {
     play: 'sfx_spell_soulshatterpact'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f4_soulshatterpact', animation: 'default' }]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

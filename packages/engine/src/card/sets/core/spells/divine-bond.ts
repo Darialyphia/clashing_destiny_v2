@@ -19,6 +19,7 @@ import { VigilantModifier } from '../../../../modifier/modifiers/vigilant.modifi
 import { AI_SCORE } from '../../../../ai/ai-score';
 import { evaluateExhaustionExposure, evaluateStatBuff } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BUFF: { cmd: 1, atk: 1, hp: 1 }
@@ -90,6 +91,20 @@ export const divineBond: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/divine-bond'),
   sounds: {
     play: 'sfx_spell_divineblood'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_buff', animation: 'default' },
+        {
+          sprite: 'fx_ringswirl',
+          animation: 'default',
+          offset: { x: 0, y: 25 },
+          tint: '#4be1ff'
+        },
+        { sprite: 'fx_f1_divinebond', animation: 'default', offset: { x: 0, y: 100 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

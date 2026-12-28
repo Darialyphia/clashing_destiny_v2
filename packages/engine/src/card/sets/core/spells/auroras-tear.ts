@@ -4,6 +4,7 @@ import { defaultCardArt, singleAllyMinionTargetRules } from '../../../card-utils
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 export const aurorasTear: SpellBlueprint<MinionCard> = {
   id: 'aurorasTear',
@@ -16,6 +17,13 @@ export const aurorasTear: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/auroras-tear'),
   sounds: {
     play: 'sfx_neutral_spelljammer_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f3_aurorastears', animation: 'default', offset: { x: 0, y: -20 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

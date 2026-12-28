@@ -4,6 +4,7 @@ import { defaultCardArt, singleBattlefield } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { LocationCard } from '../../../entities/location.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   INFLUENCE_GAINED: 1,
@@ -22,6 +23,14 @@ export const augury: SpellBlueprint<LocationCard> = {
   art: defaultCardArt('spells/augury'),
   sounds: {
     play: 'sfx_spell_divineblood'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_teleportyelloworb', animation: 'default' },
+        { sprite: 'fx_f1_warsurge', animation: 'default' }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

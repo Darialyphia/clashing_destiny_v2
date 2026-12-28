@@ -16,6 +16,7 @@ import {
 } from '../../../../modifier/modifiers/enhance.modifier';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   ENHANCE: 6
@@ -44,6 +45,24 @@ export const trinityOath: SpellBlueprint = {
   art: defaultCardArt('spells/trinity-oath'),
   sounds: {
     play: 'sfx_spell_forcebarrier'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_f1_lasting_judgment',
+          animation: 'default',
+          offset: { x: 0, y: 120 }
+        },
+        {
+          sprite: 'fx_martyrdom',
+          animation: 'default',
+          offset: { x: 0, y: 22.5 },
+          additive: true
+        }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

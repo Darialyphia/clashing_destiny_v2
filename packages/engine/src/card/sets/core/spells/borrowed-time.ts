@@ -5,6 +5,7 @@ import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums
 import { EphemeralModifier } from '../../../../modifier/modifiers/ephemeral.modifier';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import { spriteFx } from '../../../sprite-fx';
 
 const isValidTarget = (minion: MinionCard) => minion.isExhausted;
 
@@ -19,6 +20,15 @@ export const borrowedTime: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/borrowed-time'),
   sounds: {
     play: 'sfx_spell_starsfury'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_blueplasma_vertical', animation: 'default' },
+        { sprite: 'fx_f3_rashascurse', animation: 'default', offset: { x: 0, y: 200 } },
+        { sprite: 'fx_explosionblue', animation: 'ground', offset: { x: 0, y: -22.5 } }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

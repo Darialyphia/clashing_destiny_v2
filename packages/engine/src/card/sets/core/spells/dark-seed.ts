@@ -21,6 +21,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DEBUFF: { cmd: -1, atk: -1, hp: -1 }
@@ -64,6 +65,15 @@ export const darkSeed: SpellBlueprint = {
   art: defaultCardArt('spells/dark-seed'),
   sounds: {
     play: 'sfx_spell_darkseed'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [
+        { sprite: 'fx_f4_darkseed', animation: 'default', offset: { x: 0, y: 60 } }
+      ],
+      applyTo: (_game, card, { spaces: [space] }) =>
+        space ? getEnemiesAt(card, space.position.zone as BattlefieldZone) : []
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

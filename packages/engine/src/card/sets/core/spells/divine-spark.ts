@@ -9,6 +9,7 @@ import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-s
 import { evaluateStatBuff, isEphemeral } from '../../../../ai/evaluation';
 import { pickTarget } from '../../../../ai/targeting';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const getBuff = (card: AnyCard) => {
   const { size } = card.player.cardManager.reserve;
@@ -34,6 +35,11 @@ export const divineSpark: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/divine-spark'),
   sounds: {
     play: 'sfx_spell_scionsfirstwish'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f5_earthsphere_orange', animation: 'default', reverse: true }]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

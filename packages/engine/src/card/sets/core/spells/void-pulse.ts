@@ -12,6 +12,7 @@ import {
   type BattlefieldZone
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   INFLUENCE_STOLEN: 1
@@ -32,6 +33,12 @@ export const voidPulse: SpellBlueprint = {
   art: defaultCardArt('spells/void-pulse'),
   sounds: {
     play: 'sfx_spell_voidpulse02'
+  },
+  fx: {
+    play: spriteFx({
+      applied: [{ sprite: 'fx_f4_voidpulse', animation: 'default' }],
+      applyTo: (...args) => [chosenBattlefield(...args)]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

@@ -11,6 +11,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { evaluateCommandmentGain, evaluateDestroy } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const isTarget = (minion: MinionCard) => minion.isOnBattlefield;
 
@@ -36,6 +37,19 @@ export const martyrdom: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/martyrdom'),
   sounds: {
     play: 'sfx_spell_martyrdom'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f1_martyrdom', animation: 'default', offset: { x: 0, y: 120 } },
+        {
+          sprite: 'fx_martyrdom',
+          animation: 'default',
+          offset: { x: 0, y: 22.5 },
+          additive: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,

@@ -7,6 +7,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import type { Game } from '../../../../game/game';
 import { evaluateEggLaid, layEgg } from '../../../egg-utils';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   EGGS: 3
@@ -34,6 +35,26 @@ export const chrysalisBurst: SpellBlueprint = {
   art: defaultCardArt('spells/chrysalis-burst'),
   sounds: {
     play: 'sfx_neutral_crossbones_death'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f5_amplification', animation: 'default', offset: { x: 0, y: 90 } },
+        {
+          sprite: 'fx_roots',
+          animation: 'default',
+          offset: { x: -50, y: 55 },
+          flipX: true
+        },
+        { sprite: 'fx_roots', animation: 'default', offset: { x: 50, y: 45 } },
+        {
+          sprite: 'fx_roots',
+          animation: 'default',
+          offset: { x: 10, y: 0 },
+          flipX: true
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.LEGENDARY,

@@ -12,6 +12,7 @@ import {
 } from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
+import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   BURN: 2
@@ -37,6 +38,14 @@ export const corpseCombustion: SpellBlueprint = {
   art: defaultCardArt('spells/corpse-combustion'),
   sounds: {
     play: 'sfx_spell_voidpulse'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        { sprite: 'fx_f3_cosmicflesh', animation: 'default', offset: { x: 0, y: 90 } }
+      ],
+      castAt: chosenBattlefield
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,

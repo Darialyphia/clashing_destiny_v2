@@ -13,6 +13,7 @@ import { evaluateCommandmentGain, evaluateDamage } from '../../../../ai/evaluati
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
 import type { AnyCard } from '../../../entities/card.entity';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 3,
@@ -52,6 +53,11 @@ export const circleOfLife: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/circle-of-life'),
   sounds: {
     play: 'sfx_neutral_spelljammer_attack_swing'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [{ sprite: 'fx_f1_circlelife', animation: 'default' }]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,

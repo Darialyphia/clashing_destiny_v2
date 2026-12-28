@@ -9,6 +9,7 @@ import { SpellDamage } from '../../../../utils/damage';
 import { evaluateCardsGained, evaluateDamage } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+import { spriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
   DAMAGE: 1,
@@ -40,6 +41,18 @@ export const gotatsu: SpellBlueprint<MinionCard> = {
   art: defaultCardArt('spells/gotatsu'),
   sounds: {
     play: 'sfx_spell_phoenixfire'
+  },
+  fx: {
+    play: spriteFx({
+      cast: [
+        {
+          sprite: 'fx_fireslash',
+          animation: 'default',
+          offset: { x: -15, y: 0 },
+          rotation: -90
+        }
+      ]
+    })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
