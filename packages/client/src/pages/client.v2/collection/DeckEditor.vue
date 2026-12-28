@@ -13,6 +13,7 @@ import ManaCurve from '@/client-v2/components/ManaCurve.vue';
 import DeckBox from '@/client-v2/components/DeckBox.vue';
 import { centerOf, useStage } from '@/client-v2/composables/useStage';
 import { useToast } from '@/ui/composables/useToast';
+import DeckStats from './DeckStats.vue';
 import { LOCATION_COUNT, MAIN_DECK_SIZE, useCollection } from './useCollection';
 
 /** The deck being edited: its cards, its mana curve and its looks. */
@@ -97,6 +98,7 @@ watch(
 // --- what is rarely done
 const isMenuOpened = ref(false);
 const isConfirmingDelete = ref(false);
+const areStatsOpened = ref(false);
 watch(isMenuOpened, () => {
   isConfirmingDelete.value = false;
 });
@@ -105,6 +107,10 @@ const { copy, copied } = useClipboard();
 const copyCode = async () => {
   await copy(builder.value.deckCode);
   if (copied.value) addToast({ title: 'Deck code copied', variant: 'success' });
+};
+const showStats = () => {
+  isMenuOpened.value = false;
+  areStatsOpened.value = true;
 };
 const undo = () => {
   undoChanges();
@@ -152,6 +158,7 @@ const undo = () => {
                 </button>
               </span>
             </label>
+            <button class="option" @click="showStats">See deck stats</button>
             <RouterLink
               class="option"
               :to="{ name: 'SharedDeck', query: { code: builder.deckCode } }"
@@ -285,6 +292,8 @@ const undo = () => {
         Done
       </button>
     </footer>
+
+    <DeckStats v-model:open="areStatsOpened" />
 
     <Transition name="preview">
       <div

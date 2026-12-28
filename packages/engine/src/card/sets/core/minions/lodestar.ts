@@ -59,7 +59,7 @@ export const lodestar: MinionBlueprint = {
   id: 'lodestar',
   name: 'Lodestar',
   description: dedent /*html*/ `
-  <rt-location locations="base"></rt-location> <rt-trigger>On Enter</rt-trigger> and <rt-timing>End of turn</rt-timing>: Move all your minions at a battlefield to your base.
+  <rt-trigger>On Enter</rt-trigger> and \n <rt-location locations="base"></rt-location> <rt-timing>End of turn</rt-timing>: Move all your minions at a battlefield to your base.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
