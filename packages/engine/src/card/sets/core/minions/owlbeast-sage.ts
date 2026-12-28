@@ -88,7 +88,7 @@ export const owlbeastSage: MinionBlueprint = {
     {
       id: 'owlbeast-sage-ability',
       label: 'Share Wisdom',
-      description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)}.`,
+      description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)}, then ready me.`,
       manaCost: 0,
       canUse: (_game, card) => isEmpowered(card) && getAlliesHere(card).length > 0,
       getTargets: noTargets,
@@ -102,6 +102,7 @@ export const owlbeastSage: MinionBlueprint = {
             })
           );
         }
+        await card.wakeUp();
       },
       // waiting for more allies to join is not evaluated
       aiHints: { shouldUse: evaluateBuff }
