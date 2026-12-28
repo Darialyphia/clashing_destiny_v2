@@ -52,7 +52,8 @@ const makeGuide = () => {
   const { dragged } = useCardPlay();
   const { held } = useUnitOrders();
   const { card } = useSpotlight();
-  const { isCurrentStepFailed, isGameOver } = useTutorial();
+  const { currentStepTextBox, isCurrentStepFailed, isGameOver, tutorial } =
+    useTutorial();
   const isTextHidden = useIsCurrentTextBoxHidden();
   const isAside = computed(
     () =>
@@ -63,7 +64,16 @@ const makeGuide = () => {
       !!held.value ||
       !!card.value
   );
-  return { isAside };
+  /** Where the step asks to drag something from, and to. */
+  const findGestureEnd = (end: 'from' | 'to'): Nullable<HTMLElement> => {
+    try {
+      return currentStepTextBox.value?.gesture?.[end](tutorial.value.ctx);
+    } catch {
+      // a mission looks for its cards wherever they should be: one of them can be on its way there
+      return null;
+    }
+  };
+  return { isAside, findGestureEnd };
 };
 const GUIDE_KEY = Symbol('tutorial_guide') as InjectionKey<
   ReturnType<typeof makeGuide>

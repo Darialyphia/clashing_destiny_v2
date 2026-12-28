@@ -1,27 +1,20 @@
 <script setup lang="ts">
-import type { Nullable } from '@game/shared';
 import { useBattleStage } from '@/game/battle/useBattleStage';
 import { useHandTuck } from '@/game/battle/useHandTuck';
 import { useTutorial } from '@/pages/client/tutorial/useTutorial';
 import { useGuide, useTrackedBox } from './useGuide';
 
 /** A pointer that shows what to drag, and where. */
-const { currentStepTextBox, tutorial } = useTutorial();
+const { currentStepTextBox } = useTutorial();
 const { unit, isPhone } = useBattleStage();
-const { isAside } = useGuide();
+const { isAside, findGestureEnd } = useGuide();
 const { isOpen: isHandOpen } = useHandTuck();
 
 const gesture = computed(() =>
   isAside.value ? null : currentStepTextBox.value?.gesture
 );
-const find = (end: 'from' | 'to'): Nullable<HTMLElement> => {
-  try {
-    return gesture.value?.[end](tutorial.value.ctx);
-  } catch {
-    // a mission looks for its cards wherever they should be: one of them can be on its way there
-    return null;
-  }
-};
+const find = (end: 'from' | 'to') =>
+  gesture.value ? findGestureEnd(end) : null;
 /** the hand has to be opened first */
 const isTucked = ref(false);
 /** In units: on a phone, a card is pulled up out of the hand first, that hides a part of the board until then. */

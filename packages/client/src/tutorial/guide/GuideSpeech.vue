@@ -2,7 +2,6 @@
 import {
   arrow,
   autoUpdate,
-  flip,
   offset,
   shift,
   useFloating,
@@ -13,15 +12,16 @@ import { useBattleStage } from '@/game/battle/useBattleStage';
 import CardSpriteThumb from '@/matchmaking/components/CardSpriteThumb.vue';
 import { useTutorial } from '@/pages/client/tutorial/useTutorial';
 import { cardOnBoardElement } from '../tutorial-utils';
-import { useGuide } from './useGuide';
+import { keepClear } from './keepClear';
+import { useGuide, useTrackedBox } from './useGuide';
 
 /**
- * What the characters of a mission say. A card of the board speaks through a bubble that follows it.
- * The others speak from the corner of the player they are with, clear of the board.
+ * What the characters of a mission say. A card of the board speaks through a bubble that follows it,
+ * and leaves what the step is about in sight. The others speak from the corner of the player they are with, clear of the board.
  */
-const { currentStepTextBox, tutorial, next } = useTutorial();
+const { client, currentStepTextBox, tutorial, next } = useTutorial();
 const { unit, isPhone } = useBattleStage();
-const { isAside } = useGuide();
+const { isAside, findGestureEnd } = useGuide();
 
 const text = computed(() => currentStepTextBox.value);
 const pointed = (): HTMLElement | null => {
@@ -70,6 +70,12 @@ const placement = computed(() => {
   const isInRail = isPhone.value && !!pointed()?.closest('.rail');
   return isInRail ? 'left' : side;
 });
+/** The player can have put them anywhere: a mission can't know which side of the speaker is free. */
+const needed = [
+  useTrackedBox(() => findGestureEnd('from')),
+  useTrackedBox(() => findGestureEnd('to')),
+  useTrackedBox(() => client.value.ui.highlightedElement)
+];
 const {
   floatingStyles,
   middlewareData,
@@ -81,8 +87,11 @@ const {
     const padding = 8 * unit.value;
     return [
       offset(14 * unit.value * (isPhone.value ? 0.6 : 1)),
-      flip({ padding }),
       shift({ padding }),
+      keepClear(
+        needed.flatMap(box => box.value ?? []),
+        padding
+      ),
       arrow({ element: tip, padding: 14 * unit.value }),
       {
         name: 'pointed',
@@ -172,7 +181,10 @@ const advance = () => {
   font-size: calc(var(--u) * 19.5);
   line-height: 1.32;
   color: var(--bone);
+  /* whatever it covers can still be used, unless it waits for a tap itself */
+  pointer-events: none;
   &.can-advance {
+    pointer-events: auto;
     cursor: pointer;
   }
   &.is-waiting {
