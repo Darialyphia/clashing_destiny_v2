@@ -3,6 +3,7 @@ import { CardReadRepository, CardRepository } from './repositories/card.reposito
 import { CardMapper } from './mappers/card.mapper';
 import { GetMyCollectionUseCase } from './usecases/getMyCollection.usecase';
 import { GrantMissingCardsUseCase } from './usecases/grantMissingCards.usecase';
+import { GrantMyMissingCardsUseCase } from './usecases/grantMyMissingCards.usecase';
 import { BoosterPackReadRepository } from './repositories/booster-pack-read.repository';
 import { BoosterPackRepository } from './repositories/booster-pack.repository';
 import { GetUnopenedPacksUseCase } from './usecases/getUnopenedPacks.usecase';
@@ -35,6 +36,9 @@ export const mutationDependencies = {
   [CardMapper.INJECTION_KEY]: { resolver: asClass(CardMapper) },
   [GrantMissingCardsUseCase.INJECTION_KEY]: {
     resolver: asClass(GrantMissingCardsUseCase)
+  },
+  [GrantMyMissingCardsUseCase.INJECTION_KEY]: {
+    resolver: asClass(GrantMyMissingCardsUseCase)
   },
   [BoosterPackRepository.INJECTION_KEY]: { resolver: asClass(BoosterPackRepository) },
   [BoosterPackReadRepository.INJECTION_KEY]: {

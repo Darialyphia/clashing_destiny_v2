@@ -7,7 +7,6 @@ import {
   getCardSkin
 } from '@game/engine/src/card/card-skins';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
-import { CARD_SKIN_DISPLAY } from '@/card/card-skin-display';
 import { useMyCardSkins } from '@/card/composables/useMyCardSkins';
 import { getDeckCover } from '@/card/deck-cover';
 import { useCollectionPage } from './useCollectionPage';
@@ -16,18 +15,13 @@ const { deckBuilder, goToCosmeticShop } = useCollectionPage();
 const { ownsCardSkin } = useMyCardSkins();
 
 // every skin is shown on the card of the cover of the deck
-const cover = computed(() =>
-  getDeckCover(
-    deckBuilder.value.mainDeckCards,
-    deckBuilder.value.deck.coverBlueprintId
-  )
-);
+const cover = computed(() => getDeckCover(deckBuilder.value.deck));
 
 const options = computed(() =>
   Object.values(CARD_SKINS).map(skin => ({
     skin,
     isOwned: ownsCardSkin(skin.id),
-    preview: cover.value?.blueprint ?? CARD_SKIN_DISPLAY[skin.id].showcase
+    preview: cover.value
   }))
 );
 

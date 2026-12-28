@@ -2,8 +2,6 @@ import type { InjectionKey } from 'vue';
 import { useLocalStorage } from '@vueuse/core';
 import { api, type DeckId } from '@game/api';
 import { FACTION_IDS } from '@game/engine/src/card/factions/factions';
-import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
-import { isDefined } from '@game/shared';
 import { useAuthedMutation, useAuthedQuery } from '@/auth/composables/useAuth';
 import { useMe } from '@/auth/composables/useMe';
 import { useDecks, type UserDeck } from '@/card/composables/useDecks';
@@ -48,27 +46,16 @@ export type PlayAction = {
 
 /** How a deck shows up: also while it is being edited. */
 export const describeDeck = (
-  deck: Pick<
-    UserDeck,
-    'name' | 'factionId' | 'coverBlueprintId' | 'cardSkinId'
-  > & { cards: { blueprintId: string }[] }
+  deck: Pick<UserDeck, 'name' | 'factionId' | 'coverBlueprintId' | 'cardSkinId'>
 ) => {
-  const { accent, championId } =
-    FACTION_LOOKS[deck.factionId ?? FACTION_IDS.LYONAR];
-  const cover = getDeckCover(
-    deck.cards
-      .map(card => CARDS_DICTIONARY[card.blueprintId])
-      .filter(isDefined)
-      .map(blueprint => ({ blueprint })),
-    deck.coverBlueprintId ?? null
-  )?.blueprint;
-  const card = minionSprite(cover) ? cover! : CARDS_DICTIONARY[championId];
+  const { accent } = FACTION_LOOKS[deck.factionId ?? FACTION_IDS.LYONAR];
+  const cover = getDeckCover(deck);
   return {
     name: deck.name || 'Unnamed deck',
     faction: (deck.factionId ?? FACTION_IDS.NEUTRAL).toLowerCase(),
     accent,
-    coverId: card.id,
-    champion: minionSprite(card)!,
+    coverId: cover.id,
+    champion: minionSprite(cover)!,
     skinId: deck.cardSkinId ?? null
   };
 };

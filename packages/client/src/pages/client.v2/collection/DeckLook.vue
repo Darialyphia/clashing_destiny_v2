@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import gsap from 'gsap';
-import { uniqBy } from 'lodash-es';
 import { onKeyStroke } from '@vueuse/core';
 import { Icon } from '@iconify/vue';
 import { COSMETIC_KINDS } from '@game/api';
 import { shopCatalog } from '@game/api/src/convex/shop/catalog';
-import { CARD_KINDS } from '@game/engine/src/card/card.enums';
 import {
   CARD_SKINS,
   DEFAULT_CARD_SKIN,
@@ -22,7 +20,8 @@ import { assets } from '@/assets';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import { useMyCardSkins } from '@/card/composables/useMyCardSkins';
 import { useMyFoilEffects } from '@/card/composables/useMyFoilEffects';
-import { getDeckCover } from '@/card/deck-cover';
+import { useMyMinions } from '@/card/composables/useMyMinions';
+import { getDefaultDeckCover } from '@/card/deck-cover';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import CardStrip from '@/client-v2/components/CardStrip.vue';
 import DeckBox from '@/client-v2/components/DeckBox.vue';
@@ -63,16 +62,17 @@ onKeyStroke('Escape', event => {
 const tab = ref(openedTab);
 
 // --- cover
-const minions = computed(() =>
-  // a foil and a regular copy of a card show the same sprite
-  uniqBy(cards.value, card => card.blueprintId).filter(
-    ({ blueprint }) => blueprint.kind === CARD_KINDS.MINION
-  )
+const { minions } = useMyMinions(() => builder.value.factionId);
+const coverSearch = ref('');
+const defaultCover = computed(() =>
+  getDefaultDeckCover(builder.value.factionId)
 );
-const automaticCover = computed(() => getDeckCover(minions.value, null));
-const pickedCoverId = computed(() => {
-  const id = builder.value.deck.coverBlueprintId;
-  return minions.value.some(card => card.blueprintId === id) ? id : null;
+const covers = computed(() => {
+  const query = coverSearch.value.trim().toLowerCase();
+  return [
+    defaultCover.value,
+    ...minions.value.filter(({ id }) => id !== defaultCover.value.id)
+  ].filter(({ name }) => name.toLowerCase().includes(query));
 });
 
 // --- foil effects: of the whole deck, or of one card
@@ -158,9 +158,7 @@ const tabs = computed(() => [
   {
     id: 'cover' as const,
     label: 'Cover',
-    value: pickedCoverId.value
-      ? CARDS_DICTIONARY[pickedCoverId.value].name
-      : 'Automatic'
+    value: CARDS_DICTIONARY[deck.value.coverId].name
   },
   {
     id: 'skin' as const,
@@ -193,8 +191,9 @@ const pop = (el: HTMLElement | null, colors = ['#ffffff', '#f0d29a']) => {
     }
   );
 };
-const pickCover = (id: string | null) => {
-  builder.value.setCover(id);
+const pickCover = (id: string) => {
+  // the default cover is stored as none
+  builder.value.setCover(id === defaultCover.value.id ? null : id);
   playSound('sfx_unit_deploy');
   pop(boxEl.value, ['#ffffff', deck.value.accent]);
 };
@@ -297,30 +296,30 @@ const buyTried = async (price: OfferPrice) => {
       </div>
 
       <div :key="tab" class="options scroll">
-        <p v-if="tab === 'cover' && !minions.length" class="hint">
-          Add a minion to this deck to put it on the cover.
-        </p>
-        <ul v-else-if="tab === 'cover'" class="covers">
-          <li v-if="automaticCover">
-            <button :aria-pressed="!pickedCoverId" @click="pickCover(null)">
-              <CardStrip
-                :card="automaticCover.blueprint"
-                :size="2"
-                class="art"
-              />
-              Most expensive minion
-            </button>
-          </li>
-          <li v-for="card in minions" :key="card.blueprintId">
-            <button
-              :aria-pressed="pickedCoverId === card.blueprintId"
-              @click="pickCover(card.blueprintId)"
-            >
-              <CardStrip :card="card.blueprint" :size="2" class="art" />
-              {{ card.blueprint.name }}
-            </button>
-          </li>
-        </ul>
+        <template v-if="tab === 'cover'">
+          <input
+            v-model="coverSearch"
+            class="field cover-search"
+            type="search"
+            placeholder="Search your minions"
+            aria-label="Search your minions"
+          />
+          <p v-if="!covers.length" class="hint">
+            None of your minions has this name.
+          </p>
+          <ul class="covers">
+            <li v-for="card in covers" :key="card.id">
+              <button
+                :aria-pressed="deck.coverId === card.id"
+                @click="pickCover(card.id)"
+              >
+                <CardStrip :card="card" :size="2" class="art" />
+                {{ card.name }}
+                <small v-if="card.id === defaultCover.id">Default</small>
+              </button>
+            </li>
+          </ul>
+        </template>
 
         <ul
           v-else-if="tab === 'skin'"
@@ -550,6 +549,11 @@ h3 {
   color: var(--soft);
 }
 
+.cover-search {
+  height: 3.2rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
 .covers {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
@@ -577,6 +581,10 @@ h3 {
       background: var(--raised);
       box-shadow: inset 0 0 0 0.16rem var(--cyan);
     }
+  }
+  small {
+    font-weight: 400;
+    color: var(--gold);
   }
   .art {
     height: 7.4rem;

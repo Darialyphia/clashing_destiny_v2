@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { keyBy } from 'lodash-es';
 import { CARD_KINDS } from '@game/engine/src/card/card.enums';
-import {
-  CARD_SET_DICTIONARY,
-  CARDS_DICTIONARY
-} from '@game/engine/src/card/sets';
+import { CARD_SET_DICTIONARY } from '@game/engine/src/card/sets';
 import type { DeckValidationResult } from '@game/engine/src/card/validators/deck.validator';
 import { sprites } from '@/assets';
 import { useSprite } from '@/shared/composables/useSprite';
-import { match } from 'ts-pattern';
 import { ANIMATIONS_NAMES } from '@game/engine/src/game/game.enums';
 import UiDrawer from '@/ui/components/UiDrawer.vue';
 import { StandardDeckValidator } from '@game/engine/src/card/validators/standard.validator';
@@ -32,7 +28,7 @@ export type DisplayedDeck = {
   id: string;
   name: string;
   factionId: FactionId | null;
-  // null: the deck shows its most expensive minion
+  // null: the deck shows the minion of its faction
   coverBlueprintId?: string | null;
   cards: {
     blueprintId: string;
@@ -52,37 +48,18 @@ const deckBg = computed(
 );
 const invalidDeckBg = assets[DECK_INVALID_ASSET_KEY].css;
 
-const mainDeck = computed(() =>
-  deck.cards.map(card => ({
-    ...card,
-    blueprint: CARDS_DICTIONARY[card.blueprintId]
-  }))
-);
-
 const violations = computed(() =>
   deck.isValid.result === 'failure' ? deck.isValid.violations : []
 );
 
-const coverCard = computed(() =>
-  getDeckCover(mainDeck.value, deck.coverBlueprintId)
+const sprite = computed(
+  () => sprites[`cards/${getDeckCover(deck).art.default.sprite}`]
 );
 
-const sprite = computed(() =>
-  coverCard.value
-    ? sprites[`cards/${coverCard.value.blueprint.art.default.sprite}`]
-    : null
-);
-
-const animationSequence = computed(() => {
-  if (!coverCard.value) return [];
-  return match(coverCard.value.blueprint.kind)
-    .with(CARD_KINDS.MINION, () => [ANIMATIONS_NAMES.BREATHING])
-    .otherwise(() => [ANIMATIONS_NAMES.DEFAULT]);
-});
 const { activeFrameRect, bgPosition, imageBg } = useSprite({
-  animationSequence,
+  animationSequence: () => [ANIMATIONS_NAMES.BREATHING],
   sprite,
-  kind: computed(() => coverCard.value?.blueprint.kind ?? CARD_KINDS.MINION),
+  kind: CARD_KINDS.MINION,
   scale: 1,
   repeat: true,
   scalePositionByPixelScale: true,
@@ -175,9 +152,8 @@ const route = useRoute();
       }"
     >
       <div
-        v-if="coverCard && sprite"
+        v-if="sprite"
         class="art"
-        :class="[coverCard.blueprint.kind.toLocaleLowerCase()]"
         :style="{
           '--bg-position': bgPosition,
           '--width': `${activeFrameRect.width}px`,
@@ -220,9 +196,8 @@ const route = useRoute();
         <div class="details-scroller fancy-scrollbar">
           <header class="relative">
             <div
-              v-if="sprite && coverCard"
+              v-if="sprite"
               class="details-art"
-              :class="[coverCard.blueprint.kind.toLocaleLowerCase()]"
               :style="{
                 '--bg-position': bgPosition,
                 '--width': `${activeFrameRect.width}px`,
@@ -372,16 +347,6 @@ const route = useRoute();
   height: calc(var(--pixel-scale) * var(--height));
   overflow: hidden;
   pointer-events: none;
-
-  &.spell,
-  &.secret,
-  &.artifact {
-    translate: 0 calc(var(--pixel-scale) * -15px);
-  }
-
-  &.location {
-    translate: 0 calc(var(--pixel-scale) * 3px);
-  }
 }
 
 .sprite {
@@ -447,17 +412,7 @@ const route = useRoute();
   pointer-events: none;
   scale: -1 1;
   bottom: -120px;
-
-  &.spell &,
-  &.artifact & {
-    translate: 0 0;
-  }
-  &.minion {
-    translate: 25% -20px;
-  }
-  &.location {
-    translate: 25px 0px;
-  }
+  translate: 25% -20px;
 }
 
 .details-sprite {

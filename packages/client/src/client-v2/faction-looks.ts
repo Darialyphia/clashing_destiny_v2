@@ -1,6 +1,6 @@
 import { FACTION_IDS } from '@game/engine/src/card/factions/factions';
 
-/** The colour of a faction, and the minion that stands for it when a deck has none to show. */
+/** The colour of a faction, and the minion that stands for it: the cover of its decks until their player picks another. */
 export const FACTION_LOOKS: Record<
   string,
   { accent: string; championId: string }
@@ -16,5 +16,5 @@ export const FACTION_LOOKS: Record<
     championId: 'lilithe-blightchaser'
   },
   [FACTION_IDS.MAGMAR]: { accent: '#57e08a', championId: 'vaath-the-immortal' },
-  [FACTION_IDS.VANAR]: { accent: '#7fd4ff', championId: 'argeon-highmane' }
+  [FACTION_IDS.VANAR]: { accent: '#7fd4ff', championId: 'faie-bloodwing' }
 };

@@ -20,7 +20,8 @@ export const deckSchemas = {
     factionId: v.optional(DECK_FACTION_VALIDATOR),
     // the foil effect of every foil card of the deck, the default one if there is none
     foilEffectId: v.optional(v.string()),
-    // the blueprint whose sprite is shown on the deck, its most expensive minion if there is none
+    // the blueprint whose sprite is shown on the deck, the minion of its faction if there is none.
+    // One the owner has, not always one of the deck: other players can see it
     coverBlueprintId: v.optional(v.string()),
     // the skin of every card of the deck, and of the deck itself, the default one if there is none
     cardSkinId: v.optional(v.string()),

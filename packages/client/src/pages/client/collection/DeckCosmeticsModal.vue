@@ -1,33 +1,28 @@
 <script setup lang="ts">
-import { uniqBy } from 'lodash-es';
 import { Icon } from '@iconify/vue';
 import UiModal from '@/ui/components/UiModal.vue';
 import CardSpriteThumb from '@/matchmaking/components/CardSpriteThumb.vue';
-import { getDeckCover } from '@/card/deck-cover';
-import { CARD_KINDS } from '@game/engine/src/card/card.enums';
+import { useMyMinions } from '@/card/composables/useMyMinions';
+import { getDeckCover, getDefaultDeckCover } from '@/card/deck-cover';
 import FoilEffectOptions from './FoilEffectOptions.vue';
 import CardSkinOptions from './CardSkinOptions.vue';
 import { useCollectionPage } from './useCollectionPage';
 
 const { deckBuilder, isDeckCosmeticsOpened } = useCollectionPage();
 
-// a foil and a regular copy of a card show the same sprite
-const deckCards = computed(() =>
-  uniqBy(deckBuilder.value.mainDeckCards, card => card.blueprintId)
+const { minions } = useMyMinions(() => deckBuilder.value.factionId);
+const defaultCover = computed(() =>
+  getDefaultDeckCover(deckBuilder.value.factionId)
 );
-
-const mostExpensiveMinion = computed(() => getDeckCover(deckCards.value, null));
-
-// only minions can be chosen as the cover
-const minions = computed(() =>
-  deckCards.value.filter(card => card.blueprint.kind === CARD_KINDS.MINION)
-);
-
-const selectedCoverId = computed(() => {
-  const id = deckBuilder.value.deck.coverBlueprintId;
-  // a card that left the deck is no longer shown on it
-  return minions.value.some(card => card.blueprintId === id) ? id : null;
-});
+const covers = computed(() => [
+  defaultCover.value,
+  ...minions.value.filter(({ id }) => id !== defaultCover.value.id)
+]);
+const selectedCoverId = computed(() => getDeckCover(deckBuilder.value.deck).id);
+const selectCover = (id: string) => {
+  // the default cover is stored as none
+  deckBuilder.value.setCover(id === defaultCover.value.id ? null : id);
+};
 
 const CATEGORIES = [
   { id: 'cover', label: 'Cover', icon: 'mdi:image-frame' },
@@ -63,29 +58,15 @@ const category = ref<(typeof CATEGORIES)[number]['id']>('cover');
       <section class="content fancy-scrollbar">
         <template v-if="category === 'cover'">
           <ul class="cover-options">
-            <li v-if="mostExpensiveMinion">
+            <li v-for="card in covers" :key="card.id">
               <button
                 class="cover-option"
-                :class="{ selected: !selectedCoverId }"
-                :aria-pressed="!selectedCoverId"
-                @click="deckBuilder.setCover(null)"
+                :class="{ selected: selectedCoverId === card.id }"
+                :aria-pressed="selectedCoverId === card.id"
+                @click="selectCover(card.id)"
               >
-                <CardSpriteThumb
-                  :blueprint="mostExpensiveMinion.blueprint"
-                  :size="96"
-                />
-                <span class="cover-name">Most expensive minion</span>
-              </button>
-            </li>
-            <li v-for="card in minions" :key="card.blueprintId">
-              <button
-                class="cover-option"
-                :class="{ selected: selectedCoverId === card.blueprintId }"
-                :aria-pressed="selectedCoverId === card.blueprintId"
-                @click="deckBuilder.setCover(card.blueprintId)"
-              >
-                <CardSpriteThumb :blueprint="card.blueprint" :size="96" />
-                <span class="cover-name">{{ card.blueprint.name }}</span>
+                <CardSpriteThumb :blueprint="card" :size="96" />
+                <span class="cover-name">{{ card.name }}</span>
               </button>
             </li>
           </ul>

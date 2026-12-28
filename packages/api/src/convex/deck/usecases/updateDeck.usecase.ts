@@ -4,12 +4,13 @@ import { isDefined } from '@game/shared';
 import { ensureAuthenticated } from '../../auth/auth.utils';
 import type { AuthSession } from '../../auth/entities/session.entity';
 import type { CardId } from '../../card/entities/card.entity';
+import type { CardRepository } from '../../card/repositories/card.repository';
 import { COSMETIC_KINDS } from '../../cosmetic/cosmetic.constants';
 import type { OwnedCosmeticRepository } from '../../cosmetic/repositories/ownedCosmetic.repository';
 import { type UseCase } from '../../usecase';
 import type { UserId } from '../../users/entities/user.entity';
 import { AppError, DomainError } from '../../utils/error';
-import type { DeckId } from '../entities/deck.entity';
+import type { Deck, DeckId } from '../entities/deck.entity';
 import type { DeckRepository } from '../repositories/deck.repository';
 
 export interface UpdateDeckInput {
@@ -31,6 +32,7 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
   constructor(
     private ctx: {
       deckRepo: DeckRepository;
+      cardRepo: CardRepository;
       ownedCosmeticRepo: OwnedCosmeticRepository;
       session: AuthSession | null;
     }
@@ -60,6 +62,21 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
     }
   }
 
+  private async ensureOwnsCover(userId: UserId, deck: Deck, input: UpdateDeckInput) {
+    const { coverBlueprintId } = input;
+    // the deck keeps the cover it has even once the card is gone: it must not block its other changes
+    if (!coverBlueprintId || coverBlueprintId === deck.coverBlueprintId) return;
+
+    const copies = await Promise.all(
+      [false, true].map(isFoil =>
+        this.ctx.cardRepo.findIdentical(userId, coverBlueprintId, isFoil)
+      )
+    );
+    if (!copies.some(isDefined)) {
+      throw new DomainError('You do not own the card on the cover of this deck');
+    }
+  }
+
   async execute(input: UpdateDeckInput) {
     const session = ensureAuthenticated(this.ctx.session);
 
@@ -71,6 +88,7 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
     }
 
     await this.ensureOwnsCosmetics(session.userId, input);
+    await this.ensureOwnsCover(session.userId, deck, input);
 
     deck.update({
       name: input.name,

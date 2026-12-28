@@ -27,6 +27,7 @@ import type * as deck_usecases_grantPremadeDeck from "../deck/usecases/grantPrem
 import type * as decks from "../decks.js";
 import type * as email_cleanupEmails from "../email/cleanupEmails.js";
 import type * as email_emailConfig from "../email/emailConfig.js";
+import type * as featureFlags from "../featureFlags.js";
 import type * as friend_conversation from "../friend/conversation.js";
 import type * as friends from "../friends.js";
 import type * as game_gameRatings from "../game/gameRatings.js";
@@ -92,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   decks: typeof decks;
   "email/cleanupEmails": typeof email_cleanupEmails;
   "email/emailConfig": typeof email_emailConfig;
+  featureFlags: typeof featureFlags;
   "friend/conversation": typeof friend_conversation;
   friends: typeof friends;
   "game/gameRatings": typeof game_gameRatings;

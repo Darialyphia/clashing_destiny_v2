@@ -80,3 +80,7 @@ export type {
   GetRecentCardChangesOutput as RecentCardChanges
 } from './convex/balance/usecases/getRecentCardChanges.usecase';
 export { ONLINE_ROOM_ID } from './convex/presence/presence.constants';
+export {
+  FEATURE_FLAGS,
+  type FeatureFlag
+} from './convex/featureFlag/featureFlag.constants';

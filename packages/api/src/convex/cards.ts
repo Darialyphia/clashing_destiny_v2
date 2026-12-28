@@ -6,6 +6,7 @@ import {
   queryWithContainer
 } from './shared/container';
 import { GrantMissingCardsUseCase } from './card/usecases/grantMissingCards.usecase';
+import { GrantMyMissingCardsUseCase } from './card/usecases/grantMyMissingCards.usecase';
 import { GetUnopenedPacksUseCase } from './card/usecases/getUnopenedPacks.usecase';
 import { PurchaseBoosterPacksUseCase } from './card/usecases/purchaseBoosterPacks.usecase';
 import { OpenBoosterPackUseCase } from './card/usecases/openBoosterPack.usecase';
@@ -37,6 +38,17 @@ export const grantMissing = internalMutationWithContainer({
     );
 
     return usecase.execute({ userId: input.userId });
+  }
+});
+
+export const grantMyMissing = mutationWithContainer({
+  args: {},
+  handler: async ctx => {
+    const usecase = ctx.resolve<GrantMyMissingCardsUseCase>(
+      GrantMyMissingCardsUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute();
   }
 });
 

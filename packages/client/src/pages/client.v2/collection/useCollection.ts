@@ -238,8 +238,7 @@ const createCollection = () => {
         ...loadedDeck.value,
         name: deck.name,
         coverBlueprintId: deck.coverBlueprintId ?? null,
-        cardSkinId: deck.cardSkinId ?? null,
-        cards: deck.cards
+        cardSkinId: deck.cardSkinId ?? null
       }),
       id: loadedDeck.value.id,
       problem: problem.value

@@ -12,7 +12,7 @@ export type GetDecksOutput = Array<{
   id: DeckId;
   factionId: DeckFactionId | null;
   foilEffectId: string | null;
-  // null: the deck shows its most expensive minion
+  // null: the deck shows the minion of its faction
   coverBlueprintId: string | null;
   // null: the cards of the deck have the default skin
   cardSkinId: string | null;

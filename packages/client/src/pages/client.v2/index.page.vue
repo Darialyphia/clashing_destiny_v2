@@ -8,6 +8,7 @@ import { assets } from '@/assets';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
 import { useRecentCardChanges } from '@/balance/composables/useRecentCardChanges';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import { useFeatureFlag } from '@/feature-flag/composables/useFeatureFlag';
 import { usePlay } from '@/client-v2/composables/usePlay';
 import { useStage } from '@/client-v2/composables/useStage';
 import { useInstall } from '@/shared/composables/useInstall';
@@ -16,6 +17,7 @@ import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
 import CardChanges from './home/CardChanges.vue';
 import CardQuiz from './home/CardQuiz.vue';
 import InstallInvite from './home/InstallInvite.vue';
+import MissingCardsButton from './home/MissingCardsButton.vue';
 
 definePage({
   name: 'ClientV2Home',
@@ -66,6 +68,8 @@ const news = computed(() => {
     cards: cards.slice(0, 3)
   };
 });
+
+const canGetMissingCards = useFeatureFlag('ALPHA_MISSING_CARDS_ACTION');
 
 // --- packs
 const { data: unopenedPacks, isLoading: arePacksLoading } = useAuthedQuery(
@@ -169,6 +173,8 @@ const mission = computed(() => {
           <span>{{ mission.text }}</span>
         </span>
       </RouterLink>
+
+      <MissingCardsButton v-if="canGetMissingCards" />
     </template>
 
     <!-- not while an opponent is being looked for -->

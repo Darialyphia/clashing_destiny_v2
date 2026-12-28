@@ -13,6 +13,7 @@ import { cosmeticSchemas } from './cosmetic/cosmetic.schemas';
 import { currencySchemas } from './currency/currency.schemas';
 import { tutorialSchemas } from './tutorial/tutorial.schemas';
 import { balanceSchemas } from './balance/balance.schemas';
+import { featureFlagSchemas } from './featureFlag/featureFlag.schemas';
 
 export default defineSchema({
   ...authSchemas,
@@ -27,5 +28,6 @@ export default defineSchema({
   ...cosmeticSchemas,
   ...currencySchemas,
   ...tutorialSchemas,
-  ...balanceSchemas
+  ...balanceSchemas,
+  ...featureFlagSchemas
 });

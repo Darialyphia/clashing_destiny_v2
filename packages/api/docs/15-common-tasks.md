@@ -14,6 +14,7 @@ This guide provides step-by-step instructions for common development tasks.
 8. [Creating a New Module](#creating-a-new-module)
 9. [Adding Authentication to an Endpoint](#adding-authentication-to-an-endpoint)
 10. [Scheduling Background Jobs](#scheduling-background-jobs)
+11. [Putting a Feature Behind a Flag](#putting-a-feature-behind-a-flag)
 
 ---
 
@@ -817,6 +818,41 @@ export class CreateOrderUseCase {
   }
 }
 ```
+
+---
+
+## Putting a Feature Behind a Flag
+
+A feature flag is a boolean that applies to all players, and that can be changed without a deploy.
+
+### Steps
+
+1. Add the flag to `FEATURE_FLAGS` in `src/convex/featureFlag/featureFlag.constants.ts`, with its default value:
+
+```typescript
+export const FEATURE_FLAGS = {
+  /** The guild page and its chat. Safe to turn off: guilds are kept. */
+  guilds: false
+} satisfies Record<string, boolean>;
+```
+
+2. Hide the feature in the client:
+
+```typescript
+const hasGuilds = useFeatureFlag('guilds');
+```
+
+3. Check it in the use cases too, as hiding the UI doesn't prevent calls to the API. `featureFlagReadRepo` can be injected in both queries and mutations:
+
+```typescript
+if (!(await this.ctx.featureFlagReadRepo.isEnabled('guilds'))) {
+  throw new AppError('Guilds are not available');
+}
+```
+
+4. To change it, add a row `{ key: 'guilds', value: true }` to the `featureFlags` table from the Convex dashboard, or edit the existing one. Open clients update right away. Each deployment has its own rows.
+
+5. Once the feature is released for good, remove the flag, the checks, and then its rows.
 
 ---
 
