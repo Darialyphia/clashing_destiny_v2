@@ -72,7 +72,7 @@ export const frigidCorona: SpellBlueprint<MinionCard> = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.RARE,
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
   level: 2,
   exp: 1,

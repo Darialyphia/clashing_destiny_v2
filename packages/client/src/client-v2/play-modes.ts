@@ -1,3 +1,9 @@
+import lobbiesArt from '@/assets/backgrounds/modes/lobbies.webp';
+import matchmakingArt from '@/assets/backgrounds/modes/matchmaking.webp';
+import sandboxArt from '@/assets/backgrounds/modes/sandbox.webp';
+import soloArt from '@/assets/backgrounds/modes/singleplayer.webp';
+import watchArt from '@/assets/backgrounds/modes/watch-ai.webp';
+
 export type ModeId = 'matchmaking' | 'solo' | 'lobby' | 'sandbox' | 'watch';
 
 export type Mode = {
@@ -7,8 +13,10 @@ export type Mode = {
   /** what the big Play button is made of: its lit part, then the one in the shade */
   colors: [string, string];
   description: string;
+  /** its panel on the mode selection screen */
+  art: string;
+  /** behind the deck setup */
   background: string;
-  focus: string;
   /** the minions facing each other */
   left: string;
   right: string;
@@ -23,8 +31,8 @@ export const MODES: Mode[] = [
     cta: 'Play',
     colors: ['#38d3ea', '#1498c4'],
     description: 'Queue up against players of similar skill level.',
+    art: matchmakingArt,
     background: 'backgrounds/ranked',
-    focus: '62%',
     left: 'argeon-highmane',
     right: 'lilithe-blightchaser'
   },
@@ -34,8 +42,8 @@ export const MODES: Mode[] = [
     cta: 'Play',
     colors: ['#ffad3b', '#dc6a18'],
     description: 'Face an AI opponent, with the decks of your choice.',
+    art: soloArt,
     background: 'backgrounds/home_hero',
-    focus: '48%',
     left: 'zirix-starstrider',
     right: 'archon-spellbinder',
     sides: ['You', 'AI']
@@ -46,8 +54,8 @@ export const MODES: Mode[] = [
     cta: 'Browse',
     colors: ['#5fdb7f', '#1b985a'],
     description: 'Create or join a custom game, or spectate your friends.',
+    art: lobbiesArt,
     background: 'backgrounds/lobbies',
-    focus: '50%',
     left: 'kaleos-xaan',
     right: 'vaath-the-immortal'
   },
@@ -57,8 +65,8 @@ export const MODES: Mode[] = [
     cta: 'Start',
     colors: ['#b78eff', '#7648da'],
     description: 'Control both players to practice your strategies.',
+    art: sandboxArt,
     background: 'backgrounds/sandbox',
-    focus: '30%',
     left: 'kaleos-xaan',
     right: 'kaleos-xaan',
     sides: ['Player 1', 'Player 2']
@@ -69,8 +77,8 @@ export const MODES: Mode[] = [
     cta: 'Watch',
     colors: ['#ff7f9c', '#d0325f'],
     description: 'Sit back while two AIs fight with the decks you pick.',
+    art: watchArt,
     background: 'backgrounds/battle-background-hirez',
-    focus: '60%',
     left: 'vaath-the-immortal',
     right: 'zirix-starstrider',
     sides: ['AI 1', 'AI 2']

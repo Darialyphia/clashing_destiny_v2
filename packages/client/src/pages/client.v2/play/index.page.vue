@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { assets } from '@/assets';
 import { onKeyStroke } from '@vueuse/core';
 import PixelSprite from '@/client-v2/components/PixelSprite.vue';
 import { usePlay } from '@/client-v2/composables/usePlay';
@@ -47,12 +46,7 @@ const select = (mode: Mode, event: MouseEvent) => {
           @click="select(mode, $event)"
         >
           <span class="art">
-            <i
-              :style="{
-                backgroundImage: assets[mode.background].css,
-                backgroundPosition: `${mode.focus} 50%`
-              }"
-            />
+            <i :style="{ backgroundImage: `url(${mode.art})` }" />
           </span>
           <span class="content">
             <span class="duel">
@@ -144,7 +138,8 @@ button {
     position: absolute;
     inset: 0;
     background-size: cover;
-    /* some of the images have black edges */
+    /* the subject is in the top half, the bottom is dark for the text */
+    background-position: top;
     scale: 1.1;
     filter: brightness(0.55) saturate(0.75);
     transition:
