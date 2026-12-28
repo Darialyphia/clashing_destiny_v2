@@ -1372,43 +1372,30 @@ describe('Neutral minions', () => {
     const canUseAbility = (sage: MinionCard) =>
       sage.abilityManager.getAbility(ABILITY)!.canUse;
 
-    it('is Empowered at the end of a turn its player predicted in, even before it arrived', async () => {
+    it('is Empowered as soon as its player predicts, each time it is not already', async () => {
       const session = await start();
       const ally = await addMinion(session, p1, filler.id, 'base', 0);
-      await predictWith(session, ally);
       const sage = await addMinion(session, p1, 'owlbeast-sage', 'base', 1);
       expect(isEmpowered(sage)).toBe(false);
 
-      await passToNextTurn(session);
+      await predictWith(session, ally);
+      expect(isEmpowered(sage)).toBe(true);
 
+      await sage.modifiers.remove(EmpoweredModifier);
+      await predictWith(session, ally);
       expect(isEmpowered(sage)).toBe(true);
     });
 
-    it('ignores the opponent predicting, and the predictions of the previous turn', async () => {
+    it('ignores the opponent predicting, and the predictions made before it arrived', async () => {
       const session = await start();
       const ally = await addMinion(session, p1, filler.id, 'base', 0);
       const enemy = await addMinion(session, p2, filler.id, 'base', 0);
       await predictWith(session, ally);
-      await passToNextTurn(session);
       const sage = await addMinion(session, p1, 'owlbeast-sage', 'base', 1);
       await predictWith(session, enemy);
 
       await passToNextTurn(session);
 
-      expect(isEmpowered(sage)).toBe(false);
-    });
-
-    it('counts a prediction made at the end of the turn, for that turn only', async () => {
-      const session = await start();
-      const sage = await addMinion(session, p1, 'owlbeast-sage', 'base', 0);
-      const watcher = await addMinion(session, p1, 'fate-watcher', 'base', 1);
-
-      await passToNextTurn(session, () => session.chooseCards(p1, [0]));
-      expect(isEmpowered(sage)).toBe(true);
-
-      await sage.modifiers.remove(EmpoweredModifier);
-      await watcher.addToHand();
-      await passToNextTurn(session);
       expect(isEmpowered(sage)).toBe(false);
     });
 

@@ -7,7 +7,6 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import { countPredictionsThisTurn } from '../../../card-actions-utils';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import type { MinionBlueprint } from '../../../card-blueprint';
@@ -18,9 +17,6 @@ import { FACTION_IDS } from '../../../factions/factions';
 const CONFIG = {
   BUFF: { cmd: 1, atk: 0, hp: 1 }
 };
-
-// the other end of turn effects come first: the predictions they make count
-const AFTER_END_OF_TURN_EFFECTS_PRIORITY = -1;
 
 const isEmpowered = (card: MinionCard) => card.modifiers.has(EmpoweredModifier);
 
@@ -39,7 +35,7 @@ export const owlbeastSage: MinionBlueprint = {
   id: 'owlbeast-sage',
   name: 'Owlbeast Sage',
   description: dedent /*html*/ `
-  <rt-timing>End of turn</rt-timing> If you have <rt-keyword>Predicted</rt-keyword> this turn, <rt-keyword>Empower</rt-keyword> me.
+  When you <rt-keyword>Predict</rt-keyword>, <rt-keyword>Empower</rt-keyword> me.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -68,7 +64,7 @@ export const owlbeastSage: MinionBlueprint = {
     {
       id: 'owlbeast-sage-ability',
       label: 'Share Wisdom',
-      description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)}, then ready me.`,
+      description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)}.`,
       manaCost: 0,
       canUse: (_game, card) => isEmpowered(card) && getAlliesHere(card).length > 0,
       getTargets: noTargets,
@@ -82,7 +78,6 @@ export const owlbeastSage: MinionBlueprint = {
             })
           );
         }
-        await card.wakeUp();
       },
       // waiting for more allies to join is not evaluated
       aiHints: { shouldUse: evaluateBuff }
@@ -93,10 +88,8 @@ export const owlbeastSage: MinionBlueprint = {
       new WhileOnBoardModifier<MinionCard>('owlbeast-sage-empower', game, card, {
         mixins: [
           new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.TURN_END,
-            priority: AFTER_END_OF_TURN_EFFECTS_PRIORITY,
-            filter: () =>
-              !isEmpowered(card) && countPredictionsThisTurn(game, card.player) > 0,
+            eventName: GAME_EVENTS.PLAYER_AFTER_PREDICT,
+            filter: event => event.data.player.equals(card.player) && !isEmpowered(card),
             async handler() {
               await game.emit(
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
