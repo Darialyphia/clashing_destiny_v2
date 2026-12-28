@@ -344,6 +344,8 @@ import { whiteWidow } from './core/minions/white-widow';
 import { windrunner } from './core/minions/windrunner';
 import { owlbeastSage } from './core/minions/owlbeast-sage';
 import { celebrant } from './core/minions/celebrant';
+import { ion } from './core/minions/ion';
+import { astralCrusader } from './core/minions/astral-crusader';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -692,6 +694,8 @@ export const coreSet: CardSet = {
     whiteWidow,
     windrunner,
     owlbeastSage,
-    celebrant
+    celebrant,
+    ion,
+    astralCrusader
   ]
 };

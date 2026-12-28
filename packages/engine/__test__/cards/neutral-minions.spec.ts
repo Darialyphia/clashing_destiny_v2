@@ -1062,10 +1062,44 @@ describe('Neutral minions', () => {
   });
 
   describe('Celebrant', () => {
+    it('adds 4 Ions to the deck, then predicts, which can find them', async () => {
+      const session = await start();
+      const { cardManager } = session.player1;
+      for (const card of [...cardManager.mainDeck.cards]) await card.sendToDiscardPile();
+      let ions: AnyCard[] = [];
+
+      await playMinion(session, p1, 'celebrant', 0, async () => {
+        ions = [...cardManager.mainDeck.cards];
+        await session.chooseCards(p1, [0]);
+        for (const index of [1, 2, 3]) {
+          await vi.waitFor(() =>
+            expect(session.game.interaction.getState()).toBe(
+              INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+            )
+          );
+          await session.dispatch({
+            type: 'selectSpaceOnBoard',
+            payload: { playerId: p1, id: session.getBoardSpace(p1, 'base', index).id }
+          });
+        }
+      });
+
+      expect(ions.map(card => card.blueprintId)).toEqual(['ion', 'ion', 'ion', 'ion']);
+      // the 3 seen are played, and the first one draws the last
+      expect(ions.map(card => card.location).sort()).toEqual([
+        CARD_LOCATIONS.BASE,
+        CARD_LOCATIONS.BASE,
+        CARD_LOCATIONS.BASE,
+        CARD_LOCATIONS.HAND
+      ]);
+      expect(cardManager.mainDeck.remaining).toBe(0);
+    });
+  });
+
+  describe('Ion', () => {
     // a deck of 3 cards: predicting shows all of them
     const setup = async (
-      celebrantCount: number,
-      mana: number,
+      ionCount: number,
       {
         isBaseFull = false,
         locationId
@@ -1079,118 +1113,111 @@ describe('Neutral minions', () => {
       });
       const { cardManager, manaManager } = session.player1;
       for (const card of [...cardManager.mainDeck.cards]) await card.sendToDiscardPile();
-      const celebrants: MinionCard[] = [];
+      const ions: MinionCard[] = [];
       for (let i = 0; i < 3; i++) {
-        const isCelebrant = i < celebrantCount;
+        const isIon = i < ionCount;
         const card = await session.addCardToHand<MinionCard>(
           p1,
-          isCelebrant ? 'celebrant' : filler.id
+          isIon ? 'ion' : filler.id
         );
         await card.sendToBottomOfDeck();
-        if (isCelebrant) celebrants.push(card);
+        if (isIon) ions.push(card);
       }
       const ally = await addMinion(session, p1, filler.id, LEFT, 0);
       for (const index of isBaseFull ? session.player1.boardSide.base.keys() : []) {
         await addMinion(session, p1, filler.id, 'base', index);
       }
-      manaManager.set(mana);
+      const handSize = cardManager.hand.length;
       const spend = vi.spyOn(manaManager, 'spend');
-      return { session, celebrants, ally, spend };
+      return { session, cardManager, ions, ally, handSize, spend };
     };
 
-    const waitForState = (session: TestSession, state: string) =>
-      vi.waitFor(() => expect(session.game.interaction.getState()).toBe(state));
-
-    /** picks the first card seen that matches, then declines ('no') or chooses a space for each copy */
+    /** picks the first card seen that matches, then chooses a space for each Ion */
     const predictWith = async (
       session: TestSession,
       source: AnyCard,
       pick: (card: AnyCard) => boolean,
-      answers: ('no' | ['base' | typeof LEFT, number])[] = []
+      spaces: ['base' | typeof LEFT, number][] = []
     ) => {
-      const predicting = predict(session.game, source);
+      // through the queue, like any effect: the On Enter effects wait for the prediction to be over
+      const predicting = session.game.inputSystem.schedule(() =>
+        predict(session.game, source)
+      );
       await waitForInteraction(session);
       const { ctx } = session.game.interaction.getContext<'choosing_cards'>();
       const index = ctx.getChoices(source.player).findIndex(({ card }) => pick(card));
       await session.chooseCards(source.player.id as TestPlayerId, [index]);
-      for (const answer of answers) {
-        await waitForState(session, INTERACTION_STATES.ASK_QUESTION);
-        await session.answerQuestion(p1, answer === 'no' ? 'no' : 'yes');
-        if (answer === 'no') continue;
-        await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      for (const space of spaces) {
+        await vi.waitFor(() =>
+          expect(session.game.interaction.getState()).toBe(
+            INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+          )
+        );
         await session.dispatch({
           type: 'selectSpaceOnBoard',
-          payload: { playerId: p1, id: session.getBoardSpace(p1, ...answer).id }
+          payload: { playerId: p1, id: session.getBoardSpace(p1, ...space).id }
         });
       }
       await predicting;
       expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
     };
 
-    const isCelebrant = (card: AnyCard) => card.blueprintId === 'celebrant';
+    const isIon = (card: AnyCard) => card.blueprintId === 'ion';
     const isFiller = (card: AnyCard) => card.blueprintId === filler.id;
+
+    it('draws a card when played from the hand', async () => {
+      const { session, cardManager, handSize } = await setup(0);
+
+      await playMinion(session, p1, 'ion', 0);
+
+      await vi.waitFor(() => expect(cardManager.hand.length).toBe(handSize + 1));
+      expect(cardManager.mainDeck.remaining).toBe(2);
+    });
 
     it.each([
       ['another card', isFiller],
-      ['it', isCelebrant]
-    ])('is summoned ready for 1 mana, after choosing %s', async (_, pick) => {
-      const { session, celebrants, ally, spend } = await setup(1, 1);
+      ['it', isIon]
+    ])('is played ready and for free, after choosing %s', async (_, pick) => {
+      const { session, cardManager, ions, ally, handSize, spend } = await setup(1);
 
       await predictWith(session, ally, pick, [['base', 1]]);
 
-      expect(celebrants[0].position).toBe(session.getBoardSpace(p1, 'base', 1));
-      expect(celebrants[0].isExhausted).toBe(false);
-      expect(spend.mock.calls).toEqual([[1]]);
-      const { mainDeck } = session.player1.cardManager;
-      expect(mainDeck.cards.map(card => card.blueprintId)).toEqual([
-        filler.id,
+      expect(ions[0].position).toBe(session.getBoardSpace(p1, 'base', 1));
+      expect(ions[0].isExhausted).toBe(false);
+      expect(spend).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(cardManager.hand.length).toBe(handSize + 1));
+      expect(cardManager.mainDeck.cards.map(card => card.blueprintId)).toEqual([
         filler.id
       ]);
     });
 
-    it('stays in the deck for free when its player declines', async () => {
-      const { session, celebrants, ally, spend } = await setup(1, 1);
+    it('is played once per copy seen', async () => {
+      const { session, cardManager, ions, ally, handSize } = await setup(2);
 
-      await predictWith(session, ally, isFiller, ['no']);
-
-      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
-      expect(spend).not.toHaveBeenCalled();
-    });
-
-    it('is asked about and paid for once per copy seen', async () => {
-      const { session, celebrants, ally, spend } = await setup(2, 2);
-
-      await predictWith(session, ally, isFiller, [
+      await predictWith(session, ally, isIon, [
         ['base', 0],
         ['base', 1]
       ]);
 
-      expect(celebrants.map(card => card.location)).toEqual([
+      expect(ions.map(card => card.location)).toEqual([
         CARD_LOCATIONS.BASE,
         CARD_LOCATIONS.BASE
       ]);
-      expect(spend.mock.calls).toEqual([[1], [1]]);
+      // one card left to draw for the two of them
+      await vi.waitFor(() => expect(cardManager.hand.length).toBe(handSize + 1));
     });
 
-    it('is not asked about without the mana', async () => {
-      const { session, celebrants, ally } = await setup(1, 0);
-
-      await predictWith(session, ally, isFiller);
-
-      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
-    });
-
-    it('is not asked about with a full base', async () => {
-      const { session, celebrants, ally } = await setup(1, 1, { isBaseFull: true });
+    it('stays in the deck with a full base', async () => {
+      const { session, ions, ally } = await setup(1, { isBaseFull: true });
       expect(session.player1.boardSide.base.some(space => space.isEmpty)).toBe(false);
 
       await predictWith(session, ally, isFiller);
 
-      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+      expect(ions[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
     });
 
     it('can go straight to Tideworn Harbor, even with a full base', async () => {
-      const { session, celebrants, ally, spend } = await setup(1, 1, {
+      const { session, ions, ally } = await setup(1, {
         isBaseFull: true,
         locationId: 'tideworn-harbor'
       });
@@ -1198,18 +1225,71 @@ describe('Neutral minions', () => {
 
       await predictWith(session, ally, isFiller, [[LEFT, 1]]);
 
-      expect(celebrants[0].position).toBe(session.getBoardSpace(p1, LEFT, 1));
-      expect(celebrants[0].isExhausted).toBe(false);
-      expect(spend.mock.calls).toEqual([[1]]);
+      expect(ions[0].position).toBe(session.getBoardSpace(p1, LEFT, 1));
     });
 
-    it('is not asked about when it was not among the cards seen', async () => {
-      const { session, celebrants } = await setup(1, 1);
+    it('stays in the deck when it was not among the cards seen', async () => {
+      const { session, ions } = await setup(1);
       const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
 
       await predictWith(session, enemy, isFiller);
 
-      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+      expect(ions[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+    });
+  });
+
+  describe('Astral Crusader', () => {
+    const predictWith = async (session: TestSession, card: AnyCard) => {
+      const predicting = predict(session.game, card);
+      await waitForInteraction(session);
+      await session.chooseCards(card.player.id as TestPlayerId, [0]);
+      await predicting;
+    };
+
+    const getText = (card: MinionCard) =>
+      card.blueprint.dynamicDescription!(card.game, card);
+
+    it('costs 1 less for each time its player predicted this turn, and says so', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+      const crusader = await session.addCardToHand<MinionCard>(p1, 'astral-crusader');
+      expect(crusader.manaCost).toBe(8);
+      expect(getText(crusader)).toContain('(0 so far)');
+
+      await predictWith(session, ally);
+      await predictWith(session, ally);
+      await predictWith(session, enemy);
+
+      expect(crusader.manaCost).toBe(6);
+      expect(getText(crusader)).toContain('(2 so far)');
+    });
+
+    it('is back to its full cost next turn, even after predicting at the end of the turn', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, 'base', 0);
+      await addMinion(session, p1, 'fate-watcher', LEFT, 0);
+      const crusader = await session.addCardToHand<MinionCard>(p1, 'astral-crusader');
+      await predictWith(session, ally);
+      expect(crusader.manaCost).toBe(7);
+
+      await passToNextTurn(session, async () => {
+        await waitForInteraction(session);
+        await session.chooseCards(p1, [0]);
+      });
+
+      expect(crusader.manaCost).toBe(8);
+    });
+
+    it('has Flanking and Double Attack', async () => {
+      const session = await start();
+      const crusader = await addMinion(session, p1, 'astral-crusader', LEFT, 0);
+      const enemy = await addMinion(session, p2, 'astral-crusader', LEFT, 0);
+
+      expect(crusader.canMoveTo(session.getBoardSpace(p1, RIGHT, 0))).toBe(true);
+      await attack(session, crusader, enemy);
+      expect(enemy.remainingHp).toBe(4);
+      expect(crusader.isExhausted).toBe(false);
     });
   });
 

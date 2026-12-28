@@ -7,7 +7,7 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { EmpoweredModifier } from '../../../../modifier/modifiers/empowered.modifier';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import type { PlayerPredictEvent } from '../../../../player/player.events';
+import { countPredictionsThisTurn } from '../../../card-actions-utils';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { MinionCard } from '../../../entities/minion.entity';
 import type { MinionBlueprint } from '../../../card-blueprint';
@@ -28,26 +28,6 @@ const getAlliesHere = (card: MinionCard) =>
   card.player.minions.filter(
     minion => !minion.equals(card) && minion.location === card.location
   );
-
-/**
- * to be read at the end of the turn: the turn count has already gone up by then,
- * so the events of the turn that is ending are looked up from its start instead
- */
-const hasPredictedThisTurn = (game: Game, card: MinionCard) => {
-  const events = card.player.eventTracker.getEventsSince(
-    game.turnSystem.elapsedTurns - 1
-  );
-  const turnStart = events.findLastIndex(
-    event => event.data.eventName === GAME_EVENTS.TURN_START
-  );
-  return events
-    .slice(turnStart + 1)
-    .some(
-      event =>
-        event.data.eventName === GAME_EVENTS.PLAYER_AFTER_PREDICT &&
-        (event.data.event as PlayerPredictEvent).data.player.equals(card.player)
-    );
-};
 
 const evaluateBuff = (game: Game, card: MinionCard) =>
   getAlliesHere(card).reduce(
@@ -115,7 +95,8 @@ export const owlbeastSage: MinionBlueprint = {
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.TURN_END,
             priority: AFTER_END_OF_TURN_EFFECTS_PRIORITY,
-            filter: () => !isEmpowered(card) && hasPredictedThisTurn(game, card),
+            filter: () =>
+              !isEmpowered(card) && countPredictionsThisTurn(game, card.player) > 0,
             async handler() {
               await game.emit(
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
