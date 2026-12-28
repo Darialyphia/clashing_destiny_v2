@@ -111,7 +111,7 @@ export type BattlePlayer = {
 export type BattleField = {
   id: 'left' | 'right';
   location: CardFace;
-  /** of its card */
+  /** of its card: there is none while the Locations rotate, and `location` is still the last one */
   locationId?: string;
   locationModifiers: CardModifier[];
   mood: MoodId;

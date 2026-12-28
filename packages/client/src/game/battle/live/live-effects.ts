@@ -13,6 +13,7 @@ import {
   spaceAt,
   spacesOf,
   type Battle,
+  type BattleField,
   type BattleMinion,
   type BattleSide
 } from '../battle';
@@ -70,7 +71,7 @@ type EventOf<T extends SerializedStarEvent['eventName']> = Extract<
 /** Shows what happens in the game, event by event: the next one plays once this one was seen. */
 export const useLiveEffects = (
   game: LiveGame,
-  { impacts, motion, spotlight, fx, vfx }: BattleParts,
+  { impacts, motion, locations, spotlight, details, fx, vfx }: BattleParts,
   turns: LiveTurns,
   selection: LiveSelection
 ) => {
@@ -302,8 +303,30 @@ export const useLiveEffects = (
     });
   }
 
+  /**
+   * Nobody plays a Location: it comes to a battlefield by itself.
+   * At the start of a turn, the one on the left takes the place of the one on the right, and a new one comes to the left.
+   */
+  const placeLocation = async (cardId: string, id: BattleField['id']) => {
+    const place = (at: BattleField['id'], card: string | null) =>
+      ahead.locations.set(at, card);
+    const field = battle.value.fields.find(field => field.id === id);
+    const from = game.fieldOfLocation(cardId);
+    if (!field || from === id) return;
+    details.close();
+    if (field.locationId) await locations.leave(id, () => place(id, null));
+    if (!from) return locations.enter(id, () => place(id, cardId));
+    await locations.move(from, id, () => {
+      place(from, null);
+      place(id, cardId);
+    });
+  };
   useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async ({ card }) => {
     loadVfx();
+    if (card.kind === CARD_KINDS.LOCATION) {
+      const isLeft = card.location === CARD_LOCATIONS.LEFT_BATTLEFIELD;
+      return placeLocation(card.id, isLeft ? 'left' : 'right');
+    }
     if (isOwn(card.id)) {
       game.kept.value = null;
       // a unit has already landed

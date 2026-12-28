@@ -195,15 +195,20 @@ const isDark = (side: BattleSide) =>
             :aria-label="field.location.name"
           >
             <div class="land px-cut">
-              <GroundCanvas
-                :ground="MOODS[field.mood].ground"
-                :pixel="size.pixel"
-                :seed="field.id === 'left' ? 4 : 11"
-              />
-              <GroundMotes
-                :motes="MOODS[field.mood].motes"
-                :pixel="size.pixel"
-              />
+              <!-- it changes with the Location -->
+              <Transition name="ground">
+                <div :key="field.mood" class="mood">
+                  <GroundCanvas
+                    :ground="MOODS[field.mood].ground"
+                    :pixel="size.pixel"
+                    :seed="field.id === 'left' ? 4 : 11"
+                  />
+                  <GroundMotes
+                    :motes="MOODS[field.mood].motes"
+                    :pixel="size.pixel"
+                  />
+                </div>
+              </Transition>
               <i
                 v-for="side in SIDES"
                 :key="side"
@@ -307,6 +312,13 @@ const isDark = (side: BattleSide) =>
 </template>
 
 <style scoped lang="postcss">
+/* for the light of a battlefield to change little by little */
+@property --land-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 .layout-table {
   isolation: isolate;
   --gap: calc(var(--u) * 14);
@@ -467,6 +479,8 @@ const isDark = (side: BattleSide) =>
   z-index: -1;
   inset: 0;
   --step: calc(var(--u) * 6);
+  --land-glow: var(--glow);
+  transition: --land-glow 0.6s;
   background: var(--ink);
   .is-phone & {
     --step: calc(var(--u) * 3);
@@ -483,13 +497,30 @@ const isDark = (side: BattleSide) =>
     inset: 0;
     background: radial-gradient(
       ellipse 60% 60% at 50% 50%,
-      rgb(from var(--glow) r g b / 0.22),
+      rgb(from var(--land-glow) r g b / 0.22),
       #0d0a1180
     );
     box-shadow:
       inset 0 0 0 calc(var(--step) * 0.6) var(--bronze),
       inset 0 0 0 calc(var(--step) * 1.1) #0d0a1199;
   }
+}
+.mood {
+  position: absolute;
+  inset: 0;
+}
+/* the new ground appears over the last one, that stays under it until then */
+.ground-enter-active {
+  transition: opacity 0.6s;
+}
+.ground-leave-active {
+  transition: visibility 0.6s;
+}
+.ground-enter-from {
+  opacity: 0;
+}
+.ground-leave-to {
+  visibility: hidden;
 }
 /* a secret can be set there */
 .field.possible .land::after {

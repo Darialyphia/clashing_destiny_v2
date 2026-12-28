@@ -49,6 +49,8 @@ const makeAhead = () => {
     places: shallowReactive(new Map<string, string>()),
     /** the cards that have left the board */
     gone: shallowReactive(new Set<string>()),
+    /** the Location of a battlefield, by field: nothing between two of them */
+    locations: shallowReactive(new Map<BattleField['id'], string | null>()),
     /** by field and side, see `influenceId` */
     influence: shallowReactive(new Map<string, number>()),
     /** by player */
@@ -189,8 +191,11 @@ export const makeLiveGame = (options: {
       mine: find.player(ids.value.mine)!.boardSide[keyOf(id)],
       theirs: find.player(ids.value.theirs)!.boardSide[keyOf(id)]
     };
+    const moved = ahead.locations.get(id);
     const card = find.card(
-      sides.mine.locationCard || sides.theirs.locationCard
+      moved === undefined
+        ? sides.mine.locationCard || sides.theirs.locationCard
+        : moved
     );
     const location = card ? faceOfCard(card, find) : lastLocations[id];
     if (!location) return null;
@@ -292,9 +297,8 @@ export const makeLiveGame = (options: {
       .map(player => finder.value.player(player)?.boardSide[keyOf(id)])
       .filter(isDefined);
   const fieldOfLocation = (cardId: string) =>
-    FIELDS.find(id =>
-      sidesOfField(id).some(({ locationCard }) => locationCard === cardId)
-    ) ?? null;
+    battle.value.fields.find(({ locationId }) => locationId === cardId)?.id ??
+    null;
 
   return {
     client,

@@ -22,10 +22,11 @@ const influenceIdOf = (side: BattleSide) =>
 
 const { unit } = useBattleStage();
 const details = useDetailsOf(
-  computed(() => ({
-    face: field.location,
-    modifiers: field.locationModifiers
-  }))
+  computed(() =>
+    field.locationId
+      ? { face: field.location, modifiers: field.locationModifiers }
+      : null
+  )
 );
 const leader = computed(() => leaderOf(field));
 const standingOf = (side: BattleSide) =>
@@ -71,7 +72,9 @@ const art = computed(() => assets[field.location.art.sprite].path);
     <i class="arrows before" />
     <button
       :id="field.locationId"
+      :key="field.locationId"
       class="medallion"
+      :class="{ 'is-gone': !field.locationId }"
       :aria-label="field.location.name"
       @contextmenu.prevent
       v-on="details"
@@ -120,6 +123,10 @@ const art = computed(() => assets[field.location.art.sprite].path);
     filter 0.2s;
   &:hover {
     scale: 1.08;
+  }
+  /* the next one is on its way */
+  &.is-gone {
+    visibility: hidden;
   }
   /* the minion that is dragged can score here */
   .can-score & {

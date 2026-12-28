@@ -5,6 +5,7 @@ import { provideCardDetails } from './useCardDetails';
 import { provideChoices } from './useChoices';
 import { provideHandTuck } from './useHandTuck';
 import { provideImpacts } from './useImpacts';
+import { makeLocationMotion } from './useLocationMotion';
 import { providePanels } from './usePanels';
 import { provideSpotlight } from './useSpotlight';
 import { provideUnitMotion } from './useUnitMotion';
@@ -16,11 +17,22 @@ export const provideBattleParts = (battle: Readonly<Ref<Battle>>) => {
   const vfx = provideVfx(fx);
   const impacts = provideImpacts(battle, fx);
   const motion = provideUnitMotion(battle, impacts, fx);
+  const locations = makeLocationMotion(fx);
   const spotlight = provideSpotlight(fx);
   const details = provideCardDetails();
   const choices = provideChoices(details);
   const panels = providePanels(details, choices);
   provideHandTuck();
-  return { fx, vfx, impacts, motion, spotlight, details, choices, panels };
+  return {
+    fx,
+    vfx,
+    impacts,
+    motion,
+    locations,
+    spotlight,
+    details,
+    choices,
+    panels
+  };
 };
 export type BattleParts = ReturnType<typeof provideBattleParts>;
