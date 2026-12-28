@@ -25,6 +25,7 @@ import {
   faceOfCard,
   handCardOf,
   makeFinder,
+  modifiersOfCard,
   occupantOf,
   pileCardOf,
   type Finder
@@ -210,6 +211,7 @@ export const makeLiveGame = (options: {
       id,
       location,
       locationId: card?.id,
+      locationModifiers: card ? modifiersOfCard(card, find) : [],
       mood: moodOf(location),
       spaces: {
         mine: sides.mine.spaces.map(space => spaceOf(space, find)),

@@ -84,6 +84,19 @@ export class PlayerLevelUpEvent extends TypedSerializableEvent<
   }
 }
 
+// which card was chosen is not sent: the deck is hidden from both players
+export class PlayerPredictEvent extends TypedSerializableEvent<
+  { player: Player; source: AnyCard },
+  { player: string; source: string }
+> {
+  serialize() {
+    return {
+      player: this.data.player.id,
+      source: this.data.source.id
+    };
+  }
+}
+
 export type PlayerEventMap = {
   [PLAYER_EVENTS.PLAYER_BEFORE_DRAW]: PlayerDrawEvent;
   [PLAYER_EVENTS.PLAYER_AFTER_DRAW]: PlayerDrawEvent;
@@ -97,4 +110,5 @@ export type PlayerEventMap = {
   [PLAYER_EVENTS.PLAYER_AFTER_GAIN_EXP]: PlayerGainExpEvent;
   [PLAYER_EVENTS.PLAYER_BEFORE_LEVEL_UP]: PlayerLevelUpEvent;
   [PLAYER_EVENTS.PLAYER_AFTER_LEVEL_UP]: PlayerLevelUpEvent;
+  [PLAYER_EVENTS.PLAYER_AFTER_PREDICT]: PlayerPredictEvent;
 };

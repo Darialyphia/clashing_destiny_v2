@@ -208,6 +208,23 @@ describe('Vetruvian spells', () => {
     const burnOf = (minion: MinionCard) =>
       minion.modifiers.get(BurnModifier)?.stacks ?? 0;
 
+    it('gives +1/+0/+0, for each one of them, until the minion leaves the board', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      const stats = () => [enemy.commandment, enemy.atk, enemy.maxHp];
+      const [cmd, atk, hp] = stats();
+
+      await cast(session, 'burden-of-knowledge', enemy);
+      expect(stats()).toEqual([cmd + 1, atk, hp]);
+      await nextTurn(session);
+      expect(stats()).toEqual([cmd + 1, atk, hp]);
+      await cast(session, 'burden-of-knowledge', enemy);
+      expect(stats()).toEqual([cmd + 2, atk, hp]);
+
+      await enemy.addToHand();
+      expect(stats()).toEqual([cmd, atk, hp]);
+    });
+
     it("follows the hand of the minion's owner", async () => {
       const session = await start();
       const enemy = await add(session, p2, LEFT, 0);
@@ -369,6 +386,7 @@ describe('Vetruvian spells', () => {
   describe('Inner Oasis', () => {
     it('gives 1 Supply to the whole Reserve, without adding to it', async () => {
       const session = await start();
+      session.player1.manaManager.set(3);
       const reserved = [
         await session.addCardToReserve(p1, filler.id),
         await session.addCardToReserve(p1, filler.id)
@@ -382,9 +400,38 @@ describe('Vetruvian spells', () => {
       expect(session.getPlayer(p1).mana).toBe(5 * 2 + 2 * 3);
     });
 
-    it('cannot be played with an empty Reserve', async () => {
+    it('costs 4 with 4 mana, and reserves a card that gets the Supply too', async () => {
       const session = await start();
+      const costOf = () => probe(session, 'inner-oasis', spell => spell.manaCost);
+      const reserved = await session.addCardToReserve(p1, filler.id);
+      session.player1.manaManager.set(3);
+      expect(await costOf()).toBe(2);
+      const notEnhanced = await evaluatePlay(session, 'inner-oasis');
+      session.player1.manaManager.set(4);
+      expect(await costOf()).toBe(4);
+      expect(await evaluatePlay(session, 'inner-oasis')).toBeGreaterThan(notEnhanced);
+
+      const handSize = session.getCardsInHand(p1).length;
+      const deckSize = session.player1.cardManager.remainingCardsInMainDeck;
+      await cast(session, 'inner-oasis');
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize);
+      expect(session.player1.cardManager.remainingCardsInMainDeck).toBe(deckSize - 1);
+      const reserve = [...session.getCardsInReserve(p1)];
+      expect(reserve).toHaveLength(2);
+      expect(reserve).toContain(reserved);
+      expect(reserve.map(card => card.manaSupply)).toEqual([3, 3]);
+    });
+
+    it('needs a card in the Reserve, or to reserve one', async () => {
+      const session = await start();
+      session.player1.manaManager.set(3);
       expect(await canPlay(session, 'inner-oasis')).toBe(false);
+      session.player1.manaManager.set(4);
+      expect(await canPlay(session, 'inner-oasis')).toBe(true);
+
+      await session.player1.cardManager.mill(Infinity);
+      expect(await canPlay(session, 'inner-oasis')).toBe(false);
+      session.player1.manaManager.set(3);
       await session.addCardToReserve(p1, filler.id);
       expect(await canPlay(session, 'inner-oasis')).toBe(true);
     });

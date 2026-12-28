@@ -33,6 +33,16 @@ export type CardFace = {
   hp: number | null;
   durability: number | null;
 };
+/** What affects a card of the board: its keywords, and what other cards do to it. The ones that are the same are told once. */
+export type CardModifier = {
+  key: string;
+  name: string;
+  description: string;
+  /** how many times it applies */
+  count: number;
+  /** the names of the other cards that it comes from */
+  sources: string[];
+};
 export type BattleMinion = {
   id: string;
   kind: 'MINION';
@@ -47,6 +57,7 @@ export type BattleMinion = {
   isExhausted: boolean;
   hasMovedThisTurn: boolean;
   keywords?: UnitKeywords;
+  modifiers: CardModifier[];
 };
 export type BattleArtifact = {
   id: string;
@@ -56,6 +67,7 @@ export type BattleArtifact = {
   baseDurability: number;
   isExhausted: boolean;
   keywords?: UnitKeywords;
+  modifiers: CardModifier[];
 };
 export type Occupant = BattleMinion | BattleArtifact;
 export type HandCard = {
@@ -101,6 +113,7 @@ export type BattleField = {
   location: CardFace;
   /** of its card */
   locationId?: string;
+  locationModifiers: CardModifier[];
   mood: MoodId;
   spaces: Record<BattleSide, BattleSpace[]>;
   secret: Record<BattleSide, SetSecret | null>;

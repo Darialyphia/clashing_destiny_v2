@@ -1,6 +1,10 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, singleEnemyMinionTargetRules } from '../../../card-utils';
+import {
+  defaultCardArt,
+  formatStatsBuff,
+  singleEnemyMinionTargetRules
+} from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
@@ -10,10 +14,15 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import { Modifier } from '../../../../modifier/modifier.entity';
 import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
+import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { AI_SCORE } from '../../../../ai/ai-score';
-import { evaluateBurn } from '../../../../ai/evaluation';
+import { evaluateBurn, evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
 import { pickTarget } from '../../../../ai/targeting';
+
+const CONFIG = {
+  BUFF: { cmd: 1, atk: 0, hp: 0 }
+};
 
 /**
  * keeps the Burn it gives equal to the hand size of the minion's controller, on top of the Burn from other cards
@@ -62,7 +71,10 @@ const targeting: SpellTargeting<MinionCard> = {
       target.player.cardManager.hand.length,
       game.config.CARDS_DRAWN_PER_TURN
     );
-    return evaluateBurn(card.player, target, Math.floor(handSize / 2));
+    return (
+      evaluateBurn(card.player, target, Math.floor(handSize / 2)) +
+      evaluateStatBuff(game, card.player, target, CONFIG.BUFF)
+    );
   }
 };
 
@@ -70,7 +82,7 @@ export const burdenOfKnowledge: SpellBlueprint<MinionCard> = {
   id: 'burden-of-knowledge',
   name: 'Burden of Knowledge',
   description: dedent /*html*/ `
-  Give an enemy minion <rt-keyword>Burn X</rt-keyword>. X is always the number of cards in its owner's hand.
+  Give an enemy minion ${formatStatsBuff(CONFIG.BUFF)} and <rt-keyword>Burn X</rt-keyword>, where X is always the number of cards in its owner's hand.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -101,6 +113,12 @@ export const burdenOfKnowledge: SpellBlueprint<MinionCard> = {
     const [target] = targets.cards;
     if (!target) return;
 
+    await target.modifiers.add(
+      new SimpleStatsBuffModifier('burden-of-knowledge-buff', game, card, {
+        name: 'Burden of Knowledge',
+        ...CONFIG.BUFF
+      })
+    );
     await target.modifiers.add(makeBurden(game, card));
   },
   aiHints: targetedSpellPersona(targeting)

@@ -21,7 +21,12 @@ const influenceIdOf = (side: BattleSide) =>
   `influence-${playerIds[side]}-${field.id}_battlefield`;
 
 const { unit } = useBattleStage();
-const details = useDetailsOf(computed(() => ({ face: field.location })));
+const details = useDetailsOf(
+  computed(() => ({
+    face: field.location,
+    modifiers: field.locationModifiers
+  }))
+);
 const leader = computed(() => leaderOf(field));
 const standingOf = (side: BattleSide) =>
   leader.value && (leader.value === side ? 'leads' : 'trails');

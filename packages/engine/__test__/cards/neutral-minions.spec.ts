@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { predict } from '../../src/card/card-actions-utils';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SecretCard } from '../../src/card/entities/secret.entity';
 import type { SpellCard } from '../../src/card/entities/spell.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
+import { EmpoweredModifier } from '../../src/modifier/modifiers/empowered.modifier';
 import { OnEnterModifier } from '../../src/modifier/modifiers/on-enter.modifier';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
@@ -916,6 +918,231 @@ describe('Neutral minions', () => {
 
       expect(lodestar.location).toBe(LEFT);
       expect(ally.location).toBe(LEFT);
+    });
+  });
+
+  describe('Windrunner', () => {
+    it('can move twice per turn, between battlefields included, but not a third time', async () => {
+      const session = await start();
+      const windrunner = await addMinion(session, p1, 'windrunner', 'base', 0);
+
+      await moveMinion(session, windrunner, LEFT, 0);
+      expect(windrunner.canMoveManually).toBe(true);
+      await moveMinion(session, windrunner, RIGHT, 0);
+
+      expect(windrunner.location).toBe(RIGHT);
+      expect(windrunner.canMoveManually).toBe(false);
+
+      await passToNextTurn(session);
+      expect(windrunner.canMoveManually).toBe(true);
+    });
+
+    it('leaves other minions with a single move', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'windrunner', 'base', 0);
+      const ally = await addMinion(session, p1, filler.id, 'base', 1);
+
+      await moveMinion(session, ally, LEFT, 0);
+
+      expect(ally.canMoveManually).toBe(false);
+    });
+  });
+
+  describe('Bastion', () => {
+    it('exhausts the minions of both players as they enter, while at a battlefield', async () => {
+      const session = await start();
+      const bastion = await addMinion(session, p1, 'bastion', 'base', 0);
+      await moveMinion(session, bastion, LEFT, 0);
+      expect(bastion.isExhausted).toBe(false);
+
+      const ally = await playMinion(session, p1, filler.id, 1);
+      const enemy = await playMinion(session, p2, filler.id, 1);
+
+      expect(ally.isExhausted).toBe(true);
+      expect(enemy.isExhausted).toBe(true);
+
+      await passToNextTurn(session);
+      expect(enemy.isExhausted).toBe(false);
+    });
+
+    it('does nothing in the base, where it enters ready', async () => {
+      const session = await start();
+      const bastion = await playMinion(session, p1, 'bastion', 0);
+      const enemy = await playMinion(session, p2, filler.id, 1);
+
+      expect(bastion.isExhausted).toBe(false);
+      expect(enemy.isExhausted).toBe(false);
+    });
+
+    it('stops when it leaves the battlefield', async () => {
+      const session = await start();
+      const bastion = await addMinion(session, p1, 'bastion', 'base', 0);
+      await moveMinion(session, bastion, LEFT, 0);
+      await bastion.destroy(bastion);
+
+      const enemy = await playMinion(session, p2, filler.id, 1);
+
+      expect(enemy.isExhausted).toBe(false);
+    });
+  });
+
+  describe('The Scientist', () => {
+    it('predicts on enter, which deals 2 damage to the chosen minion', async () => {
+      const session = await start();
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+      let chosen: AnyCard | undefined;
+
+      await playMinion(session, p1, 'the-scientist', 0, async () => {
+        const { ctx } = session.game.interaction.getContext<'choosing_cards'>();
+        chosen = ctx.getChoices(session.player1)[1].card;
+        await session.chooseCards(p1, [1]);
+        await waitForInteraction(session);
+        await selectCard(session, p1, enemy);
+      });
+
+      expect(session.player1.cardManager.mainDeck.peek(1)[0].id).toBe(chosen!.id);
+      expect(enemy.remainingHp).toBe(2);
+    });
+
+    it('ignores the opponent predicting', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'the-scientist', 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+
+      const predicting = predict(session.game, enemy);
+      await waitForInteraction(session);
+      await session.chooseCards(p2, [0]);
+      await predicting;
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(enemy.remainingHp).toBe(4);
+    });
+
+    it('does nothing with an empty deck: there is nothing to predict', async () => {
+      const session = await start();
+      const { mainDeck } = session.player1.cardManager;
+      for (const card of [...mainDeck.cards]) await card.sendToDiscardPile();
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+
+      const scientist = await playMinion(session, p1, 'the-scientist', 0);
+
+      expect(scientist.location).toBe(CARD_LOCATIONS.BASE);
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(enemy.remainingHp).toBe(4);
+    });
+  });
+
+  describe('Loreweaver', () => {
+    const retreat = async (session: TestSession, minion: MinionCard) => {
+      await giveInitiativeTo(session, p1);
+      await session.move(p1, minion.id, 'base', 0);
+    };
+
+    it('is Empowered by retreating, without predicting for that move', async () => {
+      const session = await start();
+      const loreweaver = await addMinion(session, p1, 'loreweaver', LEFT, 0);
+
+      await retreat(session, loreweaver);
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(loreweaver.modifiers.has(EmpoweredModifier)).toBe(true);
+      expect([loreweaver.commandment, loreweaver.atk, loreweaver.maxHp]).toEqual([
+        2, 3, 4
+      ]);
+    });
+
+    it('does nothing when it moves to a battlefield before that', async () => {
+      const session = await start();
+      const loreweaver = await addMinion(session, p1, 'loreweaver', 'base', 0);
+
+      await moveMinion(session, loreweaver, LEFT, 0);
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(loreweaver.modifiers.has(EmpoweredModifier)).toBe(false);
+      expect(loreweaver.atk).toBe(2);
+    });
+
+    it('predicts on every move while Empowered, and is Empowered only once', async () => {
+      const session = await start();
+      const loreweaver = await addMinion(session, p1, 'loreweaver', LEFT, 0);
+      await retreat(session, loreweaver);
+
+      for (const zone of [LEFT, 'base'] as const) {
+        await passToNextTurn(session);
+        await giveInitiativeTo(session, p1);
+        const moving = session.move(p1, loreweaver.id, zone, 0);
+        await waitForInteraction(session);
+        expect(session.game.interaction.getState()).toBe(
+          INTERACTION_STATES.CHOOSING_CARDS
+        );
+        await session.chooseCards(p1, [0]);
+        await moving;
+      }
+
+      expect(loreweaver.location).toBe(CARD_LOCATIONS.BASE);
+      expect(loreweaver.atk).toBe(3);
+    });
+
+    it('is no longer Empowered once it leaves the board', async () => {
+      const session = await start();
+      const loreweaver = await addMinion(session, p1, 'loreweaver', LEFT, 0);
+      await retreat(session, loreweaver);
+
+      await loreweaver.addToHand();
+
+      expect(loreweaver.modifiers.has(EmpoweredModifier)).toBe(false);
+      expect(loreweaver.atk).toBe(2);
+    });
+  });
+
+  describe('White Widow', () => {
+    it('deals 2 damage to a minion at a battlefield when the opponent reserves a card', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'white-widow', 'base', 0);
+      const inBase = await addMinion(session, p2, filler.id, 'base', 0);
+      const inBattle = await addMinion(session, p2, filler.id, LEFT, 0);
+      let eligibility: boolean[] = [];
+
+      // Chronomancer reserves a copy of the last card its player played this turn
+      await playMinion(session, p2, filler.id, 2);
+      await playMinion(session, p2, 'chronomancer', 1, async () => {
+        const { ctx } = session.game.interaction.getContext<'selecting_cards_on_board'>();
+        eligibility = [inBase, inBattle].map(card => ctx.isElligible(card, []));
+        await selectCard(session, p1, inBattle);
+      });
+
+      expect(eligibility).toEqual([false, true]);
+      expect(inBattle.remainingHp).toBe(2);
+      expect(inBase.remainingHp).toBe(4);
+    });
+
+    it('triggers for each card reserved', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'white-widow', 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      const reserving = session.player2.cardManager.drawIntoReserve(2);
+      for (const remainingHp of [2, 0]) {
+        await waitForInteraction(session);
+        await selectCard(session, p1, enemy);
+        await vi.waitFor(() => expect(enemy.remainingHp).toBe(remainingHp));
+      }
+      await reserving;
+
+      expect(session.getCardsInReserve(p2)).toHaveLength(2);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
+    it('ignores its owner reserving, and does nothing with no minion at a battlefield', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'white-widow', 'base', 0);
+
+      await session.player2.cardManager.drawIntoReserve(1);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+      await session.player1.cardManager.drawIntoReserve(1);
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(enemy.remainingHp).toBe(4);
     });
   });
 });

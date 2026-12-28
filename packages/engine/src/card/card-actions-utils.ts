@@ -1,6 +1,7 @@
 import { isDefined } from '@game/shared';
 import type { BoardSpace } from '../board/board-space.entity';
 import type { Game } from '../game/game';
+import { GAME_EVENTS } from '../game/game.events';
 import { CardInterceptorModifierMixin } from '../modifier/mixins/interceptor.mixin';
 import type { ModifierMixin } from '../modifier/modifier-mixin';
 import { Modifier } from '../modifier/modifier.entity';
@@ -10,6 +11,7 @@ import { SimpleHealthBuffModifier } from '../modifier/modifiers/simple-health-bu
 import type { AnyCard } from './entities/card.entity';
 import type { MinionCard } from './entities/minion.entity';
 import type { Player } from '../player/player.entity';
+import { PlayerPredictEvent } from '../player/player.events';
 
 export const scry = async (game: Game, card: AnyCard, amount: number) => {
   const cards = card.player.cardManager.mainDeck.peek(amount);
@@ -87,6 +89,9 @@ export const discover = async <T extends AnyCard>(
 export const predict = async (game: Game, card: AnyCard) => {
   const choices: AnyCard[] = [];
   const choicePool = Array.from(card.player.cardManager.mainDeck.cards);
+  // with nothing to look at, the player did not predict
+  if (!choicePool.length) return { cancelled: false, cards: [] };
+
   const maxChoices = Math.min(3, choicePool.length);
 
   for (let i = 0; i < maxChoices; i++) {
@@ -102,7 +107,7 @@ export const predict = async (game: Game, card: AnyCard) => {
           card: c,
           aiHints: { shouldPick: () => 1 }
         })),
-        timeoutFallback: [choicePool[0]],
+        timeoutFallback: [choices[0]],
         label: 'Choose a card to put on top of your deck'
       }
     },
@@ -117,6 +122,11 @@ export const predict = async (game: Game, card: AnyCard) => {
   for (const selectedCard of playerResult.cards) {
     await selectedCard.sendToTopOfDeck();
   }
+
+  await game.emit(
+    GAME_EVENTS.PLAYER_AFTER_PREDICT,
+    new PlayerPredictEvent({ player: card.player, source: card })
+  );
 
   return { cancelled: false, cards: playerResult.cards };
 };

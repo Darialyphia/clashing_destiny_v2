@@ -344,6 +344,11 @@ export const cards = {
 "avalanche": "avalanche",
 "icebreak-ambush": "icebreak-ambush",
 "polarity": "polarity",
+"bastion": "bastion",
+"loreweaver": "loreweaver",
+"the-scientist": "the-scientist",
+"white-widow": "white-widow",
+"windrunner": "windrunner",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -704,7 +709,12 @@ export const collectableCards = {
 "snowpiercer": "snowpiercer",
 "avalanche": "avalanche",
 "icebreak-ambush": "icebreak-ambush",
-"polarity": "polarity"
+"polarity": "polarity",
+"bastion": "bastion",
+"loreweaver": "loreweaver",
+"the-scientist": "the-scientist",
+"white-widow": "white-widow",
+"windrunner": "windrunner"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -3068,6 +3078,41 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "SECRET",
     "factionId": "VANAR"
+  },
+  {
+    "id": "bastion",
+    "collectable": true,
+    "rarity": "epic",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "loreweaver",
+    "collectable": true,
+    "rarity": "common",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "the-scientist",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "white-widow",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
+  },
+  {
+    "id": "windrunner",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   }
 ],
 "TUTORIAL": [
@@ -3650,6 +3695,11 @@ export const cardShortIds: Record<string, number> = {
 "avalanche": 376,
 "icebreak-ambush": 377,
 "polarity": 378,
+"bastion": 379,
+"loreweaver": 380,
+"the-scientist": 381,
+"white-widow": 382,
+"windrunner": 383,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -4057,5 +4107,10 @@ export const cardIdByShortId: Record<number, string> = {
 "375": "snowpiercer",
 "376": "avalanche",
 "377": "icebreak-ambush",
-"378": "polarity"
+"378": "polarity",
+"379": "bastion",
+"380": "loreweaver",
+"381": "the-scientist",
+"382": "white-widow",
+"383": "windrunner"
 } as const;

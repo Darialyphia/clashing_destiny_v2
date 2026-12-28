@@ -17,9 +17,12 @@ export class AttackerModifier extends Modifier<MinionCard> {
       mixins?: Array<ModifierMixin<MinionCard>>;
     }
   ) {
+    const getAmount = () =>
+      (isFunction(options.amount) ? options.amount() : options.amount).toString();
+
     super(KEYWORDS.ATTACKER.id, game, source, {
-      name: KEYWORDS.ATTACKER.name,
-      description: KEYWORDS.ATTACKER.description,
+      name: () => KEYWORDS.ATTACKER.name.replace('X', getAmount()),
+      description: () => KEYWORDS.ATTACKER.description.replace('X', getAmount()),
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.ATTACKER),
         new MinionInterceptorModifierMixin(game, {

@@ -40,6 +40,7 @@ const details = useDetailsOf(
       occupant.value && {
         face: faceOnBoard(occupant.value),
         spaceId: space.id,
+        modifiers: occupant.value.modifiers,
         isUsable: isPhone.value && abilities.value.length > 0
       }
   )

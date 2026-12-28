@@ -18,10 +18,13 @@ export class CleaveModifier extends Modifier<MinionCard> {
     source: AnyCard,
     options: { amount: number | (() => number); mixins?: ModifierMixin<MinionCard>[] }
   ) {
+    const getAmount = () =>
+      (isFunction(options.amount) ? options.amount() : options.amount).toString();
+
     super(KEYWORDS.CLEAVE.id, game, source, {
       isUnique: true,
-      name: KEYWORDS.CLEAVE.name,
-      description: KEYWORDS.CLEAVE.description,
+      name: () => KEYWORDS.CLEAVE.name.replace('X', getAmount()),
+      description: () => KEYWORDS.CLEAVE.description.replace('X', getAmount()),
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.CLEAVE),
         new GameEventModifierMixin(game, {

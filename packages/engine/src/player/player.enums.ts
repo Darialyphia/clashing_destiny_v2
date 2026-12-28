@@ -12,6 +12,7 @@ export const PLAYER_EVENTS = {
   PLAYER_BEFORE_GAIN_EXP: 'player_before_gain_exp',
   PLAYER_AFTER_GAIN_EXP: 'player_after_gain_exp',
   PLAYER_BEFORE_LEVEL_UP: 'player_before_level_up',
-  PLAYER_AFTER_LEVEL_UP: 'player_after_level_up'
+  PLAYER_AFTER_LEVEL_UP: 'player_after_level_up',
+  PLAYER_AFTER_PREDICT: 'player_after_predict'
 } as const;
 export type PlayerEvent = Values<typeof PLAYER_EVENTS>;

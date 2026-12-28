@@ -296,6 +296,17 @@ const CARD_VALUE = stats(3);
 export const evaluateCardsGained = (owner: Player, player: Player, count = 1) =>
   fromPerspectiveOf(owner, player, count * CARD_VALUE);
 
+// a better next draw, not one more card
+const PREDICT_VALUE_MODIFIER = 0.25;
+
+/**
+ * the worth for a player of a player predicting
+ */
+export const evaluatePredict = (owner: Player, player: Player) =>
+  owner.cardManager.mainDeck.remaining > 0
+    ? evaluateCardsGained(owner, player) * PREDICT_VALUE_MODIFIER
+    : 0;
+
 /**
  * Mana
  */

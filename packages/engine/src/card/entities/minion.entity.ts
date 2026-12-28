@@ -84,6 +84,7 @@ export type MinionCardInterceptors = CardInterceptors & {
   canMove: Interceptable<boolean, MinionCard>;
   canMoveToZone: Interceptable<boolean, { zone: BoardRow }>;
   canMoveManually: Interceptable<boolean, MinionCard>;
+  manualMovesPerTurn: Interceptable<number, MinionCard>;
   canMoveBetweenBattlefields: Interceptable<boolean, MinionCard>;
   canBePlayedAtBattlefield: Interceptable<boolean, MinionCard>;
 
@@ -100,7 +101,7 @@ export class MinionCard extends Card<
   MinionCardInterceptors,
   MinionBlueprint
 > {
-  private hasMovedManuallyThisTurn = false;
+  private manualMovesThisTurn = 0;
 
   readonly damageTracker: DamageTrackerComponent;
 
@@ -129,6 +130,7 @@ export class MinionCard extends Card<
         canMove: new Interceptable(),
         canMoveToZone: new Interceptable(),
         canMoveManually: new Interceptable(),
+        manualMovesPerTurn: new Interceptable(),
         canMoveBetweenBattlefields: new Interceptable(),
         canBePlayedAtBattlefield: new Interceptable(),
         shouldSwitchInitiativeAfterMovingManually: new Interceptable(),
@@ -157,7 +159,7 @@ export class MinionCard extends Card<
         return;
       }
 
-      this.hasMovedManuallyThisTurn = false;
+      this.resetManualMovement();
       this.damageTracker.resetDamageTaken();
     });
   }
@@ -469,14 +471,25 @@ export class MinionCard extends Card<
   get canMoveManually(): boolean {
     return this.interceptors.canMoveManually.getValue(
       !this.isExhausted &&
-        !this.hasMovedManuallyThisTurn &&
+        !this.hasUsedManualMoves &&
         this.potentialMoveTargets.length > 0,
       this
     );
   }
 
+  get manualMovesPerTurn(): number {
+    return this.interceptors.manualMovesPerTurn.getValue(1, this);
+  }
+
+  /**
+   * whether the minion already moved by itself as many times as it can this turn
+   */
+  get hasUsedManualMoves(): boolean {
+    return this.manualMovesThisTurn >= this.manualMovesPerTurn;
+  }
+
   resetManualMovement() {
-    this.hasMovedManuallyThisTurn = false;
+    this.manualMovesThisTurn = 0;
   }
 
   get shouldSwitchInitiativeAfterMovingManually(): boolean {
@@ -497,7 +510,7 @@ export class MinionCard extends Card<
 
   async moveManually(zone: BoardRow, index: number) {
     await this.move(zone, index);
-    this.hasMovedManuallyThisTurn = true;
+    this.manualMovesThisTurn++;
     if (this.shouldSwitchInitiativeAfterMovingManually) {
       await this.game.turnSystem.switchInitiative();
     }
@@ -740,7 +753,7 @@ export class MinionCard extends Card<
       baseCommandment: this.blueprint.commandment,
       abilities: this.abilityManager.serialize(),
       canMove: this.canMoveManually,
-      hasMovedThisTurn: this.hasMovedManuallyThisTurn,
+      hasMovedThisTurn: this.hasUsedManualMoves,
       hasSummoningSickness: this.hasSummoningSickness,
       canRetaliate: this.canRetaliate(this.game.combatSystem.attacker!),
       canScore: this.canScore,

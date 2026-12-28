@@ -9,7 +9,7 @@ import { KEYWORDS } from '@game/engine/src/card/card-keywords';
 import { isDefined } from '@game/shared';
 import { formatAbilityText } from '@/utils/formatters';
 import { boardKeywordsOf } from '../../components/BoardCard/useBoardCardKeywords';
-import type { CardFace, HandCard, Occupant } from '../battle';
+import type { CardFace, CardModifier, HandCard, Occupant } from '../battle';
 
 /**
  * Finds what the game is made of.
@@ -82,6 +82,38 @@ export const pileCardOf = (card: CardViewModel, find: Finder): HandCard => {
   return made;
 };
 
+/** The ones a player can read: the others are only there to make the cards work. */
+export const modifiersOfCard = (
+  card: CardViewModel,
+  find: Finder
+): CardModifier[] => {
+  // unrevealed cards must not tell anything about themselves
+  if (!card.isRevealed) return [];
+  const made = new Map<string, CardModifier>();
+  idsOf(card, 'modifiers')
+    .map(find.modifier)
+    .filter(isDefined)
+    .forEach(modifier => {
+      const { name, description, stacks } = modifier;
+      if (!name || !description || !modifier.isEnabled || stacks <= 0) return;
+      const key = [modifier.groupKey, name, description].join('|');
+      const known = made.get(key) ?? {
+        key,
+        name,
+        description,
+        count: 0,
+        sources: []
+      };
+      made.set(key, known);
+      // some already have their stacks in their name, like Tough 2
+      known.count += name.endsWith(` ${stacks}`) ? 1 : stacks;
+      const source = find.card(modifier.serialize().source);
+      if (!source || source.id === card.id) return;
+      if (!known.sources.includes(source.name)) known.sources.push(source.name);
+    });
+  return [...made.values()];
+};
+
 /** A card that is on the board, or that is about to be. */
 export const occupantOf = (
   card: CardViewModel,
@@ -91,6 +123,7 @@ export const occupantOf = (
     id: card.id,
     face: faceOfCard(card, find),
     isExhausted: card.isExhausted,
+    modifiers: modifiersOfCard(card, find),
     keywords: boardKeywordsOf(
       card,
       idsOf(card, 'modifiers').map(find.modifier).filter(isDefined)

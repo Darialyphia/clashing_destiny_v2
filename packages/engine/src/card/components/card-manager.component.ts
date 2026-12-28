@@ -252,10 +252,14 @@ export class CardManagerComponent {
   }
 
   async drawIntoReserve(amount: number) {
-    const cards = this.mainDeck.peek(Math.min(amount, this.mainDeck.remaining));
-    // addToReserve takes the card out of the deck itself, so that its location change is from the main deck
-    for (const card of cards) {
+    const cards: AnyCard[] = [];
+    // one at a time: an effect triggered by a reserved card can change the top of the deck
+    for (let i = 0; i < amount; i++) {
+      const [card] = this.mainDeck.peek(Math.min(1, this.mainDeck.remaining));
+      if (!card) break;
+      // addToReserve takes the card out of the deck itself, so that its location change is from the main deck
       await card.addToReserve();
+      cards.push(card);
     }
     return cards;
   }

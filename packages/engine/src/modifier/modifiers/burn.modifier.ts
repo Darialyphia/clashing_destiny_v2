@@ -12,8 +12,8 @@ import { Modifier } from '../modifier.entity';
 export class BurnModifier<T extends MinionCard> extends Modifier<T> {
   constructor(game: Game, source: AnyCard, { stacks = 1 }: { stacks?: number } = {}) {
     super(KEYWORDS.BURN.id, game, source, {
-      name: KEYWORDS.BURN.name,
-      description: KEYWORDS.BURN.description,
+      name: () => KEYWORDS.BURN.name.replace('X', this.stacks.toString()),
+      description: () => KEYWORDS.BURN.description.replace('X', this.stacks.toString()),
       icon: 'icons/keyword-burn',
       isUnique: true,
       stacks,

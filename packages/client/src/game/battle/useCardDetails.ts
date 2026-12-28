@@ -1,7 +1,7 @@
 import type { ComputedRef, InjectionKey } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
-import type { CardFace } from './battle';
+import type { CardFace, CardModifier } from './battle';
 import { useBattleStage } from './useBattleStage';
 import { TAP_SLOP, useSpentClick, useStageBoxes, type Box } from './useDrag';
 
@@ -21,6 +21,8 @@ export type CardDetails = {
   spaceId?: string;
   /** it has abilities, that are used from its details: a tap opens them, and they stay */
   isUsable?: boolean;
+  /** what affects it now */
+  modifiers?: CardModifier[];
 };
 type Source = () => CardDetails | null;
 /** How long it's shown: while the mouse is over it, while a finger is on it, or until the next press. */

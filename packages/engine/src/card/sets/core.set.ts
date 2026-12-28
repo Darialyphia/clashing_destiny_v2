@@ -337,6 +337,11 @@ import { snowpiercer } from './core/artifacts/snowpiercer';
 import { avalanche } from './core/secrets/avalanche';
 import { icebreakAmbush } from './core/secrets/icebreak-ambush';
 import { polarity } from './core/secrets/polarity';
+import { bastion } from './core/minions/bastion';
+import { loreweaver } from './core/minions/loreweaver';
+import { theScientist } from './core/minions/the-scientist';
+import { whiteWidow } from './core/minions/white-widow';
+import { windrunner } from './core/minions/windrunner';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -678,6 +683,11 @@ export const coreSet: CardSet = {
     snowpiercer,
     avalanche,
     icebreakAmbush,
-    polarity
+    polarity,
+    bastion,
+    loreweaver,
+    theScientist,
+    whiteWidow,
+    windrunner
   ]
 };
