@@ -1061,6 +1061,158 @@ describe('Neutral minions', () => {
     });
   });
 
+  describe('Celebrant', () => {
+    // a deck of 3 cards: predicting shows all of them
+    const setup = async (
+      celebrantCount: number,
+      mana: number,
+      {
+        isBaseFull = false,
+        locationId
+      }: { isBaseFull?: boolean; locationId?: string } = {}
+    ) => {
+      const session = await start({
+        player1Deck: [
+          ...deckOf(filler.id, 10),
+          ...(locationId ? deckOf(locationId, 4) : [])
+        ]
+      });
+      const { cardManager, manaManager } = session.player1;
+      for (const card of [...cardManager.mainDeck.cards]) await card.sendToDiscardPile();
+      const celebrants: MinionCard[] = [];
+      for (let i = 0; i < 3; i++) {
+        const isCelebrant = i < celebrantCount;
+        const card = await session.addCardToHand<MinionCard>(
+          p1,
+          isCelebrant ? 'celebrant' : filler.id
+        );
+        await card.sendToBottomOfDeck();
+        if (isCelebrant) celebrants.push(card);
+      }
+      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
+      for (const index of isBaseFull ? session.player1.boardSide.base.keys() : []) {
+        await addMinion(session, p1, filler.id, 'base', index);
+      }
+      manaManager.set(mana);
+      const spend = vi.spyOn(manaManager, 'spend');
+      return { session, celebrants, ally, spend };
+    };
+
+    const waitForState = (session: TestSession, state: string) =>
+      vi.waitFor(() => expect(session.game.interaction.getState()).toBe(state));
+
+    /** picks the first card seen that matches, then declines ('no') or chooses a space for each copy */
+    const predictWith = async (
+      session: TestSession,
+      source: AnyCard,
+      pick: (card: AnyCard) => boolean,
+      answers: ('no' | ['base' | typeof LEFT, number])[] = []
+    ) => {
+      const predicting = predict(session.game, source);
+      await waitForInteraction(session);
+      const { ctx } = session.game.interaction.getContext<'choosing_cards'>();
+      const index = ctx.getChoices(source.player).findIndex(({ card }) => pick(card));
+      await session.chooseCards(source.player.id as TestPlayerId, [index]);
+      for (const answer of answers) {
+        await waitForState(session, INTERACTION_STATES.ASK_QUESTION);
+        await session.answerQuestion(p1, answer === 'no' ? 'no' : 'yes');
+        if (answer === 'no') continue;
+        await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+        await session.dispatch({
+          type: 'selectSpaceOnBoard',
+          payload: { playerId: p1, id: session.getBoardSpace(p1, ...answer).id }
+        });
+      }
+      await predicting;
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+    };
+
+    const isCelebrant = (card: AnyCard) => card.blueprintId === 'celebrant';
+    const isFiller = (card: AnyCard) => card.blueprintId === filler.id;
+
+    it.each([
+      ['another card', isFiller],
+      ['it', isCelebrant]
+    ])('is summoned ready for 1 mana, after choosing %s', async (_, pick) => {
+      const { session, celebrants, ally, spend } = await setup(1, 1);
+
+      await predictWith(session, ally, pick, [['base', 1]]);
+
+      expect(celebrants[0].position).toBe(session.getBoardSpace(p1, 'base', 1));
+      expect(celebrants[0].isExhausted).toBe(false);
+      expect(spend.mock.calls).toEqual([[1]]);
+      const { mainDeck } = session.player1.cardManager;
+      expect(mainDeck.cards.map(card => card.blueprintId)).toEqual([
+        filler.id,
+        filler.id
+      ]);
+    });
+
+    it('stays in the deck for free when its player declines', async () => {
+      const { session, celebrants, ally, spend } = await setup(1, 1);
+
+      await predictWith(session, ally, isFiller, ['no']);
+
+      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+      expect(spend).not.toHaveBeenCalled();
+    });
+
+    it('is asked about and paid for once per copy seen', async () => {
+      const { session, celebrants, ally, spend } = await setup(2, 2);
+
+      await predictWith(session, ally, isFiller, [
+        ['base', 0],
+        ['base', 1]
+      ]);
+
+      expect(celebrants.map(card => card.location)).toEqual([
+        CARD_LOCATIONS.BASE,
+        CARD_LOCATIONS.BASE
+      ]);
+      expect(spend.mock.calls).toEqual([[1], [1]]);
+    });
+
+    it('is not asked about without the mana', async () => {
+      const { session, celebrants, ally } = await setup(1, 0);
+
+      await predictWith(session, ally, isFiller);
+
+      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+    });
+
+    it('is not asked about with a full base', async () => {
+      const { session, celebrants, ally } = await setup(1, 1, { isBaseFull: true });
+      expect(session.player1.boardSide.base.some(space => space.isEmpty)).toBe(false);
+
+      await predictWith(session, ally, isFiller);
+
+      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+    });
+
+    it('can go straight to Tideworn Harbor, even with a full base', async () => {
+      const { session, celebrants, ally, spend } = await setup(1, 1, {
+        isBaseFull: true,
+        locationId: 'tideworn-harbor'
+      });
+      expect(locationAt(session, LEFT).blueprintId).toBe('tideworn-harbor');
+
+      await predictWith(session, ally, isFiller, [[LEFT, 1]]);
+
+      expect(celebrants[0].position).toBe(session.getBoardSpace(p1, LEFT, 1));
+      expect(celebrants[0].isExhausted).toBe(false);
+      expect(spend.mock.calls).toEqual([[1]]);
+    });
+
+    it('is not asked about when it was not among the cards seen', async () => {
+      const { session, celebrants } = await setup(1, 1);
+      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
+
+      await predictWith(session, enemy, isFiller);
+
+      expect(celebrants[0].location).toBe(CARD_LOCATIONS.MAIN_DECK);
+    });
+  });
+
   describe('Loreweaver', () => {
     const retreat = async (session: TestSession, minion: MinionCard) => {
       await giveInitiativeTo(session, p1);

@@ -125,7 +125,7 @@ export const predict = async (game: Game, card: AnyCard) => {
 
   await game.emit(
     GAME_EVENTS.PLAYER_AFTER_PREDICT,
-    new PlayerPredictEvent({ player: card.player, source: card })
+    new PlayerPredictEvent({ player: card.player, source: card, seenCards: choices })
   );
 
   return { cancelled: false, cards: playerResult.cards };

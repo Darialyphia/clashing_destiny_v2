@@ -84,9 +84,9 @@ export class PlayerLevelUpEvent extends TypedSerializableEvent<
   }
 }
 
-// which card was chosen is not sent: the deck is hidden from both players
+// which cards were seen or chosen is not sent: the deck is hidden from both players
 export class PlayerPredictEvent extends TypedSerializableEvent<
-  { player: Player; source: AnyCard },
+  { player: Player; source: AnyCard; seenCards: AnyCard[] },
   { player: string; source: string }
 > {
   serialize() {
