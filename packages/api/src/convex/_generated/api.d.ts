@@ -38,6 +38,7 @@ import type * as gifts from "../gifts.js";
 import type * as http from "../http.js";
 import type * as init from "../init.js";
 import type * as lobbies from "../lobbies.js";
+import type * as lobby_lobbyChat from "../lobby/lobbyChat.js";
 import type * as lobby_usecases_setupLobbyGame from "../lobby/usecases/setupLobbyGame.js";
 import type * as matchmaking from "../matchmaking.js";
 import type * as meta from "../meta.js";
@@ -104,6 +105,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   init: typeof init;
   lobbies: typeof lobbies;
+  "lobby/lobbyChat": typeof lobby_lobbyChat;
   "lobby/usecases/setupLobbyGame": typeof lobby_usecases_setupLobbyGame;
   matchmaking: typeof matchmaking;
   meta: typeof meta;

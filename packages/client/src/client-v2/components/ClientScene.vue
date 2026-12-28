@@ -171,7 +171,6 @@ watch(
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #8d78bd;
   /* only the champion can be clicked, through the light and the shade */
   pointer-events: none;
 }

@@ -48,6 +48,7 @@ export const layEgg = async (
 
 /**
  * the worth for a player of an Egg being laid: the minion hatching out of it, which cannot act before the next turn
+ * its On Enter effects are not evaluated
  * an Egg laid in the base needs room there; one laid where a minion died has the space it left
  */
 export const evaluateEggLaid = (

@@ -16,6 +16,8 @@ import { SetupLobbyGameUseCase } from './lobby/usecases/setupLobbyGame';
 import { DeleteLobbyUseCase } from './lobby/usecases/deleteLobby.usecase';
 import { UpdateLobbyOptionsUseCase } from './lobby/usecases/updateLobbyOptions.usecase';
 import { KickFromLobbyUseCase } from './lobby/usecases/kickFromLobby.usecase';
+import { GetLobbyMessagesUseCase } from './lobby/usecases/getLobbyMessages.usecase';
+import { SendLobbyMessageUseCase } from './lobby/usecases/sendLobbyMessage.usecase';
 
 export const create = mutationWithContainer({
   args: {
@@ -148,6 +150,38 @@ export const updateOptions = mutationWithContainer({
     return usecase.execute({
       lobbyId: args.lobbyId,
       options: args.options
+    });
+  }
+});
+
+export const messages = queryWithContainer({
+  args: {
+    lobbyId: v.id('lobbies')
+  },
+  async handler(ctx, args) {
+    const usecase = ctx.resolve<GetLobbyMessagesUseCase>(
+      GetLobbyMessagesUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({
+      lobbyId: args.lobbyId
+    });
+  }
+});
+
+export const sendMessage = mutationWithContainer({
+  args: {
+    lobbyId: v.id('lobbies'),
+    text: v.string()
+  },
+  async handler(ctx, args) {
+    const usecase = ctx.resolve<SendLobbyMessageUseCase>(
+      SendLobbyMessageUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({
+      lobbyId: args.lobbyId,
+      text: args.text
     });
   }
 });

@@ -9,7 +9,6 @@ import type { LobbyUserRepository } from '../../lobby/repositories/lobbyUser.rep
 import type { UseCase } from '../../usecase';
 import { AppError } from '../../utils/error';
 import type { Password } from '../../utils/password';
-import { DELETED_USERNAME } from '../username';
 import type { User } from '../entities/user.entity';
 import type { UserRepository } from '../repositories/user.repository';
 import type { AccountDataEraser } from '../services/accountDataEraser.service';
@@ -85,10 +84,6 @@ export class DeleteAccountUseCase
       }
 
       await this.ctx.lobbyUserRepo.delete(lobbyUser.id);
-      if (lobby) {
-        lobby.renameMessageAuthor(user.username.value, DELETED_USERNAME);
-        await this.ctx.lobbyRepo.save(lobby);
-      }
     }
   }
 }

@@ -803,6 +803,51 @@ describe('Magmar spells', () => {
       expect(hatchling.isExhausted).toBe(false);
     });
 
+    it('triggers the On Enter effects of the minion hatching right away', async () => {
+      const session = await start();
+      const gloomchaser = await add(session, p1, LEFT, 0, 'gloomchaser');
+      const space = gloomchaser.position!;
+      const wraithlings = () =>
+        session.player1.minions.filter(minion => minion.blueprintId === 'wraithling');
+
+      await cast(session, 'egg-morph', gloomchaser);
+      expect(wraithlings()).toHaveLength(0);
+      await cast(session, 'egg-morph', space.card as MinionCard);
+
+      await vi.waitFor(() => expect(wraithlings()).toHaveLength(1));
+    });
+
+    it('lets the controller of each hatchling choose for its On Enter as the turn starts', async () => {
+      const session = await start();
+      const hurtAlly = await add(session, p2, RIGHT, 0);
+      await hurt(hurtAlly, 3);
+      for (const index of [0, 1]) {
+        const mystic = await add(session, p2, LEFT, index, 'healing-mystic');
+        await cast(session, 'egg-morph', mystic);
+      }
+      const turn = session.game.turnSystem.elapsedTurns;
+      const first = session.game.turnSystem.initiativePlayer;
+      await session.pass(first.id as TestPlayerId);
+      const passing = session.pass(first.opponent.id as TestPlayerId);
+
+      // the first one heals 2, the second one what is left
+      for (const damageLeft of [1, 0]) {
+        await waitForSelection(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+        await session.dispatch({
+          type: 'selectCardOnBoard',
+          payload: { playerId: p2, cardId: hurtAlly.id }
+        });
+        await vi.waitFor(() => expect(damageTaken(hurtAlly)).toBe(damageLeft));
+      }
+      await passing;
+
+      await vi.waitFor(() =>
+        expect(session.interaction.state).toBe(INTERACTION_STATES.IDLE)
+      );
+      expect(session.game.turnSystem.elapsedTurns).toBe(turn + 1);
+      expect(session.game.gamePhaseSystem.getContext().state).toBe(GAME_PHASES.MAIN);
+    });
+
     it('tells the AI that Structures, like Eggs, do not retaliate', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);

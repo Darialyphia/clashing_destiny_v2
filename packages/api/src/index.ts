@@ -34,6 +34,8 @@ export {
   type LobbyUserRole
 } from './convex/lobby/lobby.constants';
 export type { LobbyId } from './convex/lobby/entities/lobby.entity';
+export { LOBBY_MESSAGE_MAX_LENGTH } from './convex/lobby/lobbyChat';
+export type { LobbyMessage } from './convex/lobby/usecases/getLobbyMessages.usecase';
 export type { GetLobbyByIdOutput as LobbyDetails } from './convex/lobby/usecases/getLobbyById.usecase';
 export { type GetGameInfosOutput as GameInfos } from './convex/game/usecases/getGameInfos.usecase';
 export type { SpectatorPerspective } from './convex/game/services/spectatorAccess.service';

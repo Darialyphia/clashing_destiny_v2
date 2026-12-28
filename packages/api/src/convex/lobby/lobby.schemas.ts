@@ -34,12 +34,8 @@ export const lobbySchemas = {
     // undefined means public, for lobbies created before visibility existed
     visibility: v.optional(LOBBY_VISIBILITY_VALIDATOR),
     status: LOBBY_STATUS_VALIDATOR,
-    messages: v.array(
-      v.object({
-        author: v.string(),
-        text: v.string()
-      })
-    ),
+    // never used, kept for lobbies created before lobbyMessages existed
+    messages: v.optional(v.array(v.object({ author: v.string(), text: v.string() }))),
     options: v.object({
       disableTurnTimers: v.boolean(),
       teachingMode: v.boolean(),
@@ -58,5 +54,11 @@ export const lobbySchemas = {
   })
     .index('by_lobby_id', ['lobbyId'])
     .index('by_user_id', ['userId'])
-    .index('by_lobby_user', ['lobbyId', 'userId'])
+    .index('by_lobby_user', ['lobbyId', 'userId']),
+
+  lobbyMessages: defineTable({
+    lobbyId: v.id('lobbies'),
+    authorId: v.id('users'),
+    text: v.string()
+  }).index('by_lobby_id', ['lobbyId'])
 };

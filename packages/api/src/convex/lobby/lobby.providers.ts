@@ -4,6 +4,10 @@ import {
   LobbyUserReadRepository,
   LobbyUserRepository
 } from './repositories/lobbyUser.repository';
+import {
+  LobbyMessageReadRepository,
+  LobbyMessageRepository
+} from './repositories/lobbyMessage.repository';
 import { LobbyMapper } from './mappers/lobby.mapper';
 import { LobbyUserMapper } from './mappers/lobbyUser.mapper';
 import { CreateLobbyUseCase } from './usecases/createLobby.usecase';
@@ -19,6 +23,8 @@ import { LobbySubscribers } from './lobby.subscribers';
 import { DeleteLobbyUseCase } from './usecases/deleteLobby.usecase';
 import { UpdateLobbyOptionsUseCase } from './usecases/updateLobbyOptions.usecase';
 import { KickFromLobbyUseCase } from './usecases/kickFromLobby.usecase';
+import { GetLobbyMessagesUseCase } from './usecases/getLobbyMessages.usecase';
+import { SendLobbyMessageUseCase } from './usecases/sendLobbyMessage.usecase';
 import type { DependenciesMap } from '../shared/container';
 
 export const queryDependencies = {
@@ -28,15 +34,20 @@ export const queryDependencies = {
   [LobbyUserReadRepository.INJECTION_KEY]: {
     resolver: asClass(LobbyUserReadRepository)
   },
+  [LobbyMessageReadRepository.INJECTION_KEY]: {
+    resolver: asClass(LobbyMessageReadRepository)
+  },
   [LobbyMapper.INJECTION_KEY]: { resolver: asClass(LobbyMapper) },
   [LobbyUserMapper.INJECTION_KEY]: { resolver: asClass(LobbyUserMapper) },
   [GetLobbyByIdUseCase.INJECTION_KEY]: { resolver: asClass(GetLobbyByIdUseCase) },
-  [GetAllLobbiesUseCase.INJECTION_KEY]: { resolver: asClass(GetAllLobbiesUseCase) }
+  [GetAllLobbiesUseCase.INJECTION_KEY]: { resolver: asClass(GetAllLobbiesUseCase) },
+  [GetLobbyMessagesUseCase.INJECTION_KEY]: { resolver: asClass(GetLobbyMessagesUseCase) }
 } as const satisfies DependenciesMap;
 
 export const mutationDependencies = {
   [LobbyRepository.INJECTION_KEY]: { resolver: asClass(LobbyRepository) },
   [LobbyUserRepository.INJECTION_KEY]: { resolver: asClass(LobbyUserRepository) },
+  [LobbyMessageRepository.INJECTION_KEY]: { resolver: asClass(LobbyMessageRepository) },
   [LobbyMapper.INJECTION_KEY]: { resolver: asClass(LobbyMapper) },
   [LobbyUserMapper.INJECTION_KEY]: { resolver: asClass(LobbyUserMapper) },
   [LobbySubscribers.INJECTION_KEY]: {
@@ -58,5 +69,6 @@ export const mutationDependencies = {
   },
   [SetupLobbyGameUseCase.INJECTION_KEY]: { resolver: asClass(SetupLobbyGameUseCase) },
   [DeleteLobbyUseCase.INJECTION_KEY]: { resolver: asClass(DeleteLobbyUseCase) },
-  [KickFromLobbyUseCase.INJECTION_KEY]: { resolver: asClass(KickFromLobbyUseCase) }
+  [KickFromLobbyUseCase.INJECTION_KEY]: { resolver: asClass(KickFromLobbyUseCase) },
+  [SendLobbyMessageUseCase.INJECTION_KEY]: { resolver: asClass(SendLobbyMessageUseCase) }
 } as const satisfies DependenciesMap;

@@ -112,6 +112,10 @@ _Avoid_: Chat, thread, DM
 A room where up to two players pick decks and options before starting an unranked game, optionally watched by spectators; owned by the player who created it. Anyone who joins once the game is started is a Spectator.
 _Avoid_: Room, custom game
 
+**Lobby Chat**:
+The messages the people in a Lobby, players and spectators alike, write to each other. Only they can read it, it keeps the most recent messages, and it is gone with the Lobby.
+_Avoid_: Conversation (between two players), room chat
+
 **Private Lobby**:
 A Lobby that is not listed and cannot be joined; its players are seated when it is created, as when a Friendly Challenge is accepted.
 _Avoid_: Hidden lobby, invite-only lobby

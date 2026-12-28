@@ -29,7 +29,6 @@ import SceneWorld from '@/client-v2/components/SceneWorld.vue';
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #8d78bd;
   /* the panel takes half of a phone */
   .is-compact & {
     --zoom: 1.5;

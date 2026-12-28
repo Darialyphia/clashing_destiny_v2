@@ -801,7 +801,7 @@ describe('Neutral minions', () => {
       await vi.waitFor(() => expect(ally.location).toBe(zone));
     };
 
-    it('moves up to 5 times, the same minion more than once if wanted', async () => {
+    it('moves up to 4 times, the same minion more than once if wanted', async () => {
       const session = await start();
       const first = await addMinion(session, p1, filler.id, 'base', 1);
       const second = await addMinion(session, p1, filler.id, LEFT, 0);
@@ -811,12 +811,11 @@ describe('Neutral minions', () => {
         await moveAlly(session, second, RIGHT, 0);
         await moveAlly(session, first, 'base', 1);
         await moveAlly(session, first, RIGHT, 1);
-        await moveAlly(session, second, 'base', 2);
       });
 
       expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
       expect(first.location).toBe(RIGHT);
-      expect(second.location).toBe(CARD_LOCATIONS.BASE);
+      expect(second.location).toBe(RIGHT);
     });
 
     it('must move an ally once, then may stop', async () => {
@@ -1046,9 +1045,10 @@ describe('Neutral minions', () => {
 
       expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
       expect(loreweaver.modifiers.has(EmpoweredModifier)).toBe(true);
-      expect([loreweaver.commandment, loreweaver.atk, loreweaver.maxHp]).toEqual([
-        2, 3, 4
-      ]);
+      const { commandment, atk, maxHp } = loreweaver.blueprint;
+      expect(loreweaver.commandment).toBe(commandment + 1);
+      expect(loreweaver.atk).toBe(atk + 1);
+      expect(loreweaver.maxHp).toBe(maxHp + 1);
     });
 
     it('does nothing when it moves to a battlefield before that', async () => {
@@ -1059,7 +1059,7 @@ describe('Neutral minions', () => {
 
       expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
       expect(loreweaver.modifiers.has(EmpoweredModifier)).toBe(false);
-      expect(loreweaver.atk).toBe(2);
+      expect(loreweaver.atk).toBe(loreweaver.blueprint.atk);
     });
 
     it('predicts on every move while Empowered, and is Empowered only once', async () => {
@@ -1080,7 +1080,7 @@ describe('Neutral minions', () => {
       }
 
       expect(loreweaver.location).toBe(CARD_LOCATIONS.BASE);
-      expect(loreweaver.atk).toBe(3);
+      expect(loreweaver.atk).toBe(loreweaver.blueprint.atk + 1);
     });
 
     it('is no longer Empowered once it leaves the board', async () => {
@@ -1091,7 +1091,7 @@ describe('Neutral minions', () => {
       await loreweaver.addToHand();
 
       expect(loreweaver.modifiers.has(EmpoweredModifier)).toBe(false);
-      expect(loreweaver.atk).toBe(2);
+      expect(loreweaver.atk).toBe(loreweaver.blueprint.atk);
     });
   });
 

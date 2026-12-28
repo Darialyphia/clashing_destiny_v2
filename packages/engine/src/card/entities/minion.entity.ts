@@ -536,7 +536,11 @@ export class MinionCard extends Card<
 
   private async summon(
     position: BoardSpace,
-    { isPlayed, shouldExhaust = false }: { isPlayed: boolean; shouldExhaust?: boolean }
+    {
+      isPlayed,
+      triggersOnEnter,
+      shouldExhaust = false
+    }: { isPlayed: boolean; triggersOnEnter: boolean; shouldExhaust?: boolean }
   ) {
     await this.removeFromCurrentLocation();
     position.placeCard(this);
@@ -547,7 +551,7 @@ export class MinionCard extends Card<
 
     await this.game.emit(
       MINION_EVENTS.MINION_SUMMONED,
-      new MinionSummonedEvent({ card: this, position, isPlayed })
+      new MinionSummonedEvent({ card: this, position, isPlayed, triggersOnEnter })
     );
   }
 
@@ -573,16 +577,23 @@ export class MinionCard extends Card<
   async playAt(position: BoardSpace) {
     await this.resolve(async () => {
       await this.reveal();
-      await this.summon(position, { isPlayed: true });
+      await this.summon(position, { isPlayed: true, triggersOnEnter: true });
     });
   }
 
   // immediately plays the minion regardless of current chain or interaction state
   // doesnt trigger BEFORE_PLAY or AFTER_PLAY events
   // this is useful when summoning minions as part of another card effect
-  async playImmediatelyAt(position: BoardSpace, { shouldExhaust = true }) {
+  // its On Enter effects only trigger when asked to
+  async playImmediatelyAt(
+    position: BoardSpace,
+    {
+      shouldExhaust = true,
+      triggersOnEnter = false
+    }: { shouldExhaust?: boolean; triggersOnEnter?: boolean }
+  ) {
     await this.reveal();
-    await this.summon(position, { isPlayed: false, shouldExhaust });
+    await this.summon(position, { isPlayed: false, triggersOnEnter, shouldExhaust });
     this.updatePlayedAt();
   }
 

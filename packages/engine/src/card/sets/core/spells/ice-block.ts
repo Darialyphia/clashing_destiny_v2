@@ -1,10 +1,6 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  singleAllyMinionTargetRules,
-  singleMinionTargetRules
-} from '../../../card-utils';
+import { defaultCardArt, singleMinionTargetRules } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
@@ -50,7 +46,7 @@ export const iceBlock: SpellBlueprint<MinionCard> = {
   id: 'ice-block',
   name: 'Ice Block',
   description: dedent /*html*/ `
-  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> an minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
+  <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> a minion, and give it <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword> this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

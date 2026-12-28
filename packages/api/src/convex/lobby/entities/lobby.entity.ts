@@ -14,11 +14,6 @@ import {
 export type LobbyId = Id<'lobbies'>;
 export type LobbyDoc = Doc<'lobbies'>;
 
-export type LobbyMessage = {
-  author: string;
-  text: string;
-};
-
 export type LobbyOptions = {
   disableTurnTimers: boolean;
   teachingMode: boolean;
@@ -45,16 +40,6 @@ export class Lobby extends Entity<LobbyId, LobbyDoc> {
 
   get status() {
     return this.data.status;
-  }
-
-  get messages() {
-    return this.data.messages;
-  }
-
-  renameMessageAuthor(from: string, to: string) {
-    this.data.messages = this.data.messages.map(message =>
-      message.author === from ? { ...message, author: to } : message
-    );
   }
 
   get options() {

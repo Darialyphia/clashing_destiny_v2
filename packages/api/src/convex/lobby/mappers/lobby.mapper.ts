@@ -4,7 +4,7 @@ import { Lobby, type LobbyDoc } from '../entities/lobby.entity';
 export class LobbyMapper {
   static INJECTION_KEY = 'lobbyMapper' as const;
 
-  toPersistence(lobby: Lobby): BetterOmit<LobbyDoc, '_creationTime'> {
+  toPersistence(lobby: Lobby): BetterOmit<LobbyDoc, '_creationTime' | 'messages'> {
     return {
       _id: lobby.id,
       name: lobby.name,
@@ -13,7 +13,6 @@ export class LobbyMapper {
       password: lobby.password,
       visibility: lobby.visibility,
       status: lobby.status,
-      messages: lobby.messages,
       options: lobby.options
     };
   }

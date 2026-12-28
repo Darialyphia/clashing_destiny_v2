@@ -27,7 +27,7 @@ const isTargetFor = (card: AnyCard) => (minion: MinionCard) =>
 const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) =>
     singleMinionTargetRules.getCandidates(game, card, isTargetFor(card)),
-  // a fresh copy, ready to attack, that does not outlive the turn
+  // a fresh copy, ready to attack, that does not outlive the turn: its On Enter effects are not evaluated
   evaluate: (_game, card, target) =>
     evaluateMinionSummoned(card.player, card.player, target.blueprint, {
       thisTurnOnly: true
@@ -104,7 +104,7 @@ export const iceSculpture: SpellBlueprint<MinionCard> = {
     if (!isWall(copy)) {
       await copy.modifiers.add(new WallModifier(game, card));
     }
-    await copy.playImmediatelyAt(space, { shouldExhaust: false });
+    await copy.playImmediatelyAt(space, { shouldExhaust: false, triggersOnEnter: true });
   },
   aiHints: targetedSpellPersona(targeting)
 };

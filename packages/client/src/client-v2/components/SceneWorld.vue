@@ -1,12 +1,31 @@
 <script setup lang="ts">
 import { useMouse, useRafFn, useWindowSize } from '@vueuse/core';
+import { useScene } from '../composables/useScene';
 import { useStage } from '../composables/useStage';
+import { GROUND, SCENES } from '../scenes';
+import SceneLayers from './SceneLayers.vue';
 
 /**
- * The tree everything takes place around, seen with a camera: `--zoom` and `--origin` are set around it.
- * The slot stands on the terrace.
+ * The place everything happens in, seen with a camera: `--zoom` and `--origin` are set around it.
+ * The slot stands on its ground.
  */
 const { isMotionReduced } = useStage();
+
+// a new scene is only shown once its images are there
+const { sceneId } = useScene();
+const shownId = ref(sceneId.value);
+const shown = computed(() => SCENES[shownId.value]);
+watch(sceneId, async id => {
+  const { behindChampion, inFrontOfChampion } = SCENES[id];
+  await Promise.allSettled(
+    [...behindChampion, ...inFrontOfChampion].map(layer => {
+      const image = new Image();
+      image.src = layer.image;
+      return image.decode();
+    })
+  );
+  if (sceneId.value === id) shownId.value = id;
+});
 
 // parallax
 const { x, y } = useMouse({ type: 'client' });
@@ -27,26 +46,26 @@ useRafFn(({ delta }) => {
 </script>
 
 <template>
-  <div ref="world" class="world">
-    <div class="layer" style="--depth: 0.35; --pan: 6">
-      <i class="back" />
+  <div ref="world" class="world" :style="{ background: shown.color }">
+    <SceneLayers :scene-id="shownId" :layers="shown.behindChampion" />
+    <div
+      class="scene-layer"
+      :style="{ '--depth': GROUND.depth, '--pan': GROUND.pan }"
+    >
+      <div class="ground"><slot /></div>
     </div>
-    <div class="layer" style="--depth: 0.45; --pan: 10">
-      <i class="clouds" />
+    <SceneLayers :scene-id="shownId" :layers="shown.inFrontOfChampion" />
+    <i v-if="shown.light === 'rays'" class="rays" />
+    <div
+      v-else
+      class="scene-layer corona"
+      :style="{
+        '--depth': shown.behindChampion[0].depth,
+        '--pan': shown.behindChampion[0].pan
+      }"
+    >
+      <i />
     </div>
-    <div class="layer" style="--depth: 0.6; --pan: 14">
-      <i class="tree" />
-    </div>
-    <div class="layer" style="--depth: 1; --pan: 22">
-      <i class="ground" />
-      <!-- moves with the ground: its pillars would slide on it otherwise -->
-      <i class="arch" />
-      <div class="terrace"><slot /></div>
-    </div>
-    <div class="layer" style="--depth: 1.5; --pan: 44">
-      <i class="front" />
-    </div>
-    <i class="rays" />
   </div>
 </template>
 
@@ -61,7 +80,7 @@ useRafFn(({ delta }) => {
   translate: -50% -50%;
 }
 
-.layer {
+.world :deep(.scene-layer) {
   position: absolute;
   inset: 0;
   transform-origin: var(--origin);
@@ -76,46 +95,10 @@ useRafFn(({ delta }) => {
     translate: calc(var(--pan-x, 0) * var(--pan) * -0.05%)
       calc(var(--pan-y, 0) * var(--pan) * -0.03%);
   }
-  > i {
-    position: absolute;
-    inset: -1.5%;
-    background-size: cover;
-    background-position: center;
-  }
-}
-
-.terrace {
-  position: absolute;
-  inset: 0;
-}
-.back {
-  background-image: url('@/assets/backgrounds/scene/back.webp');
-}
-/* two times the same clouds, side by side */
-.layer > .clouds {
-  right: auto;
-  width: 206%;
-  background-image: url('@/assets/backgrounds/scene/clouds.webp');
-  background-size: 50% 100%;
-  background-position: 0 0;
-  animation: clouds 200s linear infinite;
-}
-@keyframes clouds {
-  from {
-    transform: translateX(-50%);
-  }
-}
-.tree {
-  background-image: url('@/assets/backgrounds/scene/tree.webp');
 }
 .ground {
-  background-image: url('@/assets/backgrounds/scene/ground.webp');
-}
-.arch {
-  background-image: url('@/assets/backgrounds/scene/arch.webp');
-}
-.front {
-  background-image: url('@/assets/backgrounds/scene/front.webp');
+  position: absolute;
+  inset: 0;
 }
 
 .rays {
@@ -139,6 +122,28 @@ useRafFn(({ delta }) => {
   to {
     opacity: 1;
     transform: translateX(3%);
+  }
+}
+
+/* a ring around the black sun: it stays black, and the light moves with it */
+.corona {
+  mix-blend-mode: screen;
+  > i {
+    position: absolute;
+    inset: -1.5%;
+    background: radial-gradient(
+      20% 35.5% at 50% 14.2%,
+      #0000 26%,
+      #ff9a3d8c 28%,
+      #ff5fc033 55%,
+      #0000
+    );
+    animation: corona 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes corona {
+  from {
+    opacity: 0.25;
   }
 }
 </style>

@@ -10,6 +10,7 @@ import {
   type LobbyVisibility
 } from '../lobby.constants';
 import type { LobbyMapper } from '../mappers/lobby.mapper';
+import type { LobbyMessageRepository } from './lobbyMessage.repository';
 import type {
   LobbyUserReadRepository,
   LobbyUserRepository
@@ -87,6 +88,7 @@ export class LobbyRepository {
       db: DatabaseWriter;
       lobbyMapper: LobbyMapper;
       lobbyUserRepo: LobbyUserRepository;
+      lobbyMessageRepo: LobbyMessageRepository;
     }
   ) {}
 
@@ -128,7 +130,6 @@ export class LobbyRepository {
       password: data.password,
       visibility: data.visibility ?? LOBBY_VISIBILITY.PUBLIC,
       status: LOBBY_STATUS.WAITING_FOR_PLAYERS,
-      messages: [],
       options: data.options
     });
 
@@ -153,6 +154,7 @@ export class LobbyRepository {
     for (const lobbyUser of lobbyUsers) {
       await this.ctx.lobbyUserRepo.delete(lobbyUser.id);
     }
+    await this.ctx.lobbyMessageRepo.deleteByLobbyId(lobbyId);
   }
 
   async getByGameId(gameId: Id<'games'>) {

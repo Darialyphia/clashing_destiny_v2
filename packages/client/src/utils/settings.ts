@@ -1,3 +1,4 @@
+import type { SceneId } from '@/client-v2/scenes';
 import { defaultKeyBindings } from './keybindings';
 
 // bump this when making a breaking change to the settings shape
@@ -14,6 +15,10 @@ export const getDefaultSettings = () => ({
     autoPass: false,
     // notifies you when you get the initiative while the game's tab is in the background
     initiativeNotification: false
+  },
+  appearance: {
+    // the place behind the menus. null until the player picks one
+    scene: null as SceneId | null
   },
   // also read by the API, which keeps friends out of the games of players who turned it off
   privacy: {

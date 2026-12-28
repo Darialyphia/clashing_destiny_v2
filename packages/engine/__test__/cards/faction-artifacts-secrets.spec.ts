@@ -288,15 +288,21 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Staff of Ykir', () => {
-    it('returns to the hand once used, and can be played and used again', async () => {
+    it('returns to the hand once it breaks, and can be played and used again', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const staff = await boost(session, 'staff-of-ykir', ally);
+      expect(staff.location).toBe(BASE);
+      expect(ally.atk).toBe(5);
+
+      await nextTurn(session);
+      await useBoost(session, staff, ally);
       expect(staff.location).toBe(CARD_LOCATIONS.HAND);
       expect(ally.atk).toBe(5);
 
       staff.removeFromCurrentLocation();
       await staff.playImmediatelyAt(session.getBoardSpace(p1, BASE, 3));
+      expect(staff.remainingDurability).toBe(2);
       await useBoost(session, staff, ally);
       expect(ally.atk).toBe(7);
 
@@ -306,19 +312,34 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Arclyte Regalia', () => {
-    it('gives +1 influence and prevents 2 of the next damage only', async () => {
+    it('gives +1/+2/+0 and Tough 1, against every damage', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       await boost(session, 'arclyte-regalia', ally);
       expect(ally.commandment).toBe(4);
+      expect(ally.atk).toBe(5);
 
       await ally.takeDamage(ally, new AbilityDamage(3));
-      expect(ally.remainingHp).toBe(9);
+      expect(ally.remainingHp).toBe(8);
       await ally.takeDamage(ally, new AbilityDamage(3));
       expect(ally.remainingHp).toBe(6);
     });
 
-    it('stops preventing damage at the end of the turn, even from the base', async () => {
+    it("adds up with the minion's own Tough, and leaves it when it ends", async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0, 'phalanxar');
+      const damageTaken = () => new AbilityDamage(10).getFinalAmount(ally);
+      const before = damageTaken();
+      expect(before).toBeLessThan(10);
+
+      await boost(session, 'arclyte-regalia', ally);
+      expect(damageTaken()).toBe(before - 1);
+
+      await nextTurn(session);
+      expect(damageTaken()).toBe(before);
+    });
+
+    it('ends with the turn, even from the base', async () => {
       const session = await start();
       const ally = await add(session, p1, BASE);
       await boost(session, 'arclyte-regalia', ally);
@@ -327,6 +348,7 @@ describe('Faction artifacts and secrets', () => {
       await ally.takeDamage(ally, new AbilityDamage(3));
 
       expect(ally.commandment).toBe(3);
+      expect(ally.atk).toBe(3);
       expect(ally.remainingHp).toBe(7);
     });
   });
@@ -488,23 +510,23 @@ describe('Faction artifacts and secrets', () => {
       expect(spell.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     };
 
-    it('reserves a card for the first spell of each turn', async () => {
+    it('reserves a card for the first spell of each turn, until it breaks', async () => {
       const session = await start();
       await add(session, p1, LEFT);
       const hiogi = await addArtifact(session, 'ornate-hiogi');
 
       await castSpell(session, p1);
       expect(session.getCardsInReserve(p1)).toHaveLength(1);
-      expect(hiogi.remainingDurability).toBe(2);
+      expect(hiogi.remainingDurability).toBe(1);
 
       await castSpell(session, p1);
       expect(session.getCardsInReserve(p1)).toHaveLength(1);
-      expect(hiogi.remainingDurability).toBe(2);
+      expect(hiogi.remainingDurability).toBe(1);
 
       await nextTurn(session);
       await castSpell(session, p1);
       expect(session.getCardsInReserve(p1)).toHaveLength(1);
-      expect(hiogi.remainingDurability).toBe(1);
+      expect(hiogi.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
 
     it('ignores the spells of the opponent', async () => {
@@ -515,7 +537,7 @@ describe('Faction artifacts and secrets', () => {
       await castSpell(session, p2);
 
       expect(session.getCardsInReserve(p1)).toHaveLength(0);
-      expect(hiogi.remainingDurability).toBe(3);
+      expect(hiogi.remainingDurability).toBe(2);
     });
 
     it('is only worth playing for the AI with spells in hand', async () => {

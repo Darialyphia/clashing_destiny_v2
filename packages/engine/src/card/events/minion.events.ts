@@ -40,9 +40,15 @@ export class MinionUsedAbilityEvent extends TypedSerializableEvent<
 
 /**
  * isPlayed is false for a minion put on the board by an effect instead of being played
+ * triggersOnEnter is always true for a played minion, and up to the effect for the others
  */
 export class MinionSummonedEvent extends TypedSerializableEvent<
-  { card: MinionCard; position: BoardSpace; isPlayed: boolean },
+  {
+    card: MinionCard;
+    position: BoardSpace;
+    isPlayed: boolean;
+    triggersOnEnter: boolean;
+  },
   { card: SerializedMinionCard; position: SerializedBoardSpace; isPlayed: boolean }
 > {
   serialize() {

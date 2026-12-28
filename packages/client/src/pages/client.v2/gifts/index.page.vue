@@ -311,7 +311,7 @@ const cardScale = computed(() => {
     </p>
     <p v-else-if="gifts" class="empty" data-in>
       <strong>No gifts to open</strong>
-      New ones will wait for you under the tree.
+      New ones will wait for you here.
     </p>
 
     <section

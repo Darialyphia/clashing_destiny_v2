@@ -12,13 +12,16 @@ import {
   requestNotificationPermission
 } from '@/utils/notifications';
 import { useDrawers } from '../composables/useDrawers';
+import { useScene } from '../composables/useScene';
 import { useStage } from '../composables/useStage';
+import { SCENE_IDS, SCENES } from '../scenes';
 import Drawer from './Drawer.vue';
 
 const { playSound } = useStage();
 const { drawer } = useDrawers();
 const { settings, save } = useUserSettings();
 const { add: addToast } = useToast();
+const { sceneId, selectScene } = useScene();
 
 const volume = computed({
   get: () => settings.value.sound.sfxVolume[0],
@@ -157,6 +160,23 @@ const onPasswordSubmit = async () => {
           />
           <output>{{ volume }}</output>
         </label>
+      </section>
+
+      <section>
+        <h3 id="scene-title">Main menu scene</h3>
+        <div class="scenes" role="group" aria-labelledby="scene-title">
+          <button
+            v-for="id in SCENE_IDS"
+            :key="id"
+            :aria-pressed="id === sceneId"
+            @click="selectScene(id)"
+          >
+            <span class="px-cut">
+              <img class="px-cut" :src="SCENES[id].preview" alt="" />
+            </span>
+            {{ SCENES[id].name }}
+          </button>
+        </div>
       </section>
 
       <section>
@@ -406,6 +426,45 @@ input[role='switch'] {
       translate: 1.7rem;
       background: var(--bone);
     }
+  }
+}
+
+.scenes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.3rem;
+  button {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0;
+    color: var(--soft);
+    transition: color 0.2s;
+    &:hover {
+      color: white;
+      img {
+        filter: brightness(1.15);
+      }
+    }
+    &[aria-pressed='true'] {
+      font-weight: 700;
+      color: white;
+      span {
+        background: var(--cyan);
+      }
+    }
+  }
+  /* the frame around the image */
+  span {
+    padding: 0.2rem;
+    background: var(--line);
+    transition: background 0.2s;
+  }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    transition: filter 0.2s;
   }
 }
 

@@ -387,17 +387,23 @@ describe('Vanar spells', () => {
       expect(enemy.isAlive).toBe(true);
     });
 
-    it('cannot target an enemy', async () => {
+    it('can target an enemy, which the AI finds worth it', async () => {
       const session = await start();
-      await add(session, p2, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'ice-block')).toBeGreaterThan(0);
 
-      expect(await canPlay(session, 'ice-block')).toBe(false);
+      await cast(session, 'ice-block', enemy);
+
+      expect(isStunned(enemy)).toBe(true);
+      expect(new AbilityDamage(3).getFinalAmount(enemy)).toBe(1);
     });
 
     it('is worth playing on an ally that already acted when it saves it', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
-      await add(session, p2, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      // leaves the ally as the only target to evaluate
+      await enemy.addInterceptor('canBeTargeted', () => false);
       expect(await evaluatePlay(session, 'ice-block')).toBeLessThan(0);
 
       await ally.exhaust();
@@ -767,6 +773,27 @@ describe('Vanar spells', () => {
       await nextTurn(session);
       expect(cardAt(session, p1, LEFT, 2)).toBeNull();
       expect(enemy.location).toBe(LEFT);
+    });
+
+    it('triggers the On Enter effects of the copy, for its player', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0, 'gloomchaser');
+      const wraithlings = (playerId: TestPlayerId) =>
+        session
+          .getPlayer(playerId)
+          .minions.filter(minion => minion.blueprintId === 'wraithling');
+
+      await cast(
+        session,
+        'ice-sculpture',
+        enemy,
+        undefined,
+        session.getBoardSpace(p1, LEFT, 1)
+      );
+
+      await vi.waitFor(() => expect(wraithlings(p1)).toHaveLength(1));
+      expect(wraithlings(p1)[0].location).toBe(CARD_LOCATIONS.BASE);
+      expect(wraithlings(p2)).toHaveLength(0);
     });
 
     it("makes a copy that stays with Winter's Wake", async () => {

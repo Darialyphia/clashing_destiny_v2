@@ -38,5 +38,7 @@ export const KEPT_USER_REFERENCES: Record<string, string> = {
     'past games stay in the other players’ history, the user row is anonymised',
   'friendMessages.authorId': 'always user1Id or user2Id, so erased with the conversation',
   'lobbies.ownerId':
-    'the user leaves their lobby before their data is erased, which deletes a lobby they own'
+    'the user leaves their lobby before their data is erased, which deletes a lobby they own',
+  'lobbyMessages.authorId':
+    'messages are deleted with their lobby, the user row is anonymised'
 };

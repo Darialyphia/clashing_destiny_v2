@@ -18,7 +18,6 @@ const makeLobby = (overrides: Partial<LobbyDoc> = {}) => {
     name: 'Test lobby',
     ownerId: 'alice' as LobbyDoc['ownerId'],
     status: LOBBY_STATUS.WAITING_FOR_PLAYERS,
-    messages: [],
     options: { disableTurnTimers: false, teachingMode: false },
     ...overrides
   });

@@ -1,0 +1,81 @@
+import blossomArch from '@/assets/backgrounds/scene/arch.webp';
+import blossomBack from '@/assets/backgrounds/scene/back.webp';
+import blossomClouds from '@/assets/backgrounds/scene/clouds.webp';
+import blossomFront from '@/assets/backgrounds/scene/front.webp';
+import blossomGround from '@/assets/backgrounds/scene/ground.webp';
+import blossomPreview from '@/assets/backgrounds/scene/preview.webp';
+import blossomTree from '@/assets/backgrounds/scene/tree.webp';
+import eclipseBack from '@/assets/backgrounds/scene/eternal_eclipse/back.webp';
+import eclipseCastle from '@/assets/backgrounds/scene/eternal_eclipse/middle.webp';
+import eclipseFront from '@/assets/backgrounds/scene/eternal_eclipse/front.webp';
+import eclipsePreview from '@/assets/backgrounds/scene/eternal_eclipse/preview.webp';
+import eclipseRocks from '@/assets/backgrounds/scene/eternal_eclipse/clouds.webp';
+
+export type SceneLayer = {
+  image: string;
+  /** how much it grows when the camera comes closer: 1 is where the champion stands */
+  depth: number;
+  /** how much it follows the mouse */
+  pan: number;
+  /** drift: goes round the sky, its left and right edges have to match. float: goes up and down */
+  motion?: 'drift' | 'float';
+};
+
+export type Scene = {
+  name: string;
+  /** all the layers in one small image */
+  preview: string;
+  /** behind the layers, while they load */
+  color: string;
+  /** from the farthest to the closest */
+  behindChampion: SceneLayer[];
+  inFrontOfChampion: SceneLayer[];
+  light: 'rays' | 'corona';
+  particles: { colors: string[]; motion: 'fall' | 'rise' };
+};
+
+// what the champion stands on: a layer that touches it has to move with it
+export const GROUND = { depth: 1, pan: 22 };
+
+export const SCENES = {
+  blossom: {
+    name: 'Blossom Gate',
+    preview: blossomPreview,
+    color: '#8d78bd',
+    behindChampion: [
+      { image: blossomBack, depth: 0.35, pan: 6 },
+      { image: blossomClouds, depth: 0.45, pan: 10, motion: 'drift' },
+      { image: blossomTree, depth: 0.6, pan: 14 },
+      { image: blossomGround, ...GROUND },
+      { image: blossomArch, ...GROUND }
+    ],
+    inFrontOfChampion: [{ image: blossomFront, depth: 1.5, pan: 44 }],
+    light: 'rays',
+    particles: {
+      colors: ['#f8c7d2', '#ec82b0', '#c9457f', '#ffe9dc'],
+      motion: 'fall'
+    }
+  },
+  'eternal-eclipse': {
+    name: 'Eternal Eclipse',
+    preview: eclipsePreview,
+    color: '#4a1f6b',
+    behindChampion: [
+      { image: eclipseBack, depth: 0.35, pan: 6 },
+      // some are cut where the castle hides them: they can't go far from it
+      { image: eclipseRocks, depth: 0.5, pan: 11, motion: 'float' },
+      { image: eclipseCastle, depth: 0.55, pan: 13 },
+      { image: eclipseFront, ...GROUND }
+    ],
+    inFrontOfChampion: [],
+    light: 'corona',
+    particles: {
+      colors: ['#ffb547', '#ff7a3d', '#ee4fd0', '#ffe2a8'],
+      motion: 'rise'
+    }
+  }
+} satisfies Record<string, Scene>;
+
+export type SceneId = keyof typeof SCENES;
+export const SCENE_IDS = Object.keys(SCENES) as SceneId[];
+export const DEFAULT_SCENE_ID: SceneId = 'blossom';

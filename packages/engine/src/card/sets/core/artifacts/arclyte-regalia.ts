@@ -2,18 +2,15 @@ import type { ArtifactBlueprint } from '../../../card-blueprint';
 import { boostAbility } from '../../../artifact-boost-utils';
 import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { MinionCard } from '../../../entities/minion.entity';
-import { GAME_EVENTS } from '../../../../game/game.events';
-import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
-import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
-import { Modifier } from '../../../../modifier/modifier.entity';
+import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { SimpleCommandmentBuffModifier } from '../../../../modifier/modifiers/simple-commandment-modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { boostArtifactPersona, type MinionBoost } from '../../../../ai/artifact-personas';
 import { ToughModifier } from '../../../../modifier/modifiers/tough.modifier';
 
 const CONFIG = {
-  BUFF: { cmd: 1, atk: 2, hp: 0 }
+  BUFF: { cmd: 1, atk: 2, hp: 0 },
+  TOUGH: 1
 };
 
 // the damage prevention is not evaluated
@@ -47,13 +44,20 @@ export const arclyteRegalia: ArtifactBlueprint = {
       id: 'arclyte-regalia-ability',
       label: 'Empower',
       manaCost: 1,
-      description: `This turn, give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and <rt-keyword>Tough 1</rt-keyword>`,
+      description: `This turn, give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and <rt-keyword>Tough ${CONFIG.TOUGH}</rt-keyword>.`,
       boost,
       getModifiers: (game, card) => [
         new SimpleCommandmentBuffModifier('arclyte-regalia-cmd-buff', game, card, {
           amount: CONFIG.BUFF.cmd
         }),
-        new ToughModifier(game, card, { amount: 1 })
+        new SimpleAttackBuffModifier('arclyte-regalia-atk-buff', game, card, {
+          amount: CONFIG.BUFF.atk
+        }),
+        new ToughModifier(game, card, {
+          amount: CONFIG.TOUGH,
+          // a type of its own: it ends with the turn without affecting the minion's own Tough
+          auraType: 'arclyte-regalia-tough'
+        })
       ]
     })
   ],

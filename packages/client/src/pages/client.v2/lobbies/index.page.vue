@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LobbyChat from './LobbyChat.vue';
 import LobbyForm from './LobbyForm.vue';
 import LobbyList from './LobbyList.vue';
 import LobbyTable from './LobbyTable.vue';
@@ -23,6 +24,7 @@ const { lobbies, lobby, isCreating, joinedId } = provideLobbies();
         Create one, and it shows up here for everyone.
       </p>
     </Transition>
+    <LobbyChat v-if="joinedId" :key="joinedId" :lobby-id="joinedId" />
   </main>
 </template>
 

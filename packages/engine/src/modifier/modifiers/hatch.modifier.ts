@@ -43,6 +43,7 @@ export class HatchModifier extends Modifier<MinionCard> {
 
   /**
    * replaces the Egg with what it hatches into, ready: it is not destroyed, so nothing dies
+   * the hatchling is not played, but its On Enter effects trigger
    */
   async hatch() {
     const egg = this.target;
@@ -62,7 +63,10 @@ export class HatchModifier extends Modifier<MinionCard> {
       egg.isFoil,
       egg.foilEffectId
     );
-    await hatchling.playImmediatelyAt(space, { shouldExhaust: false });
+    await hatchling.playImmediatelyAt(space, {
+      shouldExhaust: false,
+      triggersOnEnter: true
+    });
     await this.game.emit(
       GAME_EVENTS.MINION_HATCHED,
       new MinionHatchedEvent({ egg, card: hatchling })
