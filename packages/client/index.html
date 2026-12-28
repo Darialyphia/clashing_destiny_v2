@@ -5,6 +5,15 @@
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/icon/logo-192x192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // iOS zooms in on a focused field whose text is under 16px, and the UI scales below that on phones.
+      // maximum-scale stops it, and iOS still allows pinch zoom. Other browsers would block the pinch, so iOS only.
+      // CSS.supports: only true on iOS and iPadOS
+      if (CSS.supports('-webkit-touch-callout', 'none')) {
+        document.querySelector('meta[name="viewport"]').content +=
+          ', maximum-scale=1.0';
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

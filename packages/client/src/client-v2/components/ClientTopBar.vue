@@ -319,6 +319,9 @@ nav {
 }
 .tools img {
   height: 2.1rem;
+  @screen lt-md {
+    height: 2.5rem;
+  }
 }
 .install-icon {
   font-size: 2.1rem;
