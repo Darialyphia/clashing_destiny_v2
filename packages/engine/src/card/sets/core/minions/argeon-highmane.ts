@@ -20,7 +20,7 @@ export const argeonHighmane: MinionBlueprint = {
   name: 'Argeon Highmane',
   description: dedent /*html*/ `
   <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>, <rt-keyword>Shield</rt-keyword>.
-  <rt-location locations="battlefield"></rt-location> My allies here have <rt-keyword>Intimidate</rt-keyword>.
+  <rt-location locations="battlefield"></rt-location> My other allies here have <rt-keyword>Intimidate</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -57,6 +57,7 @@ export const argeonHighmane: MinionBlueprint = {
               // the Location and Secret here are allies too: only minions can have Intimidate
               return (
                 isMinion(candidate) &&
+                !candidate.equals(card) &&
                 candidate.isAlly(card) &&
                 candidate.location === card.location
               );
