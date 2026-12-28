@@ -8,8 +8,10 @@ import {
   HoverCardPortal
 } from 'reka-ui';
 import type { ShallowRef } from 'vue';
+import { useLongPressHoverCard } from '@/shared/composables/useLongPressHoverCard';
 
 const el = useTemplateRef('el') as Readonly<ShallowRef<HTMLSpanElement | null>>;
+const isOpen = useLongPressHoverCard(el);
 
 const keyword = computed(() => {
   const text = el.value?.textContent?.toLowerCase() || '';
@@ -54,7 +56,7 @@ const descriptionWithValues = computed(() => {
 </script>
 
 <template>
-  <HoverCardRoot :open-delay="250" :close-delay="0">
+  <HoverCardRoot v-model:open="isOpen" :open-delay="250" :close-delay="0">
     <HoverCardTrigger>
       <span ref="el" class="keyword"><slot /></span>
     </HoverCardTrigger>
@@ -73,6 +75,10 @@ const descriptionWithValues = computed(() => {
 
 <style scoped lang="postcss">
 .keyword {
+  @media (pointer: coarse) {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   font-weight: var(--font-weight-7);
   color: hsl(from currentColor h s calc(l - 20));
   color: #f8eabb;

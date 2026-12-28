@@ -16,6 +16,11 @@ export type BattleStage = {
   toStage: (point: StagePoint) => StagePoint;
   /** screen pixels per unit */
   unit: Ref<number>;
+  /**
+   * Screen pixels per pixel of a painting, that is made of pixels of this many units.
+   * Never less than one: on a stage that is almost flat, or while it's resized, its canvas would be gigantic.
+   */
+  pixelSize: (units: number) => number;
   isPhone: Ref<boolean>;
   width: Ref<number>;
   height: Ref<number>;
@@ -50,6 +55,7 @@ export const provideBattleStage = (
     element,
     toStage,
     unit,
+    pixelSize: units => Math.max(1, units * unit.value),
     isPhone,
     width,
     height,

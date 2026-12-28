@@ -18,7 +18,7 @@ import { evaluateMoveByEffect } from '../../../../ai/evaluation';
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
-  MAX_REPEATS: 4
+  MAX_REPEATS: 3
 };
 
 // "an ally minion" never includes Skywing itself

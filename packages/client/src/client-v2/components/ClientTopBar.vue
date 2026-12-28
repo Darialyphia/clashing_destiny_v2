@@ -305,6 +305,7 @@ nav {
   place-items: center;
   width: 3.4rem;
   height: 3.4rem;
+  padding-inline: 0;
   transition: scale 0.4s var(--spring);
   &:hover {
     scale: 1.15;
@@ -318,10 +319,7 @@ nav {
   }
 }
 .tools img {
-  height: 2.1rem;
-  @screen lt-md {
-    height: 2.5rem;
-  }
+  height: 2.8rem;
 }
 .install-icon {
   font-size: 2.1rem;

@@ -11,13 +11,13 @@ const { motes, pixel } = defineProps<{
   pixel: number;
 }>();
 
-const { unit } = useBattleStage();
+const { pixelSize } = useBattleStage();
 const { isCalm } = useBattleFx();
 const canvas = useTemplateRef('canvas');
 const { width, height } = useElementSize(canvas);
 const size = computed(() => ({
-  width: Math.ceil(width.value / (pixel * unit.value || 1)),
-  height: Math.ceil(height.value / (pixel * unit.value || 1))
+  width: Math.ceil(width.value / pixelSize(pixel)),
+  height: Math.ceil(height.value / pixelSize(pixel))
 }));
 
 /** In pixels of the painting, by second. */

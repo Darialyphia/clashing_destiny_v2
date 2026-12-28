@@ -11,7 +11,7 @@ import { evaluateAoeDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
   CLEAVE: 1,
-  DAMAGE: 1
+  DAMAGE: 2
 };
 
 export const thunderhorn: MinionBlueprint = {

@@ -17,11 +17,11 @@ type Spark = {
   path?: { from: StagePoint; to: StagePoint; bend: StagePoint };
 };
 
-const { unit, isPhone, width, height } = useBattleStage();
+const { unit, pixelSize, isPhone, width, height } = useBattleStage();
 const { particles } = useBattleFx();
 const canvas = useTemplateRef('canvas');
 /** screen pixels per pixel of the canvas */
-const pixel = computed(() => (isPhone.value ? 1.5 : 3) * unit.value || 1);
+const pixel = computed(() => pixelSize(isPhone.value ? 1.5 : 3));
 /** units go further on a large screen */
 const reach = computed(() => (isPhone.value ? 0.45 : 1) * unit.value);
 
