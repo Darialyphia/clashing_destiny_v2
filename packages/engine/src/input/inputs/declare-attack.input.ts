@@ -36,7 +36,7 @@ export class DeclareAttackInput extends Input<typeof schema> {
     assert(this.player.isInteractive, new NotCurrentPlayerError());
     assert(this.attacker, new UnknownUnitError(this.payload.attackerId));
     assert(this.target, new UnknownUnitError(this.payload.targetId));
-    assert(this.attacker.canAttack(this.target), new IllegalAttackerError());
+    assert(this.attacker.canAttackManually(this.target), new IllegalAttackerError());
     assert(this.target.canBeAttacked(this.attacker), new IllegalAttackTargetError());
     assert(
       this.game.combatSystem.state === COMBAT_STEPS.DECLARE_ATTACKER,

@@ -105,7 +105,7 @@ const evaluateOverwhelmGains = (game: Game, card: MinionCard) =>
     .reduce((total, ally) => {
       const zone = ally.location as BattlefieldZone;
       const gains = card.player.enemyMinions
-        .filter(enemy => enemy.location === zone && ally.canAttack(enemy))
+        .filter(enemy => enemy.location === zone && ally.canAttackManually(enemy))
         .map(enemy => {
           const prediction = predictCombat(ally, enemy);
           if (!prediction.targetDies) return 0;

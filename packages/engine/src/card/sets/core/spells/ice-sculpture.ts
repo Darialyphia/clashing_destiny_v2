@@ -27,10 +27,11 @@ const isTargetFor = (card: AnyCard) => (minion: MinionCard) =>
 const targeting: SpellTargeting<MinionCard> = {
   getCandidates: (game, card) =>
     singleMinionTargetRules.getCandidates(game, card, isTargetFor(card)),
-  // a fresh copy, ready to attack, that does not outlive the turn: its On Enter effects are not evaluated
+  // a fresh copy that cannot act, only retaliate, and does not outlive the turn: its On Enter effects are not evaluated
   evaluate: (_game, card, target) =>
     evaluateMinionSummoned(card.player, card.player, target.blueprint, {
-      thisTurnOnly: true
+      thisTurnOnly: true,
+      exhausted: true
     })
 };
 

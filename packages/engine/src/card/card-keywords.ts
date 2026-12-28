@@ -353,7 +353,7 @@ export const KEYWORDS = {
     id: 'wall',
     name: 'Wall',
     description:
-      'This minion cannot move or score. Destroy this at the start of the turn.',
+      'This minion cannot move, attack or score. Destroy this at the start of the turn.',
     aliases: []
   },
   WITHER: {

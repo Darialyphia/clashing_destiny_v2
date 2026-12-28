@@ -66,6 +66,7 @@ export type MinionCardInterceptors = CardInterceptors & {
   hasSummoningSickness: Interceptable<boolean, MinionCard>;
   canPlay: Interceptable<boolean, MinionCard>;
   canAttack: Interceptable<boolean, { target: AttackTarget }>;
+  canAttackManually: Interceptable<boolean, { target: AttackTarget }>;
   canBeAttacked: Interceptable<boolean, { attacker: Attacker }>;
   canRetaliate: Interceptable<boolean, { attacker: AttackTarget }>;
   canRetaliateWhileExhausted: Interceptable<boolean, { attacker: AttackTarget }>;
@@ -115,6 +116,7 @@ export class MinionCard extends Card<
         ...makeCardInterceptors(),
         canPlay: new Interceptable(),
         canAttack: new Interceptable(),
+        canAttackManually: new Interceptable(),
         canBeAttacked: new Interceptable(),
         canRetaliate: new Interceptable(),
         canRetaliateWhileExhausted: new Interceptable(),
@@ -262,6 +264,15 @@ export class MinionCard extends Card<
       !this.game.effectChainSystem.currentChain;
 
     return this.interceptors.canAttack.getValue(base, {
+      target
+    });
+  }
+
+  /**
+   * whether its player can declare the attack: a minion that cannot attack by itself can still be made to by an effect
+   */
+  canAttackManually(target: AttackTarget) {
+    return this.interceptors.canAttackManually.getValue(this.canAttack(target), {
       target
     });
   }
@@ -706,7 +717,7 @@ export class MinionCard extends Card<
     if (this.location === CARD_LOCATIONS.RIGHT_BATTLEFIELD) {
       result.push(...this.player.opponent.minionsInRightBattlefield);
     }
-    return result.filter(minion => this.canAttack(minion));
+    return result.filter(minion => this.canAttackManually(minion));
   }
 
   get canMoveBetweenBattlefields(): boolean {

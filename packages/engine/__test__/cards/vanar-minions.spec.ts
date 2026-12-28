@@ -89,7 +89,7 @@ describe('Vanar minions', () => {
   };
 
   describe('Wall', () => {
-    it.each(WALLS)('%s can attack, but not move or score', async id => {
+    it.each(WALLS)('%s cannot move, attack or score', async id => {
       const session = await start();
       const wall = await addMinion(session, p1, id, 0);
       const ally = await addMinion(session, p1, filler.id, 1);
@@ -100,7 +100,9 @@ describe('Vanar minions', () => {
       expect(ally.canScore).toBe(true);
       expect(wall.canMoveManually).toBe(false);
       expect(wall.canScore).toBe(false);
-      expect(wall.canAttack(enemy)).toBe(true);
+      expect(ally.potentialAttackTargets).toContain(enemy);
+      expect(wall.canAttackManually(enemy)).toBe(false);
+      expect(wall.potentialAttackTargets).toEqual([]);
     });
 
     it('can still be moved by an effect', async () => {
@@ -152,7 +154,58 @@ describe('Vanar minions', () => {
   });
 
   describe('Frigid Spines', () => {
-    it('retaliates while exhausted', async () => {
+    const moveEnemy = async (session: TestSession, enemy: MinionCard, index: number) => {
+      await giveInitiativeTo(session, p2);
+      await session.move(p2, enemy.id, LEFT, index);
+    };
+
+    it('attacks an enemy that moves in front of it, without using an action', async () => {
+      const session = await start();
+      const spines = await addMinion(session, p1, 'frigid-spines', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0, BASE);
+
+      await moveEnemy(session, enemy, 0);
+
+      expect(enemy.remainingHp).toBe(2);
+      expect(spines.remainingHp).toBe(2);
+      expect(spines.isExhausted).toBe(true);
+      expect(enemy.isExhausted).toBe(false);
+      expect(session.game.combatSystem.isCombatOngoing).toBe(false);
+      expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('ignores enemies moving elsewhere, and allies', async () => {
+      const session = await start();
+      const spines = await addMinion(session, p1, 'frigid-spines', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0, BASE);
+      const ally = await addMinion(session, p1, filler.id, 0, BASE);
+
+      await moveEnemy(session, enemy, 1);
+      await ally.move(LEFT, 1);
+
+      expect(enemy.remainingHp).toBe(4);
+      expect(ally.remainingHp).toBe(4);
+      expect(spines.isExhausted).toBe(false);
+    });
+
+    it.each(['exhausted', 'stunned'])('does not attack while %s', async state => {
+      const session = await start();
+      const spines = await addMinion(session, p1, 'frigid-spines', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0, BASE);
+      if (state === 'exhausted') await spines.exhaust();
+      else {
+        await spines.modifiers.add(
+          new StunnedModifier(session.game, enemy, { amount: 1 })
+        );
+      }
+
+      await moveEnemy(session, enemy, 0);
+
+      expect(enemy.location).toBe(LEFT);
+      expect(enemy.remainingHp).toBe(4);
+    });
+
+    it('does not retaliate while exhausted', async () => {
       const session = await start();
       const spines = await addMinion(session, p1, 'frigid-spines', 0);
       const enemy = await addMinion(session, p2, filler.id, 0);
@@ -161,7 +214,7 @@ describe('Vanar minions', () => {
       await attack(session, enemy, spines);
 
       expect(spines.remainingHp).toBe(2);
-      expect(enemy.remainingHp).toBe(2);
+      expect(enemy.remainingHp).toBe(4);
     });
   });
 

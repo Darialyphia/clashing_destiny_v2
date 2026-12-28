@@ -7,6 +7,7 @@ import {
 } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import type { MinionCard } from '../../../entities/minion.entity';
+import { isWall } from '../../../../modifier/modifiers/wall.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { Game } from '../../../../game/game';
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
@@ -53,6 +54,7 @@ const targeting: SpellTargeting<MinionCard> = {
     const canAttack =
       target.isAlly(card) &&
       canStillAct(target) &&
+      !isWall(target) &&
       getOtherMinionsHere(target).some(other => other.isEnemy(card));
     return canAttack ? evaluateWave(game, card.player, target) : AI_SCORE.PASS;
   }

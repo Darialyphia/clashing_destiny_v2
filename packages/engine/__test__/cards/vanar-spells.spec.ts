@@ -506,6 +506,7 @@ describe('Vanar spells', () => {
       await giveInitiativeTo(session, p1);
       expect(spines.canScore).toBe(true);
       expect(spines.canMoveManually).toBe(true);
+      expect(spines.canAttackManually(enemyWall)).toBe(true);
 
       await nextTurn(session);
       expect(spines.location).toBe(LEFT);
@@ -767,7 +768,7 @@ describe('Vanar spells', () => {
       expect(copy.blueprintId).toBe(giant.id);
       expect(copy.remainingHp).toBe(8);
       expect(isWall(copy)).toBe(true);
-      expect(copy.canAttack(enemy)).toBe(true);
+      expect(copy.canAttackManually(enemy)).toBe(false);
       expect(copy.canScore).toBe(false);
 
       await nextTurn(session);

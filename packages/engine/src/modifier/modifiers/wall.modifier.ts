@@ -10,7 +10,7 @@ import { ModifierMixin } from '../modifier-mixin';
 import { Modifier } from '../modifier.entity';
 
 /**
- * the minion cannot move by itself: effects can still move it, and unlike a Structure it attacks and retaliates
+ * the minion cannot move or attack by itself: effects can still make it do so, and unlike a Structure it retaliates
  * it is destroyed, triggering its On Destroyed effects, at the first start of turn it is on the board for
  */
 export class WallModifier<T extends MinionCard> extends Modifier<T> {
@@ -23,6 +23,10 @@ export class WallModifier<T extends MinionCard> extends Modifier<T> {
         new KeywordModifierMixin(game, KEYWORDS.WALL),
         new MinionInterceptorModifierMixin(game, {
           key: 'canMoveManually',
+          interceptor: () => false
+        }),
+        new MinionInterceptorModifierMixin(game, {
+          key: 'canAttackManually',
           interceptor: () => false
         }),
         new MinionInterceptorModifierMixin(game, {
