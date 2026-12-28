@@ -186,7 +186,7 @@ watch([isList, () => code], hide);
             :key="group.id"
             class="cards"
             :aria-label="group.label"
-            :style="{ '--pixel-scale': isCompact ? 1.7 : 1.5 }"
+            :style="{ '--pixel-scale': 2 }"
           >
             <li
               v-for="{ key, blueprint, isMissing } in eachCopy(group.cards)"
