@@ -71,16 +71,16 @@ const makeTargeting = (source: TargetSource, details: CardDetailsState) => {
       isPressed = false;
       aimedAt.value = null;
       isPointing.value = isAsking && isMouse;
-    }
-  );
-  // once the board shows what was just played
-  watch(
-    [targets, () => !!current.value] as const,
-    ([ids, isAsking]) => {
-      zones = isAsking ? zonesOf(ids) : [];
     },
-    { flush: 'post' }
+    // the board can be made while something is asked: the sandbox changes sides for the player who has to answer
+    { immediate: true }
   );
+  const measureZones = () => {
+    zones = current.value ? zonesOf(targets.value) : [];
+  };
+  // once the board shows what was just played
+  watch([targets, () => !!current.value], measureZones, { flush: 'post' });
+  onMounted(measureZones);
 
   const decline = () => {
     if (!current.value?.decline) return;

@@ -8,10 +8,12 @@ import { provideImpacts } from './useImpacts';
 import { providePanels } from './usePanels';
 import { provideSpotlight } from './useSpotlight';
 import { provideUnitMotion } from './useUnitMotion';
+import { provideVfx } from './useVfx';
 
 /** What the table needs that doesn't depend on where the game comes from. The rest is up to the caller. */
 export const provideBattleParts = (battle: Readonly<Ref<Battle>>) => {
   const fx = provideBattleFx();
+  const vfx = provideVfx(fx);
   const impacts = provideImpacts(battle, fx);
   const motion = provideUnitMotion(battle, impacts, fx);
   const spotlight = provideSpotlight(fx);
@@ -19,6 +21,6 @@ export const provideBattleParts = (battle: Readonly<Ref<Battle>>) => {
   const choices = provideChoices(details);
   const panels = providePanels(details, choices);
   provideHandTuck();
-  return { fx, impacts, motion, spotlight, details, choices, panels };
+  return { fx, vfx, impacts, motion, spotlight, details, choices, panels };
 };
 export type BattleParts = ReturnType<typeof provideBattleParts>;

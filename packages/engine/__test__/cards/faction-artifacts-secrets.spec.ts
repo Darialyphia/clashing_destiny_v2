@@ -17,6 +17,7 @@ import {
 import { getHatchling } from '../../src/card/egg-utils';
 import { GAME_EVENTS } from '../../src/game/game.events';
 import { CARDS_DICTIONARY } from '../../src/card/sets';
+import { BackstabModifier } from '../../src/modifier/modifiers/backstab.modifier';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import {
@@ -1033,6 +1034,45 @@ describe('Faction artifacts and secrets', () => {
     });
   });
 
+  describe('Obscuring Blow', () => {
+    it('moves the picked ally to the battlefield, readies it and gives it Backstab', async () => {
+      const session = await start();
+      const waitForChoice = (state: string) =>
+        vi.waitFor(() => {
+          expect(session.interaction.state).toBe(state);
+          expect(session.game.inputSystem.isPaused).toBe(true);
+        });
+      const secret = await setSecret(session, 'obscuring-blow');
+      const ally = await add(session, p1, BASE);
+      await add(session, p1, BASE, 1);
+      const enemy = await add(session, p2, LEFT);
+      await ally.exhaust();
+      await giveInitiativeTo(session, p2);
+
+      const scoring = session.dispatch({
+        type: 'score',
+        payload: { playerId: p2, minionId: enemy.id }
+      });
+      await waitForChoice(INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await session.dispatch({
+        type: 'selectCardOnBoard',
+        payload: { playerId: p1, cardId: ally.id }
+      });
+      await waitForChoice(INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: session.getBoardSpace(p1, LEFT, 0).id }
+      });
+      await scoring;
+
+      expect(ally.location).toBe(LEFT);
+      expect(ally.isExhausted).toBe(false);
+      expect(ally.modifiers.has(BackstabModifier)).toBe(true);
+      expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.game.scoringSystem.state).toBe(SCORING_STEPS.DECLARE_SCORING);
+    });
+  });
+
   describe('Astral Phasing', () => {
     it('cancels the attack, and moves the ally to base ready', async () => {
       const session = await start();
@@ -1592,7 +1632,7 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Avalanche', () => {
-    it('damages and stuns every minion there, and the enemy still scores', async () => {
+    it('damages and stuns every enemy there, and the one that scores still does', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
       const enemy = await add(session, p2, LEFT);
@@ -1602,12 +1642,14 @@ describe('Faction artifacts and secrets', () => {
 
       await declareScore(session, enemy);
 
-      for (const minion of [ally, enemy, other]) {
+      for (const minion of [enemy, other]) {
         expect(minion.remainingHp).toBe(8);
-        expect(minion.modifiers.get(StunnedModifier)?.stacks).toBe(1);
+        expect(minion.modifiers.get(StunnedModifier)?.stacks).toBe(3);
       }
-      expect(elsewhere.remainingHp).toBe(10);
-      expect(elsewhere.modifiers.has(StunnedModifier)).toBe(false);
+      for (const minion of [ally, elsewhere]) {
+        expect(minion.remainingHp).toBe(10);
+        expect(minion.modifiers.has(StunnedModifier)).toBe(false);
+      }
       expect(session.player2.boardSide.leftBattlefield.commandmentScore).toBe(3);
       expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
@@ -1637,18 +1679,17 @@ describe('Faction artifacts and secrets', () => {
       expect(secret.location).toBe(LEFT);
     });
 
-    it('is only worth placing for the AI where it hurts the opponent more', async () => {
+    it('is only worth placing for the AI where there are enemies', async () => {
       const session = await start();
       await add(session, p2, LEFT);
-      await add(session, p2, RIGHT);
+      await add(session, p1, LEFT);
       await add(session, p1, RIGHT);
-      await add(session, p1, RIGHT, 1);
       const secret = await session.addCardToHand<SecretCard>(p1, 'avalanche');
       const valueAt = (zone: typeof LEFT | typeof RIGHT) =>
         secret.blueprint.aiHints.shouldPlaceAt(session.game, secret, zone);
 
       expect(valueAt(LEFT)).toBeGreaterThan(0);
-      expect(valueAt(RIGHT)).toBeLessThan(0);
+      expect(valueAt(RIGHT)).toBe(0);
     });
   });
 

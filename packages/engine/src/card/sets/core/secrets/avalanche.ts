@@ -22,10 +22,8 @@ const CONFIG = {
   STUN: 3
 };
 
-const getMinionsHere = (card: SecretCard, zone: BattlefieldZone) => [
-  ...getMinionsAt(card.player.opponent, zone),
-  ...getMinionsAt(card.player, zone)
-];
+const getEnemiesHere = (card: SecretCard, zone: BattlefieldZone) =>
+  getMinionsAt(card.player.opponent, zone);
 
 export const avalanche = defineSecretBlueprint({
   id: 'avalanche',
@@ -51,7 +49,7 @@ export const avalanche = defineSecretBlueprint({
           offset: { x: 0, y: -40 }
         }
       ],
-      applyTo: (_game, card) => getMinionsHere(card, card.location as BattlefieldZone)
+      applyTo: (_game, card) => getEnemiesHere(card, card.location as BattlefieldZone)
     })
   },
   kind: CARD_KINDS.SECRET,
@@ -74,7 +72,7 @@ export const avalanche = defineSecretBlueprint({
     }
   },
   async onTrigger(game, card) {
-    const minions = getMinionsHere(card as SecretCard, card.location as BattlefieldZone);
+    const minions = getEnemiesHere(card as SecretCard, card.location as BattlefieldZone);
 
     for (const minion of minions) {
       await minion.takeDamage(card, new SpellDamage(CONFIG.DAMAGE, card));
@@ -86,12 +84,12 @@ export const avalanche = defineSecretBlueprint({
       );
     }
   },
-  // hits every minion there, allies included, once an enemy scores
+  // hits every enemy there, once one of them scores
   aiHints: secretPersona((game, card, zone) => {
-    if (!getMinionsAt(card.player.opponent, zone).some(canStillAct)) return 0;
+    const minions = getEnemiesHere(card, zone);
+    if (!minions.some(canStillAct)) return 0;
 
     const makeDamage = () => new SpellDamage(CONFIG.DAMAGE, card);
-    const minions = getMinionsHere(card, zone);
     const survivors = minions.filter(
       minion => makeDamage().getFinalAmount(minion) < minion.remainingHp
     );

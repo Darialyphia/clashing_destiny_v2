@@ -69,7 +69,7 @@ type EventOf<T extends SerializedStarEvent['eventName']> = Extract<
 /** Shows what happens in the game, event by event: the next one plays once this one was seen. */
 export const useLiveEffects = (
   game: LiveGame,
-  { impacts, motion, spotlight, fx }: BattleParts,
+  { impacts, motion, spotlight, fx, vfx }: BattleParts,
   turns: LiveTurns,
   selection: LiveSelection
 ) => {
@@ -279,7 +279,24 @@ export const useLiveEffects = (
       .filter((id): id is string => !!id && !!spaceAt(battle.value, id));
   };
 
+  // --- the effects of the spells and the secrets
+  const findCard = (cardId: string) => {
+    const place = game.placeOf(cardId);
+    if (place) return spot(place);
+    const secret = game.placeOfSecret(cardId);
+    return secret && secretSpot(secret, secret.side);
+  };
+  const loadVfx = () => {
+    for (const { sequence } of comingUp(GAME_EVENTS.VFX_PLAY_SEQUENCE, [])) {
+      void vfx.load(sequence);
+    }
+  };
+  useFxEvent(FX_EVENTS.VFX_PLAY_SEQUENCE, ({ sequence }) =>
+    vfx.play(sequence, findCard)
+  );
+
   useFxEvent(FX_EVENTS.CARD_BEFORE_PLAY, async ({ card }) => {
+    loadVfx();
     if (isOwn(card.id)) {
       game.kept.value = null;
       // a unit has already landed
@@ -330,6 +347,7 @@ export const useLiveEffects = (
     land((card as { id: string }).id, position.id, true)
   );
   useFxEvent(FX_EVENTS.PRE_SECRET_TRIGGERED, async ({ card }) => {
+    loadVfx();
     ahead.triggered.value = card.id;
     playSound('effect-triggered');
     await wait(WAIT.secret);

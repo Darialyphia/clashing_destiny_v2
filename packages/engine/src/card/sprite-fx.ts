@@ -8,7 +8,7 @@ import type { SecretCard } from './entities/secret.entity';
 import type { SpellCard } from './entities/spell.entity';
 
 /** In milliseconds. Early enough to not slow the game down: most animations last longer than a second. */
-const DEFAULT_IMPACT = 500;
+const DEFAULT_IMPACT = 1000;
 
 type FxTarget = AnyCard | BoardSpace;
 type SpellArgs = [game: Game, card: SpellCard, targets: Targets];

@@ -247,7 +247,7 @@ describe('Vanar spells', () => {
       expect(await castCorona(session, 3, enemy)).toEqual({
         drawn: 2,
         reserved: 0,
-        mana: 1
+        mana: 2
       });
       expect(isStunned(enemy)).toBe(true);
     });

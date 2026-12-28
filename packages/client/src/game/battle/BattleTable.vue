@@ -2,6 +2,7 @@
 import AimArrows from './AimArrows.vue';
 import BoardSideFloor from './BoardSideFloor.vue';
 import BattleParticles from './BattleParticles.vue';
+import BattleVfx from './BattleVfx.vue';
 import BoardSpace from './BoardSpace.vue';
 import CardDetails from './CardDetails.vue';
 import ChoiceWindow from './ChoiceWindow.vue';
@@ -247,6 +248,7 @@ const isDark = (side: BattleSide) =>
             is-mine
           />
         </div>
+        <BattleVfx :scale="size.card" />
       </div>
     </div>
 
@@ -418,6 +420,11 @@ const isDark = (side: BattleSide) =>
     }
   }
 }
+/* the style of the form fields has the same name, and would cover the ground */
+.fields > .field {
+  background: none;
+  box-shadow: none;
+}
 /* what each player can spend, on their side of the line between the two halves */
 .funds {
   position: absolute;
@@ -454,6 +461,8 @@ const isDark = (side: BattleSide) =>
 }
 .land {
   position: absolute;
+  /* under the effects that are behind the units */
+  z-index: -1;
   inset: 0;
   --step: calc(var(--u) * 6);
   background: var(--ink);
