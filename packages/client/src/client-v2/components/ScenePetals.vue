@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRafFn, useWindowSize } from '@vueuse/core';
+import { clamp } from '@game/shared';
 import { useScene } from '@/client-v2/composables/useScene';
 import { useStage } from '@/client-v2/composables/useStage';
 
@@ -26,6 +27,11 @@ const gust = (power: number) => {
 };
 defineExpose({ gust });
 
+// those of the previous scene fade out, then the next ones fade in
+let { particles } = scene.value;
+let opacity = 1;
+const FADE_SECONDS = 0.4;
+
 useRafFn(({ delta, timestamp }) => {
   const context = canvas.value?.getContext('2d');
   if (!context || isMotionReduced.value) return;
@@ -33,7 +39,15 @@ useRafFn(({ delta, timestamp }) => {
   wind *= Math.exp(-1.6 * seconds);
   const unit = Math.max(1, Math.round(3 * scale.value));
   context.clearRect(0, 0, width.value, height.value);
-  const { colors, motion } = scene.value.particles;
+  const isLeaving = particles !== scene.value.particles;
+  opacity = clamp(
+    opacity + ((isLeaving ? -1 : 1) * seconds) / FADE_SECONDS,
+    0,
+    1
+  );
+  if (!opacity) particles = scene.value.particles;
+  context.globalAlpha = opacity;
+  const { colors, motion } = particles;
 
   for (const petal of petals) {
     const sway = Math.sin(timestamp / 700 + petal.phase);

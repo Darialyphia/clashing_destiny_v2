@@ -766,18 +766,35 @@ describe('Vanar minions', () => {
   });
 
   describe('Cloud Caller', () => {
+    const ABILITY = 'cloud-caller-ability';
+
     const isElligible = (session: TestSession, minion: MinionCard) =>
       (session.game.interaction.getContext() as any).ctx.isElligible(minion, []);
 
+    const shatter = async (
+      session: TestSession,
+      caller: MinionCard,
+      select: () => Promise<void>
+    ) => {
+      await giveInitiativeTo(session, p1);
+      const using = session.useAbility(p1, caller.id, ABILITY);
+      await select();
+      await using;
+      await vi.waitFor(() =>
+        expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE)
+      );
+    };
+
     it('destroys an ally Wall to deal 2 damage to any minion', async () => {
       const session = await start();
+      const caller = await addMinion(session, p1, 'cloud-caller', 0, BASE);
       const wall = await addMinion(session, p1, 'ice-barrier', 0);
       const enemyWall = await addMinion(session, p2, 'ice-barrier', 1);
       const ally = await addMinion(session, p1, filler.id, 2);
       const inFront = await addMinion(session, p2, filler.id, 0);
       const target = await addMinion(session, p2, filler.id, 0, BASE);
 
-      await play(session, 'cloud-caller', async () => {
+      await shatter(session, caller, async () => {
         await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
         expect(
           [wall, enemyWall, ally].map(minion => isElligible(session, minion))
@@ -797,12 +814,35 @@ describe('Vanar minions', () => {
       expect(isStunned(inFront)).toBe(true);
     });
 
+    it('costs no mana, does not exhaust it, and can be used again with another Wall', async () => {
+      const session = await start();
+      const caller = await addMinion(session, p1, 'cloud-caller', 0, BASE);
+      const walls = [
+        await addMinion(session, p1, 'frigid-spines', 0),
+        await addMinion(session, p1, 'frigid-spines', 1)
+      ];
+      const enemy = await addMinion(session, p2, filler.id, 0, BASE);
+      expect(caller.abilityManager.getAbility(ABILITY)!.manaCost).toBe(0);
+
+      for (const wall of walls) {
+        await shatter(session, caller, async () => {
+          await selectMinion(session, wall);
+          await vi.waitFor(() => expect(isElligible(session, wall)).toBe(false));
+          await selectMinion(session, enemy);
+        });
+        expect(caller.isExhausted).toBe(false);
+      }
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+    });
+
     it.each(['Wall', 'minion'])('keeps the Wall when no %s is picked', async declined => {
       const session = await start();
+      const caller = await addMinion(session, p1, 'cloud-caller', 0, BASE);
       const wall = await addMinion(session, p1, 'frigid-spines', 0);
       const enemy = await addMinion(session, p2, filler.id, 0);
 
-      await play(session, 'cloud-caller', async () => {
+      await shatter(session, caller, async () => {
         if (declined === 'minion') {
           await selectMinion(session, wall);
           await vi.waitFor(() => expect(isElligible(session, wall)).toBe(false));
@@ -813,31 +853,29 @@ describe('Vanar minions', () => {
 
       expect(wall.location).toBe(LEFT);
       expect(enemy.remainingHp).toBe(4);
+      expect(caller.canUseAbility(ABILITY)).toBe(true);
     });
 
-    it('is worth more to the AI with a Wall to destroy and an enemy to kill', async () => {
+    it('cannot be used without an ally Wall', async () => {
       const session = await start();
-      const caller = await session.addCardToHand<MinionCard>(p1, 'cloud-caller');
-      const enemy = await addMinion(session, p2, filler.id, 0);
-      await enemy.takeDamage(caller, new AbilityDamage(2));
-      const evaluate = () => caller.blueprint.aiHints.shouldPlay(session.game, caller);
-      const without = evaluate();
+      const caller = await addMinion(session, p1, 'cloud-caller', 0, BASE);
+      await addMinion(session, p2, 'ice-barrier', 0);
+      await giveInitiativeTo(session, p1);
+      expect(caller.canUseAbility(ABILITY)).toBe(false);
 
       await addMinion(session, p1, 'ice-barrier', 1);
-
-      expect(evaluate()).toBeGreaterThan(without);
+      expect(caller.canUseAbility(ABILITY)).toBe(true);
     });
 
-    it('asks nothing without an ally Wall', async () => {
+    it('is worth using for the AI with a Wall to destroy and an enemy to kill', async () => {
       const session = await start();
-      await addMinion(session, p2, 'ice-barrier', 0);
+      const caller = await addMinion(session, p1, 'cloud-caller', 0, BASE);
+      const enemy = await addMinion(session, p2, filler.id, 0);
+      await enemy.takeDamage(caller, new AbilityDamage(2));
+      await addMinion(session, p1, 'ice-barrier', 1);
 
-      const caller = await play(session, 'cloud-caller');
-
-      await vi.waitFor(() =>
-        expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE)
-      );
-      expect(caller.location).toBe(BASE);
+      const { shouldUse } = caller.abilityManager.getAbility(ABILITY)!.blueprint.aiHints;
+      expect(shouldUse(session.game, caller)).toBeGreaterThan(0);
     });
   });
 

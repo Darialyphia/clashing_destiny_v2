@@ -342,6 +342,7 @@ import { loreweaver } from './core/minions/loreweaver';
 import { theScientist } from './core/minions/the-scientist';
 import { whiteWidow } from './core/minions/white-widow';
 import { windrunner } from './core/minions/windrunner';
+import { owlbeastSage } from './core/minions/owlbeast-sage';
 
 export const coreSet: CardSet = {
   id: CARD_SETS.CORE,
@@ -688,6 +689,7 @@ export const coreSet: CardSet = {
     loreweaver,
     theScientist,
     whiteWidow,
-    windrunner
+    windrunner,
+    owlbeastSage
   ]
 };

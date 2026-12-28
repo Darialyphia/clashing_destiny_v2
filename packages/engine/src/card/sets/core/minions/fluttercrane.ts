@@ -12,7 +12,7 @@ export const flutterCrane: MinionBlueprint = {
   id: 'flutter-crane',
   name: 'Flutter Crane',
   description: dedent /*html*/ `
-  <rt-trigger>On Move</rt-trigger> Reserve a card.
+  <rt-trigger>On Move</rt-trigger> Draw a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -42,7 +42,7 @@ export const flutterCrane: MinionBlueprint = {
     await card.modifiers.add(
       new OnMoveModifier(game, card, {
         async handler() {
-          await card.player.cardManager.drawIntoReserve(1);
+          await card.player.cardManager.draw(1);
         }
       })
     );

@@ -349,6 +349,7 @@ export const cards = {
 "the-scientist": "the-scientist",
 "white-widow": "white-widow",
 "windrunner": "windrunner",
+"owlbeast-sage": "owlbeast-sage",
 "tutorial-lieutenant": "tutorial-lieutenant",
 "tutorial-windblade-adept": "tutorial-windblade-adept",
 "tutorial-silverguard-knight": "tutorial-silverguard-knight",
@@ -714,7 +715,8 @@ export const collectableCards = {
 "loreweaver": "loreweaver",
 "the-scientist": "the-scientist",
 "white-widow": "white-widow",
-"windrunner": "windrunner"
+"windrunner": "windrunner",
+"owlbeast-sage": "owlbeast-sage"
 } as const;
 
 type CardSet = Array<{id: string; collectable: boolean; rarity: Rarity, kind: CardKind, factionId: FactionId | null}>;
@@ -3113,6 +3115,13 @@ export const cardsBySet: Record<string, CardSet> = {
     "rarity": "rare",
     "kind": "MINION",
     "factionId": "NEUTRAL"
+  },
+  {
+    "id": "owlbeast-sage",
+    "collectable": true,
+    "rarity": "rare",
+    "kind": "MINION",
+    "factionId": "NEUTRAL"
   }
 ],
 "TUTORIAL": [
@@ -3700,6 +3709,7 @@ export const cardShortIds: Record<string, number> = {
 "the-scientist": 381,
 "white-widow": 382,
 "windrunner": 383,
+"owlbeast-sage": 384,
 "tutorial-lieutenant": 174,
 "tutorial-windblade-adept": 93,
 "tutorial-silverguard-knight": 95,
@@ -4112,5 +4122,6 @@ export const cardIdByShortId: Record<number, string> = {
 "380": "loreweaver",
 "381": "the-scientist",
 "382": "white-widow",
-"383": "windrunner"
+"383": "windrunner",
+"384": "owlbeast-sage"
 } as const;

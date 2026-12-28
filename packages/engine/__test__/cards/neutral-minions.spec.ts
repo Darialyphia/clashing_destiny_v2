@@ -1095,6 +1095,111 @@ describe('Neutral minions', () => {
     });
   });
 
+  describe('Owlbeast Sage', () => {
+    const ABILITY = 'owlbeast-sage-ability';
+
+    const isEmpowered = (sage: MinionCard) => sage.modifiers.has(EmpoweredModifier);
+
+    const predictWith = async (session: TestSession, card: AnyCard) => {
+      const predicting = predict(session.game, card);
+      await waitForInteraction(session);
+      await session.chooseCards(card.player.id as TestPlayerId, [0]);
+      await predicting;
+    };
+
+    const canUseAbility = (sage: MinionCard) =>
+      sage.abilityManager.getAbility(ABILITY)!.canUse;
+
+    it('is Empowered at the end of a turn its player predicted in, even before it arrived', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, 'base', 0);
+      await predictWith(session, ally);
+      const sage = await addMinion(session, p1, 'owlbeast-sage', 'base', 1);
+      expect(isEmpowered(sage)).toBe(false);
+
+      await passToNextTurn(session);
+
+      expect(isEmpowered(sage)).toBe(true);
+    });
+
+    it('ignores the opponent predicting, and the predictions of the previous turn', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, 'base', 0);
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+      await predictWith(session, ally);
+      await passToNextTurn(session);
+      const sage = await addMinion(session, p1, 'owlbeast-sage', 'base', 1);
+      await predictWith(session, enemy);
+
+      await passToNextTurn(session);
+
+      expect(isEmpowered(sage)).toBe(false);
+    });
+
+    it('counts a prediction made at the end of the turn, for that turn only', async () => {
+      const session = await start();
+      const sage = await addMinion(session, p1, 'owlbeast-sage', 'base', 0);
+      const watcher = await addMinion(session, p1, 'fate-watcher', 'base', 1);
+
+      await passToNextTurn(session, () => session.chooseCards(p1, [0]));
+      expect(isEmpowered(sage)).toBe(true);
+
+      await sage.modifiers.remove(EmpoweredModifier);
+      await watcher.addToHand();
+      await passToNextTurn(session);
+      expect(isEmpowered(sage)).toBe(false);
+    });
+
+    it.each(['base', LEFT] as const)(
+      'is Disempowered to buff its allies at its location (%s)',
+      async zone => {
+        const session = await start();
+        const sage = await addMinion(session, p1, 'owlbeast-sage', zone, 0);
+        const ally = await addMinion(session, p1, filler.id, zone, 1);
+        const elsewhere = await addMinion(session, p1, filler.id, RIGHT, 0);
+        const enemy = await addMinion(session, p2, filler.id, zone, 0);
+        await sage.modifiers.add(new EmpoweredModifier(session.game, sage));
+        await giveInitiativeTo(session, p1);
+
+        await session.useAbility(p1, sage.id, ABILITY);
+
+        const bonuses = [ally, sage, elsewhere, enemy].map(minion => [
+          minion.commandment - minion.blueprint.commandment,
+          minion.atk - minion.blueprint.atk,
+          minion.maxHp - minion.blueprint.maxHp
+        ]);
+        expect(bonuses).toEqual([
+          [1, 0, 1],
+          [0, 0, 0],
+          [0, 0, 0],
+          [0, 0, 0]
+        ]);
+        expect(isEmpowered(sage)).toBe(false);
+        expect(sage.isExhausted).toBe(false);
+
+        // the buff is not limited to the turn
+        await passToNextTurn(session);
+        expect(ally.maxHp).toBe(ally.blueprint.maxHp + 1);
+      }
+    );
+
+    it('cannot use its ability unless Empowered and with an ally at its location', async () => {
+      const session = await start();
+      const sage = await addMinion(session, p1, 'owlbeast-sage', LEFT, 0);
+      await addMinion(session, p1, filler.id, 'base', 0);
+      await giveInitiativeTo(session, p1);
+
+      await sage.modifiers.add(new EmpoweredModifier(session.game, sage));
+      expect(canUseAbility(sage)).toBe(false);
+
+      await addMinion(session, p1, filler.id, LEFT, 1);
+      expect(canUseAbility(sage)).toBe(true);
+
+      await sage.modifiers.remove(EmpoweredModifier);
+      expect(canUseAbility(sage)).toBe(false);
+    });
+  });
+
   describe('White Widow', () => {
     it('deals 2 damage to a minion at a battlefield when the opponent reserves a card', async () => {
       const session = await start();

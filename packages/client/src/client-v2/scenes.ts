@@ -3,13 +3,15 @@ import blossomBack from '@/assets/backgrounds/scene/back.webp';
 import blossomClouds from '@/assets/backgrounds/scene/clouds.webp';
 import blossomFront from '@/assets/backgrounds/scene/front.webp';
 import blossomGround from '@/assets/backgrounds/scene/ground.webp';
-import blossomPreview from '@/assets/backgrounds/scene/preview.webp';
 import blossomTree from '@/assets/backgrounds/scene/tree.webp';
 import eclipseBack from '@/assets/backgrounds/scene/eternal_eclipse/back.webp';
 import eclipseCastle from '@/assets/backgrounds/scene/eternal_eclipse/middle.webp';
 import eclipseFront from '@/assets/backgrounds/scene/eternal_eclipse/front.webp';
-import eclipsePreview from '@/assets/backgrounds/scene/eternal_eclipse/preview.webp';
 import eclipseRocks from '@/assets/backgrounds/scene/eternal_eclipse/clouds.webp';
+import songhaiBack from '@/assets/backgrounds/scene/flamewind_monastery/back.webp';
+import songhaiClouds from '@/assets/backgrounds/scene/flamewind_monastery/clouds.webp';
+import songhaiFront from '@/assets/backgrounds/scene/flamewind_monastery/front.webp';
+import songhaiMonastery from '@/assets/backgrounds/scene/flamewind_monastery/middle.webp';
 
 export type SceneLayer = {
   image: string;
@@ -23,8 +25,6 @@ export type SceneLayer = {
 
 export type Scene = {
   name: string;
-  /** all the layers in one small image */
-  preview: string;
   /** behind the layers, while they load */
   color: string;
   /** from the farthest to the closest */
@@ -40,7 +40,6 @@ export const GROUND = { depth: 1, pan: 22 };
 export const SCENES = {
   blossom: {
     name: 'Blossom Gate',
-    preview: blossomPreview,
     color: '#8d78bd',
     behindChampion: [
       { image: blossomBack, depth: 0.35, pan: 6 },
@@ -58,7 +57,6 @@ export const SCENES = {
   },
   'eternal-eclipse': {
     name: 'Eternal Eclipse',
-    preview: eclipsePreview,
     color: '#4a1f6b',
     behindChampion: [
       { image: eclipseBack, depth: 0.35, pan: 6 },
@@ -72,6 +70,22 @@ export const SCENES = {
     particles: {
       colors: ['#ffb547', '#ff7a3d', '#ee4fd0', '#ffe2a8'],
       motion: 'rise'
+    }
+  },
+  songhai: {
+    name: 'Flamewind Monastery',
+    color: '#d94f2b',
+    behindChampion: [
+      { image: songhaiBack, depth: 0.35, pan: 6 },
+      { image: songhaiClouds, depth: 0.45, pan: 10, motion: 'float' },
+      { image: songhaiMonastery, depth: 0.55, pan: 13 },
+      { image: songhaiFront, ...GROUND }
+    ],
+    inFrontOfChampion: [],
+    light: 'rays',
+    particles: {
+      colors: ['#f8c7d2', '#ec82b0', '#c9457f', '#ffe9dc'],
+      motion: 'fall'
     }
   }
 } satisfies Record<string, Scene>;

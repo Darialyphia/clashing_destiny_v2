@@ -70,7 +70,7 @@ i {
 /* the previous scene fades out over the next one, which is complete under it */
 .fade-leave-active {
   z-index: 1;
-  transition: opacity 0.7s;
+  transition: opacity var(--fade);
 }
 .fade-leave-to {
   opacity: 0;

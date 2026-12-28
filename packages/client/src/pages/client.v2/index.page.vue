@@ -18,6 +18,7 @@ import CardChanges from './home/CardChanges.vue';
 import CardQuiz from './home/CardQuiz.vue';
 import InstallInvite from './home/InstallInvite.vue';
 import MissingCardsButton from './home/MissingCardsButton.vue';
+import SceneSwitcher from './home/SceneSwitcher.vue';
 
 definePage({
   name: 'ClientV2Home',
@@ -176,6 +177,8 @@ const mission = computed(() => {
 
       <MissingCardsButton v-if="canGetMissingCards" />
     </template>
+
+    <SceneSwitcher />
 
     <!-- not while an opponent is being looked for -->
     <InstallInvite v-if="isInviteVisible && !queue" />

@@ -42,9 +42,9 @@ export const portalGuardian: MinionBlueprint = {
   factionId: FACTION_IDS.VETRUVIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 0,
-  maxHp: 6,
-  commandment: 0,
+  atk: 1,
+  maxHp: 5,
+  commandment: 1,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

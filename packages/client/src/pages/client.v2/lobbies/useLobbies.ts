@@ -176,13 +176,9 @@ const createLobbies = () => {
       showError('The lobby couldn’t be created', createError.value);
       return;
     }
-    // creating it doesn't seat its owner
-    const { lobbyId } = created;
-    if (!(await sendJoin({ lobbyId, password: settings.password }))) {
-      showError('You couldn’t join your lobby', joinError.value);
-    }
+    // its owner already has a seat in it: joining it would fail
     isCreating.value = false;
-    void show(lobbyId);
+    void show(created.lobbyId);
   };
 
   const {

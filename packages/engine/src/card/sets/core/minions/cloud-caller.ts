@@ -1,9 +1,8 @@
-import dedent from 'dedent';
+import { targetedAbilityHints } from '../../../../ai/ability-hints';
 import { evaluateDamage, evaluateDestroy } from '../../../../ai/evaluation';
-import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
-import { onEnterTargetTrait, type MinionTargeting } from '../../../../ai/minion-traits';
+import { defaultAIMinion } from '../../../../ai/hint-personas';
+import type { MinionTargeting } from '../../../../ai/minion-traits';
 import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
-import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
 import { isWall } from '../../../../modifier/modifiers/wall.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import type { MinionCard } from '../../../entities/minion.entity';
@@ -45,9 +44,7 @@ const sacrifice: MinionTargeting = {
 export const cloudCaller: MinionBlueprint = {
   id: 'cloud-caller',
   name: 'Cloud Caller',
-  description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may destroy an ally <rt-keyword>Wall</rt-keyword> to deal ${CONFIG.DAMAGE} damage to a minion.
-  `,
+  description: '',
   collectable: true,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/cloud-caller'),
@@ -71,48 +68,62 @@ export const cloudCaller: MinionBlueprint = {
   maxHp: 3,
   commandment: 2,
   canPlay: () => true,
-  abilities: [],
-  async onInit(game, card) {
-    await card.modifiers.add(
-      new OnEnterModifier(game, card, {
-        async handler() {
-          if (!singleAllyMinionTargetRules.canPlay(game, card, isWall)) return;
-
-          const wallResult = await singleAllyMinionTargetRules.getTargets({
+  abilities: [
+    {
+      id: 'cloud-caller-ability',
+      label: 'Shatter Wall',
+      description: `Destroy an ally <rt-keyword>Wall</rt-keyword> to deal ${CONFIG.DAMAGE} damage to a minion.`,
+      manaCost: 0,
+      canUse: (game, card) => singleAllyMinionTargetRules.canPlay(game, card, isWall),
+      // both are chosen before anything happens, so that cancelling costs nothing
+      async getTargets(game, card) {
+        const wallResult = await singleAllyMinionTargetRules.getTargets({
+          game,
+          card,
+          label: 'Select a Wall to destroy',
+          predicate: isWall,
+          canCancel: true,
+          timeoutFallback: singleAllyMinionTargetRules.defaultTimeoutFallback(
             game,
             card,
-            label: 'You may select a Wall to destroy',
-            predicate: isWall,
-            canCancel: true,
-            timeoutFallback: [],
-            aiHints: { shouldPick: pickTarget(sacrifice) }
-          });
-          if (wallResult.cancelled) return;
-          const [wall] = wallResult.result.cards;
-          if (!wall) return;
+            isWall
+          ),
+          aiHints: { shouldPick: pickTarget(sacrifice) }
+        });
+        if (wallResult.cancelled) return { cancelled: true, result: null };
+        const [wall] = wallResult.result.cards;
 
-          const targetResult = await singleMinionTargetRules.getTargets({
+        const isOtherMinion = (minion: MinionCard) => !minion.equals(wall);
+        const targetResult = await singleMinionTargetRules.getTargets({
+          game,
+          card,
+          label: `Select a minion to deal ${CONFIG.DAMAGE} damage to`,
+          predicate: isOtherMinion,
+          canCancel: true,
+          timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(
             game,
             card,
-            label: `Select a minion to deal ${CONFIG.DAMAGE} damage to`,
-            predicate: minion => !minion.equals(wall),
-            canCancel: true,
-            timeoutFallback: [],
-            aiHints: { shouldPick: pickTarget(getStrike(wall)) }
-          });
-          if (targetResult.cancelled) return;
-          const [target] = targetResult.result.cards;
-          if (!target) return;
+            isOtherMinion
+          ),
+          aiHints: { shouldPick: pickTarget(getStrike(wall)) }
+        });
+        if (targetResult.cancelled) return { cancelled: true, result: null };
+        const [target] = targetResult.result.cards;
 
-          await wall.destroy(card);
-          await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
-        }
-      })
-    );
-  },
+        return {
+          cancelled: false,
+          result: { cards: [wall, target], spaces: [], effect: null }
+        };
+      },
+      async onResolve(_game, card, targets) {
+        const [wall, target] = targets.cards as MinionCard[];
+        await wall.destroy(card);
+        await target.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
+      },
+      aiHints: targetedAbilityHints(sacrifice)
+    }
+  ],
+  async onInit() {},
   async onPlay() {},
-  aiHints: mergeMinionTraits(
-    defaultAIMinion,
-    onEnterTargetTrait(sacrifice, { optional: true })
-  )
+  aiHints: defaultAIMinion
 };

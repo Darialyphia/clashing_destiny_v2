@@ -18,7 +18,7 @@ import {
 
 const CONFIG = {
   DAMAGE: 2,
-  STUN: 1
+  STUN: 3
 };
 
 const getMinionsHere = (card: SecretCard, zone: BattlefieldZone) => [
@@ -30,7 +30,7 @@ export const avalanche = defineSecretBlueprint({
   id: 'avalanche',
   name: 'Avalanche',
   description: dedent /*html*/ `
-  When an enemy minion declares a score at this battlefield, deal ${CONFIG.DAMAGE} damage to all minions here and <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> them.
+  When an enemy minion declares a score at this battlefield, deal ${CONFIG.DAMAGE} damage to all enemy minions here and <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> them.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -40,7 +40,7 @@ export const avalanche = defineSecretBlueprint({
   },
   kind: CARD_KINDS.SECRET,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 4,
   manaSupply: 2,
   level: 2,
   exp: 1,

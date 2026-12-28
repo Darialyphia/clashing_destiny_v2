@@ -210,7 +210,7 @@ export const KEYWORDS = {
     name: 'Predict',
     description:
       'Look at 3 cards from your deck at random, choose one and put it on top of your deck.',
-    aliases: []
+    aliases: [/predicted/]
   },
   PROTECTOR: {
     id: 'protector',
