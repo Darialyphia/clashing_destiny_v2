@@ -7,6 +7,7 @@ import BattleVfx from './BattleVfx.vue';
 import BoardSpace from './BoardSpace.vue';
 import CardDetails from './CardDetails.vue';
 import ChoiceWindow from './ChoiceWindow.vue';
+import FieldEffects from './FieldEffects.vue';
 import GroundCanvas from './GroundCanvas.vue';
 import GroundMotes from './GroundMotes.vue';
 import HandFan from './HandFan.vue';
@@ -214,6 +215,7 @@ const isDark = (side: BattleSide) =>
                   />
                 </div>
               </Transition>
+              <FieldEffects :effects="field.effects" :pixel="size.pixel" />
               <i
                 v-for="side in SIDES"
                 :key="side"

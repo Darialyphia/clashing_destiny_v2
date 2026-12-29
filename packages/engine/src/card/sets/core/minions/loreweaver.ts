@@ -24,7 +24,7 @@ export const loreweaver: MinionBlueprint = {
   name: 'Loreweaver',
   description: dedent /*html*/ `
   <rt-trigger>On Retreat</rt-trigger> <rt-keyword>Empower</rt-keyword> me.
-  While <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)} and "<rt-trigger>On Move</rt-trigger> <rt-keyword>Predict</rt-keyword>."
+  While <rt-keyword>Empowered</rt-keyword>, I have ${formatStatsBuff(CONFIG.EMPOWERED_BUFF)} and \n"<rt-trigger>On Move</rt-trigger> <rt-keyword>Predict</rt-keyword>."
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

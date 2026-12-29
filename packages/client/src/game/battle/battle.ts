@@ -110,6 +110,21 @@ export type BattlePlayer = {
   /** for the hand of an opponent who has to show it: the cards that aren't known are missing */
   shownHand?: (CardFace | null)[];
 };
+/** The effects given to a battlefield that change its ground, by the type of their modifier: whether they are for one player. */
+export const FIELD_EFFECTS = {
+  tremor: { hasSide: false },
+  'blinding-snowstorm': { hasSide: false },
+  'entropic-decay': { hasSide: false },
+  bellow: { hasSide: true },
+  'lasting-judgment': { hasSide: true },
+  'dynasty-standard': { hasSide: true }
+} satisfies Record<string, { hasSide: boolean }>;
+export type FieldEffectType = keyof typeof FIELD_EFFECTS;
+export type FieldEffect = {
+  type: FieldEffectType;
+  /** of the player it's for, when it's not for both */
+  side: BattleSide | 'both';
+};
 export type BattleField = {
   id: 'left' | 'right';
   location: CardFace;
@@ -117,6 +132,7 @@ export type BattleField = {
   locationId?: string;
   locationModifiers: CardModifier[];
   mood: MoodId;
+  effects: FieldEffect[];
   spaces: Record<BattleSide, BattleSpace[]>;
   secret: Record<BattleSide, SetSecret | null>;
   /** gained by the minions that scored there this turn */

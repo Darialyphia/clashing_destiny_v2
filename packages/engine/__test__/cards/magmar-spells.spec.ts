@@ -1084,39 +1084,83 @@ describe('Magmar spells', () => {
   });
 
   describe('Earth Sphere', () => {
-    it('heals the ally for 3 at the start of every turn, but not right away', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT, 0, strong.id);
-      await hurt(ally, 5);
-      await cast(session, 'earth-sphere', ally);
-      expect(ally.keywordManager.keywords).toContain(KEYWORDS.REGENERATION);
-      expect(damageTaken(ally)).toBe(5);
+    // the influence is reset when the next turn starts: read when the battlefields are scored
+    const endTurn = async (session: TestSession) => {
+      const { leftBattlefield, rightBattlefield } = session.player1.boardSide;
+      const influence: number[][] = [];
+      const unsubscribe = session.game.on('battlefield_scored', () => {
+        influence.splice(
+          0,
+          influence.length,
+          ...[leftBattlefield, rightBattlefield].map(battlefield => [
+            battlefield.commandmentScore,
+            battlefield.opponentCommandmentScore
+          ])
+        );
+      });
       await nextTurn(session);
-      expect(damageTaken(ally)).toBe(2);
-      await nextTurn(session);
-      expect(damageTaken(ally)).toBe(0);
-      expect(ally.maxHp).toBe(6);
-    });
+      unsubscribe();
+      return influence;
+    };
 
-    it('adds up when several are played, until the ally leaves the board', async () => {
-      const session = await start();
-      const ally = await add(session, p1, 'base', 0, strong.id);
-      await hurt(ally, 5);
-      await cast(session, 'earth-sphere', ally);
-      await cast(session, 'earth-sphere', ally);
-      await nextTurn(session);
-      expect(damageTaken(ally)).toBe(0);
-      await recall(ally);
-      expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.REGENERATION);
-    });
-
-    it('is worth more to the AI on a damaged ally', async () => {
+    it('makes the ready allies there steal influence before the battlefields are scored', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
-      const undamaged = await evaluatePlay(session, 'earth-sphere');
-      expect(undamaged).toBeGreaterThan(0);
-      await hurt(ally, 3);
-      expect(await evaluatePlay(session, 'earth-sphere')).toBeGreaterThan(undamaged);
+      await add(session, p1, LEFT, 1);
+      const exhausted = await add(session, p1, LEFT, 2);
+      await exhausted.exhaust();
+      const elsewhere = await add(session, p1, RIGHT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'earth-sphere');
+      expect(ally.keywordManager.keywords).toContain(KEYWORDS.CHANNEL);
+      expect(exhausted.keywordManager.keywords).toContain(KEYWORDS.CHANNEL);
+      for (const minion of [elsewhere, enemy]) {
+        expect(minion.keywordManager.keywords).not.toContain(KEYWORDS.CHANNEL);
+      }
+      await session.player2.boardSide.leftBattlefield.gainScore(3);
+
+      // 3 to 0 without the steals
+      expect(await endTurn(session)).toEqual([
+        [2, 1],
+        [0, 0]
+      ]);
+      expect(session.player1.victoryPoints).toBe(1);
+      expect(session.player2.victoryPoints).toBe(0);
+    });
+
+    it('lasts, and steals where the minion is, until it leaves the board', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await cast(session, 'earth-sphere');
+      await nextTurn(session);
+      await giveInitiativeTo(session, p1);
+      await session.move(p1, ally.id, 'base', 0);
+      await ally.wakeUp();
+      expect(await endTurn(session)).toEqual([]);
+
+      await giveInitiativeTo(session, p1);
+      await session.move(p1, ally.id, RIGHT, 0);
+      await ally.wakeUp();
+      expect((await endTurn(session))[1][0]).toBe(1);
+
+      await recall(ally);
+      expect(ally.keywordManager.keywords).not.toContain(KEYWORDS.CHANNEL);
+    });
+
+    it('is worth it to the AI only with allies there, which then value staying ready', async () => {
+      const session = await start();
+      expect(await evaluatePlay(session, 'earth-sphere')).toBeLessThanOrEqual(0);
+      const ally = await add(session, p1, LEFT, 0);
+      expect(await evaluatePlay(session, 'earth-sphere')).toBeGreaterThan(0);
+
+      const evaluateScore = () =>
+        session.game.aiEvaluation.evaluate('score', 0, {
+          player: session.player1,
+          minion: ally
+        });
+      expect(evaluateScore()).toBe(0);
+      await cast(session, 'earth-sphere');
+      expect(evaluateScore()).toBeLessThan(0);
     });
   });
 

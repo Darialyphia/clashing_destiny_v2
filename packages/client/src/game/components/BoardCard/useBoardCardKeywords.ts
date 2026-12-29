@@ -22,6 +22,10 @@ export const boardKeywordsOf = (
     : [];
   const has = (keyword: { id: string }) =>
     modifiers.some(modifier => modifier.modifierType === keyword.id);
+  const stacksOf = (keyword: { id: string }) =>
+    modifiers
+      .filter(modifier => modifier.modifierType === keyword.id)
+      .reduce((total, modifier) => total + modifier.stacks, 0);
 
   return {
     protector: has(KEYWORDS.PROTECTOR),
@@ -32,7 +36,7 @@ export const boardKeywordsOf = (
     vigilant: has(KEYWORDS.VIGILANT),
     ephemeral: has(KEYWORDS.EPHEMERAL),
     rooted: has(KEYWORDS.ROOTED),
-    stunned: has(KEYWORDS.STUNNED),
+    stunned: stacksOf(KEYWORDS.STUNNED),
     // read from the card's keywords: when it comes from an aura, the modifier has a type of its own
     vulnerable:
       card.isRevealed && card.keywords.includes(KEYWORDS.VULNERABLE.id),
@@ -40,9 +44,7 @@ export const boardKeywordsOf = (
     // from the card's keywords too, which only have it while there is enough influence
     zeal: card.isRevealed && card.keywords.includes(KEYWORDS.ZEAL.id),
     onDestroyed: has(KEYWORDS.ON_DESTROYED),
-    burn: modifiers
-      .filter(modifier => modifier.modifierType === KEYWORDS.BURN.id)
-      .reduce((total, modifier) => total + modifier.stacks, 0)
+    burn: stacksOf(KEYWORDS.BURN)
   };
 };
 export type BoardCardKeywords = ReturnType<typeof boardKeywordsOf>;

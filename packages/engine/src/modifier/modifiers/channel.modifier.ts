@@ -18,6 +18,8 @@ export class ChannelModifier<T extends MinionCard> extends WhileOnBoardModifier<
     options: {
       handler: (modifier: ChannelModifier<T>) => MaybePromise<void>;
       mixins?: Array<ModifierMixin<T>>;
+      // for the effects changing influence: at TURN_END, the battlefields are already scored
+      beforeScoring?: boolean;
     }
   ) {
     super(modifierType, game, source, {
@@ -26,7 +28,9 @@ export class ChannelModifier<T extends MinionCard> extends WhileOnBoardModifier<
       mixins: [
         new KeywordModifierMixin(game, KEYWORDS.CHANNEL),
         new GameEventModifierMixin(game, {
-          eventName: GAME_EVENTS.TURN_END,
+          eventName: options.beforeScoring
+            ? GAME_EVENTS.BEFORE_SCORE_BATTLEFIELDS
+            : GAME_EVENTS.TURN_END,
           filter: () => {
             return !this.target.isExhausted;
           },

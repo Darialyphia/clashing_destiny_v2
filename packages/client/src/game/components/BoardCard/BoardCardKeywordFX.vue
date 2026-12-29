@@ -53,7 +53,7 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
         <div v-if="keywords.vulnerable" class="vulnerable" />
       </Transition>
       <Transition name="keyword">
-        <div v-if="keywords.stunned" class="stunned" />
+        <div v-if="keywords.stunned > 0" class="stunned" />
       </Transition>
     </template>
 
@@ -77,7 +77,7 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
           <div v-if="keywords.burn > 0" class="burn" />
         </Transition>
         <Transition name="keyword">
-          <div v-if="keywords.stunned" class="stunned" />
+          <div v-if="keywords.stunned > 0" class="stunned" />
         </Transition>
         <!-- its looping animation never ends, so Vue cannot tell when the pop is over -->
         <Transition name="shield" :duration="350">
@@ -94,10 +94,16 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
         </Transition>
       </div>
 
-      <!-- what it will lose at the start of next turn, next to its health -->
+      <!-- the mana its controller has to pay for it to score -->
       <Transition name="keyword">
-        <div v-if="keywords.burn > 0" class="burn-amount">
+        <div v-if="keywords.burn > 0" class="amount burn-amount">
           -{{ keywords.burn }}
+        </div>
+      </Transition>
+      <!-- the mana its controller has to pay to remove the stun, inside the circle of stars -->
+      <Transition name="keyword">
+        <div v-if="keywords.stunned > 0" class="amount stunned-amount">
+          -{{ keywords.stunned }}
         </div>
       </Transition>
     </template>
@@ -371,17 +377,30 @@ const wisps = Array.from({ length: EPHEMERAL_WISP_COUNT }, (_, index) => ({
   }
 }
 
-.burn-amount {
+.amount {
   position: absolute;
-  right: calc(5 * var(--u));
-  bottom: calc(20 * var(--u));
-  color: #ffd08a;
   font-family: 'Lato', sans-serif;
   font-size: calc(17 * var(--u));
   line-height: 1;
   font-weight: var(--font-weight-9);
-  -webkit-text-stroke: calc(4 * var(--u)) #5e0631;
+  -webkit-text-stroke: calc(4 * var(--u)) var(--stroke);
   paint-order: stroke fill;
+}
+
+.burn-amount {
+  --stroke: #5e0631;
+  right: calc(5 * var(--u));
+  bottom: calc(20 * var(--u));
+  color: #ffd08a;
+}
+
+.stunned-amount {
+  --stroke: #4a2208;
+  left: 0;
+  right: 0;
+  top: calc(16 * var(--u));
+  text-align: center;
+  color: #ffe45c;
 }
 
 .ephemeral {

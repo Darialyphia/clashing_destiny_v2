@@ -12,8 +12,7 @@ import type { LocationCard } from '../../../entities/location.entity';
 import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
 import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
-import { Modifier } from '../../../../modifier/modifier.entity';
-import type { Player } from '../../../../player/player.entity';
+import { BattlefieldEffectModifier } from '../../../../modifier/modifiers/battlefield-effect.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { abilityArtifactPersona } from '../../../../ai/artifact-personas';
 import type { ArtifactCard } from '../../../entities/artifact.entity';
@@ -83,8 +82,13 @@ export const dynastyStandard: ArtifactBlueprint = {
         const target = targets.cards[0] as LocationCard;
         if (!target) return;
 
-        await card.player.modifiers.add(
-          new Modifier<Player>('dynasty-standard-aura', game, card, {
+        // it belongs to the battlefield: it stays there when the Location moves away
+        const zone = target.location;
+        await target.modifiers.add(
+          new BattlefieldEffectModifier('dynasty-standard', game, card, {
+            name: 'Dynasty Standard',
+            description: `This turn, ${card.player.name}'s minions here have ${formatStatsBuff(CONFIG.BUFF)}.`,
+            icon: 'icons/keyword-attack-buff',
             mixins: [
               new UntilEndOfTurnModifierMixin(game),
               new CardAuraModifierMixin(game, card, {
@@ -93,7 +97,7 @@ export const dynastyStandard: ArtifactBlueprint = {
                   return (
                     isMinion(candidate) &&
                     candidate.isAlly(card) &&
-                    candidate.location === target.location
+                    candidate.location === zone
                   );
                 },
                 getModifiers() {

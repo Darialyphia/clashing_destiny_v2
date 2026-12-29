@@ -22,6 +22,7 @@ import {
 import { moodOf } from '../looks';
 import { keepSame } from './keep-same';
 import {
+  effectsOfField,
   faceOfCard,
   handCardOf,
   makeFinder,
@@ -191,12 +192,11 @@ export const makeLiveGame = (options: {
       mine: find.player(ids.value.mine)!.boardSide[keyOf(id)],
       theirs: find.player(ids.value.theirs)!.boardSide[keyOf(id)]
     };
-    const moved = ahead.locations.get(id);
-    const card = find.card(
-      moved === undefined
-        ? sides.mine.locationCard || sides.theirs.locationCard
-        : moved
+    const settled = find.card(
+      sides.mine.locationCard || sides.theirs.locationCard
     );
+    const moved = ahead.locations.get(id);
+    const card = moved === undefined ? settled : find.card(moved);
     const location = card ? faceOfCard(card, find) : lastLocations[id];
     if (!location) return null;
     lastLocations[id] = location;
@@ -221,6 +221,8 @@ export const makeLiveGame = (options: {
       locationId: card?.id,
       locationModifiers: card ? modifiersOfCard(card, find) : [],
       mood: moodOf(location),
+      // they stay at the battlefield when its Location moves away
+      effects: settled ? effectsOfField(settled, find, sideOf) : [],
       spaces: {
         mine: sides.mine.spaces.map(space => spaceOf(space, find)),
         theirs: sides.theirs.spaces.map(space => spaceOf(space, find))

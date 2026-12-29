@@ -9,7 +9,16 @@ import { KEYWORDS } from '@game/engine/src/card/card-keywords';
 import { isDefined } from '@game/shared';
 import { formatAbilityText } from '@/utils/formatters';
 import { boardKeywordsOf } from '../../components/BoardCard/useBoardCardKeywords';
-import type { CardFace, CardModifier, HandCard, Occupant } from '../battle';
+import {
+  FIELD_EFFECTS,
+  type BattleSide,
+  type CardFace,
+  type CardModifier,
+  type FieldEffect,
+  type FieldEffectType,
+  type HandCard,
+  type Occupant
+} from '../battle';
 
 /**
  * Finds what the game is made of.
@@ -111,6 +120,29 @@ export const modifiersOfCard = (
       if (!source || source.id === card.id) return;
       if (!known.sources.includes(source.name)) known.sources.push(source.name);
     });
+  return [...made.values()];
+};
+
+/** What the effects of a battlefield do to its ground: they are given to its Location. The same one twice looks the same. */
+export const effectsOfField = (
+  location: CardViewModel,
+  find: Finder,
+  sideOf: (playerId: string) => BattleSide
+): FieldEffect[] => {
+  const made = new Map<string, FieldEffect>();
+  for (const id of idsOf(location, 'modifiers')) {
+    const modifier = find.modifier(id);
+    if (!modifier?.isEnabled || !(modifier.modifierType in FIELD_EFFECTS)) {
+      continue;
+    }
+    const type = modifier.modifierType as FieldEffectType;
+    const source = find.card(modifier.serialize().source);
+    const side =
+      FIELD_EFFECTS[type].hasSide && source
+        ? sideOf(source.serialize().player)
+        : 'both';
+    made.set(`${type}-${side}`, { type, side });
+  }
   return [...made.values()];
 };
 

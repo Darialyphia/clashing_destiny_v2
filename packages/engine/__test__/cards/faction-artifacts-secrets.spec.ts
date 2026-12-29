@@ -4,6 +4,7 @@ import type { AnyAbility } from '../../src/card/card-blueprint';
 import { CARD_KINDS, CARD_LOCATIONS } from '../../src/card/card.enums';
 import { KEYWORDS } from '../../src/card/card-keywords';
 import { CardAfterPlayEvent } from '../../src/card/card.events';
+import type { AnyCard } from '../../src/card/entities/card.entity';
 import type { ArtifactCard } from '../../src/card/entities/artifact.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SecretCard } from '../../src/card/entities/secret.entity';
@@ -127,7 +128,7 @@ describe('Faction artifacts and secrets', () => {
   const useBoost = async (
     session: TestSession,
     artifact: ArtifactCard,
-    target: MinionCard
+    target: AnyCard
   ) => {
     await giveInitiativeTo(session, p1);
     const [ability] = artifact.abilityManager.abilities;
@@ -756,32 +757,70 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Adamantine Claws', () => {
-    it('gives 1 more attack for each durability it had lost', async () => {
+    const getInfluence = (session: TestSession) =>
+      session.player1.boardSide.leftBattlefield.commandmentScore;
+
+    it('gains influence and restores its durability when the minion kills', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
       const claws = await boost(session, 'adamantine-claws', ally);
       expect(ally.atk).toBe(4);
+      expect(claws.remainingDurability).toBe(1);
+
+      await attack(session, ally, enemy);
+
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getInfluence(session)).toBe(1);
+      expect(claws.remainingDurability).toBe(2);
+    });
+
+    it('gives nothing when the target survives, nor the next turn', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const survivor = await add(session, p2, LEFT);
+      const claws = await boost(session, 'adamantine-claws', ally);
+      await attack(session, ally, survivor);
+      expect(getInfluence(session)).toBe(0);
+      expect(claws.remainingDurability).toBe(1);
 
       await nextTurn(session);
-      await useBoost(session, claws, ally);
-      expect(ally.atk).toBe(5);
+      expect(ally.atk).toBe(3);
+      const enemy = await add(session, p2, LEFT, 1, fragile.id);
+      await attack(session, ally, enemy);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(getInfluence(session)).toBe(0);
+      expect(claws.remainingDurability).toBe(1);
+    });
 
-      await nextTurn(session);
+    it('does not come back once broken, but the minion still gains influence', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
+      const claws = await addArtifact(session, 'adamantine-claws');
+      await claws.loseDurability(1);
       await useBoost(session, claws, ally);
-      expect(ally.atk).toBe(6);
+      expect(claws.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+
+      await attack(session, ally, enemy);
+
+      expect(getInfluence(session)).toBe(1);
       expect(claws.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
 
-    it('adds up with another one giving a different bonus', async () => {
+    it('adds up with another one', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
-      await boost(session, 'adamantine-claws', ally);
+      const enemy = await add(session, p2, LEFT, 0, fragile.id);
+      const claws = await boost(session, 'adamantine-claws', ally);
       const other = await addArtifact(session, 'adamantine-claws', 4);
-      await other.loseDurability(1);
-
       await useBoost(session, other, ally);
+      expect(ally.atk).toBe(5);
 
-      expect(ally.atk).toBe(6);
+      await attack(session, ally, enemy);
+
+      expect(getInfluence(session)).toBe(2);
+      expect([claws, other].map(card => card.remainingDurability)).toEqual([2, 2]);
     });
   });
 
@@ -878,6 +917,62 @@ describe('Faction artifacts and secrets', () => {
       expect(artifact.isExhausted).toBe(false);
     }
   );
+
+  describe('Dynasty Standard', () => {
+    const rally = async (session: TestSession) => {
+      const standard = await addArtifact(session, 'dynasty-standard');
+      const { player1, player2 } = session;
+      const location = (player1.boardSide.leftBattlefield.locationCard ??
+        player2.boardSide.leftBattlefield.locationCard)!;
+      await useBoost(session, standard, location);
+      return { standard, location };
+    };
+
+    it('buffs the allies there for the turn, those that arrive later included', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const enemy = await add(session, p2, LEFT);
+      const elsewhere = await add(session, p1, RIGHT);
+      const late = await add(session, p1, BASE, 0);
+      const { standard, location } = await rally(session);
+      expect(late.atk).toBe(3);
+      await giveInitiativeTo(session, p1);
+      await session.dispatch({
+        type: 'move',
+        payload: { playerId: p1, cardId: late.id, zone: LEFT, index: 1 }
+      });
+
+      expect(standard.remainingDurability).toBe(1);
+      expect(location.modifiers.list.map(({ modifierType }) => modifierType)).toContain(
+        'dynasty-standard'
+      );
+      expect(ally.atk).toBe(5);
+      expect(late.atk).toBe(5);
+      expect(enemy.atk).toBe(3);
+      expect(elsewhere.atk).toBe(3);
+
+      await nextTurn(session);
+      expect(ally.atk).toBe(3);
+      expect(late.atk).toBe(3);
+    });
+
+    it('stays at the battlefield when Locations are swapped', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT);
+      const elsewhere = await add(session, p1, RIGHT);
+      const walker = await add(session, p1, BASE, 0, 'rift-walker');
+      await rally(session);
+
+      await giveInitiativeTo(session, p1);
+      await session.dispatch({
+        type: 'move',
+        payload: { playerId: p1, cardId: walker.id, zone: RIGHT, index: 1 }
+      });
+      expect(walker.location).toBe(RIGHT);
+      expect(ally.atk).toBe(5);
+      expect(elsewhere.atk).toBe(3);
+    });
+  });
 
   describe('Rage Reactor', () => {
     const abilityId = 'rage-reactor-ability';
@@ -1451,6 +1546,8 @@ describe('Faction artifacts and secrets', () => {
       expect(other.remainingHp).toBe(10);
       expect(other.isExhausted).toBe(false);
       expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      // the enemy survived
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
       expectCombatOver(session);
     });
 
@@ -1469,7 +1566,7 @@ describe('Faction artifacts and secrets', () => {
       expect(session.game.turnSystem.initiativePlayer.id).toBe(p2);
     });
 
-    it('can destroy both minions', async () => {
+    it('can destroy both minions, and still gains influence', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0, fragile.id);
       const enemy = await add(session, p2, BASE, 0, fragile.id);
@@ -1479,6 +1576,7 @@ describe('Faction artifacts and secrets', () => {
 
       expect(ally.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
       expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(1);
       expectCombatOver(session);
       expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
     });

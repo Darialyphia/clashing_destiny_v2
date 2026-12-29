@@ -1456,7 +1456,7 @@ describe('Neutral minions', () => {
     });
 
     it.each(['base', LEFT] as const)(
-      'is Disempowered to buff its allies at its location (%s)',
+      'is Disempowered to buff its allies at its location this turn (%s)',
       async zone => {
         const session = await start();
         const sage = await addMinion(session, p1, 'owlbeast-sage', zone, 0);
@@ -1474,17 +1474,16 @@ describe('Neutral minions', () => {
           minion.maxHp - minion.blueprint.maxHp
         ]);
         expect(bonuses).toEqual([
-          [1, 0, 1],
+          [1, 0, 0],
           [0, 0, 0],
           [0, 0, 0],
           [0, 0, 0]
         ]);
         expect(isEmpowered(sage)).toBe(false);
-        expect(sage.isExhausted).toBe(false);
+        expect(sage.isExhausted).toBe(true);
 
-        // the buff is not limited to the turn
         await passToNextTurn(session);
-        expect(ally.maxHp).toBe(ally.blueprint.maxHp + 1);
+        expect(ally.commandment).toBe(ally.blueprint.commandment);
       }
     );
 

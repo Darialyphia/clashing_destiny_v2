@@ -2,22 +2,32 @@ import type { ArtifactBlueprint } from '../../../card-blueprint';
 import { boostAbility } from '../../../artifact-boost-utils';
 import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { ArtifactCard } from '../../../entities/artifact.entity';
+import type { MinionCard } from '../../../entities/minion.entity';
+import { OnKillModifier } from '../../../../modifier/modifiers/on-kill.modifier';
 import { SimpleAttackBuffModifier } from '../../../../modifier/modifiers/simple-attack-buff.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { boostArtifactPersona, type MinionBoost } from '../../../../ai/artifact-personas';
+import { evaluateCommandmentGain, predictCombat } from '../../../../ai/evaluation';
 
 const CONFIG = {
   BUFF: { cmd: 0, atk: 1, hp: 0 },
-  BUFF_PER_DURABILITY_LOST: { cmd: 0, atk: 1, hp: 0 }
+  INFLUENCE_GAINED: 1,
+  DURABILITY_RESTORED: 1
 };
 
-const getAttackBuff = (card: ArtifactCard) =>
-  CONFIG.BUFF.atk +
-  CONFIG.BUFF_PER_DURABILITY_LOST.atk * (card.maxDurability - card.remainingDurability);
-
 const boost: MinionBoost = {
-  getStats: card => ({ cmd: 0, atk: getAttackBuff(card) })
+  getStats: () => CONFIG.BUFF,
+  // the durability restored is not evaluated
+  evaluateAttackEffect(game, card, attacker, target, options) {
+    const { targetDies, attackerDies } = predictCombat(attacker, target, options);
+    if (!targetDies || attackerDies || !attacker.battlefield) return 0;
+    return evaluateCommandmentGain(
+      game,
+      card.player,
+      attacker.battlefield.zone,
+      CONFIG.INFLUENCE_GAINED
+    );
+  }
 };
 
 export const adamantineClaws: ArtifactBlueprint = {
@@ -37,7 +47,7 @@ export const adamantineClaws: ArtifactBlueprint = {
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.MAGMAR,
-  durability: 3,
+  durability: 2,
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,
@@ -45,20 +55,22 @@ export const adamantineClaws: ArtifactBlueprint = {
     boostAbility({
       id: 'adamantine-claws-ability',
       label: 'Empower',
-      manaCost: 1,
-      description: `Give an ally minion ${formatStatsBuff(CONFIG.BUFF)} this turn, and another ${formatStatsBuff(CONFIG.BUFF_PER_DURABILITY_LOST)} for each durability this has lost.`,
+      manaCost: 2,
+      description: `This turn, give an ally minion ${formatStatsBuff(CONFIG.BUFF)} and "<rt-trigger>On Kill</rt-trigger> Gain ${CONFIG.INFLUENCE_GAINED} influence here and restore ${CONFIG.DURABILITY_RESTORED} durability to this."`,
       boost,
-      getModifiers(game, card) {
-        // what it gives does not change when it loses durability afterwards
-        const amount = getAttackBuff(card);
-        return [
-          new SimpleAttackBuffModifier('adamantine-claws-atk-buff', game, card, {
-            amount,
-            // two Claws can give different amounts
-            isUnique: false
-          })
-        ];
-      }
+      getModifiers: (game, card, target) => [
+        new SimpleAttackBuffModifier('adamantine-claws-atk-buff', game, card, {
+          amount: CONFIG.BUFF.atk,
+          isUnique: false
+        }),
+        new OnKillModifier<MinionCard>(game, card, {
+          async handler() {
+            await target.battlefield?.gainScore(CONFIG.INFLUENCE_GAINED);
+            // using the ability may have broken it: it does not come back
+            if (card.isOnBoard) await card.gainDurability(CONFIG.DURABILITY_RESTORED);
+          }
+        })
+      ]
     })
   ],
   canPlay: () => true,

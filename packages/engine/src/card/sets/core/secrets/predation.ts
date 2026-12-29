@@ -12,7 +12,15 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
-import { evaluateMinionThreatForAttack } from '../../../../ai/evaluation';
+import {
+  evaluateCommandmentGain,
+  evaluateMinionThreatForAttack,
+  predictCombat
+} from '../../../../ai/evaluation';
+
+const CONFIG = {
+  INFLUENCE_GAINED: 1
+};
 
 // ready, and able to attack it like on its owner's turn to act: not Stunned, not a Structure, past Stealth...
 const isAmbusher = (card: AnyCard, prey: MinionCard) => (minion: MinionCard) =>
@@ -22,7 +30,7 @@ export const predation = defineSecretBlueprint({
   id: 'predation',
   name: 'Predation',
   description: dedent /*html*/ `
-  When an enemy minion moves to this battlefield, choose a ready ally minion here to attack it.
+  When an enemy minion moves to this battlefield, choose a ready ally minion here to attack it. If it dies from this attack, gain ${CONFIG.INFLUENCE_GAINED} influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -79,7 +87,15 @@ export const predation = defineSecretBlueprint({
     const [attacker] = result.result.cards;
     if (!attacker) return;
 
+    let hasKilled = false;
+    const unsubscribe = game.on(GAME_EVENTS.CARD_AFTER_DESTROY, ({ data }) => {
+      hasKilled ||= data.card.equals(prey) && data.source.equals(attacker);
+    });
     await game.combatSystem.attackFromEffect(attacker, prey);
+    unsubscribe();
+
+    // where the secret is, even if the attacker died too
+    if (hasKilled) await card.battlefield?.gainScore(CONFIG.INFLUENCE_GAINED);
   },
   // a ready ally there attacks the best enemy that could move there
   aiHints: secretPersona((game, card, zone) => {
@@ -91,7 +107,18 @@ export const predation = defineSecretBlueprint({
         .flatMap(prey =>
           alliesHere
             .filter(ally => ally.canAttack(prey))
-            .map(ally => evaluateMinionThreatForAttack(game, ally, prey))
+            .map(
+              ally =>
+                evaluateMinionThreatForAttack(game, ally, prey) +
+                (predictCombat(ally, prey).targetDies
+                  ? evaluateCommandmentGain(
+                      game,
+                      card.player,
+                      zone,
+                      CONFIG.INFLUENCE_GAINED
+                    )
+                  : 0)
+            )
         )
     );
   })

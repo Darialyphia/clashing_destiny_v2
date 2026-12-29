@@ -67,6 +67,10 @@ export class EndPhase implements GamePhaseController, Serializable<EmptyObject> 
   }
 
   async scoreBattlefields() {
+    await this.game.emit(
+      END_PHASE_EVENTS.BEFORE_SCORE_BATTLEFIELDS,
+      new BeforeScoreBattlefieldsEvent({})
+    );
     await this.scoreLeftBattlefield();
     await this.scoreRightBattlefield();
   }
@@ -84,8 +88,21 @@ export class EndPhase implements GamePhaseController, Serializable<EmptyObject> 
 }
 
 export const END_PHASE_EVENTS = {
+  BEFORE_SCORE_BATTLEFIELDS: 'before_score_battlefields',
   BATTLEFIELD_SCORED: 'battlefield_scored'
 } as const;
+
+/**
+ * the last moment influence still counts for this turn: TURN_END comes once the battlefields are scored
+ */
+export class BeforeScoreBattlefieldsEvent extends TypedSerializableEvent<
+  EmptyObject,
+  EmptyObject
+> {
+  serialize() {
+    return {};
+  }
+}
 
 export class BattleFieldscoredEvent extends TypedSerializableEvent<
   {
@@ -115,5 +132,6 @@ export class BattleFieldscoredEvent extends TypedSerializableEvent<
 }
 
 export type EndPhaseEventMap = {
+  [END_PHASE_EVENTS.BEFORE_SCORE_BATTLEFIELDS]: BeforeScoreBattlefieldsEvent;
   [END_PHASE_EVENTS.BATTLEFIELD_SCORED]: BattleFieldscoredEvent;
 };

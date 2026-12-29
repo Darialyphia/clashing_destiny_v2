@@ -328,6 +328,50 @@ describe('Vetruvian spells', () => {
     });
   });
 
+  describe('Entropic Decay', () => {
+    const effectsAt = (session: TestSession, zone: Battlefield) =>
+      [session.player1, session.player2]
+        .map(({ boardSide }) =>
+          zone === LEFT
+            ? boardSide.leftBattlefield.locationCard
+            : boardSide.rightBattlefield.locationCard
+        )
+        .flatMap(location => location?.modifiers.list ?? [])
+        .filter(modifier => modifier.modifierType === 'entropic-decay');
+
+    it('destroys the minions of both players that score there, once they have', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      const elsewhere = await add(session, p1, RIGHT, 0);
+      await cast(session, 'entropicDecay');
+      expect(effectsAt(session, LEFT)).toHaveLength(1);
+      expect(effectsAt(session, RIGHT)).toHaveLength(0);
+
+      await score(session, ally);
+      expect(ally.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(
+        ally.commandment
+      );
+      await score(session, enemy);
+      expect(enemy.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
+      await score(session, elsewhere);
+      expect(elsewhere.location).toBe(RIGHT);
+    });
+
+    it('ends with the turn', async () => {
+      const session = await start();
+      const ally = await add(session, p1, LEFT, 0);
+      await cast(session, 'entropicDecay');
+
+      await nextTurn(session);
+      expect(effectsAt(session, LEFT)).toHaveLength(0);
+      expect(effectsAt(session, RIGHT)).toHaveLength(0);
+      await score(session, ally);
+      expect(ally.location).toBe(LEFT);
+    });
+  });
+
   describe('Equality Constraint', () => {
     const battlefields = (session: TestSession, playerId: TestPlayerId) => {
       const { leftBattlefield, rightBattlefield } = session.getPlayer(playerId).boardSide;

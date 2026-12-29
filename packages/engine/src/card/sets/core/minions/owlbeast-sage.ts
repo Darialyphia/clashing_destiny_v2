@@ -14,6 +14,7 @@ import { defaultCardArt, formatStatsBuff, noTargets } from '../../../card-utils'
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 
 const CONFIG = {
   BUFF: { cmd: 1, atk: 0, hp: 0 }
@@ -77,7 +78,10 @@ export const owlbeastSage: MinionBlueprint = {
             new SimpleStatsBuffModifier<MinionCard>('owlbeast-sage-buff', game, card, {
               ...CONFIG.BUFF,
               name: 'Owlbeast Sage',
-              mixins: [new UntilEndOfTurnModifierMixin(game)]
+              mixins: [
+                new UntilEndOfTurnModifierMixin(game),
+                new RemoveOnLeaveBoardModifierMixin(game, ally)
+              ]
             })
           );
         }

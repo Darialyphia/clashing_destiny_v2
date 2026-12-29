@@ -1,12 +1,37 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
+import type { AnyCard } from '../../../entities/card.entity';
 import { battlefieldTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import type { CardAfterScoreEvent } from '../../../card.events';
+import type { Game } from '../../../../game/game';
 import { GAME_EVENTS } from '../../../../game/game.events';
-import { TURN_EVENTS } from '../../../../game/game.enums';
+import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { BattlefieldEffectModifier } from '../../../../modifier/modifiers/battlefield-effect.modifier';
+import { getBattlefield, type BattlefieldZone } from '../../../../ai/evaluation';
 import { FACTION_IDS } from '../../../factions/factions';
 import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
+
+const makeDecayEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) =>
+  new BattlefieldEffectModifier('entropic-decay', game, card, {
+    name: 'Entropic Decay',
+    description: 'Whenever a minion scores here this turn, destroy it.',
+    icon: 'icons/keyword-on-score',
+    mixins: [
+      new GameEventModifierMixin(game, {
+        eventName: GAME_EVENTS.AFTER_SCORE,
+        filter: event => event.data.battlefield.zone === zone,
+        async handler(event) {
+          const scorer = event.data.card;
+          // another effect of this score may have destroyed it already
+          if (!isMinion(scorer) || !scorer.isOnBoard) return;
+
+          await scorer.destroy(card);
+        }
+      }),
+      new UntilEndOfTurnModifierMixin(game)
+    ]
+  });
 
 export const entropicDecay: SpellBlueprint = {
   id: 'entropicDecay',
@@ -60,23 +85,10 @@ export const entropicDecay: SpellBlueprint = {
     const [space] = targets.spaces;
     if (!space) return;
 
-    // "here" covers both sides of the chosen battlefield
-    const zone = space.position.zone;
-
-    const onScore = async (event: CardAfterScoreEvent) => {
-      if (event.data.battlefield.zone !== zone) return;
-      const scorer = event.data.card;
-      if (!isMinion(scorer) || !scorer.isOnBoard) return;
-
-      await scorer.destroy(card);
-    };
-
-    const cleanup = () => {
-      game.off(GAME_EVENTS.AFTER_SCORE, onScore);
-    };
-
-    game.on(GAME_EVENTS.AFTER_SCORE, onScore);
-    game.once(TURN_EVENTS.TURN_END, cleanup);
+    const zone = space.position.zone as BattlefieldZone;
+    await getBattlefield(card.player, zone).sharedLocationCard?.modifiers.add(
+      makeDecayEffect(game, card, zone)
+    );
   },
   aiHints: {
     shouldPlay: () => 1
