@@ -66,6 +66,7 @@ export const owlbeastSage: MinionBlueprint = {
       label: 'Share Wisdom',
       description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)}.`,
       manaCost: 0,
+      shouldExhaust: true,
       canUse: (_game, card) => isEmpowered(card) && getAlliesHere(card).length > 0,
       getTargets: noTargets,
       async onResolve(game, card) {
