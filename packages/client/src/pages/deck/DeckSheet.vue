@@ -27,8 +27,6 @@ const VIEWS: { id: DeckView; label: string; icon: string }[] = [
   { id: 'list', label: 'Compact list', icon: 'i-mdi-format-list-bulleted' }
 ];
 
-const isGrouped = computed(() => view.value === 'grouped');
-
 const { scale, isCompact } = useStage();
 
 const sharedDeck = useSharedDeck(() => code);

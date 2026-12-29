@@ -16,7 +16,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { ion } from './ion';
 
 const CONFIG = {
-  IONS: 3
+  IONS: 2
 };
 
 // how many cards Predict shows
@@ -61,7 +61,7 @@ export const celebrant: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 2,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

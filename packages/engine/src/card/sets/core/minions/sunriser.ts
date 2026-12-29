@@ -14,7 +14,7 @@ import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-inter
 import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
-  DAMAGE: 1
+  DAMAGE: 2
 };
 
 export const sunriser: MinionBlueprint = {
