@@ -16,7 +16,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { ion } from './ion';
 
 const CONFIG = {
-  IONS: 4
+  IONS: 3
 };
 
 // how many cards Predict shows
@@ -53,15 +53,15 @@ export const celebrant: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
-  maxHp: 3,
+  atk: 2,
+  maxHp: 2,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

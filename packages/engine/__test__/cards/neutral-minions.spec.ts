@@ -874,82 +874,131 @@ describe('Neutral minions', () => {
   });
 
   describe('Lodestar', () => {
-    it('moves its allies at both battlefields to the base on enter', async () => {
-      const session = await start();
-      const left = await addMinion(session, p1, filler.id, LEFT, 0);
-      const right = await addMinion(session, p1, filler.id, RIGHT, 2);
-      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
-
-      await playMinion(session, p1, 'lodestar', 0);
-
-      expect(left.location).toBe(CARD_LOCATIONS.BASE);
-      expect(right.location).toBe(CARD_LOCATIONS.BASE);
-      expect(enemy.location).toBe(LEFT);
-    });
-
-    it('does nothing on enter when played at a battlefield', async () => {
-      const session = await start();
-      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
-      const lodestar = await session.addCardToHand<MinionCard>(p1, 'lodestar');
-
-      await lodestar.playImmediatelyAt(session.getBoardSpace(p1, LEFT, 1), {
-        triggersOnEnter: true
+    const waitForState = (
+      session: TestSession,
+      state: (typeof INTERACTION_STATES)[keyof typeof INTERACTION_STATES]
+    ) =>
+      vi.waitFor(() => {
+        expect(session.game.interaction.getState()).toBe(state);
+        // the state changes slightly before the game accepts an answer
+        expect(session.game.inputSystem.isPaused).toBe(true);
       });
-      await giveInitiativeTo(session, p2);
+
+    const spaceId = (
+      session: TestSession,
+      zone: 'base' | typeof LEFT | typeof RIGHT,
+      index: number
+    ) => session.getBoardSpace(p1, zone, index).id;
+
+    it('can be played at a battlefield, without triggering its On Move', async () => {
+      const session = await start();
+      const ally = await addMinion(session, p1, filler.id, 'base', 0);
+
+      const lodestar = await playMinionAt(session, p1, 'lodestar', LEFT, 0);
 
       expect(lodestar.location).toBe(LEFT);
-      expect(ally.location).toBe(LEFT);
-    });
-
-    it('moves its allies at both battlefields to the base at the end of the turn', async () => {
-      const session = await start();
-      await playMinion(session, p1, 'lodestar', 0);
-      const left = await addMinion(session, p1, filler.id, LEFT, 0);
-      const right = await addMinion(session, p1, filler.id, RIGHT, 2);
-      const enemy = await addMinion(session, p2, filler.id, LEFT, 0);
-
-      await passToNextTurn(session);
-
-      expect(left.location).toBe(CARD_LOCATIONS.BASE);
-      expect(right.location).toBe(CARD_LOCATIONS.BASE);
-      expect(enemy.location).toBe(LEFT);
-    });
-
-    it('leaves the allies that do not fit in the base', async () => {
-      const session = await start();
-      await playMinion(session, p1, 'lodestar', 0);
-      for (let i = 1; i < 5; i++) await addMinion(session, p1, filler.id, 'base', i);
-      const allies = [
-        await addMinion(session, p1, filler.id, LEFT, 0),
-        await addMinion(session, p1, filler.id, LEFT, 1)
-      ];
-
-      await passToNextTurn(session);
-
-      expect(allies.map(ally => ally.location)).toEqual([CARD_LOCATIONS.BASE, LEFT]);
-    });
-
-    it('still triggers at the end of the turn when it is exhausted', async () => {
-      const session = await start();
-      const lodestar = await playMinion(session, p1, 'lodestar', 0);
-      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
-      await lodestar.exhaust();
-
-      await passToNextTurn(session);
-
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
       expect(ally.location).toBe(CARD_LOCATIONS.BASE);
     });
 
-    it('does nothing at the end of the turn at a battlefield', async () => {
+    it.each([
+      ['the base', 'base'],
+      ['the other battlefield', RIGHT]
+    ] as const)('moves an ally from %s to the chosen space', async (_, from) => {
       const session = await start();
-      const lodestar = await playMinion(session, p1, 'lodestar', 0);
-      const ally = await addMinion(session, p1, filler.id, LEFT, 0);
-      await moveMinion(session, lodestar, LEFT, 1);
+      const lodestar = await addMinion(session, p1, 'lodestar', 'base', 0);
+      const ally = await addMinion(session, p1, filler.id, from, 1);
 
-      await passToNextTurn(session);
+      const moving = moveMinion(session, lodestar, LEFT, 0);
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await selectCard(session, p1, ally);
+      await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
+      const { ctx } = session.game.interaction.getContext<'selecting_space_on_board'>();
+      expect(ctx.isElligible(session.getBoardSpace(p1, RIGHT, 0), [])).toBe(false);
+      expect(ctx.isElligible(session.getBoardSpace(p2, LEFT, 2), [])).toBe(false);
+      await session.dispatch({
+        type: 'selectSpaceOnBoard',
+        payload: { playerId: p1, id: spaceId(session, LEFT, 2) }
+      });
+      await moving;
+
+      await vi.waitFor(() => expect(ally.location).toBe(LEFT));
+      expect(ally.position!.id).toBe(spaceId(session, LEFT, 2));
+    });
+
+    it('triggers when it is moved to the base by an effect', async () => {
+      const session = await start();
+      const lodestar = await addMinion(session, p1, 'lodestar', LEFT, 0);
+      const ally = await addMinion(session, p1, filler.id, RIGHT, 0);
+
+      const moving = lodestar.moveToSpace(session.getBoardSpace(p1, 'base', 0));
+      await waitForInteraction(session);
+      const { ctx } = session.game.interaction.getContext<'selecting_cards_on_board'>();
+      expect(ctx.isElligible(ally, [])).toBe(true);
+      await session.cancelInteraction(p1);
+      await moving;
+    });
+
+    it('is optional', async () => {
+      const session = await start();
+      const lodestar = await addMinion(session, p1, 'lodestar', 'base', 0);
+      const ally = await addMinion(session, p1, filler.id, 'base', 1);
+
+      const moving = moveMinion(session, lodestar, LEFT, 0);
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      await session.cancelInteraction(p1);
+      await moving;
+
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(ally.location).toBe(CARD_LOCATIONS.BASE);
+    });
+
+    it('only offers other allies at another location that can move', async () => {
+      const session = await start();
+      const lodestar = await addMinion(session, p1, 'lodestar', 'base', 0);
+      const ally = await addMinion(session, p1, filler.id, 'base', 1);
+      const rooted = await addMinion(session, p1, filler.id, 'base', 2);
+      const here = await addMinion(session, p1, filler.id, LEFT, 1);
+      const enemy = await addMinion(session, p2, filler.id, RIGHT, 0);
+      await rooted.modifiers.add(new RootedModifier(session.game, rooted));
+
+      const moving = moveMinion(session, lodestar, LEFT, 0);
+      await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
+      const { ctx } = session.game.interaction.getContext<'selecting_cards_on_board'>();
+      const eligibility = [ally, rooted, here, enemy, lodestar].map(card =>
+        ctx.isElligible(card, [])
+      );
+      await session.cancelInteraction(p1);
+      await moving;
+
+      expect(eligibility).toEqual([true, false, false, false, false]);
+    });
+
+    it('does nothing when its location is full', async () => {
+      const session = await start();
+      const lodestar = await addMinion(session, p1, 'lodestar', 'base', 0);
+      await addMinion(session, p1, filler.id, 'base', 1);
+      const { length } = session.player1.boardSide.leftBattlefield.spaces;
+      for (let i = 1; i < length; i++) await addMinion(session, p1, filler.id, LEFT, i);
+
+      await moveMinion(session, lodestar, LEFT, 0);
 
       expect(lodestar.location).toBe(LEFT);
-      expect(ally.location).toBe(LEFT);
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+    });
+
+    it('lets the AI evaluate its move with another Lodestar on the board', async () => {
+      const session = await start();
+      const lodestar = await addMinion(session, p1, 'lodestar', 'base', 0);
+      await addMinion(session, p1, 'lodestar', 'base', 1);
+
+      const value = lodestar.blueprint.aiHints.shouldMove(
+        session.game,
+        lodestar,
+        session.getBoardSpace(p1, LEFT, 0)
+      );
+
+      expect(Number.isFinite(value)).toBe(true);
     });
   });
 
