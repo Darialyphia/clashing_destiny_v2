@@ -49,7 +49,7 @@ export const ion: MinionBlueprint = {
   factionId: FACTION_IDS.NEUTRAL,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
+  atk: 1,
   maxHp: 1,
   commandment: 1,
   canPlay: () => true,

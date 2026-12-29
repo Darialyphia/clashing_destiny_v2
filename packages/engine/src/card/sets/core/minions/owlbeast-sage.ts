@@ -13,9 +13,10 @@ import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt, formatStatsBuff, noTargets } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 
 const CONFIG = {
-  BUFF: { cmd: 1, atk: 0, hp: 1 }
+  BUFF: { cmd: 1, atk: 0, hp: 0 }
 };
 
 const isEmpowered = (card: MinionCard) => card.modifiers.has(EmpoweredModifier);
@@ -64,7 +65,7 @@ export const owlbeastSage: MinionBlueprint = {
     {
       id: 'owlbeast-sage-ability',
       label: 'Share Wisdom',
-      description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)}.`,
+      description: `<rt-keyword>Disempower</rt-keyword> me to give my allies at the same location as me ${formatStatsBuff(CONFIG.BUFF)} this turn.`,
       manaCost: 2,
       shouldExhaust: true,
       canUse: (_game, card) => isEmpowered(card) && getAlliesHere(card).length > 0,
@@ -75,7 +76,8 @@ export const owlbeastSage: MinionBlueprint = {
           await ally.modifiers.add(
             new SimpleStatsBuffModifier<MinionCard>('owlbeast-sage-buff', game, card, {
               ...CONFIG.BUFF,
-              name: 'Owlbeast Sage'
+              name: 'Owlbeast Sage',
+              mixins: [new UntilEndOfTurnModifierMixin(game)]
             })
           );
         }
