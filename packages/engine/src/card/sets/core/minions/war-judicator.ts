@@ -22,7 +22,7 @@ export const warJudicator: MinionBlueprint = {
   id: 'war-judicator',
   name: 'War Judicator',
   description: dedent /*html*/ `
-  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: <rt-timing>End of Turn</rt-timing> <rt-keyword>Reserve</rt-keyword> a card.
+  <rt-keyword>Zeal ${CONFIG.ZEAL}</rt-keyword>: <rt-timing>End of Turn</rt-timing>: <rt-keyword>Reserve</rt-keyword> a card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

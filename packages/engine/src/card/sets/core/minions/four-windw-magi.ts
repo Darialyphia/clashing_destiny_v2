@@ -8,9 +8,11 @@ import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.m
 import { MinionCard } from '../../../entities/minion.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { CardEffectTriggeredEvent } from '../../../card.events';
+import { askMandatoryYesNoQuestion } from '../../../card-actions-utils';
 import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
+  MANA_COST: 1,
   INFLUENCE_STOLEN: 1
 };
 
@@ -18,7 +20,7 @@ export const fourWindsMagi: MinionBlueprint = {
   id: 'four-winds-magi',
   name: 'Four Winds Magi',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> When you play a spell, steal ${CONFIG.INFLUENCE_STOLEN} Influence here.
+  <rt-location locations="battlefield"></rt-location> When you play a spell, you may pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to steal ${CONFIG.INFLUENCE_STOLEN} Influence here.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -32,7 +34,7 @@ export const fourWindsMagi: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 3,
   exp: 1,
@@ -40,7 +42,7 @@ export const fourWindsMagi: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 5,
+  maxHp: 4,
   commandment: 1,
   canPlay: () => true,
   abilities: [],
@@ -51,9 +53,23 @@ export const fourWindsMagi: MinionBlueprint = {
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.CARD_AFTER_PLAY,
             filter(event) {
-              return isSpell(event.data.card) && event.data.card.isAlly(card);
+              return (
+                isSpell(event.data.card) &&
+                event.data.card.isAlly(card) &&
+                card.player.canSpendMana(CONFIG.MANA_COST)
+              );
             },
             async handler() {
+              const shouldPay = await askMandatoryYesNoQuestion({
+                game,
+                card,
+                questionId: 'four-winds-magi-steal',
+                aiChoice: 'yes',
+                label: `Pay <rt-mana>${CONFIG.MANA_COST}</rt-mana> to steal ${CONFIG.INFLUENCE_STOLEN} Influence ?`
+              });
+              if (!shouldPay) return;
+
+              await card.player.spendMana(CONFIG.MANA_COST);
               await game.emit(
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
                 new CardEffectTriggeredEvent({
