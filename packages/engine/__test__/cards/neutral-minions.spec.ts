@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { predict } from '../../src/card/card-actions-utils';
+import type { CardBlueprint } from '../../src/card/card-blueprint';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { AnyCard } from '../../src/card/entities/card.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
@@ -7,6 +8,7 @@ import type { SecretCard } from '../../src/card/entities/secret.entity';
 import type { SpellCard } from '../../src/card/entities/spell.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
 import { EmpoweredModifier } from '../../src/modifier/modifiers/empowered.modifier';
+import { FleetingModifier } from '../../src/modifier/modifiers/fleeting.modifier';
 import { OnEnterModifier } from '../../src/modifier/modifiers/on-enter.modifier';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
@@ -45,9 +47,12 @@ describe('Neutral minions', () => {
     for (const session of sessions.splice(0)) session.shutdown();
   });
 
-  const start = async ({ player1Deck }: { player1Deck?: DeckCard[] } = {}) => {
+  const start = async ({
+    player1Deck,
+    blueprints = []
+  }: { player1Deck?: DeckCard[]; blueprints?: CardBlueprint[] } = {}) => {
     const session = await TestSession.builder()
-      .withBlueprints(filler, onEnterMinion, fragile, testSecret)
+      .withBlueprints(filler, onEnterMinion, fragile, testSecret, ...blueprints)
       .withConfig({ SHOULD_PAY_MANA: false })
       .withPlayer1Deck(player1Deck ?? deckOf(filler.id, 10))
       .withPlayer2Deck(deckOf(filler.id, 10))
@@ -1239,6 +1244,25 @@ describe('Neutral minions', () => {
   });
 
   describe('Astral Crusader', () => {
+    const seen = ['test-seen-a', 'test-seen-b', 'test-seen-c'].map(id =>
+      makeTestMinion({ id, manaSupply: 2 })
+    );
+
+    // a deck of 3 different cards: predicting shows all of them
+    const setup = async (zone: 'base' | typeof LEFT = 'base') => {
+      const session = await start({ blueprints: seen });
+      const { cardManager } = session.player1;
+      for (const card of [...cardManager.mainDeck.cards]) await card.sendToDiscardPile();
+      for (const { id } of seen) {
+        const card = await session.addCardToHand(p1, id);
+        await card.sendToBottomOfDeck();
+      }
+      await addMinion(session, p1, 'astral-crusader', zone, 0);
+      const copies = () =>
+        cardManager.hand.filter(card => seen.some(({ id }) => id === card.blueprintId));
+      return { session, cardManager, copies };
+    };
+
     const predictWith = async (session: TestSession, card: AnyCard) => {
       const predicting = predict(session.game, card);
       await waitForInteraction(session);
@@ -1246,49 +1270,81 @@ describe('Neutral minions', () => {
       await predicting;
     };
 
-    const getText = (card: MinionCard) =>
-      card.blueprint.dynamicDescription!(card.game, card);
+    it.each(['base', LEFT] as const)(
+      'adds Fleeting copies of the cards not picked (%s)',
+      async zone => {
+        const { session, cardManager, copies } = await setup(zone);
+        const ally = await addMinion(session, p1, filler.id, 'base', 1);
 
-    it('costs 1 less for each time its player predicted this turn, and says so', async () => {
-      const session = await start();
-      const ally = await addMinion(session, p1, filler.id, 'base', 0);
-      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
-      const crusader = await session.addCardToHand<MinionCard>(p1, 'astral-crusader');
-      expect(crusader.manaCost).toBe(8);
-      expect(getText(crusader)).toContain('(0 so far)');
+        await predictWith(session, ally);
 
-      await predictWith(session, ally);
-      await predictWith(session, ally);
-      await predictWith(session, enemy);
+        const deck = cardManager.mainDeck.cards.map(card => card.blueprintId);
+        expect(deck).toHaveLength(3);
+        const [picked] = cardManager.mainDeck.peek(1);
+        expect(
+          copies()
+            .map(card => card.blueprintId)
+            .sort()
+        ).toEqual(deck.filter(id => id !== picked.blueprintId).sort());
+        expect(copies().every(card => card.modifiers.has(FleetingModifier))).toBe(true);
+      }
+    );
 
-      expect(crusader.manaCost).toBe(6);
-      expect(getText(crusader)).toContain('(2 so far)');
+    it('loses the copies at the end of the turn', async () => {
+      const { session, copies } = await setup();
+      await predictWith(session, session.player1.minions[0]);
+      const added = copies();
+      expect(added).toHaveLength(2);
+
+      await passToNextTurn(session);
+
+      expect(copies().some(card => added.includes(card))).toBe(false);
     });
 
-    it('is back to its full cost next turn, even after predicting at the end of the turn', async () => {
-      const session = await start();
-      const ally = await addMinion(session, p1, filler.id, 'base', 0);
+    it('ignores the predictions of the opponent', async () => {
+      const { session, cardManager } = await setup();
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+      const handSizes = () => [
+        cardManager.hand.length,
+        session.getCardsInHand(p2).length
+      ];
+      const before = handSizes();
+
+      await predictWith(session, enemy);
+
+      expect(handSizes()).toEqual(before);
+    });
+
+    it('only adds the copies the hand has room for', async () => {
+      const { session, cardManager, copies } = await setup();
+      while (cardManager.getRoomInHand() > 1) await session.addCardToHand(p1, filler.id);
+
+      await predictWith(session, session.player1.minions[0]);
+
+      expect(copies()).toHaveLength(1);
+      expect(cardManager.isHandFull).toBe(true);
+    });
+
+    it('adds nothing for a Predict made at the end of the turn', async () => {
+      const { session } = await setup();
       await addMinion(session, p1, 'fate-watcher', LEFT, 0);
-      const crusader = await session.addCardToHand<MinionCard>(p1, 'astral-crusader');
-      await predictWith(session, ally);
-      expect(crusader.manaCost).toBe(7);
+      const generateCard = vi.spyOn(session.player1, 'generateCard');
 
       await passToNextTurn(session, async () => {
         await waitForInteraction(session);
         await session.chooseCards(p1, [0]);
       });
 
-      expect(crusader.manaCost).toBe(8);
+      expect(generateCard).not.toHaveBeenCalled();
     });
 
-    it('has Flanking and Double Attack', async () => {
+    it('has Double Attack', async () => {
       const session = await start();
       const crusader = await addMinion(session, p1, 'astral-crusader', LEFT, 0);
       const enemy = await addMinion(session, p2, 'astral-crusader', LEFT, 0);
 
-      expect(crusader.canMoveTo(session.getBoardSpace(p1, RIGHT, 0))).toBe(true);
       await attack(session, crusader, enemy);
-      expect(enemy.remainingHp).toBe(4);
+      expect(enemy.remainingHp).toBe(3);
       expect(crusader.isExhausted).toBe(false);
     });
   });

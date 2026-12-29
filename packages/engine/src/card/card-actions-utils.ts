@@ -125,28 +125,15 @@ export const predict = async (game: Game, card: AnyCard) => {
 
   await game.emit(
     GAME_EVENTS.PLAYER_AFTER_PREDICT,
-    new PlayerPredictEvent({ player: card.player, source: card, seenCards: choices })
+    new PlayerPredictEvent({
+      player: card.player,
+      source: card,
+      seenCards: choices,
+      pickedCards: playerResult.cards
+    })
   );
 
   return { cancelled: false, cards: playerResult.cards };
-};
-
-/**
- * how many times a player predicted this turn, end of turn effects included:
- * the turn count has already gone up when they run, so the turn is looked up from its start instead
- */
-export const countPredictionsThisTurn = (game: Game, player: Player) => {
-  const events = player.eventTracker.getEventsSince(game.turnSystem.elapsedTurns - 1);
-  const turnStart = events.findLastIndex(
-    event => event.data.eventName === GAME_EVENTS.TURN_START
-  );
-  return events
-    .slice(turnStart + 1)
-    .filter(
-      event =>
-        event.data.eventName === GAME_EVENTS.PLAYER_AFTER_PREDICT &&
-        (event.data.event as PlayerPredictEvent).data.player.equals(player)
-    ).length;
 };
 
 export const discardFromHand = async (
