@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { FRIEND_MESSAGE_MAX_LENGTH } from '@game/api';
+import { FRIEND_MESSAGE_MAX_LENGTH, type EmoteId } from '@game/api';
+import { onClickOutside } from '@vueuse/core';
 import { useMe } from '@/auth/composables/useMe';
+import EmoteGrid from '@/emotes/EmoteGrid.vue';
+import EmoteImage from '@/emotes/EmoteImage.vue';
 import { useBodyClass } from '@/shared/composables/useBodyClass';
 import {
   useConversation,
   useMarkConversationAsRead,
+  useSendFriendEmote,
   useSendFriendMessage
 } from '@/friend/composables/useFriends';
 import { useDrawers } from '../composables/useDrawers';
@@ -87,6 +91,18 @@ const send = async () => {
   const result = await sendMessage({ friendId: friend.id, text: text.value });
   if (result?.success) text.value = '';
 };
+
+// an emote goes on its own, whatever is being written
+const isPickerOpen = ref(false);
+onClickOutside(useTemplateRef<HTMLElement>('emotes'), () => {
+  isPickerOpen.value = false;
+});
+const { mutate: sendEmote, isLoading: isSendingEmote } = useSendFriendEmote();
+const pickEmote = (emoteId: EmoteId) => {
+  isPickerOpen.value = false;
+  playSound('sfx_ui_tab_in');
+  void sendEmote({ friendId: friend.id, emoteId });
+};
 </script>
 
 <template>
@@ -126,14 +142,36 @@ const send = async () => {
         class="px-cut"
         :class="{
           'is-mine': message.authorId === me?.id,
+          'is-emote': message.emoteId,
           'is-new': message.sentAt > lastKnownAt
         }"
       >
-        {{ message.text }}
+        <EmoteImage
+          v-if="message.emoteId"
+          :id="message.emoteId"
+          class="emote"
+        />
+        <template v-else>{{ message.text }}</template>
       </li>
     </ol>
 
     <form @submit.prevent="send">
+      <div ref="emotes" @keydown.esc.stop="isPickerOpen = false">
+        <button
+          type="button"
+          class="btn emotes"
+          aria-label="Emotes"
+          title="Emotes"
+          :aria-expanded="isPickerOpen"
+          @click="isPickerOpen = !isPickerOpen"
+        >
+          <span class="i-mdi-emoticon-happy-outline" />
+        </button>
+        <div v-if="isPickerOpen" class="picker">
+          <i class="px-frame px-cut" />
+          <EmoteGrid :disabled="isSendingEmote" @pick="pickEmote" />
+        </div>
+      </div>
       <textarea
         ref="input"
         v-model="text"
@@ -211,6 +249,15 @@ li {
     transform-origin: 100% 100%;
     background: color-mix(in srgb, var(--cyan-deep) 75%, var(--surface));
   }
+  &.is-emote {
+    padding: 0;
+    background: none;
+    clip-path: none;
+    .emote {
+      width: 6.4rem;
+      height: 6.4rem;
+    }
+  }
   &.empty {
     align-self: center;
     background: none;
@@ -224,11 +271,34 @@ li {
   }
 }
 form {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 0.6rem;
   padding: 0.8rem 1.4rem 1.4rem;
   font-size: 1.1rem;
+}
+.emotes {
+  width: 2.5em;
+  padding: 0;
+  font-size: 1.3em;
+  color: var(--soft);
+  background: none;
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--cyan);
+  }
+}
+.picker {
+  --emote: 5rem;
+  isolation: isolate;
+  position: absolute;
+  z-index: 1;
+  left: 1.4rem;
+  bottom: 100%;
+  padding: 1rem;
+  animation: say 0.3s var(--spring);
+  transform-origin: 0 100%;
 }
 textarea {
   field-sizing: content;

@@ -7,7 +7,7 @@ const schema = defaultInputSchema;
 export class InteractionTimeoutInput extends Input<typeof schema> {
   readonly name = 'interactionTimeout';
 
-  readonly allowedPhases = [GAME_PHASES.MAIN, GAME_PHASES.PLAY_CARD];
+  readonly allowedPhases = [GAME_PHASES.MAIN, GAME_PHASES.PLAY_CARD, GAME_PHASES.DRAW];
 
   protected payloadSchema = schema;
 

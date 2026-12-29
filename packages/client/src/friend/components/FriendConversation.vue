@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiButton from '@/ui/components/UiButton.vue';
 import UiIconButton from '@/ui/components/UiIconButton.vue';
+import EmoteImage from '@/emotes/EmoteImage.vue';
 import { useMe } from '@/auth/composables/useMe';
 import { FRIEND_MESSAGE_MAX_LENGTH, type Friends } from '@game/api';
 import {
@@ -114,7 +115,8 @@ const submit = async () => {
         class="message"
         :class="{ 'is-mine': message.authorId === me?.id }"
       >
-        {{ message.text }}
+        <EmoteImage v-if="message.emoteId" :id="message.emoteId" />
+        <template v-else>{{ message.text }}</template>
       </p>
     </div>
 

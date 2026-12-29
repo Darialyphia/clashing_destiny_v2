@@ -15,6 +15,7 @@ import type * as balance_hasBalanceChange from "../balance/hasBalanceChange.js";
 import type * as card_boosterPackPurchase from "../card/boosterPackPurchase.js";
 import type * as card_cardCopies from "../card/cardCopies.js";
 import type * as cards from "../cards.js";
+import type * as cosmetic_emotes from "../cosmetic/emotes.js";
 import type * as cosmetics from "../cosmetics.js";
 import type * as crons from "../crons.js";
 import type * as currency from "../currency.js";
@@ -65,6 +66,7 @@ import type * as utils_email from "../utils/email.js";
 import type * as utils_error from "../utils/error.js";
 import type * as utils_password from "../utils/password.js";
 import type * as utils_randomString from "../utils/randomString.js";
+import type * as utils_rateLimit from "../utils/rateLimit.js";
 import type * as utils_stripe from "../utils/stripe.js";
 import type * as utils_utcDay from "../utils/utcDay.js";
 
@@ -82,6 +84,7 @@ declare const fullApi: ApiFromModules<{
   "card/boosterPackPurchase": typeof card_boosterPackPurchase;
   "card/cardCopies": typeof card_cardCopies;
   cards: typeof cards;
+  "cosmetic/emotes": typeof cosmetic_emotes;
   cosmetics: typeof cosmetics;
   crons: typeof crons;
   currency: typeof currency;
@@ -132,6 +135,7 @@ declare const fullApi: ApiFromModules<{
   "utils/error": typeof utils_error;
   "utils/password": typeof utils_password;
   "utils/randomString": typeof utils_randomString;
+  "utils/rateLimit": typeof utils_rateLimit;
   "utils/stripe": typeof utils_stripe;
   "utils/utcDay": typeof utils_utcDay;
 }>;

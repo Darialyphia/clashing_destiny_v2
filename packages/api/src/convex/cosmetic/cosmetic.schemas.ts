@@ -4,7 +4,8 @@ import { COSMETIC_KINDS } from './cosmetic.constants';
 
 export const COSMETIC_KIND_VALIDATOR = v.union(
   v.literal(COSMETIC_KINDS.FOIL_EFFECT),
-  v.literal(COSMETIC_KINDS.CARD_SKIN)
+  v.literal(COSMETIC_KINDS.CARD_SKIN),
+  v.literal(COSMETIC_KINDS.EMOTE)
 );
 
 export const cosmeticSchemas = {

@@ -14,7 +14,10 @@ export type GetConversationInput = {
 export type ConversationMessage = {
   id: Id<'friendMessages'>;
   authorId: UserId;
+  // empty when the message is an emote
   text: string;
+  // the emote may have been withdrawn since
+  emoteId?: string;
   sentAt: number;
   readAt?: number;
 };
@@ -49,6 +52,7 @@ export class GetConversationUseCase
         id: message._id,
         authorId: message.authorId,
         text: message.text,
+        emoteId: message.emoteId,
         sentAt: message._creationTime,
         readAt: message.readAt
       }))

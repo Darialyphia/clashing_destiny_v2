@@ -5,6 +5,7 @@ import type {
   PatchBasedSnapshotDiff
 } from '@game/engine/src/game/systems/game-snapshot.system';
 import { until } from '@vueuse/core';
+import type { SentEmote } from './useEmotes';
 import { io, type Socket } from 'socket.io-client';
 import type { ResyncPayload } from '@game/engine/src/client/client';
 import type { PlayerClockState } from './useGameSocket';
@@ -14,6 +15,7 @@ export type ServerToClientEvents = {
   gameSnapshot: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void;
   error: (message: string) => void;
   clockUpdate: (clocks: Record<UserId, PlayerClockState>) => void;
+  emote: (emote: SentEmote) => void;
 };
 
 export type ClientToServerEvents = {

@@ -9,6 +9,7 @@ import { useMe } from '@/auth/composables/useMe';
 import GameScene from './GameScene.vue';
 import GameSceneV2 from './GameSceneV2.vue';
 import GameSettingsButton from './GameSettingsButton.vue';
+import { provideEmotes } from '../composables/useEmotes';
 import { useAutoPass } from '../composables/useAutoPass';
 import { useInitiativeNotification } from '../composables/useInitiativeNotification';
 import GameOverScreen from './GameOverScreen.vue';
@@ -47,6 +48,16 @@ const { client, playerId } = provideGameClient({
 });
 useAutoPass({ client, playerId });
 useInitiativeNotification({ client, playerId });
+provideEmotes({
+  gameId: me.value!.currentGame!.id,
+  subscribe: cb => {
+    socket.value.on('emote', cb);
+  },
+  // one that can't be sent now would make no sense later
+  send: emoteId => {
+    socket.value.volatile.emit('emote', emoteId);
+  }
+});
 
 socket.value.on('gameInitialState', async state => {
   console.log('Received initial game state', state);

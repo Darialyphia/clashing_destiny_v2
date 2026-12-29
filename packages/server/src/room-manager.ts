@@ -27,13 +27,15 @@ export class RoomManager {
       try {
         const sessionId = socket.handshake.auth.sessionId;
         console.log('[IO] Authenticating socket', sessionId);
-        const user = await this.ctx.convexHttpClient.query(api.auth.me, {
-          sessionId
-        } as any);
+        const [user, cosmetics] = await Promise.all([
+          this.ctx.convexHttpClient.query(api.auth.me, { sessionId } as any),
+          this.ctx.convexHttpClient.query(api.cosmetics.mine, { sessionId } as any)
+        ]);
         if (!user) return next(new Error('Unauthorized'));
 
         socket.data.user = user;
         socket.data.sessionId = sessionId;
+        socket.data.cosmetics = cosmetics;
         next();
       } catch (err) {
         console.error(err);

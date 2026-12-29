@@ -1,6 +1,6 @@
 import { useAuth } from '@/auth/composables/useAuth';
 import { useMe } from '@/auth/composables/useMe';
-import { type GameId, type UserId } from '@game/api';
+import type { EmoteId, GameId, UserId } from '@game/api';
 import type {
   GameStateSnapshot,
   PatchBasedSnapshotDiff
@@ -8,6 +8,7 @@ import type {
 import type { SerializedInput } from '@game/engine/src/input/input-system';
 import type { ResyncPayload } from '@game/engine/src/client/client';
 import { until } from '@vueuse/core';
+import type { SentEmote } from './useEmotes';
 import { io, type Socket } from 'socket.io-client';
 
 export type PlayerClockState = {
@@ -22,11 +23,13 @@ export type ServerToClientEvents = {
   gameSnapshot: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void;
   error: (message: string) => void;
   clockUpdate: (clocks: Record<UserId, PlayerClockState>) => void;
+  emote: (emote: SentEmote) => void;
 };
 
 export type ClientToServerEvents = {
   join: (data: { gameId: string; type: 'spectator' | 'player' }) => void;
   gameInput: (input: SerializedInput) => void;
+  emote: (emoteId: EmoteId) => void;
   gameResync: (ack: (data: ResyncPayload) => void) => void;
 };
 

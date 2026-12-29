@@ -202,13 +202,20 @@ onKeyStroke('ArrowRight', stepWithKey(1));
       </div>
     </Transition>
 
-    <button class="mode" :disabled="!!waiting || !!lobby" @click="toggleModes">
+    <button
+      class="mode px-cut"
+      :disabled="!!waiting || !!lobby"
+      @click="toggleModes"
+    >
       <template v-if="waiting">{{ waiting.label }}</template>
       <template v-else-if="lobby">You’re in “{{ lobby.name }}”</template>
       <template v-else-if="isChoosingMode">Back</template>
       <template v-else>
         {{ look.name }}
-        <span class="change">Change</span>
+        <span class="change">
+          Change mode
+          <span class="i-mdi-chevron-right" />
+        </span>
       </template>
     </button>
 
@@ -369,22 +376,43 @@ onKeyStroke('ArrowRight', stepWithKey(1));
   }
 }
 .mode {
-  justify-self: center;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 1.2rem 0.75rem;
-  font-size: 1.2rem;
+  justify-content: center;
+  height: 3.1rem;
+  margin-bottom: 0.5rem;
+  padding-inline: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   text-shadow: 0 0.12rem 0.4rem var(--ink);
   .change {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: auto;
     color: var(--cyan);
-    font-weight: 400;
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+    > span {
+      font-size: 1.6rem;
+      transition: translate 0.4s var(--spring);
+    }
   }
-  &:not(:disabled):hover .change {
-    color: white;
+  /* the corners are cut: an outline around the button would be too */
+  &:focus-visible {
+    outline-offset: -0.4rem;
+  }
+  /* only a line of text while there is nothing to change */
+  &:not(:disabled) {
+    background: var(--raised);
+    transition: background-color 0.2s;
+    &:hover {
+      background: color-mix(in srgb, var(--raised), white 14%);
+      .change {
+        color: white;
+        > span {
+          translate: 0.25rem;
+        }
+      }
+    }
   }
 }
 

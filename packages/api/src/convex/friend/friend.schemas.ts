@@ -27,10 +27,22 @@ export const friendSchemas = {
     user1Id: v.id('users'),
     user2Id: v.id('users'),
     authorId: v.id('users'),
+    // empty when the message is an emote
     text: v.string(),
+    // not a union of the known ids: an emote can be withdrawn after it was sent
+    emoteId: v.optional(v.string()),
     readAt: v.optional(v.number())
   })
     .index('by_conversation', ['user1Id', 'user2Id'])
     // with by_conversation, finds every conversation of a user, ie. to erase their account
-    .index('by_user2', ['user2Id'])
+    .index('by_user2', ['user2Id']),
+
+  // one-way: each player has their own block list, and the blocked player is never told
+  playerBlocks: defineTable({
+    blockerId: v.id('users'),
+    blockedId: v.id('users')
+  })
+    .index('by_blocker_id', ['blockerId', 'blockedId'])
+    // finds the blocks against a user, ie. to erase their account
+    .index('by_blocked_id', ['blockedId'])
 };

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { assets } from '@/assets';
 import type { BattlePlayer } from './battle';
+import EmoteBubble from './EmoteBubble.vue';
+import EmoteButton from './EmoteButton.vue';
 import type { BoardSkin } from './looks';
 import { useBattleStage } from './useBattleStage';
 import { usePanels, type PileId } from './usePanels';
@@ -68,6 +70,7 @@ const counts = computed<Count[]>(() => [
       <Transition name="passed">
         <b v-if="hasPassed" class="outlined passed" role="status">Passed</b>
       </Transition>
+      <EmoteBubble :player="player" />
     </div>
     <p class="name outlined">{{ player.name }}</p>
     <ul class="counts">
@@ -91,6 +94,7 @@ const counts = computed<Count[]>(() => [
       :aria-label="`The discarded and banished cards of ${player.name}`"
       @click="openPile(player.side, 'discardPile')"
     />
+    <EmoteButton v-if="player.side === 'mine'" class="emotes" />
   </section>
 </template>
 
@@ -140,6 +144,11 @@ const counts = computed<Count[]>(() => [
 }
 .passed-leave-to {
   opacity: 0;
+}
+.emotes {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + var(--u) * 10);
 }
 .opener {
   position: absolute;

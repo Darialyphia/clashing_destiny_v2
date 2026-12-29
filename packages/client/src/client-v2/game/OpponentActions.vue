@@ -2,6 +2,7 @@
 import type { GameInfos } from '@game/api';
 import {
   useAcceptFriendRequest,
+  useBlockedPlayers,
   useFriends,
   usePendingFriendRequests,
   useSendFriendRequest
@@ -12,8 +13,14 @@ const { user } = defineProps<{ user: GameInfos['players'][number]['user'] }>();
 
 const { data: friends } = useFriends();
 const { data: requests } = usePendingFriendRequests();
+const { data: blockedPlayers } = useBlockedPlayers();
 const isStranger = computed(
-  () => !!friends.value && !friends.value.some(({ id }) => id === user.id)
+  () =>
+    !!friends.value &&
+    !!blockedPlayers.value &&
+    ![...friends.value, ...blockedPlayers.value].some(
+      ({ id }) => id === user.id
+    )
 );
 const request = computed(() =>
   requests.value?.find(({ sender }) => sender.id === user.id)

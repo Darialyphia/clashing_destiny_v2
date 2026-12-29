@@ -30,6 +30,13 @@ import {
   FriendMessageReadRepository,
   FriendMessageRepository
 } from './repositories/friendMessage.repository';
+import {
+  PlayerBlockReadRepository,
+  PlayerBlockRepository
+} from './repositories/playerBlock.repository';
+import { BlockPlayerUseCase } from './usecases/blockPlayer.usecase';
+import { UnblockPlayerUseCase } from './usecases/unblockPlayer.usecase';
+import { GetBlockedPlayersUseCase } from './usecases/getBlockedPlayers.usecase';
 import { PlayerAvailabilityService } from './services/playerAvailability.service';
 import { FriendSubscribers } from './friend.subscribers';
 import type { DependenciesMap } from '../shared/container';
@@ -57,6 +64,12 @@ export const queryDependencies = {
   },
   [GetConversationUseCase.INJECTION_KEY]: {
     resolver: asClass(GetConversationUseCase)
+  },
+  [PlayerBlockReadRepository.INJECTION_KEY]: {
+    resolver: asClass(PlayerBlockReadRepository)
+  },
+  [GetBlockedPlayersUseCase.INJECTION_KEY]: {
+    resolver: asClass(GetBlockedPlayersUseCase)
   }
 } as const satisfies DependenciesMap;
 
@@ -119,5 +132,14 @@ export const mutationDependencies = {
   },
   [MarkConversationAsReadUseCase.INJECTION_KEY]: {
     resolver: asClass(MarkConversationAsReadUseCase)
+  },
+  [PlayerBlockRepository.INJECTION_KEY]: {
+    resolver: asClass(PlayerBlockRepository)
+  },
+  [BlockPlayerUseCase.INJECTION_KEY]: {
+    resolver: asClass(BlockPlayerUseCase)
+  },
+  [UnblockPlayerUseCase.INJECTION_KEY]: {
+    resolver: asClass(UnblockPlayerUseCase)
   }
 } as const satisfies DependenciesMap;

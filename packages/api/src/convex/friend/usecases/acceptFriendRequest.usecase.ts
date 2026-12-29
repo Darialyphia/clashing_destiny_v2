@@ -5,6 +5,7 @@ import { AppError } from '../../utils/error';
 import type { FriendRequestId } from '../entities/friendRequest.entity';
 import type { FriendRequestMapper } from '../mappers/friendRequest.mapper';
 import type { FriendRequestRepository } from '../repositories/friendRequest.repository';
+import type { PlayerBlockRepository } from '../repositories/playerBlock.repository';
 
 export type AcceptFriendRequestInput = {
   friendRequestId: FriendRequestId;
@@ -23,6 +24,7 @@ export class AcceptFriendRequestUseCase
     private ctx: {
       friendRequestRepo: FriendRequestRepository;
       friendRequestMapper: FriendRequestMapper;
+      playerBlockRepo: PlayerBlockRepository;
       session: AuthSession | null;
     }
   ) {}
@@ -37,6 +39,13 @@ export class AcceptFriendRequestUseCase
 
     if (!friendRequest.canAccept(session.userId)) {
       throw new AppError('You are not authorized to accept this friend request');
+    }
+
+    // the request is hidden from them, but may still be on screen in another tab
+    if (
+      await this.ctx.playerBlockRepo.hasBlocked(session.userId, friendRequest.senderId)
+    ) {
+      throw new AppError('You have blocked this player. Unblock them first');
     }
 
     friendRequest.accept();

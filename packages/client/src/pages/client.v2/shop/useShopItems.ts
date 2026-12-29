@@ -4,6 +4,7 @@ import {
   CURRENCY_TYPES,
   premiumReferencePack,
   SHOP_CATEGORIES,
+  type EmoteId,
   type PremiumPack,
   type ShopCategory
 } from '@game/api';
@@ -48,7 +49,8 @@ export type ShopItem = {
 const LABELS: Partial<Record<ShopCategory['id'], string>> = {
   [SHOP_CATEGORIES.BOOSTER_PACKS.id]: 'Packs',
   [SHOP_CATEGORIES.CARD_SKINS.id]: 'Card skins',
-  [SHOP_CATEGORIES.FOIL_EFFECTS.id]: 'Foil effects'
+  [SHOP_CATEGORIES.FOIL_EFFECTS.id]: 'Foil effects',
+  [SHOP_CATEGORIES.EMOTES.id]: 'Emotes'
 };
 // the catalogue has no text for them yet
 const SKIN_TEXTS: Partial<Record<CardSkinId, string>> = {
@@ -69,6 +71,7 @@ const toItem = (offer: CatalogOffer, saving?: number): ShopItem => {
   let shards = 0;
   let cardSkinId: CardSkinId | undefined;
   let foilEffectId: FoilEffectId | undefined;
+  let emoteId: EmoteId | undefined;
   for (const reward of offer.contents) {
     if (reward.type === 'boosterPack') {
       const { packSize } = BOOSTER_PACKS_CATALOG[reward.packType];
@@ -80,6 +83,8 @@ const toItem = (offer: CatalogOffer, saving?: number): ShopItem => {
       }
     } else if (reward.kind === COSMETIC_KINDS.CARD_SKIN) {
       cardSkinId = reward.itemId;
+    } else if (reward.kind === COSMETIC_KINDS.EMOTE) {
+      emoteId = reward.itemId;
     } else foilEffectId = reward.itemId;
   }
 
@@ -102,6 +107,7 @@ const toItem = (offer: CatalogOffer, saving?: number): ShopItem => {
     description,
     image:
       packArt?.path ??
+      (emoteId && assets[`emotes/${emoteId}`]?.path) ??
       (offer.icon ? (assets[`shop/${offer.icon}`]?.path ?? null) : null),
     ribbon:
       (isFree && 'Free') ||

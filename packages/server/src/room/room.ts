@@ -11,6 +11,7 @@ import type { GameOverReason } from '@game/engine/src/game/game.enums';
 import { consoleLogger } from '@game/engine/src/utils/logger';
 import type { ClockState } from './clock-manager';
 import { TurnTimers } from './turn-timers';
+import { EmoteRelay } from './emote-relay';
 import { SocketDisposables } from './socket-disposables';
 import { RoomMembership, type RoomMember } from './room-membership';
 import { attachInputRelay, attachViewer, type SnapshotViewer } from './snapshot-stream';
@@ -57,6 +58,8 @@ export class Room {
 
   private membership: RoomMembership;
 
+  private emotes: EmoteRelay;
+
   private emitter = new TypedEventEmitter<RoomEventMap>('parallel');
 
   private engineInitPromise: Promise<void> | null = null;
@@ -85,6 +88,9 @@ export class Room {
       disabled: this.options.game.options.disableTurnTimers
     });
     this.membership = new RoomMembership(this.id, playerIds, this.disposables);
+    this.emotes = new EmoteRelay(emote => {
+      this.io.in(this.id).emit('emote', emote);
+    });
   }
 
   get disableTurnTimers() {
@@ -209,7 +215,8 @@ export class Room {
     if (member.type === 'player') {
       this.disposables.add(
         socket,
-        attachInputRelay(this.engine, this.turnTimers, socket, socket.data.user.id)
+        attachInputRelay(this.engine, this.turnTimers, socket, socket.data.user.id),
+        this.emotes.attach(socket)
       );
     }
   }

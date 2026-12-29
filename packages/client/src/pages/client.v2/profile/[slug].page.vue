@@ -10,11 +10,14 @@ import { useStage } from '@/client-v2/composables/useStage';
 import { FACTION_LOOKS } from '@/client-v2/faction-looks';
 import {
   useAcceptFriendRequest,
+  useBlockedPlayers,
+  useBlockPlayer,
   useDeclineFriendRequest,
   useFriends,
   usePendingFriendRequests,
   useRemoveFriend,
-  useSendFriendRequest
+  useSendFriendRequest,
+  useUnblockPlayer
 } from '@/friend/composables/useFriends';
 import { useProfile } from '@/profile/composables/useProfile';
 import ProfileGames from './ProfileGames.vue';
@@ -53,9 +56,14 @@ const friend = computed(() =>
 const request = computed(() =>
   requests.value?.find(({ sender }) => sender.id === profile.value?.id)
 );
+const { data: blockedPlayers } = useBlockedPlayers();
 const relation = computed(() => {
-  if (!profile.value || !me.value || !friends.value) return null;
+  if (!profile.value || !me.value) return null;
+  if (!friends.value || !blockedPlayers.value) return null;
   if (profile.value.id === me.value.id) return 'me';
+  if (blockedPlayers.value.some(({ id }) => id === profile.value?.id)) {
+    return 'blocked';
+  }
   if (friend.value) return 'friend';
   return request.value ? 'requesting' : 'stranger';
 });
@@ -71,13 +79,23 @@ const { mutate: accept, isLoading: isAccepting } = useAcceptFriendRequest();
 const { mutate: decline, isLoading: isDeclining } = useDeclineFriendRequest();
 const isAnswering = computed(() => isAccepting.value || isDeclining.value);
 
-const isAskingToRemove = ref(false);
+/** what the player is asked to confirm */
+const asking = ref<'remove' | 'block' | null>(null);
 const { mutate: removeFriend, isLoading: isRemoving } = useRemoveFriend();
 const remove = async () => {
   if (!(await removeFriend({ friendId: friend.value!.id }))) return;
-  isAskingToRemove.value = false;
+  asking.value = null;
   playSound('sfx_ui_particledissolve');
 };
+
+const { mutate: blockPlayer, isLoading: isBlocking } = useBlockPlayer();
+const block = async () => {
+  if (!(await blockPlayer({ userId: profile.value!.id }))) return;
+  asking.value = null;
+  isRequested.value = false;
+  playSound('sfx_ui_particledissolve');
+};
+const { mutate: unblockPlayer, isLoading: isUnblocking } = useUnblockPlayer();
 
 const router = useRouter();
 /** undefined when the client was opened on this page */
@@ -130,7 +148,36 @@ const previousPage = window.history.state?.back;
           data-in="left"
           style="--i: 1"
         >
-          <template v-if="friend && isAskingToRemove">
+          <template v-if="relation === 'blocked'">
+            <p>You blocked {{ profile.username }}.</p>
+            <button
+              class="btn px-cut"
+              :disabled="isUnblocking"
+              @click="unblockPlayer({ userId: profile.id })"
+            >
+              Unblock
+            </button>
+          </template>
+          <template v-else-if="asking === 'block'">
+            <p class="explanation">
+              Block {{ profile.username }}?
+              <small>
+                <template v-if="friend">
+                  They will be removed from your friends.
+                </template>
+                You won’t get their friend requests, and they won’t be told.
+              </small>
+            </p>
+            <button
+              class="btn is-danger px-cut"
+              :disabled="isBlocking"
+              @click="block"
+            >
+              Block
+            </button>
+            <button class="btn px-cut" @click="asking = null">Cancel</button>
+          </template>
+          <template v-else-if="friend && asking === 'remove'">
             <p>Remove {{ profile.username }} from your friends?</p>
             <button
               class="btn is-danger px-cut"
@@ -139,9 +186,7 @@ const previousPage = window.history.state?.back;
             >
               Remove
             </button>
-            <button class="btn px-cut" @click="isAskingToRemove = false">
-              Keep
-            </button>
+            <button class="btn px-cut" @click="asking = null">Keep</button>
           </template>
           <template v-else-if="friend">
             <ChallengeActions :friend="friend" />
@@ -149,7 +194,7 @@ const previousPage = window.history.state?.back;
               <span class="i-mdi-message-text" />
               Message
             </button>
-            <button class="btn px-cut" @click="isAskingToRemove = true">
+            <button class="btn px-cut" @click="asking = 'remove'">
               <span class="i-mdi-account-remove" />
               Remove friend
             </button>
@@ -178,6 +223,14 @@ const previousPage = window.history.state?.back;
           >
             <span class="i-mdi-account-plus" />
             {{ isRequested ? 'Friend request sent' : 'Add as a friend' }}
+          </button>
+          <button
+            v-if="relation !== 'blocked' && !asking"
+            class="btn px-cut"
+            @click="asking = 'block'"
+          >
+            <span class="i-mdi-cancel" />
+            Block
           </button>
         </div>
 
@@ -290,6 +343,16 @@ h1 {
     margin-right: 0.4rem;
     font-weight: 700;
     text-shadow: 0 0.12rem 0.5rem var(--ink);
+  }
+  .explanation {
+    flex-basis: 100%;
+  }
+  small {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--soft);
   }
 }
 

@@ -108,13 +108,17 @@ const add = async () => {
         <h3>Friend requests</h3>
         <ul>
           <li v-for="{ id, sender } in requests" :key="id">
-            <span class="who">
+            <RouterLink
+              class="who"
+              :title="`See ${sender.username}’s profile`"
+              :to="{ name: 'ClientV2Profile', params: { slug: sender.slug } }"
+            >
               <img :src="avatarOf(sender.username)" alt="" />
               <span>
                 <strong>{{ sender.username }}</strong>
                 <small>Wants to be friends</small>
               </span>
-            </span>
+            </RouterLink>
             <button
               class="btn is-main px-cut"
               @click="accept({ friendRequestId: id })"

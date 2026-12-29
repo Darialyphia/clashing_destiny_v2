@@ -82,6 +82,13 @@ const onInitiativeNotificationChange = async (isEnabled?: boolean) => {
           />
           <span>Notify me when I get the initiative in the background</span>
         </label>
+        <label class="toggle">
+          <UiSwitch
+            v-model="settings.gameplay.showEmotes"
+            @update:model-value="save"
+          />
+          <span>Show the emotes of other players</span>
+        </label>
         <p v-if="notificationError" class="notification-error">
           {{ notificationError }}
         </p>

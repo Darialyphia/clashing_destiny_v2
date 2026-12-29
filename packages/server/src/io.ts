@@ -9,10 +9,13 @@ import type { SerializedInput } from '@game/engine/src/input/input-system';
 import type { SerializedStarEvent } from '@game/engine/src/game/game.events';
 import type { HttpServer } from './http';
 import type { ClockState } from './room/clock-manager';
+import type { EmoteId, OwnedCosmetic } from '@game/api';
 
 type SocketData = {
   user: any;
   sessionId: string;
+  // those the player had when they connected
+  cosmetics: OwnedCosmetic[];
 };
 
 type FullGameState = {
@@ -26,13 +29,20 @@ export type EmittedEvents = {
   gameInitialState: (data: FullGameState) => void;
   gameSnapshot: (snapshot: GameStateSnapshot<PatchBasedSnapshotDiff>) => void;
   clockUpdate: (clocks: ClockState) => void;
+  emote: (data: { playerId: string; emoteId: EmoteId }) => void;
   error: (message: string) => void;
 };
 
 export type ReceivedEvents = {
   // playerId: for spectators, the player whose side they want to watch
-  join: (data: { gameId: string; type: 'spectator' | 'player'; playerId?: string }) => void;
+  join: (data: {
+    gameId: string;
+    type: 'spectator' | 'player';
+    playerId?: string;
+  }) => void;
   gameInput: (input: SerializedInput) => void;
+  // to everyone in the room, only from its players. Not a part of the game: it isn't in its history
+  emote: (emoteId: string) => void;
   // the client lost track of the game state and needs the full current state
   gameResync: (ack: (data: FullGameState) => void) => void;
 };

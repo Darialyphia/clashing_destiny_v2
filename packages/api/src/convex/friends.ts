@@ -1,6 +1,9 @@
 import { v } from 'convex/values';
 import { paginationOptsValidator } from 'convex/server';
 import { RemoveFriendUseCase } from './friend/usecases/removeFriend.usecase';
+import { BlockPlayerUseCase } from './friend/usecases/blockPlayer.usecase';
+import { UnblockPlayerUseCase } from './friend/usecases/unblockPlayer.usecase';
+import { GetBlockedPlayersUseCase } from './friend/usecases/getBlockedPlayers.usecase';
 import { AcknowledgeDeclinedChallengeUseCase } from './friend/usecases/acknowledgeDeclinedChallenge.usecase';
 import { GetFriendlyChallengesUseCase } from './friend/usecases/getFriendlyChallenges.usecase';
 import { SendFriendMessageUseCase } from './friend/usecases/sendFriendMessage.usecase';
@@ -173,6 +176,39 @@ export const removeFriend = mutationWithContainer({
   }
 });
 
+export const blockedPlayers = queryWithContainer({
+  args: {},
+  handler: async ctx => {
+    const usecase = ctx.resolve<GetBlockedPlayersUseCase>(
+      GetBlockedPlayersUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute();
+  }
+});
+
+export const blockPlayer = mutationWithContainer({
+  args: {
+    userId: v.id('users')
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<BlockPlayerUseCase>(BlockPlayerUseCase.INJECTION_KEY);
+
+    return usecase.execute({ userId: args.userId });
+  }
+});
+
+export const unblockPlayer = mutationWithContainer({
+  args: {
+    userId: v.id('users')
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<UnblockPlayerUseCase>(UnblockPlayerUseCase.INJECTION_KEY);
+
+    return usecase.execute({ userId: args.userId });
+  }
+});
+
 export const challenges = queryWithContainer({
   args: {},
   handler: async ctx => {
@@ -225,6 +261,20 @@ export const sendMessage = mutationWithContainer({
     );
 
     return usecase.execute({ friendId: args.friendId, text: args.text });
+  }
+});
+
+export const sendEmote = mutationWithContainer({
+  args: {
+    friendId: v.id('users'),
+    emoteId: v.string()
+  },
+  handler: async (ctx, args) => {
+    const usecase = ctx.resolve<SendFriendMessageUseCase>(
+      SendFriendMessageUseCase.INJECTION_KEY
+    );
+
+    return usecase.execute({ friendId: args.friendId, emoteId: args.emoteId });
   }
 });
 

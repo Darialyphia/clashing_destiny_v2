@@ -9,6 +9,7 @@ import FancyButton from '@/ui/components/FancyButton.vue';
 import { useMe } from '@/auth/composables/useMe';
 import { useLeaveLobby } from '@/lobby/composables/useLobby';
 import type { GameInfos, SpectatorPerspective } from '@game/api';
+import { provideEmotes } from '../composables/useEmotes';
 import { useSpectatorSocket } from '../composables/useSpectatorSocket';
 import type { PlayerClockState } from '../composables/useGameSocket';
 import DoubleBattlefield from './MinionZone/DoubleBattlefield.vue';
@@ -46,6 +47,13 @@ const { client } = provideGameClient({
   gameType: 'online',
   playerId: perspective.playerId,
   isSpectator: true
+});
+
+provideEmotes({
+  gameId: game.id,
+  subscribe: cb => {
+    socket.value.on('emote', cb);
+  }
 });
 
 socket.value.on('gameInitialState', async state => {

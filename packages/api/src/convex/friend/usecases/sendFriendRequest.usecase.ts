@@ -7,6 +7,7 @@ import { AppError } from '../../utils/error';
 import { FRIEND_REQUEST_STATUS } from '../friend.constants';
 import type { FriendRequestMapper } from '../mappers/friendRequest.mapper';
 import type { FriendRequestRepository } from '../repositories/friendRequest.repository';
+import type { PlayerBlockRepository } from '../repositories/playerBlock.repository';
 
 export type SendFriendRequestInput = {
   receiverUsername: string;
@@ -25,6 +26,7 @@ export class SendFriendRequestUseCase
     private ctx: {
       friendRequestRepo: FriendRequestRepository;
       friendRequestMapper: FriendRequestMapper;
+      playerBlockRepo: PlayerBlockRepository;
       userRepo: UserRepository;
       session: AuthSession | null;
     }
@@ -41,6 +43,12 @@ export class SendFriendRequestUseCase
 
     if (session.userId === user.id) {
       throw new AppError("You can't send a friend request to yourself");
+    }
+
+    // when it's the other way around, the request is sent as usual so that the sender can't tell
+    // they are blocked: it's hidden from the receiver (see GetPendingRequestsUseCase)
+    if (await this.ctx.playerBlockRepo.hasBlocked(session.userId, user.id)) {
+      throw new AppError('You have blocked this player. Unblock them first');
     }
 
     const existingRequest = await this.ctx.friendRequestRepo.getBySenderAndReceiver(

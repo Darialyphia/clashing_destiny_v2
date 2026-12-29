@@ -14,7 +14,9 @@ export const getDefaultSettings = () => ({
     // passes for you when you have the initiative but nothing you could do with it
     autoPass: false,
     // notifies you when you get the initiative while the game's tab is in the background
-    initiativeNotification: false
+    initiativeNotification: false,
+    // the emotes of the other players during a game
+    showEmotes: true
   },
   appearance: {
     // the place behind the menus. null until the player picks one

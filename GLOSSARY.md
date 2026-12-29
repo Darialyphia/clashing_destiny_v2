@@ -100,6 +100,10 @@ _Avoid_: Buddy, contact, follower
 An invitation from one player to another to become Friends, addressed by username.
 _Avoid_: Friend invite
 
+**Block**:
+What a player does to another to have nothing more to do with them: it ends their friendship, and the blocked player's Friend Requests and Emotes never reach the blocker. It goes one way, lasts until the blocker lifts it, and the blocked player is never told.
+_Avoid_: Ban, ignore, mute
+
 **Friendly Challenge**:
 An invitation from one Friend (the challenger) to another (the challenged) to play an unranked game together.
 _Avoid_: Duel, invite, friendly match
@@ -107,6 +111,14 @@ _Avoid_: Duel, invite, friendly match
 **Conversation**:
 The history of messages between two players; it outlives their friendship, but only Friends can add to it.
 _Avoid_: Chat, thread, DM
+
+**Emote**:
+A small picture that says something: a player sends it to their opponent during an online game, where the Spectators see it too, or to a Friend as a message of its own in their Conversation. Some are free, the others have to be owned.
+_Avoid_: Emoji, sticker, reaction
+
+**Mute**:
+What a player does to stop seeing the Emotes of their opponent until the end of the game. The opponent is never told.
+_Avoid_: Block (it lasts, and covers more), silence
 
 **Lobby**:
 A room where up to two players pick decks and options before starting an unranked game, optionally watched by spectators; owned by the player who created it. Anyone who joins once the game is started is a Spectator.

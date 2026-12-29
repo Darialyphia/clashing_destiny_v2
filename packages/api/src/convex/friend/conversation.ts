@@ -1,6 +1,10 @@
 import type { Id } from '../_generated/dataModel';
+import type { RateLimit } from '../utils/rateLimit';
 
 export const FRIEND_MESSAGE_MAX_LENGTH = 500;
+
+// for each player in each conversation, emotes included
+export const FRIEND_MESSAGE_RATE_LIMIT: RateLimit = { count: 8, windowMs: 10_000 };
 
 export type ConversationKey = {
   user1Id: Id<'users'>;

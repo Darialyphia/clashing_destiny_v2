@@ -86,6 +86,20 @@ export const useRemoveFriend = () =>
     onError: useErrorToast('Could not remove friend')
   });
 
+// most recently blocked first
+export const useBlockedPlayers = () =>
+  useAuthedQuery(api.friends.blockedPlayers, {});
+
+export const useBlockPlayer = () =>
+  useAuthedMutation(api.friends.blockPlayer, {
+    onError: useErrorToast('Could not block player')
+  });
+
+export const useUnblockPlayer = () =>
+  useAuthedMutation(api.friends.unblockPlayer, {
+    onError: useErrorToast('Could not unblock player')
+  });
+
 export const useSendChallenge = () => {
   const { add } = useToast();
   return useAuthedMutation(api.friends.sendChallengeRequest, {
@@ -137,6 +151,11 @@ export const useConversation = (friendId: MaybeRefOrGetter<UserId>) => {
 export const useSendFriendMessage = () =>
   useAuthedMutation(api.friends.sendMessage, {
     onError: useErrorToast('Could not send message')
+  });
+
+export const useSendFriendEmote = () =>
+  useAuthedMutation(api.friends.sendEmote, {
+    onError: useErrorToast('Could not send emote')
   });
 
 export const useMarkConversationAsRead = () =>

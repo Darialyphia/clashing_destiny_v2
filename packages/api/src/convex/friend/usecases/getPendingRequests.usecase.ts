@@ -3,6 +3,7 @@ import type { AuthSession } from '../../auth/entities/session.entity';
 import type { UseCase } from '../../usecase';
 import type { Id } from '../../_generated/dataModel';
 import type { FriendRequestReadRepository } from '../repositories/friendRequest.repository';
+import type { PlayerBlockReadRepository } from '../repositories/playerBlock.repository';
 import type { UserReadRepository } from '../../users/repositories/user.repository';
 
 export type GetPendingRequestsOutput = {
@@ -11,6 +12,7 @@ export type GetPendingRequestsOutput = {
   sender: {
     id: Id<'users'>;
     username: string;
+    slug: string;
   };
 }[];
 
@@ -22,6 +24,7 @@ export class GetPendingRequestsUseCase
   constructor(
     private ctx: {
       friendRequestReadRepo: FriendRequestReadRepository;
+      playerBlockReadRepo: PlayerBlockReadRepository;
       userReadRepo: UserReadRepository;
       session: AuthSession | null;
     }
@@ -34,8 +37,14 @@ export class GetPendingRequestsUseCase
       session.userId
     );
 
+    const blocks = await this.ctx.playerBlockReadRepo.getByBlockerId(session.userId);
+    const blockedIds = new Set(blocks.map(block => block.blockedId));
+    const visibleRequests = pendingRequests.filter(
+      request => !blockedIds.has(request.senderId)
+    );
+
     const requestsWithSenderInfo = await Promise.all(
-      pendingRequests.map(async request => {
+      visibleRequests.map(async request => {
         const sender = await this.ctx.userReadRepo.getById(request.senderId);
 
         return {
@@ -43,7 +52,8 @@ export class GetPendingRequestsUseCase
           seen: request.seen,
           sender: {
             id: request.senderId,
-            username: sender!.username
+            username: sender!.username,
+            slug: sender!.slug
           }
         };
       })

@@ -58,6 +58,14 @@ export {
 export type { OpenBoosterPackOutput } from './convex/card/usecases/openBoosterPack.usecase';
 export type { RerollBoosterPackCardOutput } from './convex/card/usecases/rerollBoosterPackCard.usecase';
 export { COSMETIC_KINDS, type CosmeticKind } from './convex/cosmetic/cosmetic.constants';
+export {
+  canUseEmote,
+  EMOTE_IDS,
+  type EmoteId,
+  GAME_EMOTE_RATE_LIMIT
+} from './convex/cosmetic/emotes';
+export type { OwnedCosmetic } from './convex/cosmetic/cosmetic.constants';
+export { isOverRateLimit } from './convex/utils/rateLimit';
 export { SHOP_CATEGORIES, type ShopCategory } from './convex/shop/shop.constants';
 export { type ShopOffer } from './convex/shop/catalog';
 export type { GetCatalogByCategoryOutput } from './convex/shop/usecases/getCatalogByCategory.usecase';

@@ -11,6 +11,7 @@ import {
   areNotificationsSupported,
   requestNotificationPermission
 } from '@/utils/notifications';
+import BlockedPlayers from './BlockedPlayers.vue';
 import { useDrawers } from '../composables/useDrawers';
 import { useStage } from '../composables/useStage';
 import Drawer from './Drawer.vue';
@@ -53,8 +54,8 @@ const onNotificationToggle = async () => {
   onToggle();
 };
 
-// --- the account: one thing at a time takes the whole panel
-const step = ref<'settings' | 'password' | 'delete'>('settings');
+// --- one thing at a time takes the whole panel
+const step = ref<'settings' | 'blocked' | 'password' | 'delete'>('settings');
 const form = reactive({ current: '', next: '', confirmation: '' });
 const problem = ref<{ field: keyof typeof form; text: string } | null>(null);
 const {
@@ -179,6 +180,15 @@ const onPasswordSubmit = async () => {
             @change="onNotificationToggle"
           />
         </label>
+        <label class="toggle">
+          Show the emotes of other players
+          <input
+            v-model="settings.gameplay.showEmotes"
+            type="checkbox"
+            role="switch"
+            @change="onToggle"
+          />
+        </label>
         <p v-if="notificationProblem" class="problem" role="alert">
           {{ notificationProblem }}
         </p>
@@ -195,6 +205,9 @@ const onPasswordSubmit = async () => {
             @change="onToggle"
           />
         </label>
+        <button class="btn px-cut" @click="openStep('blocked')">
+          Blocked players
+        </button>
       </section>
 
       <section>
@@ -222,6 +235,14 @@ const onPasswordSubmit = async () => {
       </section>
 
       <button class="old-ui" @click="goToOldUi">Back to the old UI</button>
+    </div>
+
+    <div v-else-if="step === 'blocked'" class="content scroll">
+      <h2>Blocked players</h2>
+      <BlockedPlayers />
+      <footer>
+        <button class="btn px-cut" @click="openStep('settings')">Back</button>
+      </footer>
     </div>
 
     <form

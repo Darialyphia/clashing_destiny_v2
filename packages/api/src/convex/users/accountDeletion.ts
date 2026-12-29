@@ -24,6 +24,8 @@ export const ERASED_USER_ROWS: UserRowsLocator[] = [
   { table: 'friendlyChallenges', index: 'by_challenged_id', field: 'challengedId' },
   { table: 'friendMessages', index: 'by_conversation', field: 'user1Id' },
   { table: 'friendMessages', index: 'by_user2', field: 'user2Id' },
+  { table: 'playerBlocks', index: 'by_blocker_id', field: 'blockerId' },
+  { table: 'playerBlocks', index: 'by_blocked_id', field: 'blockedId' },
   { table: 'gifts', index: 'by_receiver_id', field: 'receiverId' },
   { table: 'wallets', index: 'by_user', field: 'userId' },
   { table: 'currencyTransactions', index: 'by_user', field: 'userId' },
