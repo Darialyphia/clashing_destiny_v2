@@ -275,7 +275,11 @@ watch(
           <StatChip
             stat="hp"
             :value="occupant.hp"
-            :base="Math.max(occupant.maxHp, occupant.baseMaxHp)"
+            :base="
+              occupant.hp > occupant.baseMaxHp
+                ? occupant.baseMaxHp
+                : Math.max(occupant.maxHp, occupant.baseMaxHp)
+            "
             :scale="scale * 1.15"
           />
           <span v-if="occupant.hasMovedThisTurn" class="moved">
