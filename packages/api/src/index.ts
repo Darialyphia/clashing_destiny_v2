@@ -94,3 +94,19 @@ export {
   FEATURE_FLAGS,
   type FeatureFlag
 } from './convex/featureFlag/featureFlag.constants';
+export {
+  CARD_DESIGN_NAME_MAX_LENGTH,
+  CARD_DESIGN_RARITIES,
+  CARD_DESIGN_RAW_TEXT_MAX_LENGTH,
+  CARD_DESIGN_STAT_MAX,
+  CARD_DESIGN_TEXT_MAX_LENGTH,
+  CONTEST_REWARDED_PLACES,
+  CONTEST_STATES,
+  CONTEST_VOTES_PER_PLAYER,
+  type ContestState
+} from './convex/contest/contest.constants';
+export type { CardDesign } from './convex/contest/contest.schemas';
+export { getCardDesignProblem } from './convex/contest/cardDesign';
+export { stripCardTags, toSafeCardText } from './convex/contest/cardText';
+export type { ContestSubmission } from './convex/contest/usecases/getContestSubmissions.usecase';
+export type { ContestResult } from './convex/contest/usecases/getContestStandings.usecase';

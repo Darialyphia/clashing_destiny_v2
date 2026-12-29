@@ -28,6 +28,7 @@ import * as emailProviders from '../email/email.providers';
 import * as presenceProviders from '../presence/presence.providers';
 import * as balanceProviders from '../balance/balance.providers';
 import * as featureFlagProviders from '../featureFlag/featureFlag.providers';
+import * as contestProviders from '../contest/contest.providers';
 
 export type Dependency<T> = { resolver: Resolver<T>; eager?: boolean };
 export type DependenciesMap = Record<string, Dependency<any>>;
@@ -74,7 +75,8 @@ const makeQueryDependencies = (ctx: QueryCtxWithSession) => {
     ...profileProviders.queryDependencies,
     ...presenceProviders.queryDependencies,
     ...balanceProviders.queryDependencies,
-    ...featureFlagProviders.queryDependencies
+    ...featureFlagProviders.queryDependencies,
+    ...contestProviders.queryDependencies
   } as const satisfies DependenciesMap;
 
   return deps;
@@ -115,7 +117,8 @@ const makeMutationDependencies = (ctx: MutationCtxWithSession) => {
     ...profileProviders.mutationDependencies,
     ...emailProviders.mutationDependencies,
     ...balanceProviders.mutationDependencies,
-    ...featureFlagProviders.mutationDependencies
+    ...featureFlagProviders.mutationDependencies,
+    ...contestProviders.mutationDependencies
   } as const satisfies DependenciesMap;
 
   return deps;

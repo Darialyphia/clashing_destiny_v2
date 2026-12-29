@@ -152,6 +152,20 @@ _Avoid_: Recording, VOD
 A game between two AIs, played in full before it is shown, then watched with the controls of a Replay. It is not kept, has no link, and does not count in anyone's Profile or Match History.
 _Avoid_: Simulation, bot game
 
+### Contests
+
+**Contest**:
+An event where players design a minion, then vote for the best ones; the winner's card is added to the game. It is submitting (players submit and change their card), then judging (they vote), then finished.
+_Avoid_: Tournament, competition
+
+**Submission**:
+The one card a player has in a Contest, seen by everyone as soon as it is submitted. It only shows what the card would be: it can't be played.
+_Avoid_: Entry, custom card
+
+**Contest Vote**:
+One of the 3 votes a player gives to 3 different Submissions, never their own; secret until the Contest is finished.
+_Avoid_: Like, rating
+
 ### Onboarding
 
 **Mission**:

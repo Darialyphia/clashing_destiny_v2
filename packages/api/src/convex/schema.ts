@@ -14,6 +14,7 @@ import { currencySchemas } from './currency/currency.schemas';
 import { tutorialSchemas } from './tutorial/tutorial.schemas';
 import { balanceSchemas } from './balance/balance.schemas';
 import { featureFlagSchemas } from './featureFlag/featureFlag.schemas';
+import { contestSchemas } from './contest/contest.schemas';
 
 export default defineSchema({
   ...authSchemas,
@@ -29,5 +30,6 @@ export default defineSchema({
   ...currencySchemas,
   ...tutorialSchemas,
   ...balanceSchemas,
-  ...featureFlagSchemas
+  ...featureFlagSchemas,
+  ...contestSchemas
 });

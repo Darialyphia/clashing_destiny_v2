@@ -61,6 +61,15 @@ const resizeDescription = () => {
 };
 
 useResizeObserver(descriptionBox, resizeDescription);
+// the box keeps its size when the text changes, and a shorter text can be larger again
+watch(
+  () => [description, ...(abilities ?? [])].join('\n'),
+  async () => {
+    descriptionFontSize.value = DESCRIPTION_MAX_TEXT_SIZE;
+    await nextTick();
+    resizeDescription();
+  }
+);
 </script>
 
 <template>

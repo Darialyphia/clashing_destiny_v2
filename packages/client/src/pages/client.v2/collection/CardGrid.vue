@@ -1,14 +1,13 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends { id: string }">
 import { useResizeObserver, useTimeout } from '@vueuse/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import type { PoolCard } from './card-pool';
 
 /** The cards, as many per row as fit. Only the rows near the screen exist. */
 const { cards, cardScale } = defineProps<{
-  cards: PoolCard[];
+  cards: T[];
   cardScale: number;
 }>();
-defineSlots<{ default(props: { card: PoolCard }): unknown }>();
+defineSlots<{ default(props: { card: T }): unknown }>();
 
 const scroller = useTemplateRef('scroller');
 const list = useTemplateRef('list');
@@ -96,7 +95,6 @@ const isDealt = useTimeout(1100);
   mask: linear-gradient(#0000, #000 1.6rem calc(100% - 5rem), #0000);
 }
 .grid {
-  --caption-height: 2.1rem;
   display: grid;
   box-sizing: border-box;
   /* as many columns as fit */
@@ -106,7 +104,7 @@ const isDealt = useTimeout(1100);
   );
   /* every row has the same height: where they are is computed from it */
   grid-auto-rows: calc(
-    var(--card-v3-height) * var(--pixel-scale) + var(--caption-height)
+    var(--card-v3-height) * var(--pixel-scale) + var(--caption-height, 2.1rem)
   );
   justify-items: center;
   align-content: start;

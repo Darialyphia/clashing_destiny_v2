@@ -31,6 +31,7 @@ const HOME: View = { zoom: 1, origin: '50% 70%', shade: 0 };
 const SEARCHING: View = { zoom: 1.16, origin: '50% 72%', shade: 0.15 };
 const VIEWS: Record<string, View> = {
   ClientV2Collection: { zoom: 1.75, origin: '42% 12%', shade: 0.8 },
+  ClientV2Contest: { zoom: 1.75, origin: '58% 12%', shade: 0.72 },
   ClientV2Shop: { zoom: 1.9, origin: '50% 55%', shade: 0.6 },
   // the foot of the tree, left of the opened gifts
   ClientV2Gifts: { zoom: 1.35, origin: '64% 107%', shade: 0.25 },

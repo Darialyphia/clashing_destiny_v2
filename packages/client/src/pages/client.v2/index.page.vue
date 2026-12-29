@@ -7,10 +7,8 @@ import { sortBy } from 'lodash-es';
 import { assets } from '@/assets';
 import { useAuthedQuery } from '@/auth/composables/useAuth';
 import { useRecentCardChanges } from '@/balance/composables/useRecentCardChanges';
-import BlueprintCard from '@/card/components/BlueprintCard.vue';
 import { useFeatureFlag } from '@/feature-flag/composables/useFeatureFlag';
 import { usePlay } from '@/client-v2/composables/usePlay';
-import { useStage } from '@/client-v2/composables/useStage';
 import { useInstall } from '@/shared/composables/useInstall';
 import { getMissionTitle } from '@/tutorial/onboarding/onboardingProgress';
 import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
@@ -18,7 +16,10 @@ import CardChanges from './home/CardChanges.vue';
 import CardQuiz from './home/CardQuiz.vue';
 import InstallInvite from './home/InstallInvite.vue';
 import MissingCardsButton from './home/MissingCardsButton.vue';
+import NewsCarousel from './home/NewsCarousel.vue';
+import NewsTile from './home/NewsTile.vue';
 import SceneSwitcher from './home/SceneSwitcher.vue';
+import { useContestNews } from './home/useContestNews';
 
 definePage({
   name: 'ClientV2Home',
@@ -27,7 +28,6 @@ definePage({
   }
 });
 
-const { scale } = useStage();
 const { isInviteVisible } = useInstall();
 
 // --- the quiz takes the place of the tiles in the queue, until it is closed
@@ -70,6 +70,17 @@ const news = computed(() => {
   };
 });
 
+// the contest comes first. Nothing until both are known: what is shown would change right away
+const contestNews = useContestNews();
+const newsSlides = computed(() => {
+  if (!news.value || contestNews.value === undefined) return [];
+  const slides = [{ id: 'cards', label: news.value.title }];
+  if (contestNews.value) {
+    slides.unshift({ id: 'contest', label: contestNews.value.title });
+  }
+  return slides;
+});
+
 const canGetMissingCards = useFeatureFlag('ALPHA_MISSING_CARDS_ACTION');
 
 // --- packs
@@ -105,27 +116,27 @@ const mission = computed(() => {
 
     <CardQuiz v-if="queue && !isQuizClosed" @close="isQuizClosed = true" />
     <template v-else>
-      <RouterLink
-        v-if="news"
-        class="tile news"
+      <NewsCarousel
+        v-if="news && newsSlides.length"
+        v-slot="{ slideId }"
+        class="news-place"
         data-in="left"
-        :to="{ name: 'ClientV2Collection', query: news.query }"
+        :slides="newsSlides"
       >
-        <i class="px-frame px-cut" />
-        <span
-          class="fan"
-          :class="`has-${news.cards.length}`"
-          :style="{ '--pixel-scale': 1.35 * scale }"
-        >
-          <span v-for="card in news.cards" :key="card.id" class="fan-card">
-            <BlueprintCard :blueprint="card" :is-tilt-enabled="false" />
-          </span>
-        </span>
-        <span class="text">
-          <strong>{{ news.title }}</strong>
-          <span>{{ news.text }}</span>
-        </span>
-      </RouterLink>
+        <NewsTile
+          v-if="slideId === 'contest' && contestNews"
+          class="tile"
+          v-bind="contestNews"
+        />
+        <NewsTile
+          v-else
+          class="tile"
+          :title="news.title"
+          :text="news.text"
+          :to="{ name: 'ClientV2Collection', query: news.query }"
+          :cards="news.cards"
+        />
+      </NewsCarousel>
 
       <RouterLink
         v-if="!arePacksLoading"
@@ -227,58 +238,12 @@ const mission = computed(() => {
   }
 }
 
-.news {
+.news-place {
+  position: absolute;
   left: 3rem;
   top: 15.5rem;
   width: 31rem;
   height: 20rem;
-  .text strong {
-    font-size: 2.7rem;
-  }
-}
-.fan {
-  position: absolute;
-  left: 50%;
-  bottom: 6.5rem;
-  width: 0;
-  height: 0;
-}
-/* the cards stick out of the panel, and spread when it is hovered */
-.fan-card {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  transform-origin: 50% 130%;
-  translate: -50%;
-  transition: transform 0.6s var(--spring);
-  pointer-events: none;
-  &:nth-child(1) {
-    transform: translate(-6.6rem, 0.8rem) rotate(-8deg);
-  }
-  &:nth-child(2) {
-    z-index: 1;
-    transform: translateY(-1rem);
-  }
-  &:nth-child(3) {
-    transform: translate(6.6rem, 0.8rem) rotate(8deg);
-  }
-  .news:hover &:nth-child(1) {
-    transform: translate(-8.4rem, -0.4rem) rotate(-13deg);
-  }
-  .news:hover &:nth-child(2) {
-    transform: translateY(-3.2rem) scale(1.06);
-  }
-  .news:hover &:nth-child(3) {
-    transform: translate(8.4rem, -0.4rem) rotate(13deg);
-  }
-}
-
-/* a card on its own, or two: no gap in the middle */
-.fan.has-1 .fan-card {
-  transform: translateY(-1rem);
-}
-.fan.has-2 .fan-card:nth-child(2) {
-  transform: translate(6.6rem, 0.8rem) rotate(8deg);
 }
 
 .packs,
@@ -345,7 +310,7 @@ const mission = computed(() => {
 }
 
 .is-compact {
-  .news {
+  .news-place {
     top: 10.5rem;
     height: 17.5rem;
   }

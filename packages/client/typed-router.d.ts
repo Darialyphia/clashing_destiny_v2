@@ -48,6 +48,7 @@ declare module 'vue-router/auto-routes' {
     'ClientV2': RouteRecordInfo<'ClientV2', '/client/v2', Record<never, never>, Record<never, never>>,
     'ClientV2Home': RouteRecordInfo<'ClientV2Home', '/client/v2', Record<never, never>, Record<never, never>>,
     'ClientV2Collection': RouteRecordInfo<'ClientV2Collection', '/client/v2/collection', Record<never, never>, Record<never, never>>,
+    'ClientV2Contest': RouteRecordInfo<'ClientV2Contest', '/client/v2/contest', Record<never, never>, Record<never, never>>,
     'ClientV2Gifts': RouteRecordInfo<'ClientV2Gifts', '/client/v2/gifts', Record<never, never>, Record<never, never>>,
     'ClientV2Learn': RouteRecordInfo<'ClientV2Learn', '/client/v2/learn', Record<never, never>, Record<never, never>>,
     'ClientV2Rules': RouteRecordInfo<'ClientV2Rules', '/client/v2/learn/rules', Record<never, never>, Record<never, never>>,
