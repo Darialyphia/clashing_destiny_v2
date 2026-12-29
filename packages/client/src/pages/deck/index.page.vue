@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import ScreenStage from '@/client-v2/components/ScreenStage.vue';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
-import DeckSheet from './DeckSheet.vue';
+import DeckSheet, { type DeckView } from './DeckSheet.vue';
 
-// a deck to share: /deck?code=<deck code>, with &view=list for the compact list. No account needed
+// a deck to share: /deck?code=<deck code>, with &view=grouped to stack the copies of a card,
+// or &view=list for the compact list. No account needed
 definePage({
   name: 'SharedDeck'
 });
@@ -20,11 +21,14 @@ const readQuery = (key: string) => {
 // a + of the code that is not escaped in the address is read as a space
 const code = computed(() => readQuery('code').trim().replaceAll(' ', '+'));
 
-const isList = computed({
-  get: () => readQuery('view') === 'list',
+const view = computed<DeckView>({
+  get: () => {
+    const value = readQuery('view');
+    return value === 'grouped' || value === 'list' ? value : 'all';
+  },
   set: value => {
     void router.replace({
-      query: { ...route.query, view: value ? 'list' : undefined }
+      query: { ...route.query, view: value === 'all' ? undefined : value }
     });
   }
 });
@@ -32,6 +36,6 @@ const isList = computed({
 
 <template>
   <ScreenStage>
-    <DeckSheet v-model:is-list="isList" :code="code" />
+    <DeckSheet v-model:view="view" :code="code" />
   </ScreenStage>
 </template>

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** every copy on its own, the copies of a card stacked, or a line per card */
+export type DeckView = 'all' | 'grouped' | 'list';
+</script>
+
 <script setup lang="ts">
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
 import { useClipboard } from '@vueuse/core';
@@ -13,9 +18,16 @@ import DeckSummary from './DeckSummary.vue';
 import { useDeckImage } from './useDeckImage';
 import { useSharedDeck, type DeckCard } from './useSharedDeck';
 
-/** The cards of a deck code: every copy of them, or a compact list. */
+/** The cards of a deck code: every copy of them, stacked by card or not, or a compact list. */
 const { code } = defineProps<{ code: string }>();
-const isList = defineModel<boolean>('isList', { required: true });
+const view = defineModel<DeckView>('view', { required: true });
+const VIEWS: { id: DeckView; label: string; icon: string }[] = [
+  { id: 'all', label: 'All cards', icon: 'i-mdi-view-grid' },
+  { id: 'grouped', label: 'Grouped', icon: 'i-mdi-cards' },
+  { id: 'list', label: 'Compact list', icon: 'i-mdi-format-list-bulleted' }
+];
+
+const isGrouped = computed(() => view.value === 'grouped');
 
 const { scale, isCompact } = useStage();
 
@@ -62,6 +74,20 @@ const eachCopy = (cards: DeckCard[]) =>
       isMissing: index >= copies - missingCopies(blueprint)
     }))
   );
+/** what the grid shows: a stack per card, or per copy */
+const stacksOf = (cards: DeckCard[]) =>
+  view.value === 'grouped'
+    ? cards.map(card => ({
+        key: card.blueprint.id,
+        blueprint: card.blueprint,
+        // the last one is in front: a copy the player owns, if there is one
+        copies: eachCopy([card]).reverse()
+      }))
+    : eachCopy(cards).map(copy => ({
+        key: copy.key,
+        blueprint: copy.blueprint,
+        copies: [copy]
+      }));
 
 // --- a card up close, next to the one that is hovered or tapped
 const anchor = shallowRef<HTMLElement | null>(null);
@@ -96,7 +122,7 @@ const previewListeners = (card: PoolCard) => ({
     else show(card, event);
   }
 });
-watch([isList, () => code], hide);
+watch([view, () => code], hide);
 </script>
 
 <template>
@@ -109,13 +135,14 @@ watch([isList, () => code], hide);
     <nav>
       <template v-if="deck">
         <div class="views" role="group" aria-label="Display">
-          <button :aria-pressed="!isList" @click="isList = false">
-            <span class="i-mdi-view-grid" />
-            All cards
-          </button>
-          <button :aria-pressed="isList" @click="isList = true">
-            <span class="i-mdi-format-list-bulleted" />
-            Compact list
+          <button
+            v-for="{ id, label, icon } in VIEWS"
+            :key="id"
+            :aria-pressed="view === id"
+            @click="view = id"
+          >
+            <span :class="icon" />
+            {{ label }}
           </button>
         </div>
         <button class="tool" @click="copyText(code, 'Deck code copied')">
@@ -156,11 +183,16 @@ watch([isList, () => code], hide);
       </p>
 
       <!-- what is on the picture -->
-      <div v-else ref="sheet" class="sheet" :class="{ 'is-list': isList }">
-        <DeckSummary v-bind="deck" :is-narrow="isList" />
+      <div
+        v-else
+        ref="sheet"
+        class="sheet"
+        :class="{ 'is-list': view === 'list' }"
+      >
+        <DeckSummary v-bind="deck" :is-narrow="view === 'list'" />
         <p v-if="!groups.length" class="note">This deck is empty.</p>
 
-        <template v-else-if="isList">
+        <template v-else-if="view === 'list'">
           <section v-for="group in groups" :key="group.id" class="list">
             <h2>{{ group.label }}</h2>
             <ul>
@@ -186,13 +218,16 @@ watch([isList, () => code], hide);
             :key="group.id"
             class="cards"
             :aria-label="group.label"
-            :style="{ '--pixel-scale': 2 }"
+            :style="{ '--pixel-scale': 1.5 }"
           >
             <li
-              v-for="{ key, blueprint, isMissing } in eachCopy(group.cards)"
+              v-for="{ key, blueprint, copies } in stacksOf(group.cards)"
               :key="key"
+              class="stack"
             >
               <CardTile
+                v-for="{ key: copyKey, isMissing } in copies"
+                :key="copyKey"
                 :card="blueprint"
                 :is-missing="isMissing"
                 :title="isMissing ? 'You don’t own this copy' : undefined"
@@ -324,12 +359,20 @@ ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--card-width));
   justify-content: center;
+  align-items: start;
   gap: var(--gap);
   /* not more than 10 cards per line, on wide screens */
   max-width: calc(var(--card-width) * 10 + var(--gap) * 9);
   margin-inline: auto;
   & + & {
     margin-top: var(--gap);
+  }
+}
+/* each copy covers the one before, except its top */
+.stack > * {
+  isolation: isolate;
+  & + * {
+    margin-top: calc(var(--card-v3-height) * var(--pixel-scale) * -0.875);
   }
 }
 
