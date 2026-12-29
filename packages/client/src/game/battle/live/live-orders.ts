@@ -50,6 +50,24 @@ export const makeLiveOrders = (
         ? 'This minion is exhausted'
         : "This minion can't do anything now";
     },
+    closedFieldsOf: spaceId => {
+      const from = spaceAt(battle.value, spaceId)?.field;
+      if (!from) return new Map();
+      const orders = ordersOf(spaceId);
+      return new Map(
+        battle.value.fields
+          .filter(({ id }) => id !== from.id)
+          // an effect can let a minion go there: it was only dropped next to where it can
+          .filter(
+            ({ spaces }) =>
+              !spaces.mine.some(({ id }) => orders.get(id) === 'move')
+          )
+          .map(({ id }) => [
+            id,
+            "Minions can't cross to the other battlefield: go back to your Base first"
+          ])
+      );
+    },
     give: (order, fromId, toId) => {
       const cardId = occupantAt(battle.value, fromId)?.id;
       if (!cardId || whyWait()) return;

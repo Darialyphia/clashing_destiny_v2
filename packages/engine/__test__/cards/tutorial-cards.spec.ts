@@ -101,15 +101,6 @@ describe('Tutorial cards', () => {
     );
   };
 
-  it('Sunstone Templar deals 1 damage to an enemy minion when it enters', async () => {
-    const session = await start();
-    const sentry = await session.addMinionToBoard(p2, 'tutorial-xaan-sentry', LEFT, 0);
-
-    await playMinion(session, 'tutorial-sunstone-templar', { target: sentry });
-
-    expect(sentry.remainingHp).toBe(2);
-  });
-
   it('Quartermaster reserves the top card of the deck when it enters', async () => {
     const session = await start();
     const [topCard] = session.player1.cardManager.mainDeck.peek(1);
@@ -119,64 +110,52 @@ describe('Tutorial cards', () => {
     expect([...session.player1.cardManager.reserve]).toEqual([topCard]);
   });
 
-  it('Holy Immolation deals 3 damage to an enemy minion that attacks at its battlefield', async () => {
+  it('Hidden Ward deals 3 damage to an enemy minion that attacks at its battlefield', async () => {
     const session = await start();
     await session.runScript('placeSecret', {
       playerId: p1,
-      blueprintId: 'tutorial-holy-immolation',
+      blueprintId: 'tutorial-hidden-ward',
       zone: LEFT
     });
-    const knight = await session.addMinionToBoard(
-      p1,
-      'tutorial-silverguard-knight',
-      LEFT,
-      0
-    );
-    const executioner = await session.addMinionToBoard(
-      p2,
-      'tutorial-executioner',
-      LEFT,
-      0
-    );
+    const guard = await session.addMinionToBoard(p1, 'tutorial-outpost-guard', LEFT, 0);
+    const blade = await session.addMinionToBoard(p2, 'tutorial-xaan-blade', LEFT, 0);
     await session.pass(p1);
 
-    await attack(session, executioner, knight);
+    await attack(session, blade, guard);
 
-    expect(executioner.isAlive).toBe(false);
-    expect(knight.remainingHp).toBe(4);
-    expect(session.requireCardByBlueprint(p1, 'tutorial-holy-immolation').manaCost).toBe(
-      3
-    );
+    expect(blade.isAlive).toBe(false);
+    expect(guard.remainingHp).toBe(5);
+    expect(session.requireCardByBlueprint(p1, 'tutorial-hidden-ward').manaCost).toBe(3);
   });
 
-  it('Arclyte Regalia gives a minion +1/+1/+0 this turn', async () => {
+  it('War Banner gives a minion +1/+1/+0 this turn', async () => {
     const session = await start();
-    const adept = await session.addMinionToBoard(p1, 'tutorial-windblade-adept', LEFT, 0);
+    const lancer = await session.addMinionToBoard(p1, 'tutorial-outpost-lancer', LEFT, 0);
     await session.runScript('equipArtifact', {
       playerId: p1,
-      blueprintId: 'tutorial-arclyte-regalia',
+      blueprintId: 'tutorial-war-banner',
       spaceId: session.getBoardSpace(p1, 'base', 0).id
     });
-    const regalia = session.requireCardByBlueprint(p1, 'tutorial-arclyte-regalia');
+    const banner = session.requireCardByBlueprint(p1, 'tutorial-war-banner');
 
-    const using = session.useAbility(p1, regalia.id, 'tutorial-arclyte-regalia-ability');
+    const using = session.useAbility(p1, banner.id, 'tutorial-war-banner-ability');
     await waitForInteraction(session);
     await session.dispatch({
       type: 'selectCardOnBoard',
-      payload: { playerId: p1, cardId: adept.id }
+      payload: { playerId: p1, cardId: lancer.id }
     });
     await using;
 
-    expect([adept.commandment, adept.atk, adept.maxHp]).toEqual([3, 3, 3]);
+    expect([lancer.commandment, lancer.atk, lancer.maxHp]).toEqual([3, 3, 3]);
 
     await playToNextTurn(session);
 
-    expect([adept.commandment, adept.atk, adept.maxHp]).toEqual([2, 2, 3]);
+    expect([lancer.commandment, lancer.atk, lancer.maxHp]).toEqual([2, 2, 3]);
   });
 
   it('Argeon Highmane gives your other minions +1/+0/+0 until the end of the turn when he enters', async () => {
     const session = await start();
-    const adept = await session.addMinionToBoard(p1, 'tutorial-windblade-adept', LEFT, 0);
+    const lancer = await session.addMinionToBoard(p1, 'tutorial-outpost-lancer', LEFT, 0);
     const initiate = await session.addMinionToBoard(
       p2,
       'tutorial-xaan-initiate',
@@ -186,32 +165,27 @@ describe('Tutorial cards', () => {
 
     const argeon = await playMinion(session, 'tutorial-argeon-highmane');
 
-    expect([adept.commandment, adept.atk]).toEqual([3, 2]);
+    expect([lancer.commandment, lancer.atk]).toEqual([3, 2]);
     expect(argeon.commandment).toBe(3);
     expect(initiate.commandment).toBe(2);
 
     await playToNextTurn(session);
 
-    expect(adept.commandment).toBe(2);
+    expect(lancer.commandment).toBe(2);
   });
 
-  it('Veiled Snare deals 4 damage to an enemy minion that scores at its battlefield, before its influence counts', async () => {
+  it('Xaan Snare deals 3 damage to an enemy minion that scores at its battlefield, before its influence counts', async () => {
     const session = await start();
     await session.runScript('placeSecret', {
       playerId: p2,
-      blueprintId: 'tutorial-veiled-snare',
+      blueprintId: 'tutorial-xaan-snare',
       zone: LEFT
     });
-    const knight = await session.addMinionToBoard(
-      p1,
-      'tutorial-silverguard-knight',
-      LEFT,
-      0
-    );
+    const lancer = await session.addMinionToBoard(p1, 'tutorial-outpost-lancer', LEFT, 0);
 
-    await score(session, knight);
+    await score(session, lancer);
 
-    expect(knight.isAlive).toBe(false);
+    expect(lancer.isAlive).toBe(false);
     expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(0);
     expect(session.player2.boardSide.leftBattlefield.secretCard).toBeFalsy();
   });
@@ -220,86 +194,66 @@ describe('Tutorial cards', () => {
     const session = await start();
     await session.runScript('placeSecret', {
       playerId: p2,
-      blueprintId: 'tutorial-veiled-snare',
+      blueprintId: 'tutorial-xaan-snare',
       zone: LEFT
     });
-    const knight = await session.addMinionToBoard(
-      p1,
-      'tutorial-silverguard-knight',
-      LEFT,
-      0
-    );
-    const triggers: { cardId: string; isRevealed: boolean; isKnightAlive: boolean }[] =
+    const lancer = await session.addMinionToBoard(p1, 'tutorial-outpost-lancer', LEFT, 0);
+    const triggers: { cardId: string; isRevealed: boolean; isVictimAlive: boolean }[] =
       [];
     session.game.on(GAME_EVENTS.SECRET_TRIGGERED, async event => {
       triggers.push({
         cardId: event.data.card.id,
         isRevealed: event.data.card.isRevealed,
-        isKnightAlive: knight.isAlive
+        isVictimAlive: lancer.isAlive
       });
     });
 
-    await score(session, knight);
+    await score(session, lancer);
 
-    const secret = session.requireCardByBlueprint(p2, 'tutorial-veiled-snare');
+    const secret = session.requireCardByBlueprint(p2, 'tutorial-xaan-snare');
     expect(triggers).toEqual([
-      { cardId: secret.id, isRevealed: true, isKnightAlive: true }
+      { cardId: secret.id, isRevealed: true, isVictimAlive: true }
     ]);
   });
 
-  it('Veiled Snare only springs once: the next minion that scores there adds its influence', async () => {
+  it('Xaan Snare only springs once: the next minion that scores there adds its influence', async () => {
     const session = await start();
     await session.runScript('placeSecret', {
       playerId: p2,
-      blueprintId: 'tutorial-veiled-snare',
+      blueprintId: 'tutorial-xaan-snare',
       zone: LEFT
     });
-    const adept = await session.addMinionToBoard(p1, 'tutorial-windblade-adept', LEFT, 0);
-    const knight = await session.addMinionToBoard(
-      p1,
-      'tutorial-silverguard-knight',
-      LEFT,
-      1
-    );
-    await score(session, adept);
+    const lancer = await session.addMinionToBoard(p1, 'tutorial-outpost-lancer', LEFT, 0);
+    const guard = await session.addMinionToBoard(p1, 'tutorial-outpost-guard', LEFT, 1);
+    await score(session, lancer);
     await session.pass(p2);
 
-    await score(session, knight);
+    await score(session, guard);
 
-    expect(knight.isAlive).toBe(true);
-    expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(3);
+    expect(guard.isAlive).toBe(true);
+    expect(session.player1.boardSide.leftBattlefield.commandmentScore).toBe(2);
   });
 
   describe('Kaleos Xaan', () => {
     it('deals 2 damage to an exhausted enemy minion when he enters', async () => {
       const session = await start();
-      const knight = await session.addMinionToBoard(
-        p1,
-        'tutorial-silverguard-knight',
-        LEFT,
-        0
-      );
-      await knight.exhaust();
+      const guard = await session.addMinionToBoard(p1, 'tutorial-outpost-guard', LEFT, 0);
+      await guard.exhaust();
       await session.pass(p1);
 
-      await playMinion(session, 'tutorial-kaleos-xaan', { player: p2, target: knight });
+      await playMinion(session, 'tutorial-kaleos-xaan', { player: p2, target: guard });
 
-      expect(knight.remainingHp).toBe(2);
+      expect(guard.remainingHp).toBe(3);
     });
 
     it('deals no damage when no enemy minion is exhausted', async () => {
       const session = await start();
-      const knight = await session.addMinionToBoard(
-        p1,
-        'tutorial-silverguard-knight',
-        LEFT,
-        0
-      );
+      const guard = await session.addMinionToBoard(p1, 'tutorial-outpost-guard', LEFT, 0);
       await session.pass(p1);
 
       await playMinion(session, 'tutorial-kaleos-xaan', { player: p2 });
 
-      expect(knight.remainingHp).toBe(4);
+      expect(guard.remainingHp).toBe(5);
     });
   });
 
@@ -318,55 +272,55 @@ describe('Tutorial cards', () => {
 
     it('Moonlit Pass gives the minions there +1/+0/+0, on both sides', async () => {
       const session = await start('tutorial-moonlit-pass');
-      const adept = await deploy(session, p1, 'tutorial-windblade-adept', 0);
+      const lancer = await deploy(session, p1, 'tutorial-outpost-lancer', 0);
       const initiate = await deploy(session, p2, 'tutorial-xaan-initiate', 0);
       const inBase = await session.addMinionToBoard(
         p1,
-        'tutorial-windblade-adept',
+        'tutorial-outpost-lancer',
         'base',
         1
       );
 
-      expect([adept.commandment, adept.atk, adept.maxHp]).toEqual([3, 2, 3]);
+      expect([lancer.commandment, lancer.atk, lancer.maxHp]).toEqual([3, 2, 3]);
       expect(initiate.commandment).toBe(3);
       expect(inBase.commandment).toBe(2);
     });
 
     it('Sunforge Arena gives the minions there +0/+1/+0, on both sides', async () => {
       const session = await start('tutorial-sunforge-arena');
-      const adept = await deploy(session, p1, 'tutorial-windblade-adept', 0);
+      const lancer = await deploy(session, p1, 'tutorial-outpost-lancer', 0);
       const initiate = await deploy(session, p2, 'tutorial-xaan-initiate', 0);
       const inBase = await session.addMinionToBoard(
         p1,
-        'tutorial-windblade-adept',
+        'tutorial-outpost-lancer',
         'base',
         1
       );
 
-      expect([adept.commandment, adept.atk, adept.maxHp]).toEqual([2, 3, 3]);
+      expect([lancer.commandment, lancer.atk, lancer.maxHp]).toEqual([2, 3, 3]);
       expect(initiate.atk).toBe(2);
       expect(inBase.atk).toBe(2);
     });
 
     it('Xaan Gardens stops ready minions there from being attacked, but not exhausted ones', async () => {
       const session = await start('tutorial-xaan-gardens');
-      const adept = await deploy(session, p1, 'tutorial-windblade-adept', 0);
+      const lancer = await deploy(session, p1, 'tutorial-outpost-lancer', 0);
       const ready = await deploy(session, p2, 'tutorial-xaan-initiate', 0);
       await session.pass(p1);
       const exhausted = await deploy(session, p2, 'tutorial-xaan-initiate', 1);
       await exhausted.exhaust();
 
-      expect(ready.canBeAttacked(adept)).toBe(false);
-      expect(exhausted.canBeAttacked(adept)).toBe(true);
+      expect(ready.canBeAttacked(lancer)).toBe(false);
+      expect(exhausted.canBeAttacked(lancer)).toBe(true);
     });
 
     it('Mistveil Marsh makes the owner of a minion that scores there draw a card', async () => {
       const session = await start('tutorial-mistveil-marsh');
-      const adept = await deploy(session, p1, 'tutorial-windblade-adept', 0);
+      const lancer = await deploy(session, p1, 'tutorial-outpost-lancer', 0);
       await session.pass(p2);
       const handSize = session.getCardsInHand(p1).length;
 
-      await score(session, adept);
+      await score(session, lancer);
 
       expect(session.getCardsInHand(p1)).toHaveLength(handSize + 1);
       expect(session.getCardsInHand(p2)).toHaveLength(5);

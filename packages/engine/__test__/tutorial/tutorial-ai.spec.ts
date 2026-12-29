@@ -22,6 +22,7 @@ import { testLocation } from '../helpers/test-session';
 
 const LEFT = CARD_LOCATIONS.LEFT_BATTLEFIELD;
 const RIGHT = CARD_LOCATIONS.RIGHT_BATTLEFIELD;
+const BASE = CARD_LOCATIONS.BASE;
 
 const minion = (
   id: string,
@@ -182,9 +183,9 @@ describe('tutorial AI', () => {
       ).toEqual({ type: 'score', payload: { playerId: 'p2', minionId: keeperId } });
     });
 
-    describe('a hunter', () => {
-      const hunterOptions = {
-        profiles: { [executioner.id]: TUTORIAL_AI_PROFILES.hunter }
+    describe('a stalker', () => {
+      const stalkerOptions = {
+        profiles: { [executioner.id]: TUTORIAL_AI_PROFILES.stalker }
       };
 
       it('attacks the exhausted minion it can kill', async () => {
@@ -198,7 +199,7 @@ describe('tutorial AI', () => {
         });
         await giveInitiativeToAi(ctx);
 
-        expect(decide(ctx, hunterOptions)).toEqual({
+        expect(decide(ctx, stalkerOptions)).toEqual({
           type: 'declareAttack',
           payload: { playerId: 'p2', attackerId: executionerId, targetId: preyId }
         });
@@ -211,33 +212,54 @@ describe('tutorial AI', () => {
         const wallId = await summon(ctx, 'p1', wall, LEFT, { index: 1, exhausted: true });
         await giveInitiativeToAi(ctx);
 
-        expect(decide(ctx, hunterOptions)).toEqual({
+        expect(decide(ctx, stalkerOptions)).toEqual({
           type: 'declareAttack',
           payload: { playerId: 'p2', attackerId: executionerId, targetId: wallId }
         });
       });
 
-      it('waits while no enemy is exhausted: the AI passes', async () => {
-        const ctx = await startTutorial();
-        await summon(ctx, 'p2', executioner, LEFT);
-        await summon(ctx, 'p1', adept, LEFT);
-        await giveInitiativeToAi(ctx);
-
-        expect(decide(ctx, hunterOptions)).toEqual({
-          type: 'pass',
-          payload: { playerId: 'p2' }
-        });
-      });
-
       it('only hunts on its own battlefield', async () => {
         const ctx = await startTutorial();
-        await summon(ctx, 'p2', executioner, LEFT);
+        const executionerId = await summon(ctx, 'p2', executioner, LEFT);
         await summon(ctx, 'p1', adept, RIGHT, { exhausted: true });
         await giveInitiativeToAi(ctx);
 
-        expect(decide(ctx, hunterOptions)).toEqual({
-          type: 'pass',
-          payload: { playerId: 'p2' }
+        expect(decide(ctx, stalkerOptions)).toEqual({
+          type: 'score',
+          payload: { playerId: 'p2', minionId: executionerId }
+        });
+      });
+
+      it('waits for prey while the turn goes on', async () => {
+        const ctx = await startTutorial();
+        await summon(ctx, 'p2', executioner, LEFT);
+        await summon(ctx, 'p2', initiate, LEFT, { index: 1 });
+        await summon(ctx, 'p1', adept, LEFT);
+        const moverId = await summon(ctx, 'p1', adept, BASE);
+        await ctx.game.dispatch({
+          type: 'move',
+          payload: { playerId: 'p1', cardId: moverId, zone: LEFT, index: 1 }
+        });
+        await vi.waitFor(() =>
+          expect(ctx.game.turnSystem.initiativePlayer.id).toBe('p2')
+        );
+
+        expect(decide(ctx, stalkerOptions)?.type).not.toBe('pass');
+        expect(decide(ctx, stalkerOptions)?.payload).not.toMatchObject({
+          minionId: ctx.game.playerSystem.player2.minions[0].id
+        });
+      });
+
+      it('scores rather than let the turn end', async () => {
+        const ctx = await startTutorial();
+        const executionerId = await summon(ctx, 'p2', executioner, LEFT);
+        await summon(ctx, 'p1', adept, LEFT);
+        // player 1 passes: if the AI passes too, the turn ends
+        await giveInitiativeToAi(ctx);
+
+        expect(decide(ctx, stalkerOptions)).toEqual({
+          type: 'score',
+          payload: { playerId: 'p2', minionId: executionerId }
         });
       });
     });
@@ -266,61 +288,6 @@ describe('tutorial AI', () => {
         expect(decide(ctx)).toEqual({
           type: 'score',
           payload: { playerId: 'p2', minionId: bruteId }
-        });
-      });
-    });
-
-    describe('a skirmisher', () => {
-      const skirmisherOptions = {
-        profiles: { [initiate.id]: TUTORIAL_AI_PROFILES.skirmisher }
-      };
-
-      it('scores when behind on its battlefield', async () => {
-        const ctx = await startTutorial();
-        const initiateId = await summon(ctx, 'p2', initiate, LEFT);
-        await summon(ctx, 'p1', adept, LEFT, { exhausted: true });
-        await ctx.script('setInfluence', { playerId: 'p1', zone: LEFT, amount: 1 });
-        await giveInitiativeToAi(ctx);
-
-        expect(decide(ctx, skirmisherOptions)).toEqual({
-          type: 'score',
-          payload: { playerId: 'p2', minionId: initiateId }
-        });
-      });
-
-      it('otherwise attacks: a minion it can kill first, then an exhausted one', async () => {
-        const ctx = await startTutorial();
-        const initiateId = await summon(ctx, 'p2', initiate, LEFT);
-        await summon(ctx, 'p1', wall, LEFT, { index: 0, exhausted: true });
-        const woundedId = await summon(ctx, 'p1', adept, LEFT, { index: 1 });
-        await ctx.script('dealDamage', { cardId: woundedId, amount: 1 });
-        await giveInitiativeToAi(ctx);
-
-        expect(decide(ctx, skirmisherOptions)).toEqual({
-          type: 'declareAttack',
-          payload: { playerId: 'p2', attackerId: initiateId, targetId: woundedId }
-        });
-
-        await ctx.script('dealDamage', { cardId: woundedId, amount: 1 });
-        const readyId = await summon(ctx, 'p1', adept, LEFT, { index: 1 });
-        const wallId =
-          ctx.game.playerSystem.player1.boardSide.leftBattlefield.spaces[0].card!.id;
-
-        expect(decide(ctx, skirmisherOptions)).toEqual({
-          type: 'declareAttack',
-          payload: { playerId: 'p2', attackerId: initiateId, targetId: wallId }
-        });
-        expect(readyId).not.toBe(wallId);
-      });
-
-      it('scores when there is nothing to attack', async () => {
-        const ctx = await startTutorial();
-        const initiateId = await summon(ctx, 'p2', initiate, LEFT);
-        await giveInitiativeToAi(ctx);
-
-        expect(decide(ctx, skirmisherOptions)).toEqual({
-          type: 'score',
-          payload: { playerId: 'p2', minionId: initiateId }
         });
       });
     });
@@ -472,7 +439,7 @@ describe('tutorial AI', () => {
       const ctx = await startTutorial();
       await summon(ctx, 'p1', adept, LEFT, { index: 0 });
       const keeperId = await summon(ctx, 'p1', shrineKeeper, LEFT, { index: 1 });
-      const spellId = await addToHand(ctx, { id: 'tutorial-true-strike' });
+      const spellId = await addToHand(ctx, { id: 'tutorial-focused-strike' });
       await giveInitiativeToAi(ctx);
       await startPlaying(ctx, spellId);
 

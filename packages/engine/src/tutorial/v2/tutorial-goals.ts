@@ -119,12 +119,13 @@ export const hasMoreInfluenceWhenTurnEnded = (
   });
 };
 
+/** The influence of both sides when the last turn ended, since the goal started. */
+export const getInfluenceWhenTurnEnded = (ctx: TutorialContext) =>
+  getTurnsEndedSinceGoalStart(ctx).at(-1)?.influence ?? null;
+
 // card ids come out the same on replay, so an id read before a retry still names the card
 export const isCardDestroyed = (ctx: TutorialContext, cardId: string) =>
   getRecord(ctx.game).destroyedCardIds.has(cardId);
-
-export const hasVictoryPoints = (ctx: TutorialContext, amount: number) =>
-  ctx.game.playerSystem.player1.victoryPoints >= amount;
 
 const isGameOver = (ctx: TutorialContext) =>
   ctx.game.gamePhaseSystem.getState() === GAME_PHASES.GAME_END;

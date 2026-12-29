@@ -36,7 +36,9 @@ const isNewScreen = isOnNewUi();
 const { completeMission } = useCompleteMission();
 // a won mission is recorded as soon as the game ends, leaving mid-mission records nothing
 const stopGameOverListener = client.value.fx.on(FX_EVENTS.GAME_OVER, event => {
-  if (event.winners.includes(client.value.playerId)) {
+  // both players win a draw, which doesn't complete a mission
+  const isDraw = event.winners.length > 1;
+  if (event.winners.includes(client.value.playerId) && !isDraw) {
     void completeMission(missionId);
     if (!nextMission) earnInstallInvite();
   }
@@ -102,10 +104,13 @@ const onRetry = async () => {
       />
       <FancyButton text="Quit" class="w-full" variant="error" :to="home" />
     </template>
-    <template #over><TutorialGuide /></template>
-    <template #game-over="{ hasWon }">
+    <template #over>
+      <TutorialGuide :is-single="options.boardType === 'single'" />
+    </template>
+    <template #game-over="{ hasWon, isDraw }">
       <MissionEnd
-        :has-won="hasWon"
+        :has-won="hasWon && !isDraw"
+        :is-draw="isDraw"
         :next-mission="nextMission"
         :is-retrying="isRetrying"
         @retry="onRetry"
@@ -133,18 +138,18 @@ const onRetry = async () => {
       <SingleBattlefield v-else />
     </template>
 
-    <template #game-over="{ hasWon }">
+    <template #game-over="{ hasWon, isDraw }">
       <p class="game-over-title">
-        {{ hasWon ? 'Mission complete!' : 'Mission failed.' }}
+        {{ hasWon && !isDraw ? 'Mission complete!' : 'Mission failed.' }}
       </p>
       <div class="game-over-actions">
         <FancyButton
-          v-if="hasWon && nextMission"
+          v-if="hasWon && !isDraw && nextMission"
           text="Next Mission"
           :to="{ name: 'TutorialMission', params: { id: nextMission } }"
         />
         <FancyButton
-          v-if="!hasWon"
+          v-if="!hasWon || isDraw"
           text="Retry"
           variant="error"
           :is-loading="isRetrying"

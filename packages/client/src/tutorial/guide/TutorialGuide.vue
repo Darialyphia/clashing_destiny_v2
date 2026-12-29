@@ -2,12 +2,26 @@
 import { useTutorial } from '@/pages/client/tutorial/useTutorial';
 import GuideGesture from './GuideGesture.vue';
 import GuideHighlight from './GuideHighlight.vue';
+import GuideManaCount from './GuideManaCount.vue';
+import GuidePaths from './GuidePaths.vue';
+import GuideRules from './GuideRules.vue';
 import GuideSpeech from './GuideSpeech.vue';
 import { provideGuide } from './useGuide';
 
+defineProps<{
+  /** a single battlefield leaves room on its sides */
+  isSingle: boolean;
+}>();
+
 /** What a mission adds to the redesigned game screen: goes over the board, see GameSceneV2. */
-const { currentStepError, isCurrentStepFailed, isGameOver, objective, retry } =
-  useTutorial();
+const {
+  currentStepError,
+  failureReason,
+  isCurrentStepFailed,
+  isGameOver,
+  objective,
+  retry
+} = useTutorial();
 provideGuide();
 
 const isRetrying = ref(false);
@@ -23,6 +37,8 @@ const onRetry = async () => {
 
 <template>
   <GuideHighlight />
+  <GuideManaCount />
+  <GuidePaths />
   <!-- keyed by its text: another objective comes in again and catches the eye -->
   <Transition name="objective" mode="out-in">
     <div
@@ -35,7 +51,8 @@ const onRetry = async () => {
       <p v-html="objective" />
     </div>
   </Transition>
-  <GuideSpeech />
+  <GuideRules :is-single="isSingle" />
+  <GuideSpeech :is-single="isSingle" />
   <GuideGesture />
   <Transition name="notice">
     <p
@@ -49,7 +66,9 @@ const onRetry = async () => {
   <Transition name="notice">
     <!-- the end of the game has a way to try again too -->
     <div v-if="isCurrentStepFailed && !isGameOver" class="failed">
-      <h2>Mission failed</h2>
+      <h2>{{ failureReason ? 'Not this time' : 'Mission failed' }}</h2>
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <p v-if="failureReason" v-html="failureReason" />
       <button
         class="btn is-main px-cut"
         :disabled="isRetrying"
@@ -133,6 +152,17 @@ const onRetry = async () => {
     font-size: 2.6em;
     color: #ffd9c2;
   }
+  p {
+    max-width: 26em;
+    margin: 0;
+    font-size: inherit;
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+.failed p :deep(b) {
+  color: #ffd76e;
 }
 
 .objective-enter-active,

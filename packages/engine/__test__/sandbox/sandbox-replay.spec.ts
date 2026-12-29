@@ -6,7 +6,7 @@ import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { SerializedInput } from '../../src/input/input-system';
 import { makeSandboxGameOptions } from '../../src/game/sandbox';
 
-const MINION = 'tutorial-windblade-adept';
+const MINION = 'tutorial-outpost-lancer';
 const LOCATION = 'tutorial-silverguard-outpost';
 
 const deck = () => [

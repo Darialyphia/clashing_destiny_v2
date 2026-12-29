@@ -1,36 +1,35 @@
 import { defaultAIMinion } from '../../../../ai/hint-personas';
-import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const bloodboundShaman: MinionBlueprint = {
-  id: 'bloodbound-shaman',
-  name: 'Bloodbound Shaman',
-  description: dedent /*html*/ ` `,
+export const tutorialOutpostCaptain: MinionBlueprint = {
+  id: 'tutorial-outpost-captain',
+  name: 'Outpost Captain',
+  description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/bloodbound-shaman'),
+  art: defaultCardArt('minions/sunstone-templar'),
   sounds: {
-    play: 'sfx_spell_blindscorch',
-    attack: 'sfx_spell_blaststarfire',
-    dealDamage: 'sfx_spell_immolation_a',
-    takeDamage: 'sfx_f4_engulfingshadow_attack_impact',
-    death: 'sfx_f1_elyxstormblade_death'
+    play: 'sfx_ui_booster_packexplode',
+    attack: 'sfx_f2_stormkage_attack_swing',
+    dealDamage: 'sfx_f2_mage4winds_impact',
+    takeDamage: 'sfx_f2_stormkage_hit',
+    death: 'sfx_f2_stormkage_death'
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 2,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,
-  factionId: FACTION_IDS.NEUTRAL,
+  factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
-  maxHp: 1,
-  commandment: 4,
+  atk: 3,
+  maxHp: 5,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit() {},

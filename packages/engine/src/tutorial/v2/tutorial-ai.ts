@@ -25,7 +25,10 @@ export type TutorialAiMinionAction =
  * What a ready minion on a battlefield does when the AI considers it. null: it waits.
  * A mission gives each of the AI's cards a profile.
  */
-export type TutorialAiProfile = (minion: MinionCard) => TutorialAiMinionAction | null;
+export type TutorialAiProfile = (
+  minion: MinionCard,
+  game: Game
+) => TutorialAiMinionAction | null;
 
 const canKill = (attacker: MinionCard, target: MinionCard) =>
   target.remainingHp <= attacker.atk;
@@ -62,24 +65,20 @@ const survivesStrikeBack = (attacker: MinionCard, target: MinionCard) =>
   target.isExhausted || target.atk < attacker.remainingHp;
 
 export const TUTORIAL_AI_PROFILES = {
-  // always scores, like a Shrine Keeper
+  // always scores
   scorer: score,
-  // attacks the exhausted minion it can kill, otherwise any exhausted minion,
-  // and waits while there is none, like an Executioner
-  hunter: minion => attack(minion, target => target.isExhausted),
-  // scores when behind on its battlefield, otherwise attacks, like an Initiate.
-  // It scores when there is nothing to attack
-  skirmisher: minion => {
-    if (minion.battlefield?.isLosing) return score(minion);
-    return attack(minion) ?? score(minion);
-  },
+  // attacks the exhausted minion it can kill, otherwise any exhausted minion.
+  // It waits while there is none, and scores rather than let the turn end
+  stalker: (minion, game) =>
+    attack(minion, target => target.isExhausted) ??
+    (game.turnSystem.willPassEndTurn ? score(minion, game) : null),
   // attacks a minion it can kill and survive the strike back, otherwise scores.
   // The profile of minions without one, good enough for a full game
-  standard: minion =>
+  standard: (minion, game) =>
     attack(
       minion,
       target => canKill(minion, target) && survivesStrikeBack(minion, target)
-    ) ?? score(minion)
+    ) ?? score(minion, game)
 } satisfies Record<string, TutorialAiProfile>;
 
 export type TutorialAiOptions = {
@@ -213,14 +212,14 @@ const getMoveInputs = (player: Player, options: TutorialAiOptions) => {
 };
 
 // what each ready minion on a battlefield does, by profile, in board order
-const getProfileInputs = (player: Player, options: TutorialAiOptions) =>
+const getProfileInputs = (game: Game, player: Player, options: TutorialAiOptions) =>
   player.minionsInBattlefield.flatMap((minion): SerializedInput[] => {
     if (minion.isExhausted) return [];
     const profile =
       options.profiles?.[minion.blueprintId] ??
       options.defaultProfile ??
       TUTORIAL_AI_PROFILES.standard;
-    const action = profile(minion);
+    const action = profile(minion, game);
     // attack targets come from the minion's legal ones, scoring is checked here
     if (!action || (action.type === 'score' && !minion.canScore)) return [];
     return [toInput(player, minion, action)];
@@ -375,7 +374,7 @@ const decide = (
   const candidates = [
     ...getPlayCardInputs(game, player, options),
     ...getMoveInputs(player, options),
-    ...getProfileInputs(player, options)
+    ...getProfileInputs(game, player, options)
   ];
   return candidates.find(input => !isAvoided(input)) ?? pass;
 };

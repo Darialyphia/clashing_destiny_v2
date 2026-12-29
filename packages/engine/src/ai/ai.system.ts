@@ -4,6 +4,7 @@ import type { SerializedInput } from '../input/input-system';
 import { GAME_PHASES } from '../game/game.enums';
 import { waitFor } from '@game/shared';
 import { AIMoveEvaluator, type AIMove } from './ai-move-evaluator';
+import { AI_SCORE } from './ai-score';
 import { match } from 'ts-pattern';
 
 export type { AIMove } from './ai-move-evaluator';
@@ -17,6 +18,11 @@ export type AISystemOptions = {
   minMoveDuration?: number;
   moveTimeout?: number;
   solvingKind?: AISolvingKind;
+  // from 0 to 1, for an easier opponent: how often it plays its second or third best move instead of the best one
+  mistakeChance?: number;
+  // awaited before each move, on top of minMoveDuration: a mission lets the player see the last move first.
+  // The timeout doesn't run meanwhile
+  beforeMove?: () => Promise<void>;
 };
 
 export type AISolvingKind = 'heuristics' | 'random';
@@ -28,18 +34,26 @@ export class AISystem {
 
   private readonly solvingKind: AISolvingKind;
 
+  private readonly mistakeChance: number;
+
+  private readonly beforeMove: AISystemOptions['beforeMove'];
+
   constructor(
     private game: Game,
     private playerId: string,
     {
       minMoveDuration = AI_MIN_MOVE_DURATION_MS,
       moveTimeout = AI_MOVE_TIMEOUT_MS,
-      solvingKind = 'heuristics'
+      solvingKind = 'heuristics',
+      mistakeChance = 0,
+      beforeMove
     }: AISystemOptions = {}
   ) {
     this.minMoveDuration = minMoveDuration;
     this.moveTimeout = moveTimeout;
     this.solvingKind = solvingKind;
+    this.mistakeChance = mistakeChance;
+    this.beforeMove = beforeMove;
     this.evaluator = new AIMoveEvaluator(game, playerId, {
       cancelledPlays: this.cancelledPlays
     });
@@ -84,7 +98,7 @@ export class AISystem {
       // the game awaits its event listeners: waiting here would freeze it, and the AI's move would
       // produce its snapshot before the listeners after this one received the current one
       this.game.on(GAME_EVENTS.NEW_SNAPSHOT, () => {
-        void this.onSnapshot();
+        void this.act();
       })
     );
   }
@@ -103,16 +117,17 @@ export class AISystem {
 
   /**
    * plays the best move for a snapshot, no sooner than minMoveDuration after it
+   * each snapshot calls it: call it yourself only if the game was already waiting for the AI when it was initialized
    * the timeout runs from the snapshot: if no snapshot follows the AI's move (an error, a move changing nothing),
    * the AI is stuck and surrenders
    */
-  private async onSnapshot() {
+  async act() {
     const decisionId = ++this.decisionId;
     this.clearTimeout();
     if (this.hasSurrendered || this.isGameOver || !this.isActive) return;
 
     const startedAt = Date.now();
-    this.timeoutTimer = setTimeout(() => this.surrender(), this.moveTimeout);
+    this.startTimeout();
 
     let bestMove: AIMove | undefined;
     try {
@@ -128,11 +143,20 @@ export class AISystem {
     // replaces this decision. Playing it at once would act twice on the same choice
     const elapsed = Date.now() - startedAt;
     await waitFor(Math.max(0, this.minMoveDuration - elapsed));
+    if (this.beforeMove && decisionId === this.decisionId) {
+      this.clearTimeout();
+      await this.beforeMove();
+      if (decisionId === this.decisionId) this.startTimeout();
+    }
 
     // the game moved on while waiting, or the AI surrendered or was shut down
     if (decisionId !== this.decisionId || this.hasSurrendered) return;
     // not awaited: an input waiting for the AI's selection only resolves after the AI's next moves
     void this.game.dispatch(bestMove.input);
+  }
+
+  private startTimeout() {
+    this.timeoutTimer = setTimeout(() => this.surrender(), this.moveTimeout);
   }
 
   private clearTimeout() {
@@ -174,9 +198,21 @@ export class AISystem {
   pickMove(moves: AIMove[]): AIMove | undefined {
     if (!moves.length) return;
     return match(this.solvingKind)
-      .with('heuristics', () => moves[0])
+      .with('heuristics', () => this.pickMistake(moves) ?? moves[0])
       .with('random', () => moves[Math.floor(Math.random() * moves.length)])
       .exhaustive();
+  }
+
+  /**
+   * the second or third best move, when it is time for a mistake and there is another useful one
+   * it is never to pass, or to give up on a selection: an easier AI still plays
+   */
+  private pickMistake([, ...others]: AIMove[]): AIMove | undefined {
+    if (Math.random() >= this.mistakeChance) return;
+    const mistakes = others
+      .slice(0, 2)
+      .filter(({ input, score }) => input.type !== 'pass' && score > AI_SCORE.PASS);
+    return mistakes[Math.floor(Math.random() * mistakes.length)];
   }
 
   /**

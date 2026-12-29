@@ -63,12 +63,20 @@ describe('getOnboardingProgress', () => {
   });
 
   it('reveals a mission completed out of order', () => {
-    const progress = getOnboardingProgress(missions, ['third']);
+    const progress = getOnboardingProgress(missions, ['second']);
 
     expect(progress.missions.map(m => m.status)).toEqual([
       'next',
-      'locked',
-      'completed'
+      'completed',
+      'locked'
     ]);
+  });
+
+  it('stays complete for an account that won the last mission before another one was added', () => {
+    const progress = getOnboardingProgress(missions, ['first', 'third']);
+
+    expect(progress.isComplete).toBe(true);
+    expect(progress.nextMission).toBeUndefined();
+    expect(progress.completedCount).toBe(3);
   });
 });

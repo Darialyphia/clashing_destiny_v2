@@ -9,9 +9,9 @@ import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage } from '../../../../ai/evaluation';
 import { secretSpriteFx } from '../../../sprite-fx';
 
-export const tutorialHolyImmolation = defineSecretBlueprint({
-  id: 'tutorial-holy-immolation',
-  name: 'Holy Immolation',
+export const tutorialHiddenWard = defineSecretBlueprint({
+  id: 'tutorial-hidden-ward',
+  name: 'Hidden Ward',
   description: dedent /*html*/ `
   When an enemy minion attacks at this battlefield, deal 3 damage to it.
   `,

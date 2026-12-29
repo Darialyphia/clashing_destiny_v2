@@ -4,32 +4,32 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const tutorialSunforgeColossus: MinionBlueprint = {
-  id: 'tutorial-sunforge-colossus',
-  name: 'Sunforge Colossus',
+export const tutorialOutpostGuard: MinionBlueprint = {
+  id: 'tutorial-outpost-guard',
+  name: 'Outpost Guard',
   description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/ironcliffe-guardian'),
+  art: defaultCardArt('minions/silverguard-knight'),
   sounds: {
     play: 'sfx_spell_immolation_b',
-    attack: 'sfx_f1_ironcliffeguardian_attack_swing',
-    dealDamage: 'sfx_f1_ironcliffeguardian_attack_impact',
-    takeDamage: 'sfx_f1_ironcliffeguardian_hit',
-    death: 'sfx_f1_ironcliffeguardian_death'
+    attack: 'sfx_f1tank_attack_swing',
+    dealDamage: 'sfx_f1tank_attack_impact',
+    takeDamage: 'sfx_f1tank_hit',
+    death: 'sfx_f1tank_death'
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 12,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 6,
-  maxHp: 9,
-  commandment: 5,
+  atk: 1,
+  maxHp: 5,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit() {},

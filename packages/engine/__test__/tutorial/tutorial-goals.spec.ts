@@ -13,7 +13,6 @@ import {
   hasLostGame,
   hasMoreInfluenceWhenTurnEnded,
   hasRunOutOfTurns,
-  hasVictoryPoints,
   hasWonGame,
   isCardDestroyed,
   startGoal
@@ -131,17 +130,6 @@ describe('tutorial goals', () => {
 
       await tutorial.ctx.script('dealDamage', { cardId: enemyId, amount: 1 });
       expect(isCardDestroyed(tutorial.ctx, enemyId)).toBe(true);
-    });
-  });
-
-  describe('hasVictoryPoints', () => {
-    it('is true once the player has at least that many VP', async () => {
-      const tutorial = await startTutorial();
-      await tutorial.ctx.script('setVictoryPoints', { playerId: 'p2', amount: 3 });
-      await tutorial.ctx.script('setVictoryPoints', { playerId: 'p1', amount: 2 });
-
-      expect(hasVictoryPoints(tutorial.ctx, 3)).toBe(false);
-      expect(hasVictoryPoints(tutorial.ctx, 2)).toBe(true);
     });
   });
 

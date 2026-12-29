@@ -4,23 +4,23 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const tutorialXaanDeserter: MinionBlueprint = {
-  id: 'tutorial-xaan-deserter',
-  name: 'Xaan Deserter',
+export const tutorialXaanRaider: MinionBlueprint = {
+  id: 'tutorial-xaan-raider',
+  name: 'Xaan Raider',
   description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/kaido-assasin'),
+  art: defaultCardArt('minions/bloodbound-invader'),
   sounds: {
-    play: 'sfx_spell_deathstrikeseal',
-    attack: 'sfx_f2_kaidoassassin_attack_swing',
-    dealDamage: 'sfx_f2_kaidoassassin_attack_impact',
-    takeDamage: 'sfx_f2_kaidoassassin_hit',
-    death: 'sfx_f2_kaidoassassin_death'
+    play: 'sfx_summonlegendary',
+    attack: 'sfx_neutral_mirkblooddevourer_attack_swing',
+    dealDamage: 'sfx_neutral_mirkblooddevourer_attack_impact',
+    takeDamage: 'sfx_neutral_mirkblooddevourer_hit',
+    death: 'sfx_neutral_mirkblooddevourer_death'
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 2,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -28,7 +28,7 @@ export const tutorialXaanDeserter: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 2,
+  maxHp: 3,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

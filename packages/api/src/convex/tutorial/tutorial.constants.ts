@@ -1,10 +1,11 @@
-// The mandatory onboarding missions, in order (docs/tutorial-plan.md §4.7).
+// The mandatory onboarding missions, in order (docs/tutorial-rework.md).
 // The client defines the missions themselves under the same ids.
 export const TUTORIAL_MISSION_IDS = [
   'basics',
   'steel-and-shadow',
   'supply-lines',
   'two-fronts',
+  'artifacts-and-secrets',
   'final-clash'
 ] as const;
 

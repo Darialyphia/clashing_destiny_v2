@@ -247,6 +247,75 @@ describe('TutorialV2', () => {
     });
   });
 
+  describe('a step with a new game', () => {
+    const summonAt = (index: number) => async (ctx: TutorialContext) => {
+      await ctx.script('summonMinion', {
+        playerId: 'p1',
+        blueprintId: minion.id,
+        spaceId: p1BaseSpace(ctx, index).id,
+        exhausted: false
+      });
+      ctx.objective.show(`minion ${index}`);
+    };
+    const occupied = (tutorial: TutorialV2) =>
+      tutorial.ctx.game.playerSystem.player1.boardSide.base.flatMap((space, index) =>
+        space.card ? [index] : []
+      );
+
+    it('starts from an empty board, with its own rules and turns', async () => {
+      const tutorial = await startTutorial([
+        makeStep(0, { setup: summonAt(0) }),
+        makeStep(1, {
+          newGame: {
+            overrides: {
+              ...gameOptions.overrides,
+              config: { ...gameOptions.overrides.config, VICTORY_POINTS_TO_WIN: 2 }
+            }
+          },
+          setup: summonAt(1)
+        }),
+        makeStep(2, { newGame: {} })
+      ]);
+      const snapshots: unknown[] = [];
+      tutorial.onNewGame(snapshot => {
+        snapshots.push(snapshot);
+      });
+      const firstGame = tutorial.ctx.game;
+      const victoryPointsToWin = firstGame.config.VICTORY_POINTS_TO_WIN;
+
+      await tutorial.next();
+
+      expect(tutorial.ctx.game).not.toBe(firstGame);
+      expect(occupied(tutorial)).toEqual([1]);
+      expect(tutorial.objective).toBe('minion 1');
+      expect(tutorial.ctx.game.config.VICTORY_POINTS_TO_WIN).toBe(2);
+      expect(snapshots).toHaveLength(1);
+
+      // the changed rules are for that game only
+      await tutorial.next();
+
+      expect(occupied(tutorial)).toEqual([]);
+      expect(tutorial.objective).toBeNull();
+      expect(tutorial.ctx.game.config.VICTORY_POINTS_TO_WIN).toBe(victoryPointsToWin);
+    });
+
+    it('is started again by a retry, not the game before it', async () => {
+      const tutorial = await startTutorial([
+        makeStep(0, { setup: summonAt(0) }),
+        makeStep(1, { newGame: {}, setup: summonAt(1) })
+      ]);
+      await tutorial.next();
+      const game = tutorial.ctx.game;
+
+      await tutorial.retry();
+
+      expect(tutorial.ctx.game).not.toBe(game);
+      expect(tutorial.currentStep.id).toBe(1);
+      expect(occupied(tutorial)).toEqual([1]);
+      expect(tutorial.objective).toBe('minion 1');
+    });
+  });
+
   it('a retry restores the board that earlier steps set up with scripts', async () => {
     const p1Minion = (ctx: TutorialContext) =>
       ctx.game.playerSystem.player1.minions.find(card => card.blueprintId === minion.id);

@@ -353,40 +353,32 @@ export const cards = {
 "celebrant": "celebrant",
 "ion": "ion",
 "astral-crusader": "astral-crusader",
-"tutorial-lieutenant": "tutorial-lieutenant",
-"tutorial-windblade-adept": "tutorial-windblade-adept",
-"tutorial-silverguard-knight": "tutorial-silverguard-knight",
-"tutorial-sunstone-templar": "tutorial-sunstone-templar",
-"tutorial-true-strike": "tutorial-true-strike",
-"tutorial-xaan-deserter": "tutorial-xaan-deserter",
-"tutorial-quartermaster": "tutorial-quartermaster",
-"tutorial-sunforge-ballista": "tutorial-sunforge-ballista",
-"tutorial-sunforge-colossus": "tutorial-sunforge-colossus",
-"tutorial-azurite-lion": "tutorial-azurite-lion",
-"tutorial-holy-immolation": "tutorial-holy-immolation",
-"tutorial-arclyte-regalia": "tutorial-arclyte-regalia",
+"tutorial-outpost-recruit": "tutorial-outpost-recruit",
+"tutorial-outpost-lancer": "tutorial-outpost-lancer",
+"tutorial-outpost-striker": "tutorial-outpost-striker",
+"tutorial-outpost-guard": "tutorial-outpost-guard",
+"tutorial-outpost-cavalier": "tutorial-outpost-cavalier",
+"tutorial-outpost-captain": "tutorial-outpost-captain",
+"tutorial-outpost-champion": "tutorial-outpost-champion",
 "tutorial-argeon-highmane": "tutorial-argeon-highmane",
+"tutorial-quartermaster": "tutorial-quartermaster",
+"tutorial-songhai-deserter": "tutorial-songhai-deserter",
+"tutorial-focused-strike": "tutorial-focused-strike",
+"tutorial-hidden-ward": "tutorial-hidden-ward",
+"tutorial-war-banner": "tutorial-war-banner",
 "tutorial-xaan-initiate": "tutorial-xaan-initiate",
-"tutorial-shrine-keeper": "tutorial-shrine-keeper",
-"tutorial-xaan-sentry": "tutorial-xaan-sentry",
-"tutorial-executioner": "tutorial-executioner",
-"tutorial-kaleos-warden": "tutorial-kaleos-warden",
-"tutorial-veiled-snare": "tutorial-veiled-snare",
+"tutorial-xaan-blade": "tutorial-xaan-blade",
+"tutorial-xaan-watcher": "tutorial-xaan-watcher",
+"tutorial-xaan-raider": "tutorial-xaan-raider",
+"tutorial-xaan-guardian": "tutorial-xaan-guardian",
 "tutorial-kaleos-xaan": "tutorial-kaleos-xaan",
+"tutorial-xaan-snare": "tutorial-xaan-snare",
 "tutorial-silverguard-outpost": "tutorial-silverguard-outpost",
 "tutorial-windcliffe-watch": "tutorial-windcliffe-watch",
 "tutorial-moonlit-pass": "tutorial-moonlit-pass",
 "tutorial-sunforge-arena": "tutorial-sunforge-arena",
 "tutorial-xaan-gardens": "tutorial-xaan-gardens",
-"tutorial-mistveil-marsh": "tutorial-mistveil-marsh",
-"bloodbound-invader": "bloodbound-invader",
-"bloodbound-executor": "bloodbound-executor",
-"bloodbound-shaman": "bloodbound-shaman",
-"tutorial-suntide-maiden": "tutorial-suntide-maiden",
-"tutorial-lionheart-blessing": "tutorial-lionheart-blessing",
-"tutorial-ironcliffe-guardian": "tutorial-ironcliffe-guardian",
-"tutorial-sunbreaker": "tutorial-sunbreaker",
-"tutorial-bloodsun-arena": "tutorial-bloodsun-arena"
+"tutorial-mistveil-marsh": "tutorial-mistveil-marsh"
 } as const;
 
 export const collectableCards = {
@@ -3152,87 +3144,52 @@ export const cardsBySet: Record<string, CardSet> = {
 ],
 "TUTORIAL": [
   {
-    "id": "tutorial-lieutenant",
+    "id": "tutorial-outpost-recruit",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-windblade-adept",
+    "id": "tutorial-outpost-lancer",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-silverguard-knight",
+    "id": "tutorial-outpost-striker",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-sunstone-templar",
+    "id": "tutorial-outpost-guard",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-true-strike",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SPELL",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-xaan-deserter",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "SONGHAI"
-  },
-  {
-    "id": "tutorial-quartermaster",
+    "id": "tutorial-outpost-cavalier",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-sunforge-ballista",
+    "id": "tutorial-outpost-captain",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "LYONAR"
   },
   {
-    "id": "tutorial-sunforge-colossus",
+    "id": "tutorial-outpost-champion",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-azurite-lion",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-holy-immolation",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SECRET",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-arclyte-regalia",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "ARTIFACT",
     "factionId": "LYONAR"
   },
   {
@@ -3243,6 +3200,41 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "LYONAR"
   },
   {
+    "id": "tutorial-quartermaster",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-songhai-deserter",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-focused-strike",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SPELL",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-hidden-ward",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SECRET",
+    "factionId": "LYONAR"
+  },
+  {
+    "id": "tutorial-war-banner",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "ARTIFACT",
+    "factionId": "LYONAR"
+  },
+  {
     "id": "tutorial-xaan-initiate",
     "collectable": false,
     "rarity": "token",
@@ -3250,38 +3242,31 @@ export const cardsBySet: Record<string, CardSet> = {
     "factionId": "SONGHAI"
   },
   {
-    "id": "tutorial-shrine-keeper",
+    "id": "tutorial-xaan-blade",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
   {
-    "id": "tutorial-xaan-sentry",
+    "id": "tutorial-xaan-watcher",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
   {
-    "id": "tutorial-executioner",
+    "id": "tutorial-xaan-raider",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
     "factionId": "SONGHAI"
   },
   {
-    "id": "tutorial-kaleos-warden",
+    "id": "tutorial-xaan-guardian",
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
-    "factionId": "SONGHAI"
-  },
-  {
-    "id": "tutorial-veiled-snare",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SECRET",
     "factionId": "SONGHAI"
   },
   {
@@ -3289,6 +3274,13 @@ export const cardsBySet: Record<string, CardSet> = {
     "collectable": false,
     "rarity": "token",
     "kind": "MINION",
+    "factionId": "SONGHAI"
+  },
+  {
+    "id": "tutorial-xaan-snare",
+    "collectable": false,
+    "rarity": "token",
+    "kind": "SECRET",
     "factionId": "SONGHAI"
   },
   {
@@ -3328,62 +3320,6 @@ export const cardsBySet: Record<string, CardSet> = {
   },
   {
     "id": "tutorial-mistveil-marsh",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "LOCATION",
-    "factionId": null
-  },
-  {
-    "id": "bloodbound-invader",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "NEUTRAL"
-  },
-  {
-    "id": "bloodbound-executor",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "NEUTRAL"
-  },
-  {
-    "id": "bloodbound-shaman",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "NEUTRAL"
-  },
-  {
-    "id": "tutorial-suntide-maiden",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-lionheart-blessing",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "SPELL",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-ironcliffe-guardian",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-sunbreaker",
-    "collectable": false,
-    "rarity": "token",
-    "kind": "MINION",
-    "factionId": "LYONAR"
-  },
-  {
-    "id": "tutorial-bloodsun-arena",
     "collectable": false,
     "rarity": "token",
     "kind": "LOCATION",
@@ -3739,40 +3675,32 @@ export const cardShortIds: Record<string, number> = {
 "celebrant": 385,
 "ion": 386,
 "astral-crusader": 387,
-"tutorial-lieutenant": 174,
-"tutorial-windblade-adept": 93,
-"tutorial-silverguard-knight": 95,
-"tutorial-sunstone-templar": 107,
-"tutorial-true-strike": 106,
-"tutorial-xaan-deserter": 178,
-"tutorial-quartermaster": 181,
-"tutorial-sunforge-ballista": 176,
-"tutorial-sunforge-colossus": 177,
-"tutorial-azurite-lion": 110,
-"tutorial-holy-immolation": 109,
-"tutorial-arclyte-regalia": 108,
+"tutorial-outpost-recruit": 388,
+"tutorial-outpost-lancer": 389,
+"tutorial-outpost-striker": 390,
+"tutorial-outpost-guard": 391,
+"tutorial-outpost-cavalier": 392,
+"tutorial-outpost-captain": 393,
+"tutorial-outpost-champion": 394,
 "tutorial-argeon-highmane": 182,
+"tutorial-quartermaster": 181,
+"tutorial-songhai-deserter": 395,
+"tutorial-focused-strike": 396,
+"tutorial-hidden-ward": 397,
+"tutorial-war-banner": 398,
 "tutorial-xaan-initiate": 179,
-"tutorial-shrine-keeper": 175,
-"tutorial-xaan-sentry": 180,
-"tutorial-executioner": 172,
-"tutorial-kaleos-warden": 173,
-"tutorial-veiled-snare": 183,
+"tutorial-xaan-blade": 399,
+"tutorial-xaan-watcher": 400,
+"tutorial-xaan-raider": 401,
+"tutorial-xaan-guardian": 402,
 "tutorial-kaleos-xaan": 184,
+"tutorial-xaan-snare": 403,
 "tutorial-silverguard-outpost": 94,
 "tutorial-windcliffe-watch": 186,
 "tutorial-moonlit-pass": 115,
 "tutorial-sunforge-arena": 185,
 "tutorial-xaan-gardens": 187,
-"tutorial-mistveil-marsh": 114,
-"bloodbound-invader": 92,
-"bloodbound-executor": 96,
-"bloodbound-shaman": 97,
-"tutorial-suntide-maiden": 98,
-"tutorial-lionheart-blessing": 105,
-"tutorial-ironcliffe-guardian": 111,
-"tutorial-sunbreaker": 112,
-"tutorial-bloodsun-arena": 113
+"tutorial-mistveil-marsh": 114
 } as const;
 
 export const cardIdByShortId: Record<number, string> = {
@@ -3862,27 +3790,12 @@ export const cardIdByShortId: Record<number, string> = {
 "89": "zephyr",
 "90": "chronomancer",
 "91": "red-synja",
-"92": "bloodbound-invader",
-"93": "tutorial-windblade-adept",
 "94": "tutorial-silverguard-outpost",
-"95": "tutorial-silverguard-knight",
-"96": "bloodbound-executor",
-"97": "bloodbound-shaman",
-"98": "tutorial-suntide-maiden",
 "99": "sworn-defender",
 "100": "paddo",
 "102": "sapphire-seer",
 "103": "portal-guardian",
 "104": "wither",
-"105": "tutorial-lionheart-blessing",
-"106": "tutorial-true-strike",
-"107": "tutorial-sunstone-templar",
-"108": "tutorial-arclyte-regalia",
-"109": "tutorial-holy-immolation",
-"110": "tutorial-azurite-lion",
-"111": "tutorial-ironcliffe-guardian",
-"112": "tutorial-sunbreaker",
-"113": "tutorial-bloodsun-arena",
 "114": "tutorial-mistveil-marsh",
 "115": "tutorial-moonlit-pass",
 "116": "agenors-pass",
@@ -3941,18 +3854,9 @@ export const cardIdByShortId: Record<number, string> = {
 "169": "lost-in-the-desert",
 "170": "eonbound-recruit",
 "171": "lantern-fox",
-"172": "tutorial-executioner",
-"173": "tutorial-kaleos-warden",
-"174": "tutorial-lieutenant",
-"175": "tutorial-shrine-keeper",
-"176": "tutorial-sunforge-ballista",
-"177": "tutorial-sunforge-colossus",
-"178": "tutorial-xaan-deserter",
 "179": "tutorial-xaan-initiate",
-"180": "tutorial-xaan-sentry",
 "181": "tutorial-quartermaster",
 "182": "tutorial-argeon-highmane",
-"183": "tutorial-veiled-snare",
 "184": "tutorial-kaleos-xaan",
 "185": "tutorial-sunforge-arena",
 "186": "tutorial-windcliffe-watch",
@@ -4155,5 +4059,21 @@ export const cardIdByShortId: Record<number, string> = {
 "384": "owlbeast-sage",
 "385": "celebrant",
 "386": "ion",
-"387": "astral-crusader"
+"387": "astral-crusader",
+"388": "tutorial-outpost-recruit",
+"389": "tutorial-outpost-lancer",
+"390": "tutorial-outpost-striker",
+"391": "tutorial-outpost-guard",
+"392": "tutorial-outpost-cavalier",
+"393": "tutorial-outpost-captain",
+"394": "tutorial-outpost-champion",
+"395": "tutorial-songhai-deserter",
+"396": "tutorial-focused-strike",
+"397": "tutorial-hidden-ward",
+"398": "tutorial-war-banner",
+"399": "tutorial-xaan-blade",
+"400": "tutorial-xaan-watcher",
+"401": "tutorial-xaan-raider",
+"402": "tutorial-xaan-guardian",
+"403": "tutorial-xaan-snare"
 } as const;

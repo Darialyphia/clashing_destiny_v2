@@ -1,35 +1,34 @@
 import { defaultAIMinion } from '../../../../ai/hint-personas';
-import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const bloodboundExecutor: MinionBlueprint = {
-  id: 'bloodbound-executor',
-  name: 'Bloodbound Executor',
-  description: dedent /*html*/ ` `,
+export const tutorialXaanGuardian: MinionBlueprint = {
+  id: 'tutorial-xaan-guardian',
+  name: 'Xaan Guardian',
+  description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/bloodbound-executor'),
+  art: defaultCardArt('minions/keshrai-fanblade'),
   sounds: {
-    play: 'sfx_spell_deathstrikeseal',
-    attack: 'sfx_f2tank_attack_swing',
-    dealDamage: 'sfx_f2tank_attack_impact',
-    takeDamage: 'sfx_f2tank_hit_3',
-    death: 'sfx_f2tank_death'
+    play: 'sfx_unit_deploy_2',
+    attack: 'sfx_f1_elyxstormblade_attack_swing',
+    dealDamage: 'sfx_f1_elyxstormblade_attack_impact',
+    takeDamage: 'sfx_f1_elyxstormblade_hit',
+    death: 'sfx_f1_elyxstormblade_death'
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 3,
+  manaCost: 5,
   manaSupply: 2,
   level: 1,
   exp: 1,
-  factionId: FACTION_IDS.NEUTRAL,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 4,
-  maxHp: 2,
+  atk: 3,
+  maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

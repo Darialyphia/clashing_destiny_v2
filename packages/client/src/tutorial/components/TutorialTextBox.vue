@@ -152,7 +152,7 @@ const arrowStyles = computed(() => {
 });
 
 const portrait = computed(() => {
-  const blueprintId = currentStepTextBox.value?.speaker.portrait;
+  const blueprintId = currentStepTextBox.value?.speaker?.portrait;
   if (!blueprintId) return null;
   return tutorial.value.ctx.game.cardPool[blueprintId] ?? null;
 });
@@ -185,7 +185,7 @@ const shouldHide = useIsCurrentTextBoxHidden();
             :size="56"
           />
           <span class="speaker-name">
-            {{ currentStepTextBox.speaker.name }}
+            {{ currentStepTextBox.speaker?.name ?? currentStepTextBox.rule }}
           </span>
         </header>
         <div v-html="currentStepTextBox.text" />

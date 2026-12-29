@@ -29,26 +29,15 @@ const next = computed(() => progress.value?.nextMission);
       <div class="brief" data-in="left">
         <h1>{{ next ? getMissionTitle(next) : 'Missions' }}</h1>
         <p>
-          {{
-            next?.tagline ??
-            'Fight the battles against Kaleos again, or look up a rule.'
-          }}
+          {{ next?.tagline ?? 'Fight the battles against Kaleos again.' }}
         </p>
-        <div class="actions">
-          <RouterLink
-            v-if="next"
-            :to="{ name: 'TutorialMission', params: { id: next.id } }"
-            class="start px-cut"
-          >
-            Start mission
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'ClientV2Rules' }"
-            :class="next ? 'link' : 'start px-cut'"
-          >
-            Read the rules
-          </RouterLink>
-        </div>
+        <RouterLink
+          v-if="next"
+          :to="{ name: 'TutorialMission', params: { id: next.id } }"
+          class="start px-cut"
+        >
+          Start mission
+        </RouterLink>
       </div>
     </template>
   </main>
@@ -69,24 +58,16 @@ const next = computed(() => progress.value?.nextMission);
     color: var(--soft);
   }
 }
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 1.75rem;
-  margin-top: 1.4rem;
-  a {
-    font-size: 1.2rem;
-    font-weight: 700;
-  }
-}
 .start {
+  display: inline-block;
+  margin-top: 1.4rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
   padding: 1rem 2rem;
   background: linear-gradient(var(--gold), #c9955a);
   text-decoration: none;
   transition: scale 0.4s var(--spring);
-  .actions & {
-    color: var(--ink);
-  }
   &:hover {
     scale: 1.06;
   }

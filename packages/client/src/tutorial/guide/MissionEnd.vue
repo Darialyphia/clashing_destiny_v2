@@ -2,8 +2,9 @@
 import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 
 /** The end of a mission, on the redesigned game screen. */
-const { hasWon, nextMission, isRetrying } = defineProps<{
+const { hasWon, isDraw, nextMission, isRetrying } = defineProps<{
   hasWon: boolean;
+  isDraw: boolean;
   nextMission?: string;
   isRetrying: boolean;
 }>();
@@ -14,6 +15,7 @@ const home = useHomeRoute();
 <template>
   <section class="client-v2 end">
     <h1>{{ hasWon ? 'Mission complete!' : 'Mission failed' }}</h1>
+    <p v-if="isDraw">It's a draw: you need more Victory Points than Kaleos.</p>
     <RouterLink
       v-if="hasWon && nextMission"
       class="btn is-main px-cut"
@@ -44,5 +46,8 @@ const home = useHomeRoute();
 }
 h1 {
   font-size: clamp(2.6rem, 11vh, 5rem);
+}
+p {
+  font-size: clamp(1rem, 2.4vh, 1.6rem);
 }
 </style>

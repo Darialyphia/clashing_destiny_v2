@@ -70,6 +70,10 @@ const isSettingSecret = computed(
 const cost = computed(
   () => aimedCost.value || targeting.current.value?.cost || 0
 );
+/** what has to be kept for the secrets that are set */
+const owed = computed(() =>
+  battle.fields.reduce((sum, { secret }) => sum + (secret.mine?.owed ?? 0), 0)
+);
 // they would be in the way
 watch([dragged, held], ([card, minion]) => {
   if (card || minion) details.close();
@@ -177,6 +181,7 @@ const isDark = (side: BattleSide) =>
               :key="player.id"
               :player="player"
               :cost="player.side === 'mine' ? cost : 0"
+              :owed="player.side === 'mine' ? owed : 0"
             />
           </div>
           <TurnColumn v-if="!isPhone" class="middle" :battle="battle">

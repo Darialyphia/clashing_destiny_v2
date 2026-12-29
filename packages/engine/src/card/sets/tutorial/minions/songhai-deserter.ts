@@ -4,32 +4,32 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const tutorialSunforgeBallista: MinionBlueprint = {
-  id: 'tutorial-sunforge-ballista',
-  name: 'Sunforge Ballista',
+export const tutorialSonghaiDeserter: MinionBlueprint = {
+  id: 'tutorial-songhai-deserter',
+  name: 'Songhai Deserter',
   description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/war-exorcist'),
+  art: defaultCardArt('minions/kaido-assasin'),
   sounds: {
-    play: 'sfx_spell_diretidefrenzy',
-    attack: 'sfx_neutral_spiritscribe_attack_swing',
-    dealDamage: 'sfx_neutral_spiritscribe_impact',
-    takeDamage: 'sfx_neutral_spiritscribe_hit',
-    death: 'sfx_neutral_spiritscribe_death'
+    play: 'sfx_spell_deathstrikeseal',
+    attack: 'sfx_f2_kaidoassassin_attack_swing',
+    dealDamage: 'sfx_f2_kaidoassassin_attack_impact',
+    takeDamage: 'sfx_f2_kaidoassassin_hit',
+    death: 'sfx_f2_kaidoassassin_death'
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 15,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,
-  factionId: FACTION_IDS.LYONAR,
+  factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 5,
-  maxHp: 8,
-  commandment: 3,
+  atk: 2,
+  maxHp: 2,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit() {},

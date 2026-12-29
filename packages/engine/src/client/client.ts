@@ -151,6 +151,16 @@ export class GameClient {
     return this._isPlayingFx;
   }
 
+  /** Everything that happened in the game has been shown. */
+  get isUpToDate() {
+    return (
+      this.isReady &&
+      !this._isPlayingFx &&
+      !this._processingUpdate &&
+      this.queue.length === 0
+    );
+  }
+
   get state() {
     return this.stateManager.state;
   }

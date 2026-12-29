@@ -23,13 +23,43 @@ import {
 import type { Nullable, Override } from '@game/shared';
 import { useSafeInject } from '@/shared/composables/useSafeInject';
 
+type FindElement = (ctx: TutorialContext) => Nullable<HTMLElement>;
+/** An arrow over the board. An end can be off the side of the other one: something comes in, or leaves. */
+export type TutorialPath = {
+  from: FindElement | 'left' | 'right';
+  to: FindElement | 'left' | 'right';
+  label?: string;
+  // what can't be done: crossed out
+  isForbidden?: boolean;
+};
+
 type ClientTutorialTextBox = TutorialTextBox & {
   gesture?: {
     from: (ctx: TutorialContext) => Nullable<HTMLElement>;
     to: (ctx: TutorialContext) => Nullable<HTMLElement>;
   };
   hideDuringOpponentInitiative?: boolean;
+  // adds up the Supply of the cards in hand, over them
+  showsManaCount?: boolean;
+  // arrows that show how things go from one place of the board to another
+  paths?: TutorialPath[];
 };
+/**
+ * Said once, the first time that it is relevant, after the text boxes of its step: a match has no fixed order.
+ * It leaves as soon as it isn't relevant anymore, or once it has been read.
+ */
+export type TutorialReminder = Pick<
+  TutorialTextBox,
+  'anchor' | 'speaker' | 'rule'
+> & {
+  text: string;
+  isRelevant: (ctx: TutorialContext) => boolean;
+};
+
+/** as it's shown, with the numbers of the game */
+type ShownTextBox = ClientTutorialTextBox & { text: string };
+
+export type TutorialRule = { title: string; text: string };
 
 export type UseTutorialOptions = Override<
   TutorialOptions,
@@ -43,10 +73,13 @@ export type UseTutorialOptions = Override<
         TutorialStep,
         {
           textBoxes: Array<ClientTutorialTextBox>;
+          reminders?: TutorialReminder[];
         }
       >
     >;
     boardType: 'single' | 'double';
+    // the ones that the previous missions have explained, for the list of the rules
+    knownRules?: TutorialRule[];
   }
 >;
 
@@ -54,12 +87,16 @@ export type UseTutorialContext = {
   client: Ref<GameClient>;
   tutorial: Ref<TutorialV2>;
   currentStep: Ref<TutorialStep | null>;
-  currentStepTextBox: Ref<Nullable<ClientTutorialTextBox>>;
+  currentStepTextBox: Ref<Nullable<ShownTextBox>>;
   currentStepError: Ref<string | null>;
   // how many times the player did something that the step doesn't allow
   refusals: Ref<number>;
   // the free play objective line, null when hidden
   objective: Ref<Nullable<string>>;
+  // the rules explained since the mission started, to be read again
+  rules: Ref<TutorialRule[]>;
+  // which rule made the player fail the current step
+  failureReason: Ref<string | undefined>;
   next: () => Promise<void>;
   status: Ref<string | null>;
   isCurrentStepFailed: Ref<boolean>;
@@ -104,12 +141,27 @@ export const provideTutorial = (options: UseTutorialOptions) => {
 
   const currentStep = ref<TutorialStep | null>(null);
   const currentStepTextboxIndex = ref(0);
+  const reminder = shallowRef<TutorialReminder | null>(null);
   const currentStepTextBox = computed(() => {
-    return (currentStep.value?.textBoxes[currentStepTextboxIndex.value] ||
-      null) as Nullable<ClientTutorialTextBox>;
+    const box = currentStep.value?.textBoxes[currentStepTextboxIndex.value] as
+      | ClientTutorialTextBox
+      | undefined;
+    if (!box) {
+      if (!reminder.value) return null;
+      return { ...reminder.value, canManuallyAdvance: true } as ShownTextBox;
+    }
+    if (typeof box.text === 'string') return box as ShownTextBox;
+    return { ...box, text: box.text(tutorial.value.ctx) } as ShownTextBox;
   });
   const currentStepError = ref<string | null>(null);
   const refusals = ref(0);
+  const rules = ref<TutorialRule[]>([...(options.knownRules ?? [])]);
+  watch(currentStepTextBox, box => {
+    if (!box?.rule || rules.value.some(({ title }) => title === box.rule)) {
+      return;
+    }
+    rules.value.push({ title: box.rule, text: box.text });
+  });
   const gameKey = ref(0);
   let isDisposed = false;
 
@@ -124,6 +176,27 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     replayCheck: import.meta.env.DEV ? {} : undefined
   });
 
+  // not said again after a retry
+  const saidReminders = new Set<TutorialReminder>();
+  const updateReminder = () => {
+    const { ctx, status, currentStep: step } = tutorial.value;
+    const isPlaying =
+      status === TUTORIAL_STATUSES.IN_PROGRESS &&
+      ctx.game.gamePhaseSystem.getState() !== GAME_PHASES.GAME_END;
+    if (reminder.value && (!isPlaying || !reminder.value.isRelevant(ctx))) {
+      reminder.value = null;
+    }
+    const areTextsRead = currentStepTextboxIndex.value >= step.textBoxes.length;
+    if (reminder.value || !isPlaying || !areTextsRead) return;
+    const { reminders = [] } = step as UseTutorialOptions['steps'][number];
+    const next = reminders.find(
+      candidate => !saidReminders.has(candidate) && candidate.isRelevant(ctx)
+    );
+    if (!next) return;
+    saidReminders.add(next);
+    reminder.value = next;
+  };
+
   // On a retry the player has already read the step's explanations: skip to its first box that asks for an action.
   // The skipped boxes' onEnter still runs, in order, since it can set up the board or script the opponent.
   const getFirstTextBoxIndex = (step: TutorialStep, isRetry: boolean) => {
@@ -131,7 +204,8 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     const firstActionIndex = step.textBoxes.findIndex(
       box => !box.canManuallyAdvance
     );
-    return Math.max(firstActionIndex, 0);
+    // nothing but explanations: they have all been read
+    return firstActionIndex === -1 ? step.textBoxes.length : firstActionIndex;
   };
 
   tutorial.value.onEnterStep(async ctx => {
@@ -147,6 +221,7 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     }
     currentStepTextboxIndex.value = firstIndex;
     await currentStepTextBox.value?.onEnter?.(tutorial.value.ctx);
+    updateReminder();
   });
   const objective = ref<Nullable<string>>(tutorial.value.objective);
   tutorial.value.onObjectiveChange(value => {
@@ -183,13 +258,39 @@ export const provideTutorial = (options: UseTutorialOptions) => {
   };
 
   const stopClientUpdate = client.value.onUpdate(() => {
+    updateReminder();
+    triggerRef(tutorial);
+  });
+
+  tutorial.value.onNewGame(async snapshot => {
+    if (isDisposed) return;
+    await client.value.initialize(
+      snapshot,
+      [],
+      tutorial.value.getFullState().events
+    );
+    gameKey.value++;
     triggerRef(tutorial);
   });
 
   const advanceTextBox = async () => {
     if (isDisposed) return;
+    if (reminder.value) {
+      reminder.value = null;
+      updateReminder();
+      return;
+    }
+    const { endsWithTexts, textBoxes } = tutorial.value.currentStep;
+    const isLast = currentStepTextboxIndex.value >= textBoxes.length - 1;
+    if (endsWithTexts && isLast) {
+      // hidden at once: a second click must not skip the next step
+      currentStepTextboxIndex.value = -1;
+      client.value.ui.highlightedElement = null;
+      return tutorial.value.next();
+    }
     currentStepTextboxIndex.value++;
     await currentStepTextBox.value?.onEnter?.(tutorial.value.ctx);
+    updateReminder();
   };
 
   onUnmounted(() => {
@@ -205,6 +306,12 @@ export const provideTutorial = (options: UseTutorialOptions) => {
     currentStepError,
     refusals,
     objective,
+    rules,
+    failureReason: computed(() => {
+      const { ctx, status } = tutorial.value;
+      if (status !== TUTORIAL_STATUSES.FAILED) return;
+      return ctx.currentStep.getFailureReason?.(ctx);
+    }),
     next: advanceTextBox,
     start: async () => {
       await tutorial.value.initialize(client.value);

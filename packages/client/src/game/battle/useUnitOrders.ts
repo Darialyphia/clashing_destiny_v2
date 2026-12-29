@@ -19,6 +19,8 @@ export type OrderSource = {
   ordersOf: (spaceId: string) => Map<string, OrderKind>;
   /** why the card of a space can't be dragged now, in words for the player */
   whyNot: (space: BattleSpace) => string | null;
+  /** the battlefields that the unit of a space can't go to, with why */
+  closedFieldsOf: (spaceId: string) => Map<string, string>;
   give: (order: OrderKind, fromId: string, toId: string) => void;
 };
 type HeldUnit = {
@@ -49,6 +51,7 @@ const makeUnitOrders = (source: OrderSource) => {
   const drag = useDrag<BattleSpace>({
     whyNot: source.whyNot,
     targets: () => targets.value,
+    notTargets: ({ id }) => source.closedFieldsOf(id),
     onStart: ({ item, element }) => {
       const box = boxOf(element);
       held.value = {

@@ -9,19 +9,24 @@ import {
 } from '@floating-ui/vue';
 import { assets } from '@/assets';
 import { useBattleStage } from '@/game/battle/useBattleStage';
+import { useHiddenParts } from '@/game/battle/useHiddenParts';
 import CardSpriteThumb from '@/matchmaking/components/CardSpriteThumb.vue';
 import { useTutorial } from '@/pages/client/tutorial/useTutorial';
 import { cardOnBoardElement } from '../tutorial-utils';
 import { keepClear } from './keepClear';
 import { useGuide, useTrackedBox } from './useGuide';
 
+const { isSingle } = defineProps<{ isSingle: boolean }>();
+
 /**
  * What the characters of a mission say. A card of the board speaks through a bubble that follows it,
- * and leaves what the step is about in sight. The others speak from the corner of the player they are with, clear of the board.
+ * and leaves what the step is about in sight. The others speak from next to the battlefield when there is
+ * a single one, otherwise from the corner of the player they are with, clear of the board.
  */
 const { client, currentStepTextBox, tutorial, next } = useTutorial();
 const { unit, isPhone } = useBattleStage();
 const { isAside, findGestureEnd } = useGuide();
+const hidden = useHiddenParts();
 
 const text = computed(() => currentStepTextBox.value);
 const pointed = (): HTMLElement | null => {
@@ -37,8 +42,12 @@ const pointed = (): HTMLElement | null => {
 // --- who speaks
 const AVATARS: Record<string, string> = { 'kaleos-xaan': 'kaleos' };
 const THUMB = 56;
+/** Nobody says a rule: it stands on its own, next to what the characters say. */
+const isRule = computed(() => !!text.value?.rule);
 const speaker = computed(() => {
-  const { name, portrait = '' } = text.value!.speaker;
+  const { name, portrait = '' } = text.value!.speaker ?? {
+    name: text.value!.rule!
+  };
   const avatar = AVATARS[portrait];
   return {
     name,
@@ -50,6 +59,9 @@ const speaker = computed(() => {
 const corner = computed(() =>
   text.value?.anchor.type === 'screen' ? speaker.value.side : null
 );
+
+/** as close to the action as it can: phones have no room there */
+const isBeside = computed(() => isSingle && !isPhone.value && !!corner.value);
 
 // --- a bubble, next to what it points at
 const bubble = useTemplateRef<HTMLElement>('bubble');
@@ -121,7 +133,11 @@ const tipStyle = computed(() => {
 /** In milliseconds: a second tap isn't for a text that nobody had the time to read. */
 const MIN_READING = 350;
 let shownAt = 0;
-watch(text, () => (shownAt = performance.now()), { immediate: true });
+watch(
+  () => text.value?.text,
+  () => (shownAt = performance.now()),
+  { immediate: true }
+);
 const advance = () => {
   if (!text.value?.canManuallyAdvance) return;
   if (performance.now() - shownAt < MIN_READING) return;
@@ -139,7 +155,13 @@ const advance = () => {
       class="text-box"
       :class="[
         corner ? `is-corner ${corner}` : 'is-bubble',
-        { 'is-waiting': isWaiting, 'can-advance': text.canManuallyAdvance }
+        {
+          'is-waiting': isWaiting,
+          'can-advance': text.canManuallyAdvance,
+          'is-rule': isRule,
+          'is-beside': isBeside,
+          'has-funds': !hidden.has('funds')
+        }
       ]"
       :style="corner ? undefined : floatingStyles"
       role="status"
@@ -149,9 +171,10 @@ const advance = () => {
       <i v-if="!corner" ref="tip" class="tip" :style="tipStyle" />
       <div class="plaque px-cut panel" :class="speaker.side">
         <header>
+          <i v-if="isRule" class="mark" aria-hidden="true" />
           <img v-if="speaker.avatar" :src="speaker.avatar" alt="" />
           <span
-            v-else-if="speaker.blueprint"
+            v-if="speaker.blueprint"
             class="portrait"
             :style="{ '--unit': unit, '--thumb': THUMB }"
           >
@@ -178,7 +201,7 @@ const advance = () => {
   z-index: 32;
   width: max-content;
   max-width: calc(var(--u) * 400);
-  font-size: calc(var(--u) * 19.5);
+  font-size: calc(var(--u) * 21);
   line-height: 1.32;
   color: var(--bone);
   /* whatever it covers can still be used, unless it waits for a tap itself */
@@ -214,6 +237,29 @@ const advance = () => {
     top: calc(var(--u) * 5);
     bottom: auto;
     width: calc(var(--u) * 190);
+  }
+}
+.is-corner.is-beside {
+  --width: 440;
+  /* from the middle of the screen to the side of the battlefield */
+  --away: 341;
+  left: max(
+    var(--safe-left) + var(--u) * 24,
+    50% - var(--u) * (var(--away) + var(--width))
+  );
+  width: calc(var(--u) * var(--width));
+  max-width: none;
+  font-size: calc(var(--u) * 23);
+  /* the mana is there */
+  &.has-funds {
+    --away: 492;
+  }
+  /* between the two bases, which are wider than the battlefield */
+  &.mine {
+    bottom: calc(100% - var(--u) * 668);
+  }
+  &.theirs {
+    top: calc(var(--u) * 188);
   }
 }
 .panel {
@@ -269,6 +315,22 @@ p {
   justify-self: end;
   height: 2.1em;
   font-size: 0.95em;
+}
+/* a rule of the game: a page of the rules rather than someone speaking */
+.is-rule .panel {
+  --trim: #a9cdf0;
+  --trim-deep: #41608a;
+  background: #131c2bf5;
+}
+.is-rule strong {
+  color: #cfe6ff;
+}
+.mark {
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline: 0.2em 0.1em;
+  rotate: 45deg;
+  background: #a9cdf0;
 }
 /* its other half is under the panel */
 .tip {

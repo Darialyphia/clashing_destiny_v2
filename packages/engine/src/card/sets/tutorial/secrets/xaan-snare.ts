@@ -8,11 +8,11 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { secretPersona } from '../../../../ai/secret-personas';
 import { evaluateDamage } from '../../../../ai/evaluation';
 
-export const tutorialVeiledSnare = defineSecretBlueprint({
-  id: 'tutorial-veiled-snare',
-  name: 'Veiled Snare',
+export const tutorialXaanSnare = defineSecretBlueprint({
+  id: 'tutorial-xaan-snare',
+  name: 'Xaan Snare',
   description: dedent /*html*/ `
-  When an enemy minion scores at this battlefield, deal 4 damage to it before its influence counts.
+  When an enemy minion scores at this battlefield, deal 3 damage to it before its influence counts.
   `,
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
@@ -48,14 +48,14 @@ export const tutorialVeiledSnare = defineSecretBlueprint({
   async onTrigger(game, card, event) {
     // the filter already checked it: this only narrows the type
     if (!isMinion(event.data.card)) return;
-    await event.data.card.takeDamage(card, new SpellDamage(4, card));
+    await event.data.card.takeDamage(card, new SpellDamage(3, card));
   },
   // damages the enemy that scores there
   aiHints: secretPersona((game, card) =>
     Math.max(
       0,
       ...card.player.enemyMinions.map(enemy =>
-        evaluateDamage(game, card.player, enemy, new SpellDamage(4, card))
+        evaluateDamage(game, card.player, enemy, new SpellDamage(3, card))
       )
     )
   )

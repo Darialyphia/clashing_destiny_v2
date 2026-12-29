@@ -207,7 +207,10 @@ export const makeLiveGame = (options: {
       return {
         id: secret.id,
         face: isKnown ? faceOfCard(secret, find) : null,
-        isTriggered: ahead.triggered.value === secret.id
+        isTriggered: ahead.triggered.value === secret.id,
+        owed: isKnown
+          ? Math.max(0, (secret.manaCost ?? 0) - (secret.upfrontCost ?? 0))
+          : undefined
       };
     };
     const influenceOf = (side: BattleSide, score: number) =>

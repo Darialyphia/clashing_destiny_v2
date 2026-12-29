@@ -1,17 +1,13 @@
 import { defaultAIMinion } from '../../../../ai/hint-personas';
-import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { ProtectorModifier } from '../../../../modifier/modifiers/protector.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const tutorialIroncliffeGuardian: MinionBlueprint = {
-  id: 'tutorial-ironcliffe-guardian',
-  name: 'Ironcliffe Guardian',
-  description: dedent /*html*/ `
-  <rt-keyword>Protector</rt-keyword>.
-  `,
+export const tutorialOutpostChampion: MinionBlueprint = {
+  id: 'tutorial-outpost-champion',
+  name: 'Outpost Champion',
+  description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
   art: defaultCardArt('minions/ironcliffe-guardian'),
@@ -24,21 +20,19 @@ export const tutorialIroncliffeGuardian: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
-  manaCost: 2,
+  manaCost: 8,
   manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.LYONAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 1,
+  atk: 5,
   maxHp: 7,
-  commandment: 1,
+  commandment: 3,
   canPlay: () => true,
   abilities: [],
-  async onInit(game, card) {
-    await card.modifiers.add(new ProtectorModifier(game, card));
-  },
+  async onInit() {},
   async onPlay() {},
   aiHints: defaultAIMinion
 };

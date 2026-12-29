@@ -11,9 +11,9 @@ import { SpellDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { spriteFx } from '../../../sprite-fx';
 
-export const tutorialTrueStrike: SpellBlueprint<MinionCard> = {
-  id: 'tutorial-true-strike',
-  name: 'True Strike',
+export const tutorialFocusedStrike: SpellBlueprint<MinionCard> = {
+  id: 'tutorial-focused-strike',
+  name: 'Focused Strike',
   description: dedent /*html*/ `
   Deal 2 damage to an enemy minion.
   `,

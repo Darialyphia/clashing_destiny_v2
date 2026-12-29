@@ -342,14 +342,15 @@ const commands = {
       throw new Error(`login as test user ${user} failed: ${message}`);
     }
     await page.waitForLoadState('networkidle').catch(() => {});
-    console.log(`  logged in as test user ${user}, now on ${new URL(page.url()).pathname}`);
+    console.log(
+      `  logged in as test user ${user}, now on ${new URL(page.url()).pathname}`
+    );
   },
   // creates test user N through /register with a generated email and password, saves them to .env.local
   // and leaves the page logged in as that user. Prints the email, never the password
   async register(argsLine) {
     const [user, username] = argsLine.split(/\s+/).filter(Boolean);
-    if (!user || !username)
-      throw new Error('usage: register <n> <username>');
+    if (!user || !username) throw new Error('usage: register <n> <username>');
     if (readTestAccounts()[`TEST_USER_${user}_EMAIL`])
       throw new Error(
         `TEST_USER_${user} already exists in .env.local, pick another number`
@@ -425,7 +426,20 @@ const commands = {
     // a card preview left open by the previous drag or hover can swallow this one
     await page.mouse.move(5, 5);
     await page.waitForTimeout(300);
-    await page.locator(from).first().dragTo(page.locator(to).first());
+    const source = page.locator(from).first();
+    const target = page.locator(to).first();
+    if (page.viewportSize().height > 500) return source.dragTo(target);
+    // on a phone, the open hand covers the target until the drag starts, which dragTo refuses
+    await source.hover();
+    await page.mouse.down();
+    await page.mouse.move(422, 200, { steps: 8 });
+    await page.waitForTimeout(400);
+    const box = await target.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: 8
+    });
+    await page.waitForTimeout(200);
+    await page.mouse.up();
   },
   async text(selector) {
     console.log(`  ${await page.locator(selector).first().innerText()}`);

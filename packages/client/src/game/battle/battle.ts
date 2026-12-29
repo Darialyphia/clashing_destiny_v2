@@ -88,6 +88,8 @@ export type SetSecret = {
   face: CardFace | null;
   /** it's about to be revealed */
   isTriggered?: boolean;
+  /** what is left to pay when it triggers, for the ones that are known */
+  owed?: number;
 };
 export type BattleSide = 'mine' | 'theirs';
 export type BattlePlayer = {

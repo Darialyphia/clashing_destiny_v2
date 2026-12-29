@@ -19,10 +19,14 @@ export const getOnboardingProgress = <T extends Mission>(
   missions: T[],
   completedMissionIds: string[]
 ): OnboardingProgress<T> => {
-  const nextMission = missions.find(m => !completedMissionIds.includes(m.id));
+  // the last one is won last: an account that has it is done, even with a mission that was added since
+  const isDone = completedMissionIds.includes(missions.at(-1)?.id ?? '');
+  const isMissionDone = ({ id }: T) =>
+    isDone || completedMissionIds.includes(id);
+  const nextMission = missions.find(m => !isMissionDone(m));
 
   const withStatus = missions.map(mission => {
-    const isCompleted = completedMissionIds.includes(mission.id);
+    const isCompleted = isMissionDone(mission);
     const status: MissionStatus = isCompleted
       ? 'completed'
       : mission === nextMission

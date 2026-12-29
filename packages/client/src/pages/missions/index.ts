@@ -1,8 +1,9 @@
 import type { UseTutorialOptions } from '../client/tutorial/useTutorial';
-import { basicsTutorial } from './basics';
-import { steelAndShadowTutorial } from './steel-and-shadow';
-import { supplyLinesTutorial } from './supply-lines';
-import { twoFrontsTutorial } from './two-fronts';
+import { basicsTutorial } from './the-battlefield';
+import { cardsAndManaTutorial } from './cards-and-mana';
+import { moreManaLessManaTutorial } from './more-mana-less-mana';
+import { twoBattlefieldsTutorial } from './two-battlefields';
+import { artifactsAndSecretsTutorial } from './artifacts-and-secrets';
 import { finalClashTutorial } from './final-clash';
 
 export type TutorialMission = {
@@ -17,11 +18,12 @@ export type TutorialMission = {
   nextMission?: string;
 };
 
-// the missions of docs/tutorial-plan.md, in order
+// in order, see docs/tutorial-rework.md
 export const missions = [
   basicsTutorial,
-  steelAndShadowTutorial,
-  supplyLinesTutorial,
-  twoFrontsTutorial,
+  cardsAndManaTutorial,
+  moreManaLessManaTutorial,
+  twoBattlefieldsTutorial,
+  artifactsAndSecretsTutorial,
   finalClashTutorial
 ];

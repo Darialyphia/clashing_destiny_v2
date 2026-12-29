@@ -14,13 +14,13 @@ const boost: MinionBoost = {
   getStats: () => CONFIG.BUFF
 };
 
-export const tutorialArclyteRegalia: ArtifactBlueprint = {
-  id: 'tutorial-arclyte-regalia',
-  name: 'Arclyte Regalia',
+export const tutorialWarBanner: ArtifactBlueprint = {
+  id: 'tutorial-war-banner',
+  name: 'War Banner',
   description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('artifacts/arclyte-regalia'),
+  art: defaultCardArt('artifacts/dynasty-standard'),
   sounds: {
     play: 'sfx_victory_crest'
   },
@@ -37,18 +37,13 @@ export const tutorialArclyteRegalia: ArtifactBlueprint = {
   shouldHideTargetArrows: true,
   abilities: [
     boostAbility({
-      id: 'tutorial-arclyte-regalia-ability',
+      id: 'tutorial-war-banner-ability',
       label: 'Empower',
       manaCost: 1,
       description: `Give an ally minion ${formatStatsBuff(CONFIG.BUFF)} this turn.`,
       boost,
       getModifiers: (game, card) => [
-        new SimpleStatsBuffModifier(
-          'tutorial-arclyte-regalia-buff',
-          game,
-          card,
-          CONFIG.BUFF
-        )
+        new SimpleStatsBuffModifier('tutorial-war-banner-buff', game, card, CONFIG.BUFF)
       ]
     })
   ],

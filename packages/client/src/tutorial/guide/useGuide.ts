@@ -13,6 +13,9 @@ import {
 
 /** What is shown of an element: the hand has no size of its own, and a card of the hand is larger while it's read. */
 const elementsOf = (element: Element) => {
+  // the whole hand is where its cards are held: it doesn't grow with the one that is read
+  const cards = [...element.querySelectorAll('[data-card]')];
+  if (element.matches('.hand') && cards.length) return cards;
   const faces = [...element.querySelectorAll('.face')];
   return element.closest('.hand') && faces.length ? faces : [element];
 };

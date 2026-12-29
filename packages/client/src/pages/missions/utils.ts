@@ -1,13 +1,13 @@
-import type { SerializedInput } from '@game/engine/src/input/input-system';
-import type { TutorialStepValidationResult } from '@game/engine/src/tutorial/tutorial';
-import type { z } from 'zod';
+import type { TutorialMission } from '.';
+import type { TutorialRule } from '../client/tutorial/useTutorial';
 
-export const simpleStepValidation =
-  <T>(schema: () => z.ZodType<T>, msg: string) =>
-  (input: SerializedInput): TutorialStepValidationResult =>
-    schema().safeParse(input).success
-      ? { status: 'success' }
-      : { status: 'error', errorMessage: msg };
+/** What the missions explain, in order, to read it again in the last one. */
+export const getRulesOf = (missions: TutorialMission[]): TutorialRule[] =>
+  missions
+    .flatMap(({ options }) => options.steps.flatMap(step => step.textBoxes))
+    .flatMap(({ rule, text }) =>
+      rule && typeof text === 'string' ? { title: rule, text } : []
+    );
 
 export const makeTutorialDeck = (deck: Array<[string, number]>) => {
   return deck.flatMap(([cardId, count]) =>

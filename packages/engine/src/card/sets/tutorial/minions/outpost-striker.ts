@@ -1,26 +1,22 @@
 import { defaultAIMinion } from '../../../../ai/hint-personas';
-import dedent from 'dedent';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_SETS, CARD_KINDS, RARITIES, CARD_SPEED } from '../../../card.enums';
-import { OverwhelmModifier } from '../../../../modifier/modifiers/overwhelm.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 
-export const tutorialSunbreaker: MinionBlueprint = {
-  id: 'tutorial-sunbreaker',
-  name: 'Sunbreaker',
-  description: dedent /*html*/ `
-  <rt-keyword>Overwhelm</rt-keyword>.
-  `,
+export const tutorialOutpostStriker: MinionBlueprint = {
+  id: 'tutorial-outpost-striker',
+  name: 'Outpost Striker',
+  description: '',
   collectable: false,
   setId: CARD_SETS.TUTORIAL,
-  art: defaultCardArt('minions/sunbreaker'),
+  art: defaultCardArt('minions/windblade-adept'),
   sounds: {
-    play: 'sfx_ui_booster_packexplode',
-    attack: 'sfx_f1_sunriser_attack_swing',
-    dealDamage: 'sfx_f1_sunriser_attack_impact',
-    takeDamage: 'sfx_f1_sunriser_hit_noimpact',
-    death: 'sfx_f1_sunriser_death_alt'
+    play: 'sfx_spell_immolation_b',
+    attack: 'sfx_f2melee_attack_swing_2',
+    dealDamage: 'sfx_f2melee_attack_impact_1',
+    takeDamage: 'sfx_f2melee_hit_2',
+    death: 'sfx_f2melee_death'
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.TOKEN,
@@ -32,13 +28,11 @@ export const tutorialSunbreaker: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 3,
-  maxHp: 4,
+  maxHp: 2,
   commandment: 1,
   canPlay: () => true,
   abilities: [],
-  async onInit(game, card) {
-    await card.modifiers.add(new OverwhelmModifier(game, card));
-  },
+  async onInit() {},
   async onPlay() {},
   aiHints: defaultAIMinion
 };

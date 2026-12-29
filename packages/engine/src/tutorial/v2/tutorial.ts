@@ -118,23 +118,27 @@ export type TutorialTextBoxAnchor<T extends AnyObject = AnyObject> =
       placement?: TutorialAnchorPlacement;
     };
 
-// every text box is dialogue: someone says it
 export type TutorialTextBox<T extends AnyObject = AnyObject> = {
   onEnter?: (ctx: TutorialContext<T>) => MaybePromise<void>;
-  text: string;
-  speaker: TutorialSpeaker;
+  // a function for the numbers of the game being played. Rules stay general: they are read again later
+  text: string | ((ctx: TutorialContext<T>) => string);
   anchor: TutorialTextBoxAnchor<T>;
 } & (
-  | {
-      canManuallyAdvance: true; // wether or not the player can click "next" to show the next text box
-      advanceCondition?: never;
-    }
-  | {
-      canManuallyAdvance?: false;
-      canAdvance?: false;
-      advanceCondition: (ctx: TutorialContext<T>) => boolean; // Determines if the condition are met to advance to the next textbox
-    }
-);
+  | { speaker: TutorialSpeaker; rule?: never }
+  // a rule of the game, under this title. Nobody says it
+  | { rule: string; speaker?: never }
+) &
+  (
+    | {
+        canManuallyAdvance: true; // wether or not the player can click "next" to show the next text box
+        advanceCondition?: never;
+      }
+    | {
+        canManuallyAdvance?: false;
+        canAdvance?: false;
+        advanceCondition: (ctx: TutorialContext<T>) => boolean; // Determines if the condition are met to advance to the next textbox
+      }
+  );
 
 export type TutorialStepValidationResult =
   | {
@@ -161,6 +165,23 @@ export type TutorialStep<T extends AnyObject = AnyObject> = {
   solveCondition: (ctx: TutorialContext<T>) => boolean; // Determines if the condition are met to go to the next step
   failedCondition: (ctx: TutorialContext<T>) => boolean; // Determines if the condition are met to fail the current step and ask to retry
   canRetry: (ctx: TutorialContext<T>) => boolean;
+  /**
+   * The step starts a new game: a mission made of exercises gives each one its own position.
+   * These options replace the mission's, {} starts from the same ones.
+   * The step before it has to end with its texts (endsWithTexts), so the game it drops isn't in the middle of an input.
+   */
+  newGame?: Partial<Pick<GameOptions, 'players' | 'rngSeed' | 'overrides'>>;
+  /**
+   * Trying again starts another game, with these options instead of the mission's, rather than the same one again:
+   * a whole match gets other hands. Only for a step that starts with its game.
+   */
+  getRetryGame?: (
+    retryCount: number
+  ) => Partial<Pick<GameOptions, 'players' | 'rngSeed' | 'overrides'>>;
+  // the step has nothing to solve: it ends once the player has read its last text box
+  endsWithTexts?: boolean;
+  // which rule made the player fail, shown with the button to try again
+  getFailureReason?: (ctx: TutorialContext<T>) => string;
 };
 
 export type Tutorial<T extends AnyObject = AnyObject> = {
@@ -228,9 +249,12 @@ const diffStates = (
 };
 
 export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> {
-  private readonly gameOptions: GameOptions;
+  // the ones of the current game: a step can start a new one
+  private gameOptions: GameOptions;
 
   private game: Game;
+
+  private readonly missionGameOptions: GameOptions;
 
   private readonly steps: TutorialStep<T>[];
 
@@ -257,6 +281,9 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
   private validationCallbacks: Array<
     (result: TutorialStepValidationResult, ctx: TutorialContext<T>) => MaybePromise<void>
   > = [];
+  private newGameCallbacks: Array<
+    (snapshot: GameStateSnapshot<SerializedOmniscientState>) => MaybePromise<void>
+  > = [];
   private objectiveCallbacks: Array<(objective: Nullable<string>) => void> = [];
 
   private _objective: Nullable<string> = null;
@@ -268,13 +295,8 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     if (!options.steps.length) {
       throw new Error('Tutorial needs at least one step');
     }
-    this.gameOptions = {
-      ...options.gameOptions,
-      overrides: {
-        ...options.gameOptions.overrides,
-        config: { ...options.gameOptions.overrides.config, ALLOW_SCRIPTED_INPUTS: true }
-      }
-    };
+    this.missionGameOptions = options.gameOptions;
+    this.gameOptions = this.allowScripts(options.gameOptions);
     // retrying the first step must replay the initial history, not start from an empty game
     this.historyForCurrentStep = options.gameOptions.history ?? [];
     this.game = this.createGame(this.gameOptions);
@@ -283,6 +305,16 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     this.replayCheck = options.replayCheck;
     this.logger.addLogger(consoleLogger);
     this.next = this.next.bind(this);
+  }
+
+  private allowScripts(options: GameOptions): GameOptions {
+    return {
+      ...options,
+      overrides: {
+        ...options.overrides,
+        config: { ...options.overrides.config, ALLOW_SCRIPTED_INPUTS: true }
+      }
+    };
   }
 
   private createGame(options: GameOptions) {
@@ -421,13 +453,40 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
     this.validationCallbacks.push(callback);
   }
 
+  /** A step started a new game: the client has to start again from this snapshot, like after a retry. */
+  onNewGame(
+    callback: (
+      snapshot: GameStateSnapshot<SerializedOmniscientState>
+    ) => MaybePromise<void>
+  ) {
+    this.newGameCallbacks.push(callback);
+  }
+
   async next() {
     await this.leaveStep();
     this.stepIndex++;
+    if (this.currentStep.newGame) return this.startNewGame(this.currentStep.newGame);
     this.historyForCurrentStep = this.game.inputSystem.serialize();
     this.objectiveForCurrentStep = this._objective;
     this._retryCount = 0;
     void this.enterStep();
+  }
+
+  private setNewGameOptions(options: NonNullable<TutorialStep<T>['newGame']>) {
+    this.gameOptions = this.allowScripts({
+      ...this.missionGameOptions,
+      ...options,
+      history: []
+    });
+    this.historyForCurrentStep = [];
+  }
+
+  private async startNewGame(options: NonNullable<TutorialStep<T>['newGame']>) {
+    this.setNewGameOptions(options);
+    this.objectiveForCurrentStep = null;
+    this._retryCount = 0;
+    const snapshot = await this.replaceGame();
+    for (const callback of this.newGameCallbacks) await callback(snapshot);
   }
 
   async initialize(client: GameClient) {
@@ -550,6 +609,13 @@ export class TutorialV2<T extends AnyObject = AnyObject> implements Tutorial<T> 
         this._status === TUTORIAL_STATUSES.FAILED
     );
     await this.leaveStep();
+    const retryGame = this.currentStep.getRetryGame?.(this._retryCount);
+    if (retryGame) this.setNewGameOptions(retryGame);
+    return this.replaceGame();
+  }
+
+  /** Drops the game for a new one that replays the step's history, and enters the step. */
+  private async replaceGame() {
     // removes every listener on the old game, including the ones set up by the step,
     // so it can't send snapshots to the client anymore
     this.game.shutdown();

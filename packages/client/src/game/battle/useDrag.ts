@@ -137,6 +137,8 @@ export type DragOptions<T> = {
   onAim: (id: string | null) => void;
   onDrop: (zone: DropZone) => void;
   onCancel: () => void;
+  /** places that look like it could go there, by id, with why it can't */
+  notTargets?: (item: T) => Map<string, string>;
 };
 
 /**
@@ -172,7 +174,15 @@ export const useDrag = <T extends { id: string }>(options: DragOptions<T>) => {
   };
 
   const release = () => {
-    if (!aimed) return cancel();
+    if (!aimed) {
+      if (!press || !isDragging) return cancel();
+      const { item, isTouch } = press;
+      const reasons = options.notTargets?.(item) ?? new Map<string, string>();
+      const place = zoneAt(zonesOf(reasons), pointer, isTouch);
+      cancel();
+      if (place) refuse(item.id, reasons.get(place.id)!);
+      return;
+    }
     const zone = aimed;
     end();
     options.onDrop(zone);
