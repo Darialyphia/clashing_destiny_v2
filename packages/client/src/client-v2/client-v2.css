@@ -33,6 +33,13 @@
   --travel: 1.1s cubic-bezier(0.3, 0.9, 0.25, 1);
   /* one step of a stepped corner: the same grid as the pixel art */
   --step: 0.25rem;
+  /* the width of the scenes: they cover the window at the ratio of their images */
+  --scene-width: max(100vw, 100dvh * 16 / 9);
+  /* a phone held upright only shows RotateDeviceOverlay.vue. The scenes stay as large as in landscape behind it:
+     covering the window would take three times the memory, and iOS kills the page when it is turned a few times */
+  @media (orientation: portrait) and (pointer: coarse) {
+    --scene-width: max(100dvh, 100vw * 16 / 9);
+  }
 
   position: fixed;
   inset: 0;

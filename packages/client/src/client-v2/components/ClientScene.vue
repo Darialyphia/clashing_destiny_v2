@@ -267,23 +267,27 @@ watch(
   }
 }
 
+/* `visibility` on these three: at `opacity: 0` alone, they would still take the memory of a whole layer */
 .shop {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100vw, 100dvh * 16 / 9);
+  width: var(--scene-width);
   aspect-ratio: 16 / 9;
   translate: -50% -50%;
   background: url('@/assets/backgrounds/shop.webp') center / cover;
   opacity: 0;
+  visibility: hidden;
   /* zooms on the portal and brings it left of the edge: ShopStage.vue puts the product in it */
   transform-origin: 58.2% 50%;
   transform: translate(4.8%, 0) scale(1.05);
   transition:
     opacity 0.5s,
+    visibility 0.5s,
     transform var(--travel);
   &.is-visible {
     opacity: 1;
+    visibility: visible;
     transform: translate(4.8%, 0) scale(1.3);
   }
 }
@@ -293,20 +297,23 @@ watch(
   position: absolute;
   left: 53%;
   top: 62%;
-  width: calc(1.16 * max(100vw, 100dvh * 16 / 9));
+  width: calc(1.16 * var(--scene-width));
   aspect-ratio: 736 / 1308;
   background: url('@/assets/backgrounds/lobbies.jpg') center / cover;
   image-rendering: pixelated;
   opacity: 0;
+  visibility: hidden;
   filter: brightness(0.5) saturate(0.85);
   translate: -51% -79.1%;
   transform-origin: 51% 79.1%;
   transform: scale(0.88);
   transition:
     opacity 0.5s,
+    visibility 0.5s,
     transform var(--travel);
   &.is-visible {
     opacity: 1;
+    visibility: visible;
     transform: none;
   }
   /* the water breathes */
@@ -339,13 +346,16 @@ watch(
   background-size: cover;
   background-position: center;
   opacity: 0;
+  visibility: hidden;
   filter: brightness(0.5) saturate(0.85);
   transform: scale(1.02);
   transition:
     opacity 0.5s,
+    visibility 0.5s,
     transform var(--travel);
   &.is-visible {
     opacity: 1;
+    visibility: visible;
     /* some of the images have a frame */
     transform: scale(1.12);
   }

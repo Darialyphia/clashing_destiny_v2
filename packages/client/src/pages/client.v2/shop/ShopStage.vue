@@ -170,7 +170,7 @@ defineExpose({ celebrate });
 .stage {
   position: absolute;
   /* 63% of a background that covers the window */
-  left: calc(50% + 0.13 * max(100vw, 100dvh * 16 / 9));
+  left: calc(50% + 0.13 * var(--scene-width));
   top: 50%;
   width: 0;
   height: 0;

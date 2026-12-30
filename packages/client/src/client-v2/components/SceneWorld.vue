@@ -87,7 +87,7 @@ useRafFn(({ delta }) => {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100vw, 100dvh * 16 / 9);
+  width: var(--scene-width);
   aspect-ratio: 16 / 9;
   translate: -50% -50%;
 }
