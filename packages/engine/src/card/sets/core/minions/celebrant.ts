@@ -53,7 +53,7 @@ export const celebrant: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.COMMON,
-  manaCost: 2,
+  manaCost: 3,
   manaSupply: 2,
   level: 1,
   exp: 1,

@@ -16,7 +16,7 @@ import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/inte
 import { FACTION_IDS } from '../../../factions/factions';
 
 const CONFIG = {
-  DAMAGE_THRESHOLD: 4
+  DAMAGE_THRESHOLD: 5
 };
 
 const getTotalDamageDealtThisTurn = (card: AnyCard) => {

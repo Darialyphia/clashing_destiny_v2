@@ -12,7 +12,7 @@ import { evaluateCardsGained, evaluateMinionRecalled } from '../../../../ai/eval
 import { pickTarget } from '../../../../ai/targeting';
 
 const CONFIG = {
-  CARDS_DRAWN: 2
+  CARDS_DRAWN: 1
 };
 
 // "an ally minion" never includes Songweaver itself, and the hand of its owner needs room for it

@@ -11,7 +11,10 @@ import { BurnModifier } from '../../../../modifier/modifiers/burn.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import { Modifier } from '../../../../modifier/modifier.entity';
 import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
-import { RemoveOnDestroyedMixin } from '../../../../modifier/mixins/remove-on-destroyed';
+import {
+  RemoveOnDestroyedMixin,
+  RemoveOnLeaveBoardModifierMixin
+} from '../../../../modifier/mixins/remove-on-destroyed';
 import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
 import { evaluateBurn, evaluateStatBuff } from '../../../../ai/evaluation';
 import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
@@ -98,7 +101,7 @@ export const blindscorch: SpellBlueprint<MinionCard> = {
             interceptor: () => false
           }),
           new UntilEndOfTurnModifierMixin(game),
-          new RemoveOnDestroyedMixin(game)
+          new RemoveOnLeaveBoardModifierMixin(game)
         ]
       })
     );
