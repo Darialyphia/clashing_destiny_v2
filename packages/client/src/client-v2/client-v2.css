@@ -186,12 +186,21 @@
   font: inherit;
   color: var(--bone);
   background: var(--sunk);
-  box-shadow: inset 0 0 0 0.12rem var(--line);
+  --edge: inset 0 0 0 0.12rem var(--line);
+  box-shadow: var(--edge);
   &::placeholder {
     color: var(--mute);
   }
   &[aria-invalid='true'] {
-    box-shadow: inset 0 0 0 0.16rem #ff7a86;
+    --edge: inset 0 0 0 0.16rem #ff7a86;
+  }
+  /* the browser forces its own pale background and dark text: a shadow covers the first */
+  &:autofill {
+    box-shadow:
+      var(--edge),
+      inset 0 0 0 100rem var(--sunk);
+    -webkit-text-fill-color: var(--bone);
+    caret-color: var(--bone);
   }
   &:focus-visible {
     outline: 0.19rem solid var(--cyan);
