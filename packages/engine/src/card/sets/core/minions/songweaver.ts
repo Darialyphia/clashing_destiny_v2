@@ -32,7 +32,7 @@ export const songweaver: MinionBlueprint = {
   id: 'songweaver',
   name: 'Songweaver',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may <rt-keyword>Recall</rt-keyword> an ally minion to draw ${CONFIG.CARDS_DRAWN} cards.
+  <rt-trigger>On Enter</rt-trigger> You may <rt-keyword>Recall</rt-keyword> an ally minion to draw ${CONFIG.CARDS_DRAWN} card.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
