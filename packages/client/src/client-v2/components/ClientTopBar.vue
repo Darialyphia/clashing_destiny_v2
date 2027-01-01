@@ -196,7 +196,8 @@ const install = useInstallAction();
   top: 0;
   inset-inline: 0;
   height: 6rem;
-  padding-inline: 3rem;
+  padding-inline: max(3rem, var(--window-controls-left) + 1rem)
+    max(3rem, var(--window-controls-right) + 1rem);
   display: flex;
   align-items: center;
   gap: 1.5rem;

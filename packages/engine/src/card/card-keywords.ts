@@ -36,7 +36,8 @@ export const KEYWORDS = {
   BURN: {
     id: 'burn',
     name: 'Burn X',
-    description: 'This minion must pay X mana to score.',
+    description:
+      'This minion must pay X mana to score. Burn is reduced by 1 at the start of each turn.',
     aliases: [/burn [0-9]+/, /burn/]
   },
   CLEAVE: {

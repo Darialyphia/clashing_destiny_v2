@@ -456,7 +456,7 @@ Runes are a secondary resource used by certain cards.
 
 | Keyword                | Description                                 |
 | ---------------------- | ------------------------------------------- |
-| **Burn (X)**           | Takes X damage at the start of its turn     |
+| **Burn (X)**           | Must pay X mana to score. Reduced by 1 at the start of each turn |
 | **Ephemeral**          | Disappears at the end of its owner's turn   |
 | **Exhausted**          | Cannot attack or move this turn             |
 | **Fleeting**           | Removed from game at end of turn if in hand |

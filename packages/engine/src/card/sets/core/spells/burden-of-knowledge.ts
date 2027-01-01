@@ -10,6 +10,7 @@ import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { Game } from '../../../../game/game';
+import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
 import { Modifier } from '../../../../modifier/modifier.entity';
@@ -38,6 +39,17 @@ const makeBurden = (game: Game, card: AnyCard) => {
     icon: 'icons/keyword-burn',
     isUnique: true,
     mixins: [
+      // Burn goes down at the start of the turn: the stack lost is one of these only if no other card gave any,
+      // and the handler below gives it back
+      new GameEventModifierMixin<typeof GAME_EVENTS.TURN_START, MinionCard>(game, {
+        eventName: GAME_EVENTS.TURN_START,
+        // right after the Burn went down
+        priority: Number.MAX_SAFE_INTEGER - 1,
+        handler(_event, modifier) {
+          const burn = modifier.target.modifiers.get(BurnModifier)?.stacks ?? 0;
+          burnGiven = Math.min(burnGiven, burn);
+        }
+      }),
       // cards enter and leave the hand in many ways, some without any event of their own
       new GameEventModifierMixin<'*', MinionCard>(game, {
         eventName: '*',

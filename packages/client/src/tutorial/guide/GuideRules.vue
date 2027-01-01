@@ -105,11 +105,11 @@ onMounted(() => list.value?.scrollTo({ top: list.value.scrollHeight }));
   position: absolute;
   /* over what the characters say: it is only there when asked for */
   z-index: 40;
-  top: calc(var(--u) * 92);
+  top: max(var(--u) * 92, var(--window-bar-height) * 1.2 + var(--u) * 68);
   right: calc(var(--safe-right) + var(--u) * 24);
   font-size: calc(var(--u) * 18);
   .is-phone & {
-    top: calc(var(--u) * 46);
+    top: max(var(--u) * 46, var(--window-bar-height) * 1.2 + var(--u) * 41);
     right: calc(var(--safe-right) + var(--u) * 5);
     font-size: calc(var(--u) * 11);
   }

@@ -33,7 +33,7 @@ export const seismicElemental: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 4,
-  maxHp: 6,
+  maxHp: 5,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

@@ -121,7 +121,11 @@ export default defineConfig(({ mode }) => {
           name: 'Duelyst Dominion',
           short_name: 'Duelyst Dominion',
           description: 'The Duelyst Dominion digital Trading Card Game',
-          theme_color: '#ffffff',
+          // --ink: also what is behind the buttons of a window without a title bar
+          theme_color: '#100e13',
+          background_color: '#100e13',
+          // on computers, players can then hide the title bar: see window-controls.css
+          display_override: ['window-controls-overlay'],
           display: 'standalone',
           orientation: 'landscape',
           start_url: '/client',

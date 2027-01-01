@@ -259,6 +259,23 @@ describe('Vetruvian spells', () => {
       expect(burnOf(enemy)).toBe(1);
     });
 
+    it('stays equal to the hand at the start of the turn, while other Burn goes down', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      const { hand } = session.getPlayer(p2).cardManager;
+      await cast(session, 'blindscorch', enemy);
+      await cast(session, 'burden-of-knowledge', enemy);
+      expect(burnOf(enemy)).toBe(1 + hand.length);
+
+      await nextTurn(session);
+      expect(burnOf(enemy)).toBe(hand.length);
+      await nextTurn(session);
+      expect(burnOf(enemy)).toBe(hand.length);
+
+      while (hand.length) await hand[0].sendToBanishPile();
+      expect(burnOf(enemy)).toBe(0);
+    });
+
     it('makes its owner pay for the cards still in hand to score', async () => {
       const session = await start();
       const enemy = await add(session, p2, LEFT, 0);

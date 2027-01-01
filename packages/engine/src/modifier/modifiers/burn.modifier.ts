@@ -35,6 +35,12 @@ export class BurnModifier<T extends MinionCard> extends Modifier<T> {
           handler: async () => {
             await this.target.player.spendMana(this.stacks);
           }
+        }),
+        new GameEventModifierMixin(game, {
+          eventName: GAME_EVENTS.TURN_START,
+          // first: the Burn given by another start of turn effect does not go down right away
+          priority: Number.MAX_SAFE_INTEGER,
+          handler: () => this.removeStacks(1)
         })
       ]
     });

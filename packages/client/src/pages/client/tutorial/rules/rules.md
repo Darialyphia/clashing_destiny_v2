@@ -281,7 +281,7 @@ Passing is not definitive for the turn (soft passes) : they will get initiative 
 | Instant Score  | Scoring with this card does not create a chain and doesnt pass initiative.   |
 | Taunt          | Enemy units on the smae battle field can only attack this unit.              |
 | Channel        | Does something if a unie is not exhausted at the end of the turn             |
-| Burn X         | Deals X damage at the end of the turn                                        |
+| Burn X         | This unit must pay X mana to score. Reduced by 1 at the start of each turn   |
 | Rush X         | A player can pay X to ready this unit when it's played                       |
 | Stealth        | This card cannot be attacked as long as its not exhausted.                   |
 | Attacker X     | This unit has +X attack when attackint                                       |

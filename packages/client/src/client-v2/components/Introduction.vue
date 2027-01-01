@@ -191,7 +191,7 @@ const skip = async () => {
 .skip {
   position: absolute;
   top: 2rem;
-  right: 3rem;
+  right: max(3rem, var(--window-controls-right) + 1rem);
   font-size: 1.15rem;
   .link {
     padding: 0.6rem 0;

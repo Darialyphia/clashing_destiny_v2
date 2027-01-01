@@ -577,7 +577,8 @@ const isDark = (side: BattleSide) =>
 /* --- around it */
 .rail {
   position: absolute;
-  inset-block: var(--edge);
+  /* under the buttons of a window without a title bar */
+  inset-block: max(var(--edge), var(--window-bar-height) * 1.2) var(--edge);
   width: var(--rail);
   display: flex;
   flex-direction: column;

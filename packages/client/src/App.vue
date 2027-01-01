@@ -14,6 +14,8 @@ provideToast();
 <template>
   <!-- <div v-if="!loaded">Loading...</div> -->
   <div>
+    <!-- has to come first: only what is after it can be clicked through it -->
+    <div class="window-drag-area" />
     <AppUpdateGate>
       <SVGFilters />
       <ToastProvider :duration="1200" swipe-direction="right">

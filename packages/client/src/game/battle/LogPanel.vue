@@ -102,7 +102,8 @@ watch(entries, () => isAtEnd && goToEnd());
 }
 .battle .log {
   position: absolute;
-  inset-block: calc(var(--u) * 14);
+  inset-block: max(var(--u) * 14, var(--window-bar-height) * 1.2)
+    calc(var(--u) * 14);
   right: calc(var(--safe-right) + var(--u) * 14);
   width: calc(var(--u) * 480);
   display: flex;
@@ -113,7 +114,8 @@ watch(entries, () => isAtEnd && goToEnd());
     sans-serif;
   color: #e9dfd0;
   .is-phone & {
-    inset-block: calc(var(--u) * 5);
+    inset-block: max(var(--u) * 5, var(--window-bar-height) * 1.2)
+      calc(var(--u) * 5);
     right: calc(var(--safe-right) + var(--u) * 5);
     width: calc(var(--u) * 340);
     font-size: calc(var(--u) * 12.5);

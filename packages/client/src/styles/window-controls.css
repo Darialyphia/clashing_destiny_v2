@@ -1,0 +1,44 @@
+/*
+ * The installed game without its title bar ("window controls overlay", in Chrome and Edge on computers):
+ * the game fills the window, and the system only keeps its buttons, over one of the top corners or both.
+ * Everything here is 0 otherwise, fullscreen included.
+ */
+:root {
+  --window-bar-height: 0px;
+  /* how far the buttons reach from each side */
+  --window-controls-left: 0px;
+  --window-controls-right: 0px;
+}
+
+/* what the window is moved with, see App.vue */
+.window-drag-area {
+  display: none;
+}
+
+@media (display-mode: window-controls-overlay) {
+  :root {
+    --window-bar-height: env(titlebar-area-height, 0px);
+    --window-controls-left: env(titlebar-area-x, 0px);
+    --window-controls-right: calc(
+      100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)
+    );
+  }
+
+  .window-drag-area {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: var(--window-controls-left);
+    right: var(--window-controls-right);
+    height: var(--window-bar-height);
+    pointer-events: none;
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+
+  /* the area takes the clicks of all that it covers, whatever is on top: this cuts holes in it */
+  :is(a, button, input, select, textarea, label, [role='button']) {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}

@@ -1702,8 +1702,8 @@ onUnmounted(() => {
             <div class="keyword-block">
               <div class="keyword-badge">Burn X</div>
               <p class="text-sm text-slate-400 mt-1.5">
-                Deals X damage to this card at the transition of each turn
-                cleanup.
+                This unit must pay X mana to score. Burn is reduced by 1 at the
+                start of each turn.
               </p>
             </div>
             <div class="keyword-block">

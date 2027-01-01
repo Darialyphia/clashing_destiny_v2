@@ -378,7 +378,8 @@ onKeyStroke('Escape', () => {
 
 .hud {
   position: absolute;
-  inset: 2rem 2.5rem auto;
+  inset: 2rem max(2.5rem, var(--window-controls-right) + 1rem) auto
+    max(2.5rem, var(--window-controls-left) + 1rem);
   display: flex;
   justify-content: space-between;
   align-items: start;

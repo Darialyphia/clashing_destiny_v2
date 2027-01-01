@@ -29,7 +29,9 @@ const isInOtherApp =
 
 const isInstalled = ref(
   !!(navigator as { standalone?: boolean }).standalone ||
-    window.matchMedia('(display-mode: standalone)').matches
+    window.matchMedia(
+      '(display-mode: standalone), (display-mode: window-controls-overlay)'
+    ).matches
 );
 const promptEvent = shallowRef<BeforeInstallPromptEvent | null>(null);
 const isTouchDevice = useMediaQuery('(pointer: coarse)');

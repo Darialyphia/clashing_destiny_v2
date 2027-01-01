@@ -131,6 +131,18 @@ describe('Burn', () => {
 
       expect(damageTaken(minion)).toBe(0);
     });
+
+    it('goes down by 1 at the start of every turn, until it is gone', async () => {
+      const session = await start();
+      const minion = await addDummy(session, p1, LEFT, 0);
+      await burn(session, minion, 2);
+
+      await startNextTurn(session);
+      expect(getBurn(minion)).toBe(1);
+
+      await startNextTurn(session);
+      expect(minion.modifiers.has(BurnModifier)).toBe(false);
+    });
   });
 
   describe('Blindscorch', () => {
@@ -153,7 +165,7 @@ describe('Burn', () => {
 
       await startNextTurn(session);
 
-      expect(getBurn(enemy)).toBe(1);
+      expect(getBurn(enemy)).toBe(0);
       expect(enemy.canAttack(ally)).toBe(true);
     });
   });
