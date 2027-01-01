@@ -15,7 +15,7 @@ import { AbilityDamage } from '../../../../utils/damage';
 
 const CONFIG = {
   DAMAGE: 1,
-  STUNNED_DAMAGE: 3,
+  STUNNED_DAMAGE: 2,
   DURABILITY_LOSS: 1
 };
 

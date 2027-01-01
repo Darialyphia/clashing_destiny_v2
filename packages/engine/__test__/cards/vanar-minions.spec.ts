@@ -169,7 +169,7 @@ describe('Vanar minions', () => {
       await moveEnemy(session, enemy, 0);
 
       expect(enemy.remainingHp).toBe(2);
-      expect(spines.remainingHp).toBe(2);
+      expect(spines.remainingHp).toBe(1);
       expect(spines.isExhausted).toBe(true);
       expect(enemy.isExhausted).toBe(false);
       expect(session.game.combatSystem.isCombatOngoing).toBe(false);
@@ -210,7 +210,7 @@ describe('Vanar minions', () => {
 
       await attack(session, enemy, spines);
 
-      expect(spines.remainingHp).toBe(2);
+      expect(spines.remainingHp).toBe(1);
       expect(enemy.remainingHp).toBe(4);
     });
   });

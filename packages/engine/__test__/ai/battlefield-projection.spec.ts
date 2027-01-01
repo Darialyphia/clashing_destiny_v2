@@ -146,7 +146,11 @@ describe('AI: battlefield projection', () => {
     await sword.exhaust();
     await defender.takeDamage(defender, new AbilityDamage(2));
     const lastStand = await session.addCardToHand<SecretCard>(p2, 'last-stand');
-    await lastStand.playImmediatelyAt(battlefieldOf(p2), []);
+    await lastStand.playImmediatelyAt(battlefieldOf(p2), {
+      cards: [],
+      spaces: [],
+      effect: null
+    });
     battlefieldOf(p1).setScore(1);
     // a minion in hand the AI could still score with: scoring with Gorehorn is not to its credit
     for (const card of [...session.player1.cardManager.hand]) {

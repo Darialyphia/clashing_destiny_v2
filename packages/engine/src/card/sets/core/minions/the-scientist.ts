@@ -6,7 +6,7 @@ import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { predict } from '../../../card-actions-utils';
 import { CardEffectTriggeredEvent } from '../../../card.events';
@@ -45,7 +45,7 @@ export const theScientist: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 5,
+  manaCost: 4,
   manaSupply: 2,
   level: 1,
   exp: 1,
@@ -59,7 +59,7 @@ export const theScientist: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new WhileOnBoardModifier<MinionCard>('the-scientist-strike', game, card, {
+      new WhileOnBattlefieldModifier<MinionCard>('the-scientist-strike', game, card, {
         mixins: [
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.PLAYER_AFTER_PREDICT,

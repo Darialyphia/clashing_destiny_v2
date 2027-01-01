@@ -1,3 +1,4 @@
+import type { Nullable } from '@game/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameClient } from '../../src/client/client';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
@@ -159,7 +160,7 @@ describe('TutorialV2', () => {
           }
         })
       ]);
-      const changes: Array<string | null> = [];
+      const changes: Array<Nullable<string>> = [];
       tutorial.onObjectiveChange(objective => changes.push(objective));
 
       expect(tutorial.objective).toBe('Have more influence than Kaleos');
@@ -183,7 +184,7 @@ describe('TutorialV2', () => {
       await vi.waitFor(() => expect(tutorial.currentStep.id).toBe(1));
       // something during the attempt, a text box for instance, hides it
       tutorial.ctx.objective.hide();
-      const changes: Array<string | null> = [];
+      const changes: Array<Nullable<string>> = [];
       tutorial.onObjectiveChange(objective => changes.push(objective));
 
       await tutorial.retry();

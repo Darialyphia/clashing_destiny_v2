@@ -1663,14 +1663,14 @@ describe('Faction artifacts and secrets', () => {
 
       await nextTurn(session);
 
-      expect(stunned.remainingHp).toBe(7);
+      expect(stunned.remainingHp).toBe(8);
       expect(other.remainingHp).toBe(9);
       expect(inBase.remainingHp).toBe(10);
       expect(ally.remainingHp).toBe(10);
       expect(coldbiter.remainingDurability).toBe(1);
 
       await nextTurn(session);
-      expect(stunned.remainingHp).toBe(6);
+      expect(stunned.remainingHp).toBe(7);
       expect(coldbiter.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
   });

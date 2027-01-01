@@ -51,7 +51,8 @@ export const freeblade: MinionBlueprint = {
             filter: event =>
               card.isExhausted &&
               isMinion(event.data.card) &&
-              card.isEnemy(event.data.card),
+              card.isEnemy(event.data.card) &&
+              isStunned(event.data.card),
             async handler() {
               await game.emit(
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
@@ -67,12 +68,16 @@ export const freeblade: MinionBlueprint = {
           new AIEvaluationInterceptorMixin(game, {
             key: 'attack',
             interceptor: (value, { player, attacker }) =>
-              card.isEnemy(attacker) ? value + evaluateReady(game, player, card) : value
+              card.isEnemy(attacker) && isStunned(attacker)
+                ? value + evaluateReady(game, player, card)
+                : value
           }),
           new AIEvaluationInterceptorMixin(game, {
             key: 'score',
             interceptor: (value, { player, minion }) =>
-              card.isEnemy(minion) ? value + evaluateReady(game, player, card) : value
+              card.isEnemy(minion) && isStunned(minion)
+                ? value + evaluateReady(game, player, card)
+                : value
           })
         ]
       })

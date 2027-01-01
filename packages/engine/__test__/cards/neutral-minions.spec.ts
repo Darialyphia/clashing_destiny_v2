@@ -715,7 +715,7 @@ describe('Neutral minions', () => {
   });
 
   describe('Songweaver', () => {
-    it('recalls the chosen ally minion and draws 2 cards', async () => {
+    it('recalls the chosen ally minion and draws a card', async () => {
       const session = await start();
       const ally = await addMinion(session, p1, filler.id, LEFT, 0);
       const handSize = session.getCardsInHand(p1).length;
@@ -723,8 +723,8 @@ describe('Neutral minions', () => {
       await playMinion(session, p1, 'songweaver', 0, () => selectCard(session, p1, ally));
 
       expect(ally.location).toBe(CARD_LOCATIONS.HAND);
-      // the recalled ally and the 2 drawn cards
-      expect(session.getCardsInHand(p1)).toHaveLength(handSize + 3);
+      // the recalled ally and the drawn card
+      expect(session.getCardsInHand(p1)).toHaveLength(handSize + 2);
     });
 
     it('may be declined', async () => {
@@ -913,7 +913,7 @@ describe('Neutral minions', () => {
       await waitForState(session, INTERACTION_STATES.SELECTING_CARDS_ON_BOARD);
       await selectCard(session, p1, ally);
       await waitForState(session, INTERACTION_STATES.SELECTING_SPACE_ON_BOARD);
-      const { ctx } = session.game.interaction.getContext<'selecting_space_on_board'>();
+      const { ctx } = session.game.interaction.getContext<'select_space_on_board'>();
       expect(ctx.isElligible(session.getBoardSpace(p1, RIGHT, 0), [])).toBe(false);
       expect(ctx.isElligible(session.getBoardSpace(p2, LEFT, 2), [])).toBe(false);
       await session.dispatch({
@@ -1070,7 +1070,7 @@ describe('Neutral minions', () => {
   });
 
   describe('The Scientist', () => {
-    it('predicts on enter, which deals 2 damage to the chosen minion', async () => {
+    it('predicts on enter, without dealing damage from the base', async () => {
       const session = await start();
       const enemy = await addMinion(session, p2, filler.id, 'base', 0);
       let chosen: AnyCard | undefined;
@@ -1079,17 +1079,31 @@ describe('Neutral minions', () => {
         const { ctx } = session.game.interaction.getContext<'choosing_cards'>();
         chosen = ctx.getChoices(session.player1)[1].card;
         await session.chooseCards(p1, [1]);
-        await waitForInteraction(session);
-        await selectCard(session, p1, enemy);
       });
 
       expect(session.player1.cardManager.mainDeck.peek(1)[0].id).toBe(chosen!.id);
+      expect(session.game.interaction.getState()).toBe(INTERACTION_STATES.IDLE);
+      expect(enemy.remainingHp).toBe(4);
+    });
+
+    it('deals 2 damage to the chosen minion when its player predicts, at a battlefield', async () => {
+      const session = await start();
+      const scientist = await addMinion(session, p1, 'the-scientist', LEFT, 0);
+      const enemy = await addMinion(session, p2, filler.id, 'base', 0);
+
+      const predicting = predict(session.game, scientist);
+      await waitForInteraction(session);
+      await session.chooseCards(p1, [0]);
+      await waitForInteraction(session);
+      await selectCard(session, p1, enemy);
+      await predicting;
+
       expect(enemy.remainingHp).toBe(2);
     });
 
     it('ignores the opponent predicting', async () => {
       const session = await start();
-      await addMinion(session, p1, 'the-scientist', 'base', 0);
+      await addMinion(session, p1, 'the-scientist', LEFT, 0);
       const enemy = await addMinion(session, p2, filler.id, 'base', 0);
 
       const predicting = predict(session.game, enemy);
@@ -1116,7 +1130,7 @@ describe('Neutral minions', () => {
   });
 
   describe('Celebrant', () => {
-    it('adds 4 Ions to the deck, then predicts, which can find them', async () => {
+    it('adds 2 Ions to the deck, then predicts, which can find them', async () => {
       const session = await start();
       const { cardManager } = session.player1;
       for (const card of [...cardManager.mainDeck.cards]) await card.sendToDiscardPile();
@@ -1125,7 +1139,7 @@ describe('Neutral minions', () => {
       await playMinion(session, p1, 'celebrant', 0, async () => {
         ions = [...cardManager.mainDeck.cards];
         await session.chooseCards(p1, [0]);
-        for (const index of [1, 2, 3]) {
+        for (const index of [1, 2]) {
           await vi.waitFor(() =>
             expect(session.game.interaction.getState()).toBe(
               INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
@@ -1138,13 +1152,11 @@ describe('Neutral minions', () => {
         }
       });
 
-      expect(ions.map(card => card.blueprintId)).toEqual(['ion', 'ion', 'ion', 'ion']);
-      // the 3 seen are played, and the first one draws the last
-      expect(ions.map(card => card.location).sort()).toEqual([
+      expect(ions.map(card => card.blueprintId)).toEqual(['ion', 'ion']);
+      // both are seen, so both are played
+      expect(ions.map(card => card.location)).toEqual([
         CARD_LOCATIONS.BASE,
-        CARD_LOCATIONS.BASE,
-        CARD_LOCATIONS.BASE,
-        CARD_LOCATIONS.HAND
+        CARD_LOCATIONS.BASE
       ]);
       expect(cardManager.mainDeck.remaining).toBe(0);
     });

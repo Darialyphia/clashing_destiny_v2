@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TEST_PLAYER_IDS, TestSession } from '../helpers/test-session';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 
-const minion = makeTestMinion({ id: 'test-skinned-minion' });
+const minion = makeTestMinion({ id: 'test-skinned-minion', manaSupply: 0 });
 
 describe('card skins', () => {
   const sessions: TestSession[] = [];

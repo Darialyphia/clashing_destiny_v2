@@ -33,6 +33,7 @@ const testMinion: MinionBlueprint = {
     shouldPlay: () => 1,
     shouldAttack: () => 1,
     shouldMove: () => 1,
+    shouldScore: () => 1,
     getAbilityThreat: () => 0,
     shouldSummonAt: () => 0,
     getPlayTiming: () => 0

@@ -28,8 +28,11 @@ const options = {
   ] as GameOptions['players']
 };
 
-const getLastPhase = (replay: GameReplay) =>
-  getReplayStateAt(replay, replay.snapshots.length - 1).state.phase.state;
+const getLastPhase = (replay: GameReplay) => {
+  const snapshot = getReplayStateAt(replay, replay.snapshots.length - 1);
+  if (snapshot.kind === 'error') throw new Error('The replay ends on an error');
+  return snapshot.state.phase.state;
+};
 
 describe('playAIMatch', () => {
   it(

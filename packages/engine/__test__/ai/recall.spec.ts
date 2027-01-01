@@ -66,14 +66,14 @@ describe('AI: recall', () => {
       expect(playValue(session, inHand)).toBe(valueAlone);
     });
 
-    it('is worth more for recalling an exhausted ally, to draw cards', async () => {
+    it('is worth more for recalling a cheap exhausted ally, to draw a card', async () => {
       const session = await start();
       const inHand = await session.addCardToHand<MinionCard>(p1, 'songweaver');
       const valueAlone = playValue(session, inHand);
 
       const ally = (await session.addMinionToBoard(
         p1,
-        'songweaver',
+        filler.id,
         'base',
         0
       )) as MinionCard;

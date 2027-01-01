@@ -252,7 +252,7 @@ describe('board changes shown as events play', () => {
       client.fx.on(FX_EVENTS.MINION_SUMMONED, event => {
         summoned = read(event.card.id);
       });
-      const minion = await session.player1.generateCard<MinionCard>(recruit.id);
+      const minion = await session.player1.generateCard<MinionCard>(recruit.id, false);
       await minion.playImmediatelyAt(session.getBoardSpace(p1, LEFT, 0), {
         shouldExhaust: false
       });

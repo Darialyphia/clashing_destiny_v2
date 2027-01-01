@@ -486,7 +486,7 @@ describe('Vanar spells', () => {
 
       await cast(session, 'winters-wake');
 
-      expect([spines.commandment, spines.atk, spines.maxHp]).toEqual([1, 3, 4]);
+      expect([spines.commandment, spines.atk, spines.maxHp]).toEqual([1, 3, 3]);
       expect(isWall(spines)).toBe(false);
       expect(spines.serialize().description).not.toContain('Wall');
       expect(isWall(enemyWall)).toBe(true);
@@ -559,16 +559,15 @@ describe('Vanar spells', () => {
       expect(reserve.size).toBe(0);
     });
 
-    it('reserves a card if the minion was Stunned, and ends the stun', async () => {
+    it('ends the stun of a Stunned minion', async () => {
       const session = await start();
       const enemy = await add(session, p2, LEFT, 0, giant.id);
       await cast(session, 'flash-freeze', enemy);
-      const { reserve } = session.game.playerSystem.getPlayerById(p1)!.cardManager;
+      expect(isStunned(enemy)).toBe(true);
 
       await cast(session, 'aspect-of-the-fox', enemy);
 
       expect(isStunned(cardAt(session, p2, LEFT, 0)!)).toBe(false);
-      expect(reserve.size).toBe(1);
     });
 
     it('leaves an exhausted minion exhausted', async () => {
@@ -628,7 +627,7 @@ describe('Vanar spells', () => {
       expect(elemental.blueprintId).toBe('seismic-elemental');
       expect(elemental.remainingHp).toBe(6);
       expect([ally, enemy, elsewhere].map(minion => minion.remainingHp)).toEqual([
-        2, 2, 4
+        1, 1, 4
       ]);
     });
 
@@ -641,7 +640,7 @@ describe('Vanar spells', () => {
       await cast(session, 'aspect-of-the-mountain', target);
 
       expect(barrier.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
-      expect(enemy.remainingHp).toBe(2);
+      expect(enemy.remainingHp).toBe(1);
       expect(isStunned(enemy)).toBe(true);
     });
 
