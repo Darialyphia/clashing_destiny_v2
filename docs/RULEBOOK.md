@@ -276,7 +276,6 @@ Units **cannot move** if they:
 - Have **Summoning Sickness** (just summoned without Rush)
 - Are **Exhausted** (already acted this turn)
 - Are **Frozen** (skip next action)
-- Are **Stunned** (cannot move or attack)
 - Are **Anchored** (cannot move or be moved)
 - Are **Provoked** (forced to attack the Provoker)
 - Are a **Structure** or **Wall**
@@ -462,7 +461,7 @@ Runes are a secondary resource used by certain cards.
 | **Exhausted**          | Cannot attack or move this turn             |
 | **Fleeting**           | Removed from game at end of turn if in hand |
 | **Frozen**             | Skips its next action                       |
-| **Stun X**             | Cannot move, attack, score or use abilities until end of turn; its controller can pay X mana to remove it |
+| **Stun**               | Does not ready at the start of next turn    |
 | **Summoning Sickness** | Cannot act the turn it was summoned         |
 
 ### 11.5 Triggered Keywords

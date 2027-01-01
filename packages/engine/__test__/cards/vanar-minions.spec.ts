@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AIMoveEvaluator } from '../../src/ai/ai-move-evaluator';
-import { evaluateStun, getCommandmentAt } from '../../src/ai/evaluation';
+import {
+  evaluateMinionScoringReward,
+  evaluateStun,
+  getCommandmentAt
+} from '../../src/ai/evaluation';
 import { defaultAIMinion } from '../../src/ai/hint-personas';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
 import type { BoardSpace } from '../../src/board/board-space.entity';
 import type { SpellCard } from '../../src/card/entities/spell.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
-import { CleaveModifier } from '../../src/modifier/modifiers/cleave.modifier';
 import { DoubleAttackModifier } from '../../src/modifier/modifiers/double-attack.modifier';
-import { FlankingModifier } from '../../src/modifier/modifiers/flanking.modifier';
 import { OnMoveModifier } from '../../src/modifier/modifiers/on-move.modifier';
-import { ProtectorModifier } from '../../src/modifier/modifiers/protector.modifier';
-import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { StealthModifier } from '../../src/modifier/modifiers/stealth.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
@@ -124,7 +124,9 @@ describe('Vanar minions', () => {
       expect(wall.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
       // On Destroyed triggers, and its aura left with it
       expect(enemy.modifiers.has(StunnedModifier)).toBe(id === 'ice-barrier');
-      await vi.waitFor(() => expect(enemy.modifiers.has(RootedModifier)).toBe(false));
+      await vi.waitFor(() =>
+        expect(enemy.modifiers.has('frost-well-blocked')).toBe(false)
+      );
     });
   });
 
@@ -188,16 +190,11 @@ describe('Vanar minions', () => {
       expect(spines.isExhausted).toBe(false);
     });
 
-    it.each(['exhausted', 'stunned'])('does not attack while %s', async state => {
+    it('does not attack while exhausted', async () => {
       const session = await start();
       const spines = await addMinion(session, p1, 'frigid-spines', 0);
       const enemy = await addMinion(session, p2, filler.id, 0, BASE);
-      if (state === 'exhausted') await spines.exhaust();
-      else {
-        await spines.modifiers.add(
-          new StunnedModifier(session.game, enemy, { amount: 1 })
-        );
-      }
+      await spines.exhaust();
 
       await moveEnemy(session, enemy, 0);
 
@@ -219,21 +216,43 @@ describe('Vanar minions', () => {
   });
 
   describe('Frost Well', () => {
-    it('roots only the minion in front of it, until it leaves', async () => {
+    it('keeps only the minion in front of it from scoring, until it leaves', async () => {
       const session = await start();
       const well = await addMinion(session, p1, 'frost-well', 0);
       const inFront = await addMinion(session, p2, filler.id, 0);
       const other = await addMinion(session, p2, filler.id, 1);
       await giveInitiativeTo(session, p2);
 
-      expect(inFront.canMove).toBe(false);
-      expect(other.canMove).toBe(true);
+      expect(inFront.canScore).toBe(false);
+      expect(inFront.canMoveManually).toBe(true);
+      expect(other.canScore).toBe(true);
 
       await well.takeDamage(other, new AbilityDamage(1));
 
       // a disabled aura takes back what it gave without being awaited
-      await vi.waitFor(() => expect(inFront.modifiers.has(RootedModifier)).toBe(false));
-      expect(inFront.canMove).toBe(true);
+      await vi.waitFor(() => expect(inFront.canScore).toBe(true));
+    });
+
+    it('does not keep a minion that moves away from scoring', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'frost-well', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0);
+      await enemy.move(RIGHT, 0);
+      await giveInitiativeTo(session, p2);
+
+      await vi.waitFor(() => expect(enemy.canScore).toBe(true));
+    });
+
+    it('is known by the AI to hold back the influence in front of it', async () => {
+      const session = await start();
+      await addMinion(session, p1, 'frost-well', 0);
+      const inFront = await addMinion(session, p2, filler.id, 0);
+      const other = await addMinion(session, p2, filler.id, 1);
+      const influenceOf = (minion: MinionCard) =>
+        getCommandmentAt(session.game, minion.player, minion, LEFT);
+
+      expect(influenceOf(inFront)).toBe(0);
+      expect(influenceOf(other)).toBe(other.commandment);
     });
 
     it('has to be attacked first', async () => {
@@ -484,20 +503,74 @@ describe('Vanar minions', () => {
   });
 
   describe('Freeblade', () => {
-    it.each([
-      ['flanking', FlankingModifier],
-      ['protector', ProtectorModifier],
-      ['cleave', CleaveModifier]
-    ])('gains only %s, until it leaves the board', async (choice, chosen) => {
+    const stun = (session: TestSession, minion: MinionCard) =>
+      minion.modifiers.add(new StunnedModifier(session.game, minion));
+
+    it('is readied when a Stunned minion acts, wherever it is', async () => {
       const session = await start();
-      const card = await play(session, 'freeblade', () => answer(session, choice));
+      const blade = await addMinion(session, p1, 'freeblade', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0, RIGHT);
+      await stun(session, enemy);
+      await blade.exhaust();
 
-      for (const modifier of [FlankingModifier, ProtectorModifier, CleaveModifier]) {
-        expect(card.modifiers.has(modifier as any)).toBe(modifier === chosen);
-      }
+      await giveInitiativeTo(session, p2);
+      await session.dispatch({
+        type: 'score',
+        payload: { playerId: p2, minionId: enemy.id }
+      });
 
-      await card.addToHand();
-      expect(card.modifiers.has(chosen as any)).toBe(false);
+      await vi.waitFor(() => expect(enemy.isExhausted).toBe(true));
+      expect(blade.isExhausted).toBe(false);
+    });
+
+    it('ignores minions that are not Stunned, or already exhausted', async () => {
+      const session = await start();
+      const blade = await addMinion(session, p1, 'freeblade', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0);
+      await blade.exhaust();
+
+      await enemy.exhaust();
+      await stun(session, enemy);
+      await enemy.exhaust();
+
+      expect(blade.isExhausted).toBe(true);
+    });
+
+    it('does nothing in the base', async () => {
+      const session = await start();
+      const blade = await addMinion(session, p1, 'freeblade', 0, BASE);
+      const enemy = await addMinion(session, p2, filler.id, 0);
+      await stun(session, enemy);
+      await blade.exhaust();
+
+      await enemy.exhaust();
+
+      expect(blade.isExhausted).toBe(true);
+    });
+
+    it('does not ready itself when it is the one that is Stunned', async () => {
+      const session = await start();
+      const blade = await addMinion(session, p1, 'freeblade', 0);
+      await stun(session, blade);
+
+      await blade.exhaust();
+
+      expect(blade.isExhausted).toBe(true);
+    });
+
+    it('makes acting with a Stunned minion worth less for the AI of its opponent', async () => {
+      const session = await start();
+      const blade = await addMinion(session, p1, 'freeblade', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0);
+      await stun(session, enemy);
+      await blade.exhaust();
+      await giveInitiativeTo(session, p2);
+      const scoreValue = () => evaluateMinionScoringReward(session.game, enemy);
+      const whileExhausted = scoreValue();
+
+      await blade.wakeUp();
+
+      expect(whileExhausted).toBeLessThan(scoreValue());
     });
   });
 
@@ -577,7 +650,7 @@ describe('Vanar minions', () => {
 
   describe('Sleet Dasher', () => {
     const stun = (session: TestSession, minion: MinionCard) =>
-      minion.modifiers.add(new StunnedModifier(session.game, minion, { amount: 2 }));
+      minion.modifiers.add(new StunnedModifier(session.game, minion));
 
     it('is ready after destroying a stunned minion, but not another one', async () => {
       const session = await start();
@@ -747,74 +820,30 @@ describe('Vanar minions', () => {
   });
 
   describe('Wolf Raven', () => {
-    const getStats = (minion: MinionCard) => [
-      minion.commandment,
-      minion.atk,
-      minion.maxHp
-    ];
-
-    it('has +1/+1/+1 at a battlefield while it has no allies there', async () => {
+    it('stuns the minion it attacks, which still retaliates', async () => {
       const session = await start();
-      const raven = await addMinion(session, p1, 'wolf-raven', 0, BASE);
-      const ally = await addMinion(session, p1, filler.id, 1, BASE);
-      await addMinion(session, p1, filler.id, 0, RIGHT);
-      await addMinion(session, p2, filler.id, 0);
-      expect(getStats(raven)).toEqual([2, 1, 2]);
+      const raven = await addMinion(session, p1, 'wolf-raven', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0);
+      const other = await addMinion(session, p2, filler.id, 1);
 
-      await raven.move(LEFT, 0);
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([3, 2, 3]));
+      await attack(session, raven, enemy);
 
-      await ally.move(LEFT, 1);
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([2, 1, 2]));
-
-      await ally.addToHand();
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([3, 2, 3]));
-
-      await raven.move(BASE, 0);
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([2, 1, 2]));
+      expect(enemy.remainingHp).toBe(enemy.maxHp - raven.atk);
+      expect(isStunned(enemy)).toBe(true);
+      expect(isStunned(other)).toBe(false);
+      // it retaliated
+      expect(enemy.atk).toBeGreaterThan(0);
+      expect(raven.remainingHp).toBe(raven.maxHp - enemy.atk);
     });
 
-    it('has its bonus again when it is played again', async () => {
+    it('does not stun a minion that attacks it', async () => {
       const session = await start();
-      const raven = await addMinion(session, p1, 'wolf-raven', 0, BASE);
-      await raven.move(LEFT, 0);
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([3, 2, 3]));
+      const raven = await addMinion(session, p1, 'wolf-raven', 0);
+      const enemy = await addMinion(session, p2, filler.id, 0);
 
-      await raven.addToHand();
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([2, 1, 2]));
-      await raven.playImmediatelyAt(session.getBoardSpace(p1, BASE, 0), {});
-      await raven.move(LEFT, 0);
+      await attack(session, enemy, raven);
 
-      await vi.waitFor(() => expect(getStats(raven)).toEqual([3, 2, 3]));
-    });
-
-    it('is destroyed if it only survived thanks to its bonus', async () => {
-      const session = await start();
-      const raven = await addMinion(session, p1, 'wolf-raven', 0, BASE);
-      const ally = await addMinion(session, p1, filler.id, 1, BASE);
-      await raven.move(LEFT, 0);
-      await vi.waitFor(() => expect(raven.maxHp).toBe(3));
-      await raven.takeDamage(ally, new AbilityDamage(2));
-      expect(raven.location).toBe(LEFT);
-
-      await ally.move(LEFT, 1);
-
-      await vi.waitFor(() => expect(raven.location).toBe(CARD_LOCATIONS.DISCARD_PILE));
-    });
-
-    it('is valued by the AI with the influence it would have at each battlefield', async () => {
-      const session = await start();
-      const raven = await addMinion(session, p1, 'wolf-raven', 0, BASE);
-      await addMinion(session, p1, filler.id, 0, RIGHT);
-      const evaluate = () =>
-        ([LEFT, RIGHT] as const).map(zone =>
-          getCommandmentAt(session.game, raven.player, raven, zone)
-        );
-      expect(evaluate()).toEqual([3, 2]);
-
-      await raven.move(LEFT, 0);
-      await vi.waitFor(() => expect(raven.commandment).toBe(3));
-      expect(evaluate()).toEqual([3, 2]);
+      expect(isStunned(enemy)).toBe(false);
     });
   });
 
@@ -997,7 +1026,7 @@ describe('Vanar minions', () => {
 
   describe('Frostiva', () => {
     const stun = (session: TestSession, minion: MinionCard) =>
-      minion.modifiers.add(new StunnedModifier(session.game, minion, { amount: 2 }));
+      minion.modifiers.add(new StunnedModifier(session.game, minion));
 
     it('destroys a stunned enemy it attacks before battle', async () => {
       const session = await start();
@@ -1305,7 +1334,7 @@ describe('Vanar minions', () => {
 
   describe('Huldra', () => {
     const stun = (session: TestSession, minion: MinionCard) =>
-      minion.modifiers.add(new StunnedModifier(session.game, minion, { amount: 2 }));
+      minion.modifiers.add(new StunnedModifier(session.game, minion));
 
     const getInfluence = (session: TestSession, playerId: TestPlayerId) => {
       const { leftBattlefield, rightBattlefield } = session.getPlayer(playerId).boardSide;
@@ -1350,6 +1379,11 @@ describe('Vanar minions', () => {
 
       expect(isStunned(enemy)).toBe(true);
       expect(getInfluence(session, p1)).toEqual([1, 0]);
+
+      // the stun is for the start of the turn after
+      await enemy.exhaust();
+      await passToNextTurn(session);
+      expect(enemy.isExhausted).toBe(true);
     });
 
     it('makes stunning an enemy there worth more for the AI of its player, and less for the other', async () => {
@@ -1357,7 +1391,7 @@ describe('Vanar minions', () => {
       const huldra = await addMinion(session, p1, 'huldra', 0, BASE);
       const enemy = await addMinion(session, p2, filler.id, 0);
       const evaluate = () =>
-        [p1, p2].map(id => evaluateStun(session.game, session.getPlayer(id), enemy, 2));
+        [p1, p2].map(id => evaluateStun(session.game, session.getPlayer(id), enemy));
       const [before, opponentBefore] = evaluate();
 
       await huldra.move(LEFT, 0);
@@ -1397,9 +1431,7 @@ describe('Vanar minions', () => {
     await addMinion(session, p2, id, 0, BASE);
     await addMinion(session, p2, filler.id, 1);
     const stunned = await addMinion(session, p2, filler.id, 0);
-    await stunned.modifiers.add(
-      new StunnedModifier(session.game, stunned, { amount: 2 })
-    );
+    await stunned.modifiers.add(new StunnedModifier(session.game, stunned));
     await session.addCardToHand(p1, id);
     await giveInitiativeTo(session, p1);
     const warn = vi.spyOn(session.game.logger, 'warn');

@@ -21,10 +21,7 @@ import { CARDS_DICTIONARY } from '../../src/card/sets';
 import { BackstabModifier } from '../../src/modifier/modifiers/backstab.modifier';
 import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
-import {
-  REMOVE_STUN_ABILITY_ID,
-  StunnedModifier
-} from '../../src/modifier/modifiers/stunned.modifier';
+import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 import { TEST_PLAYER_IDS, TestSession, type TestPlayerId } from '../helpers/test-session';
@@ -1617,8 +1614,8 @@ describe('Faction artifacts and secrets', () => {
     });
   });
 
-  const stun = (session: TestSession, minion: MinionCard, amount = 1) =>
-    minion.modifiers.add(new StunnedModifier(session.game, minion, { amount }));
+  const stun = (session: TestSession, minion: MinionCard) =>
+    minion.modifiers.add(new StunnedModifier(session.game, minion));
 
   const declareScore = async (session: TestSession, minion: MinionCard) => {
     const playerId = minion.player.id as TestPlayerId;
@@ -1627,43 +1624,28 @@ describe('Faction artifacts and secrets', () => {
   };
 
   describe('The Dredger', () => {
-    const removeStun = async (session: TestSession, minion: MinionCard) => {
-      const playerId = minion.player.id as TestPlayerId;
-      await giveInitiativeTo(session, playerId);
-      await session.useAbility(playerId, minion.id, REMOVE_STUN_ABILITY_ID);
-    };
-    const getReserveSize = (session: TestSession) =>
-      session.player1.cardManager.reserve.size;
-
-    it('reserves a card each time the opponent removes a stun', async () => {
-      const session = await start();
-      const enemy = await add(session, p2, LEFT);
-      const dredger = await addArtifact(session, 'the-dredger');
-      const before = getReserveSize(session);
-
-      await stun(session, enemy);
-      await removeStun(session, enemy);
-      await stun(session, enemy);
-      await removeStun(session, enemy);
-
-      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
-      expect(getReserveSize(session)).toBe(before + 2);
-      expect(dredger.remainingDurability).toBe(1);
-    });
-
-    it('ignores the stuns its owner removes, and those ending with the turn', async () => {
+    it('damages the ready enemies everywhere at the end of the turn, until it breaks', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT);
-      const enemy = await add(session, p2, LEFT);
+      const ready = await add(session, p2, LEFT);
+      const inBase = await add(session, p2, BASE);
+      const exhausted = await add(session, p2, RIGHT);
+      await exhausted.exhaust();
       const dredger = await addArtifact(session, 'the-dredger');
 
-      await stun(session, ally);
-      await removeStun(session, ally);
-      await stun(session, enemy);
       await nextTurn(session);
 
-      expect(enemy.modifiers.has(StunnedModifier)).toBe(false);
-      expect(dredger.remainingDurability).toBe(3);
+      expect(ready.remainingHp).toBe(8);
+      expect(inBase.remainingHp).toBe(8);
+      expect(exhausted.remainingHp).toBe(10);
+      expect(ally.remainingHp).toBe(10);
+      expect(dredger.remainingDurability).toBe(2);
+
+      await nextTurn(session);
+      await nextTurn(session);
+      await nextTurn(session);
+      expect(ready.remainingHp).toBe(4);
+      expect(dredger.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
     });
   });
 
@@ -1742,7 +1724,7 @@ describe('Faction artifacts and secrets', () => {
 
       for (const minion of [enemy, other]) {
         expect(minion.remainingHp).toBe(8);
-        expect(minion.modifiers.get(StunnedModifier)?.stacks).toBe(3);
+        expect(minion.modifiers.has(StunnedModifier)).toBe(true);
       }
       for (const minion of [ally, elsewhere]) {
         expect(minion.remainingHp).toBe(10);
@@ -1792,31 +1774,57 @@ describe('Faction artifacts and secrets', () => {
   });
 
   describe('Icebreak Ambush', () => {
-    it('summons a ready Ghost Wolf in the chosen space when an enemy moves there', async () => {
-      const session = await start();
+    // an enemy moves there, and the spaces at these indexes are chosen
+    const spring = async (session: TestSession, indexes: number[]) => {
       const enemy = await add(session, p2, BASE);
-      const secret = await setSecret(session, 'icebreak-ambush');
-      const space = session.getBoardSpace(p1, LEFT, 1);
-
       await giveInitiativeTo(session, p2);
       const moving = session.move(p2, enemy.id, LEFT, 0);
-      await vi.waitFor(() =>
-        expect(session.interaction.state).toBe(
-          INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
-        )
-      );
-      await session.dispatch({
-        type: 'selectSpaceOnBoard',
-        payload: { playerId: p1, id: space.id }
-      });
+      for (const [count, index] of indexes.entries()) {
+        await vi.waitFor(() => {
+          expect(session.interaction.state).toBe(
+            INTERACTION_STATES.SELECTING_SPACE_ON_BOARD
+          );
+          const { ctx } = session.game.interaction.getContext() as any;
+          expect(ctx.selectedSpaces).toHaveLength(count);
+        });
+        await session.dispatch({
+          type: 'selectSpaceOnBoard',
+          payload: { playerId: p1, id: session.getBoardSpace(p1, LEFT, index).id }
+        });
+      }
       await moving;
+    };
 
-      const wolf = space.card as MinionCard;
-      expect(wolf.blueprint.id).toBe('ghost-wolf');
-      expect(wolf.player.id).toBe(p1);
-      expect(wolf.isExhausted).toBe(false);
+    it('summons 2 ready Ghost Wolves in the chosen spaces when an enemy moves there', async () => {
+      const session = await start();
+      const secret = await setSecret(session, 'icebreak-ambush');
+
+      await spring(session, [0, 2]);
+
+      for (const index of [0, 2]) {
+        const wolf = session.getBoardSpace(p1, LEFT, index).card as MinionCard;
+        expect(wolf.blueprint.id).toBe('ghost-wolf');
+        expect(wolf.player.id).toBe(p1);
+        expect(wolf.isExhausted).toBe(false);
+      }
+      expect(session.player1.minions).toHaveLength(2);
       expect(secret.location).toBe(CARD_LOCATIONS.DISCARD_PILE);
       expect(session.game.turnSystem.initiativePlayer.id).toBe(p1);
+    });
+
+    it('summons a single one when there is only room for one', async () => {
+      const session = await start();
+      const spaces = session.player1.boardSide.leftBattlefield.spaces;
+      for (const space of spaces.slice(1)) {
+        await add(session, p1, LEFT, space.position.index);
+      }
+      const before = session.player1.minions.length;
+      await setSecret(session, 'icebreak-ambush');
+
+      await spring(session, [spaces[0].position.index]);
+
+      expect(session.player1.minions).toHaveLength(before + 1);
+      expect((spaces[0].card as MinionCard).blueprint.id).toBe('ghost-wolf');
     });
 
     it('stays hidden without room there, or when the enemy moves elsewhere', async () => {

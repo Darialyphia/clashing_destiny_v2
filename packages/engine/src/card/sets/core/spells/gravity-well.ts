@@ -24,7 +24,7 @@ export const gravityWell: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,
@@ -33,5 +33,10 @@ export const gravityWell: SpellBlueprint = {
   tags: [],
   shouldHideTargetArrows: true,
   async onInit() {},
-  ...wallSpell({ wall: frostWell, count: CONFIG.WALLS, affectsMinionInFront: true })
+  ...wallSpell({
+    wall: frostWell,
+    count: CONFIG.WALLS,
+    affectsMinionInFront: true,
+    preventsScoringInFront: true
+  })
 };

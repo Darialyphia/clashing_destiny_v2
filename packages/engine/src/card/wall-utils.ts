@@ -1,5 +1,6 @@
 import {
   BATTLEFIELD_ZONES,
+  canStillAct,
   evaluateMinionSummoned,
   evaluateMinionsLeaving,
   fromPerspectiveOf,
@@ -24,6 +25,8 @@ export type WallOptions = {
   wall: MinionBlueprint;
   // whether the Wall does something to the minion in front of it, which makes where it stands matter
   affectsMinionInFront?: boolean;
+  // whether what it does is to keep that minion from scoring
+  preventsScoringInFront?: boolean;
 };
 
 type WallSpellOptions = WallOptions & { count: number };
@@ -40,7 +43,7 @@ const IN_FRONT_VALUE = stats(0.5);
 const evaluateWallAt = (
   card: AnyCard,
   space: BoardSpace,
-  { wall, affectsMinionInFront }: WallOptions
+  { wall, affectsMinionInFront, preventsScoringInFront }: WallOptions
 ) => {
   if (space.position.zone === CARD_LOCATIONS.BASE) return 0;
   const body = evaluateMinionSummoned(space.player, card.player, wall, {
@@ -48,7 +51,16 @@ const evaluateWallAt = (
   });
   const inFront = space.inFront?.card;
   if (!affectsMinionInFront || !inFront || !isMinion(inFront)) return body;
-  return body + fromPerspectiveOf(space.player, card.player, IN_FRONT_VALUE);
+  // the Wall is gone next turn: a minion that already acted loses nothing
+  const scoreLost = canStillAct(inFront) ? stats(inFront.commandment) : 0;
+  return (
+    body +
+    fromPerspectiveOf(
+      space.player,
+      card.player,
+      preventsScoringInFront ? scoreLost : IN_FRONT_VALUE
+    )
+  );
 };
 
 /**

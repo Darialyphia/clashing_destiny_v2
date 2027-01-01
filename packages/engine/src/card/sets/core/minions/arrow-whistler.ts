@@ -51,7 +51,7 @@ export const arrowWhistler: MinionBlueprint = {
   tags: [],
   atk: 2,
   maxHp: 4,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

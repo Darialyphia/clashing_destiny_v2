@@ -22,7 +22,7 @@ const CONFIG = {
   INFLUENCE_GAINED: 1
 };
 
-// ready, and able to attack it like on its owner's turn to act: not Stunned, not a Structure, past Stealth...
+// ready, and able to attack it like on its owner's turn to act: not a Structure, past Stealth...
 const isAmbusher = (card: AnyCard, prey: MinionCard) => (minion: MinionCard) =>
   minion.location === card.location && minion.canAttack(prey);
 

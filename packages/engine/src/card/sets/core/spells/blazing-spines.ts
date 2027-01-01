@@ -24,7 +24,7 @@ export const blazingSpines: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 4,
+  manaCost: 3,
   manaSupply: 2,
   level: 2,
   exp: 1,

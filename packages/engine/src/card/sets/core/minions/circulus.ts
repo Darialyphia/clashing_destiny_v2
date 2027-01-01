@@ -43,9 +43,9 @@ export const circulus: MinionBlueprint = {
   factionId: FACTION_IDS.VANAR,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
+  atk: 1,
   maxHp: 4,
-  commandment: 1,
+  commandment: 2,
   canPlay: () => true,
   abilities: [],
   async onInit(game, card) {

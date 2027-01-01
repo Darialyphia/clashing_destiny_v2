@@ -10,15 +10,11 @@ import { defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const CONFIG = {
-  STUN: 2
-};
-
 export const bastion: MinionBlueprint = {
   id: 'bastion',
   name: 'Bastion',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> When a minion is summoned, <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> it.
+  <rt-location locations="battlefield"></rt-location> When a minion is summoned, <rt-keyword>Stun</rt-keyword> it.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -53,9 +49,7 @@ export const bastion: MinionBlueprint = {
             // it was not there yet when it entered itself
             filter: event => !event.data.card.equals(card),
             async handler(event) {
-              await event.data.card.modifiers.add(
-                new StunnedModifier(game, card, { amount: CONFIG.STUN })
-              );
+              await event.data.card.modifiers.add(new StunnedModifier(game, card));
             }
           })
         ]
@@ -63,6 +57,6 @@ export const bastion: MinionBlueprint = {
     );
   },
   async onPlay() {},
-  // the actions its effect denies to each player are not evaluated
+  // the turns its effect denies to each player are not evaluated
   aiHints: defaultAIMinion
 };

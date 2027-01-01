@@ -1,13 +1,18 @@
-import { defaultAIMinion } from '../../../../ai/hint-personas';
+import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
+import { cleaveTrait } from '../../../../ai/minion-traits';
+import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
 import type { MinionBlueprint } from '../../../card-blueprint';
 import { defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
 
+const CONFIG = {
+  CLEAVE: 2
+};
 export const seismicElemental: MinionBlueprint = {
   id: 'seismic-elemental',
   name: 'Seismic Elemental',
-  description: '',
+  description: `<rt-keyword>Cleave ${CONFIG.CLEAVE}</rt-keyword>`,
   collectable: false,
   setId: CARD_SETS.CORE,
   art: defaultCardArt('minions/seismic-elemental'),
@@ -32,7 +37,9 @@ export const seismicElemental: MinionBlueprint = {
   commandment: 2,
   canPlay: () => true,
   abilities: [],
-  async onInit() {},
+  async onInit(game, card) {
+    await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
+  },
   async onPlay() {},
-  aiHints: defaultAIMinion
+  aiHints: mergeMinionTraits(defaultAIMinion, cleaveTrait(CONFIG.CLEAVE))
 };

@@ -22,10 +22,7 @@ import {
 } from '../../src/game/game.enums';
 import { ShieldModifier } from '../../src/modifier/modifiers/shield.modifier';
 import { SimpleStatsBuffModifier } from '../../src/modifier/modifiers/simple-stats-modifier';
-import {
-  REMOVE_STUN_ABILITY_ID,
-  StunnedModifier
-} from '../../src/modifier/modifiers/stunned.modifier';
+import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
 import { deckOf, makeTestMinion } from '../helpers/test-cards';
 import { TEST_PLAYER_IDS, TestSession, type TestPlayerId } from '../helpers/test-session';
@@ -187,146 +184,74 @@ describe('Magmar spells', () => {
   };
 
   describe('Stunned', () => {
-    const stun = (
-      session: TestSession,
-      minion: MinionCard,
-      source: AnyCard,
-      amount = 2
-    ) => minion.modifiers.add(new StunnedModifier(session.game, source, { amount }));
-
-    const canRemoveStun = (minion: MinionCard) =>
-      minion.canUseAbility(REMOVE_STUN_ABILITY_ID);
+    const stun = (session: TestSession, minion: MinionCard) =>
+      minion.modifiers.add(new StunnedModifier(session.game, minion));
 
     const setup = async () => {
       const session = await start();
       const minion = await add(session, p1, LEFT, 0, caster.id);
-      const enemy = await add(session, p2, LEFT, 0);
+      await add(session, p2, LEFT, 0);
       await giveInitiativeTo(session, p1);
-      expect(whatItCanDo(minion)).toEqual(everything);
-      await stun(session, minion, enemy);
-      return { session, minion, enemy };
+      await stun(session, minion);
+      return { session, minion };
     };
 
-    it('prevents moving, attacking, scoring and using abilities', async () => {
+    it('does not prevent the minion from acting', async () => {
       const { minion } = await setup();
       expect(minion.keywordManager.keywords).toContain(KEYWORDS.STUNNED);
-      expect(minion.isExhausted).toBe(false);
-      expect(whatItCanDo(minion)).toEqual(nothing);
-    });
-
-    it('does not prevent effects from moving the minion', async () => {
-      const { session, minion } = await setup();
-      await minion.moveToSpace(session.getBoardSpace(p1, 'base', 0));
-      expect(minion.location).toBe(CARD_LOCATIONS.BASE);
-      expect(isStunned(minion)).toBe(true);
-    });
-
-    it('is not removed by damage', async () => {
-      const { minion } = await setup();
-      await hurt(minion, 1);
-      expect(damageTaken(minion)).toBe(1);
-      expect(isStunned(minion)).toBe(true);
-      expect(whatItCanDo(minion)).toEqual(nothing);
-    });
-
-    it('still retaliates, and stays Stunned', async () => {
-      const { session, minion, enemy } = await setup();
-      await giveInitiativeTo(session, p2);
-      await session.dispatch({
-        type: 'declareAttack',
-        payload: { playerId: p2, attackerId: enemy.id, targetId: minion.id }
-      });
-      await vi.waitFor(() => expect(damageTaken(minion)).toBe(enemy.atk));
-      await vi.waitFor(() => expect(damageTaken(enemy)).toBe(minion.atk));
-      expect(isStunned(minion)).toBe(true);
-    });
-
-    it('ends with the turn, once', async () => {
-      const { session, minion, enemy } = await setup();
-      await nextTurn(session);
-      expect(isStunned(minion)).toBe(false);
-      expect(canRemoveStun(minion)).toBe(false);
-
-      // the expired one must not take the next one away
-      await stun(session, minion, enemy);
-      await stun(session, minion, enemy);
-      await giveInitiativeTo(session, p1);
-      expect(whatItCanDo(minion)).toEqual(nothing);
-      expect(canRemoveStun(minion)).toBe(true);
-    });
-
-    it('is removed by its controller paying its amount, which costs the initiative', async () => {
-      const { session, minion } = await setup();
-      const { player } = minion;
-      player.manaManager.set(3);
-
-      await session.useAbility(p1, minion.id, REMOVE_STUN_ABILITY_ID);
-
-      expect(isStunned(minion)).toBe(false);
-      expect(minion.keywordManager.keywords).not.toContain(KEYWORDS.STUNNED);
-      expect(minion.isExhausted).toBe(false);
-      expect(minion.abilityManager.hasAbility(REMOVE_STUN_ABILITY_ID)).toBe(false);
-      expect(player.mana).toBe(1);
-      expect(session.game.turnSystem.initiativePlayer.id).toBe(p2);
-      await giveInitiativeTo(session, p1);
       expect(whatItCanDo(minion)).toEqual(everything);
     });
 
-    it('cannot be removed without the mana for it', async () => {
-      const { minion } = await setup();
-      minion.player.manaManager.set(1);
-      expect(canRemoveStun(minion)).toBe(false);
-    });
-
-    it('can be removed from an exhausted minion', async () => {
+    it('keeps an exhausted minion from readying at the start of the next turn only', async () => {
       const { session, minion } = await setup();
       await minion.exhaust();
-      expect(canRemoveStun(minion)).toBe(true);
 
-      await session.useAbility(p1, minion.id, REMOVE_STUN_ABILITY_ID);
-
-      expect(isStunned(minion)).toBe(false);
+      await nextTurn(session);
       expect(minion.isExhausted).toBe(true);
+      expect(isStunned(minion)).toBe(false);
+
+      await nextTurn(session);
+      expect(minion.isExhausted).toBe(false);
     });
 
-    it('keeps the highest amount when stunned several times', async () => {
-      const { session, minion, enemy } = await setup();
-      const getCost = () =>
-        minion.abilityManager.getAbility(REMOVE_STUN_ABILITY_ID)!.serialize().manaCost;
-
-      await stun(session, minion, enemy, 3);
-      expect(getCost()).toBe(3);
-      await stun(session, minion, enemy, 1);
-      expect(getCost()).toBe(3);
-      expect(minion.modifiers.get(StunnedModifier)!.serialize().name).toBe('Stun 3');
+    it('does not exhaust a minion that is ready', async () => {
+      const { session, minion } = await setup();
+      await nextTurn(session);
+      expect(minion.isExhausted).toBe(false);
+      expect(isStunned(minion)).toBe(false);
     });
 
-    it('is worth no more for the AI than the mana that removes it', async () => {
+    it('does not prevent effects from readying the minion', async () => {
+      const { minion } = await setup();
+      await minion.exhaust();
+      await minion.wakeUp();
+      expect(minion.isExhausted).toBe(false);
+      expect(isStunned(minion)).toBe(true);
+    });
+
+    it('does not last longer when stunned several times', async () => {
+      const { session, minion } = await setup();
+      await stun(session, minion);
+      await minion.exhaust();
+      expect(minion.modifiers.get(StunnedModifier)!.stacks).toBe(1);
+
+      await nextTurn(session);
+      await nextTurn(session);
+      expect(minion.isExhausted).toBe(false);
+    });
+
+    it('is worth more for the AI on an exhausted minion, and nothing on a Wall', async () => {
       const session = await start();
       const minion = await add(session, p1, LEFT, 0, strong.id);
-      const evaluate = (amount: number) =>
-        evaluateStun(session.game, minion.player.opponent, minion, amount);
+      const wall = await add(session, p1, LEFT, 1, 'frigid-spines');
+      const evaluate = (target: MinionCard) =>
+        evaluateStun(session.game, target.player.opponent, target);
 
-      minion.player.manaManager.set(2);
-      expect(evaluate(1)).toBeGreaterThan(0);
-      expect(evaluate(1)).toBeLessThan(evaluate(3));
-      minion.player.manaManager.set(0);
-      expect(evaluate(1)).toBe(evaluate(3));
-    });
-
-    it('is worth removing for the AI, unless the minion already acted', async () => {
-      const { session, minion } = await setup();
-      const evaluateRemoval = () =>
-        new AIMoveEvaluator(session.game, p1)
-          .getPossibleMoves()
-          .find(
-            ({ input }) =>
-              input.type === 'declareUseCardAbility' &&
-              input.payload.abilityId === REMOVE_STUN_ABILITY_ID
-          )!.score;
-      expect(evaluateRemoval()).toBeGreaterThan(0);
+      const whileReady = evaluate(minion);
+      expect(whileReady).toBeGreaterThan(0);
       await minion.exhaust();
-      expect(evaluateRemoval()).toBe(0);
+      expect(evaluate(minion)).toBeGreaterThan(whileReady);
+      expect(evaluate(wall)).toBe(0);
     });
   });
 

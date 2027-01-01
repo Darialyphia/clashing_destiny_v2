@@ -1,13 +1,7 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
 import { battlefieldTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
-import {
-  CARD_KINDS,
-  CARD_LOCATIONS,
-  CARD_SETS,
-  CARD_SPEED,
-  RARITIES
-} from '../../../card.enums';
+import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
@@ -21,31 +15,34 @@ import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier
 import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
 import {
   BATTLEFIELD_ZONES,
-  evaluateMinionsLeaving,
-  evaluateMoveIntoExhaustion,
+  canScoreOnBattlefieldThisTurn,
+  evaluateStun,
   getBattlefield,
   type BattlefieldZone
 } from '../../../../ai/evaluation';
 import { spellPersona } from '../../../../ai/spell-personas';
 import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
 
-const CONFIG = {
-  STUN: 2
-};
+// a minion can stay in the base, or go to the other battlefield
+const MOVE_THERE_CHANCE = 0.5;
 
-// holds back allies too: only worth it when it keeps more influence away from the opponent
+// stuns allies too: only worth it when the opponent has more to move there
 const evaluateSnowstorm = (game: Game, card: AnyCard, zone: BattlefieldZone) => {
   const { player } = card;
-  const minionsInBase = [...player.minions, ...player.opponent.minions].filter(
-    minion => minion.location === CARD_LOCATIONS.BASE
-  );
-  return evaluateMinionsLeaving(game, player, zone, minionsInBase);
+  return [...player.minions, ...player.opponent.minions]
+    .filter(
+      minion => minion.location !== zone && canScoreOnBattlefieldThisTurn(minion, zone)
+    )
+    .reduce(
+      (total, minion) => total + evaluateStun(game, player, minion) * MOVE_THERE_CHANCE,
+      0
+    );
 };
 
 const makeSnowstormEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) =>
   new BattlefieldEffectModifier('blinding-snowstorm', game, card, {
     name: 'Blinding Snowstorm',
-    description: `Stun ${CONFIG.STUN} minions who move here this turn.`,
+    description: 'Stun minions who move here this turn.',
     icon: 'icons/keyword-stunned',
     mixins: [
       new GameEventModifierMixin(game, {
@@ -64,25 +61,15 @@ const makeSnowstormEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) =
               message: `Blinding Snowstorm stuns ${minion.blueprint.name}.`
             })
           );
-          await minion.modifiers.add(
-            new StunnedModifier(game, card, { amount: CONFIG.STUN })
-          );
+          await minion.modifiers.add(new StunnedModifier(game, card));
         }
       }),
       new AIEvaluationInterceptorMixin(game, {
         key: 'move',
         interceptor: (value, { player, minion, space }) =>
           space.position.zone === zone
-            ? evaluateMoveIntoExhaustion(game, player, minion, value)
+            ? value + evaluateStun(game, player, minion)
             : value
-      }),
-      new AIEvaluationInterceptorMixin(game, {
-        key: 'commandment',
-        // unless it can be played there directly, a minion has to move there first
-        interceptor: (value, { minion, zone: scoredZone }) => {
-          if (scoredZone !== zone || minion.location === zone) return value;
-          return !minion.isOnBoard && minion.canBePlayedAt(zone) ? value : 0;
-        }
       }),
       new UntilEndOfTurnModifierMixin(game)
     ]
@@ -92,7 +79,7 @@ export const blindingSnowstorm: SpellBlueprint = {
   id: 'blinding-snowstorm',
   name: 'Blinding Snowstorm',
   description: dedent /*html*/ `
-  Give target battlefield "<rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> minions who move here this turn".
+  Give target battlefield "<rt-keyword>Stun</rt-keyword> minions who move here this turn".
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

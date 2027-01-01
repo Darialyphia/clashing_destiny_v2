@@ -38,7 +38,7 @@ export const wintersWake: SpellBlueprint = {
   id: 'winters-wake',
   name: "Winter's Wake",
   description: dedent /*html*/ `
-  Give all ally <rt-keyword>Wall</rt-keyword>s ${formatStatsBuff(CONFIG.BUFF)}. They are no longer <rt-keyword>Wall</rt-keyword>s.
+  Give all ally <rt-keyword>Wall</rt-keyword>s ${formatStatsBuff(CONFIG.BUFF)}. They are no longer <rt-keyword>Walls</rt-keyword>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,

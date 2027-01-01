@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { evaluateMinionMovementReward, getCommandmentAt } from '../../src/ai/evaluation';
+import { evaluateMinionMovementReward } from '../../src/ai/evaluation';
 import type { BoardSpace } from '../../src/board/board-space.entity';
 import type { MinionBlueprint } from '../../src/card/card-blueprint';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
@@ -7,7 +7,6 @@ import type { AnyCard } from '../../src/card/entities/card.entity';
 import type { MinionCard } from '../../src/card/entities/minion.entity';
 import type { SpellCard } from '../../src/card/entities/spell.entity';
 import { GAME_PHASES, INTERACTION_STATES } from '../../src/game/game.enums';
-import { RootedModifier } from '../../src/modifier/modifiers/rooted.modifier';
 import { StunnedModifier } from '../../src/modifier/modifiers/stunned.modifier';
 import { isWall } from '../../src/modifier/modifiers/wall.modifier';
 import { AbilityDamage } from '../../src/utils/damage';
@@ -202,77 +201,55 @@ describe('Vanar spells', () => {
       expect(await canPlay(session, 'flash-freeze')).toBe(false);
     });
 
-    it('is worthless on an enemy that cannot act anymore', async () => {
+    it('is worth more on an enemy that already acted', async () => {
       const session = await start();
       const enemy = await add(session, p2, LEFT, 0);
-      expect(await evaluatePlay(session, 'flash-freeze')).toBeGreaterThan(0);
+      const whileReady = await evaluatePlay(session, 'flash-freeze');
+      expect(whileReady).toBeGreaterThan(0);
 
       await enemy.exhaust();
 
-      expect(await evaluatePlay(session, 'flash-freeze')).toBe(0);
+      expect(await evaluatePlay(session, 'flash-freeze')).toBeGreaterThan(whileReady);
     });
   });
 
   describe('Frigid Corona', () => {
-    // two Stunned enemies there once it is cast on the first one, and one elsewhere
-    const startWithStunned = async () => {
-      const session = await start({ SHOULD_PAY_MANA: true });
+    it('stuns a minion, then exhausts it when it is already Stunned', async () => {
+      const session = await start();
       const enemy = await add(session, p2, LEFT, 0);
-      const stunned = await add(session, p2, LEFT, 1);
-      const elsewhere = await add(session, p2, RIGHT, 0);
-      await add(session, p2, LEFT, 2);
-      for (const minion of [stunned, elsewhere]) {
-        await minion.modifiers.add(
-          new StunnedModifier(session.game, minion, { amount: 1 })
-        );
-      }
-      return { session, enemy, stunned };
-    };
 
-    const castCorona = async (session: TestSession, mana: number, target: MinionCard) => {
-      const { cardManager } = session.player1;
-      const [hand, reserve] = [cardManager.hand.length, cardManager.reserve.size];
-      await giveInitiativeTo(session, p1);
-      session.player1.manaManager.set(mana);
-      await cast(session, 'frigid-corona', target);
-      return {
-        drawn: cardManager.hand.length - hand,
-        reserved: cardManager.reserve.size - reserve,
-        mana: session.player1.mana
-      };
-    };
-
-    it('stuns an enemy and draws a card for each Stunned enemy there', async () => {
-      const { session, enemy } = await startWithStunned();
-      expect(await castCorona(session, 3, enemy)).toEqual({
-        drawn: 2,
-        reserved: 0,
-        mana: 2
-      });
+      await cast(session, 'frigid-corona', enemy);
       expect(isStunned(enemy)).toBe(true);
-    });
+      expect(enemy.isExhausted).toBe(false);
 
-    it('reserves them instead with 4 mana, and costs 4', async () => {
-      const { session, enemy } = await startWithStunned();
-      expect(await castCorona(session, 5, enemy)).toEqual({
-        drawn: 0,
-        reserved: 2,
-        mana: 1
-      });
+      await cast(session, 'frigid-corona', enemy);
       expect(isStunned(enemy)).toBe(true);
+      expect(enemy.isExhausted).toBe(true);
+
+      await nextTurn(session);
+      expect(enemy.isExhausted).toBe(true);
     });
 
-    it('still counts a target that was already Stunned', async () => {
-      const { session, stunned } = await startWithStunned();
-      expect((await castCorona(session, 2, stunned)).drawn).toBe(1);
+    it('can target an ally, but only at a battlefield', async () => {
+      const session = await start();
+      await add(session, p2, 'base', 0);
+      expect(await canPlay(session, 'frigid-corona')).toBe(false);
+
+      const ally = await add(session, p1, LEFT, 0);
+      await cast(session, 'frigid-corona', ally);
+      expect(isStunned(ally)).toBe(true);
     });
 
-    it('does not draw past a full hand', async () => {
-      const { session, enemy } = await startWithStunned();
-      while (session.getCardsInHand(p1).length < 9) {
-        await session.addCardToHand(p1, filler.id);
-      }
-      expect((await castCorona(session, 2, enemy)).drawn).toBe(1);
+    it('is worth playing for the AI on an enemy, not on an ally', async () => {
+      const session = await start();
+      await add(session, p1, LEFT, 0);
+      expect(await evaluatePlay(session, 'frigid-corona')).toBeLessThan(0);
+
+      const enemy = await add(session, p2, LEFT, 0);
+      expect(await evaluatePlay(session, 'frigid-corona')).toBeGreaterThan(0);
+
+      await enemy.modifiers.add(new StunnedModifier(session.game, enemy));
+      expect(await evaluatePlay(session, 'frigid-corona')).toBeGreaterThan(0);
     });
   });
 
@@ -398,16 +375,13 @@ describe('Vanar spells', () => {
       expect(new AbilityDamage(3).getFinalAmount(enemy)).toBe(1);
     });
 
-    it('is worth playing on an ally that already acted when it saves it', async () => {
+    it('is only worth playing on an ally when it saves it', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
       const enemy = await add(session, p2, LEFT, 0);
       // leaves the ally as the only target to evaluate
       await enemy.addInterceptor('canBeTargeted', () => false);
       expect(await evaluatePlay(session, 'ice-block')).toBeLessThan(0);
-
-      await ally.exhaust();
-      expect(await evaluatePlay(session, 'ice-block')).toBe(0);
 
       await ally.takeDamage(ally, new AbilityDamage(2));
       expect(await evaluatePlay(session, 'ice-block')).toBeGreaterThan(0);
@@ -426,10 +400,10 @@ describe('Vanar spells', () => {
       expect(isStunned(enemy)).toBe(false);
     });
 
-    it('is worth playing to keep enemies in their base away', async () => {
+    it('is worth playing against enemies in their base, not allies', async () => {
       const session = await start();
-      await add(session, p1, LEFT, 0);
-      expect(await evaluatePlay(session, 'blinding-snowstorm')).toBe(0);
+      await add(session, p1, 'base', 0);
+      expect(await evaluatePlay(session, 'blinding-snowstorm')).toBeLessThanOrEqual(0);
 
       await add(session, p2, 'base', 0, giant.id);
 
@@ -442,12 +416,13 @@ describe('Vanar spells', () => {
       const late = await add(session, p2, 'base', 1);
       const elsewhere = await add(session, p2, 'base', 2);
       await cast(session, 'blinding-snowstorm');
-      const { game } = session;
-      expect(getCommandmentAt(game, enemy.player, enemy, LEFT)).toBe(0);
-      expect(getCommandmentAt(game, enemy.player, enemy, RIGHT)).toBe(1);
-      expect(
-        evaluateMinionMovementReward(game, enemy, session.getBoardSpace(p2, LEFT, 0))
-      ).toBeLessThan(0);
+      const moveValueAt = (zone: typeof LEFT | typeof RIGHT) =>
+        evaluateMinionMovementReward(
+          session.game,
+          enemy,
+          session.getBoardSpace(p2, zone, 0)
+        );
+      expect(moveValueAt(LEFT)).toBeLessThan(moveValueAt(RIGHT));
 
       await enemy.move(LEFT, 0);
       await elsewhere.move(RIGHT, 0);
@@ -517,12 +492,13 @@ describe('Vanar spells', () => {
       const session = await start();
       await add(session, p1, LEFT, 0, 'frost-well');
       const barrier = await add(session, p1, LEFT, 1, 'ice-barrier');
-      const rooted = await add(session, p2, LEFT, 0);
+      const blocked = await add(session, p2, LEFT, 0);
       const enemy = await add(session, p2, LEFT, 1);
 
       await cast(session, 'winters-wake');
       await nextTurn(session);
-      expect(rooted.modifiers.has(RootedModifier)).toBe(true);
+      await giveInitiativeTo(session, p2);
+      expect(blocked.canScore).toBe(false);
       expect(isStunned(enemy)).toBe(false);
 
       await barrier.destroy(enemy);

@@ -6,9 +6,8 @@ import { defaultCardArt } from '../../../card-utils';
 import type { MinionCard } from '../../../entities/minion.entity';
 import { AirdropModifier } from '../../../../modifier/modifiers/airdrop.modifier';
 import { CleaveModifier } from '../../../../modifier/modifiers/cleave.modifier';
-import { AbilityDamage } from '../../../../utils/damage';
 import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
-import { evaluateAoeDamage } from '../../../../ai/evaluation';
+import { cleaveTrait } from '../../../../ai/minion-traits';
 
 const CONFIG = {
   CLEAVE: 2
@@ -49,21 +48,5 @@ export const makantorWarbeast: MinionBlueprint = {
     await card.modifiers.add(new CleaveModifier(game, card, { amount: CONFIG.CLEAVE }));
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(defaultAIMinion, {
-    // Cleave hits every other enemy on its battlefield
-    shouldAttack: (game, card, target, base) => {
-      const others = card.player.enemyMinions.filter(
-        enemy => enemy.location === card.location && !enemy.equals(target)
-      );
-      return (
-        base +
-        evaluateAoeDamage(
-          game,
-          card.player,
-          () => new AbilityDamage(CONFIG.CLEAVE),
-          others
-        )
-      );
-    }
-  })
+  aiHints: mergeMinionTraits(defaultAIMinion, cleaveTrait(CONFIG.CLEAVE))
 };

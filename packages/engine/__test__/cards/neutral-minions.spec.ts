@@ -1040,7 +1040,7 @@ describe('Neutral minions', () => {
       const enemy = await playMinion(session, p2, filler.id, 1);
 
       for (const minion of [ally, enemy]) {
-        expect(minion.modifiers.get(StunnedModifier)?.stacks).toBe(2);
+        expect(minion.modifiers.has(StunnedModifier)).toBe(true);
         expect(minion.isExhausted).toBe(false);
       }
 

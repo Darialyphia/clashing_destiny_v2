@@ -18,7 +18,7 @@ import { spriteFx } from '../../../sprite-fx';
 const WALLS: [WallOptions, ...WallOptions[]] = [
   { wall: iceBarrier, affectsMinionInFront: true },
   { wall: frigidSpines },
-  { wall: frostWell, affectsMinionInFront: true }
+  { wall: frostWell, affectsMinionInFront: true, preventsScoringInFront: true }
 ];
 
 const evaluateBestWallAt = (game: Game, card: AnyCard, space: BoardSpace) =>

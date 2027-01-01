@@ -9,6 +9,7 @@ import { AIEvaluationInterceptorMixin } from './ai-evaluation-interceptor.mixin'
 import {
   BATTLEFIELD_ZONES,
   canStillAct,
+  evaluateAoeDamage,
   evaluateRecurringEffect,
   evaluateStatBuff,
   evaluateWastedEffect,
@@ -21,6 +22,7 @@ import {
 import type { MinionTrait } from './hint-personas';
 import { evaluateBestTarget, type CardTargeting } from './targeting';
 import { PLAY_TIMING } from './play-plan';
+import { AbilityDamage } from '../utils/damage';
 
 /**
  * traits shared by minions with similar effects
@@ -304,3 +306,15 @@ export const onDestroyedEvaluation = (
  */
 export const getOwnerBestValue = (card: MinionCard, player: Player, values: number[]) =>
   card.player.equals(player) ? Math.max(0, ...values) : Math.min(0, ...values);
+
+export const cleaveTrait = (amount: number): MinionTrait => ({
+  // Cleave hits every other enemy on its battlefield
+  shouldAttack: (game, card, target, base) => {
+    const others = card.player.enemyMinions.filter(
+      enemy => enemy.location === card.location && !enemy.equals(target)
+    );
+    return (
+      base + evaluateAoeDamage(game, card.player, () => new AbilityDamage(amount), others)
+    );
+  }
+});

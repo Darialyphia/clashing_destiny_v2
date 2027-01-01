@@ -18,8 +18,7 @@ import {
 import { secretSpriteFx } from '../../../sprite-fx';
 
 const CONFIG = {
-  DAMAGE: 2,
-  STUN: 3
+  DAMAGE: 2
 };
 
 const getEnemiesHere = (card: SecretCard, zone: BattlefieldZone) =>
@@ -29,7 +28,7 @@ export const avalanche = defineSecretBlueprint({
   id: 'avalanche',
   name: 'Avalanche',
   description: dedent /*html*/ `
-  When an enemy minion declares a score at this battlefield, deal ${CONFIG.DAMAGE} damage to all enemy minions here and <rt-keyword>Stun ${CONFIG.STUN}</rt-keyword> them.
+  When an enemy minion declares a score at this battlefield, deal ${CONFIG.DAMAGE} damage to all enemy minions here and <rt-keyword>Stun</rt-keyword> them.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -80,9 +79,7 @@ export const avalanche = defineSecretBlueprint({
     }
     for (const minion of minions) {
       if (!minion.isAlive) continue;
-      await minion.modifiers.add(
-        new StunnedModifier(game, card, { amount: CONFIG.STUN })
-      );
+      await minion.modifiers.add(new StunnedModifier(game, card));
     }
   },
   // hits every enemy there, once one of them scores
@@ -97,7 +94,7 @@ export const avalanche = defineSecretBlueprint({
     return (
       evaluateAoeDamage(game, card.player, makeDamage, minions) +
       survivors.reduce(
-        (total, minion) => total + evaluateStun(game, card.player, minion, CONFIG.STUN),
+        (total, minion) => total + evaluateStun(game, card.player, minion),
         0
       )
     );

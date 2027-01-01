@@ -74,10 +74,6 @@ export class Ability<T extends AbilityOwner>
     return !this.blueprint.isInstant;
   }
 
-  private get isPreventedByExhaustion() {
-    return this.card.isExhausted && !this.blueprint.canUseWhileExhausted;
-  }
-
   get canUse() {
     if (this._isSealed) return false;
 
@@ -89,7 +85,7 @@ export class Ability<T extends AbilityOwner>
       this.canPayManaCost &&
       authorizedPhases.includes(this.game.gamePhaseSystem.getContext().state) &&
       timingCondition &&
-      !this.isPreventedByExhaustion &&
+      !this.card.isExhausted &&
       this.blueprint.canUse(this.game, this.card)
     );
   }
@@ -106,7 +102,7 @@ export class Ability<T extends AbilityOwner>
     if (!this.game.interaction.isInteractive(this.card.player))
       return 'Cannot use ability at this time';
 
-    if (this.isPreventedByExhaustion) return 'Card is exhausted';
+    if (this.card.isExhausted) return 'Card is exhausted';
 
     return this.card.canUseAbility(this.abilityId) ? null : 'Ability cannot be used';
   }

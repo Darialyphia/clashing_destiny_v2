@@ -7,24 +7,27 @@ import type { ArtifactCard } from '../../../entities/artifact.entity';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { Modifier } from '../../../../modifier/modifier.entity';
-import { REMOVE_STUN_ABILITY_ID } from '../../../../modifier/modifiers/stunned.modifier';
+import { AbilityDamage } from '../../../../utils/damage';
 import { FACTION_IDS } from '../../../factions/factions';
 import { artifactPersona } from '../../../../ai/artifact-personas';
-import { evaluateCardsGained } from '../../../../ai/evaluation';
+import { evaluateDamage } from '../../../../ai/evaluation';
 
 const CONFIG = {
-  CARDS_RESERVED: 1,
+  DAMAGE: 2,
   DURABILITY_LOSS: 1
 };
 
-// the opponent can leave their minions Stunned instead of paying
-const STUN_REMOVAL_LIKELIHOOD = 0.5;
+// a ready enemy can still act before the end of the turn, which exhausts it
+const STAYS_READY_CHANCE = 0.5;
+
+const getReadyEnemies = (card: ArtifactCard) =>
+  card.player.enemyMinions.filter(enemy => !enemy.isExhausted);
 
 export const theDredger: ArtifactBlueprint = {
   id: 'the-dredger',
   name: 'The Dredger',
   description: dedent /*html*/ `
-  When your opponent removes the stun of a <rt-keyword>Stunned</rt-keyword> minion, <rt-keyword>Reserve</rt-keyword> a card and this loses ${CONFIG.DURABILITY_LOSS} durability.
+  <rt-timing>End of turn</rt-timing>: deal ${CONFIG.DAMAGE} damage to all ready enemies. This loses ${CONFIG.DURABILITY_LOSS} durability.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,23 +50,23 @@ export const theDredger: ArtifactBlueprint = {
   canPlay: () => true,
   async onInit(game, card) {
     await card.modifiers.add(
-      new Modifier<ArtifactCard>('the-dredger-stun-removal', game, card, {
+      new Modifier<ArtifactCard>('the-dredger-end-of-turn-damage', game, card, {
         mixins: [
           new GameEventModifierMixin(game, {
-            eventName: GAME_EVENTS.ABILITY_AFTER_USE,
-            filter: event =>
-              card.isOnBoard &&
-              event.data.abilityId === REMOVE_STUN_ABILITY_ID &&
-              event.data.card.isEnemy(card),
+            eventName: GAME_EVENTS.TURN_END,
+            filter: () => card.isOnBoard,
             async handler() {
               await game.emit(
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
                 new CardEffectTriggeredEvent({
                   card,
-                  message: 'The Dredger reserves a card.'
+                  message: 'The Dredger damages the ready enemies.'
                 })
               );
-              await card.player.cardManager.drawIntoReserve(CONFIG.CARDS_RESERVED);
+              for (const enemy of getReadyEnemies(card)) {
+                await enemy.takeDamage(card, new AbilityDamage(CONFIG.DAMAGE));
+              }
+
               await card.loseDurability(CONFIG.DURABILITY_LOSS);
             }
           })
@@ -72,12 +75,16 @@ export const theDredger: ArtifactBlueprint = {
     );
   },
   async onPlay() {},
-  // a card each time the opponent pays, as long as it lasts
-  aiHints: artifactPersona((_game, card) => {
-    const triggers = Math.floor(card.remainingDurability / CONFIG.DURABILITY_LOSS);
-    return (
-      evaluateCardsGained(card.player, card.player, triggers * CONFIG.CARDS_RESERVED) *
-      STUN_REMOVAL_LIKELIHOOD
-    );
-  })
+  // it damages the ready enemies again for each turn it lasts
+  aiHints: artifactPersona(
+    (game, card) =>
+      getReadyEnemies(card).reduce(
+        (total, enemy) =>
+          total +
+          evaluateDamage(game, card.player, enemy, new AbilityDamage(CONFIG.DAMAGE)),
+        0
+      ) *
+      STAYS_READY_CHANCE *
+      card.remainingDurability
+  )
 };

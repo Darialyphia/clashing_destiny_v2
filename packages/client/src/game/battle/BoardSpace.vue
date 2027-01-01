@@ -209,7 +209,6 @@ watch(
           'is-refused': refusal,
           'is-stealthed': keywords?.stealth,
           'is-ephemeral': keywords?.ephemeral,
-          'is-stunned': keywords?.stunned,
           'has-abilities': abilities.length
         }"
         :aria-label="occupant.face.name"
@@ -395,9 +394,6 @@ watch(
   }
   .is-ephemeral &:deep(.art) {
     opacity: 0.6;
-  }
-  .is-stunned &:deep(.art) {
-    filter: saturate(55%) brightness(65%);
   }
   .is-exhausted & {
     rotate: 4deg;

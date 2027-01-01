@@ -36,7 +36,7 @@ export const boardKeywordsOf = (
     vigilant: has(KEYWORDS.VIGILANT),
     ephemeral: has(KEYWORDS.EPHEMERAL),
     rooted: has(KEYWORDS.ROOTED),
-    stunned: stacksOf(KEYWORDS.STUNNED),
+    stunned: has(KEYWORDS.STUNNED),
     // read from the card's keywords: when it comes from an aura, the modifier has a type of its own
     vulnerable:
       card.isRevealed && card.keywords.includes(KEYWORDS.VULNERABLE.id),

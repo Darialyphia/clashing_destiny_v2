@@ -222,8 +222,7 @@ onUnmounted(() => dropTargetHover.leave(card.id));
         'is-targetable': isTargetable,
         'is-attackable': canAttack,
         'is-stealthed': keywords.stealth,
-        'is-ephemeral': keywords.ephemeral,
-        'is-stunned': keywords.stunned
+        'is-ephemeral': keywords.ephemeral
       }
     ]"
     :style="[
@@ -379,11 +378,6 @@ onUnmounted(() => dropTargetHover.leave(card.id));
 
   &.is-stealthed:deep(.art) {
     opacity: 0.8;
-  }
-
-  /* exhausted minions are already darker than this */
-  &.is-stunned:not(.is-exhausted):deep(.art) {
-    filter: saturate(55%) brightness(65%);
   }
 
   &.is-ephemeral:deep(.art) {

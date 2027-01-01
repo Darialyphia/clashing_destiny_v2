@@ -108,8 +108,7 @@ export const isStunned = (minion: MinionCard) =>
   minion.modifiers.has(KEYWORDS.STUNNED.id);
 
 // whether a minion can still attack, score or move by itself this turn
-export const canStillAct = (minion: MinionCard) =>
-  !minion.isExhausted && !isStunned(minion);
+export const canStillAct = (minion: MinionCard) => !minion.isExhausted;
 
 // how much of its stats a minion can bring to bear right now
 const getThreatModifier = (minion: MinionCard) => {
@@ -221,7 +220,7 @@ export const evaluateDestroy = (game: Game, player: Player, target: MinionCard) 
  */
 
 /**
- * the worth for a player of a minion being exhausted or stunned: the threat it loses by being unable to act this turn
+ * the worth for a player of a minion being exhausted: the threat it loses by being unable to act this turn
  */
 export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) => {
   if (!canStillAct(minion)) return 0;
@@ -231,57 +230,40 @@ export const evaluateExhaust = (game: Game, player: Player, minion: MinionCard) 
 };
 
 /**
- * the worth for a player of a minion being Stunned
- * its controller pays to remove the stun when that is the cheaper way out, if they have the mana for it
- * cards in play can adjust it through the 'stun' AI evaluation (effects triggered by a stun...)
- */
-export const evaluateStun = (
-  game: Game,
-  player: Player,
-  target: MinionCard,
-  amount: number
-) => {
-  if (isStunned(target)) return 0;
-
-  const lostThreat = evaluateExhaust(game, player, target);
-  const manaPaid = evaluateManaGained(target.player.opponent, player, amount);
-  const isPayingBetter =
-    target.player.mana >= amount && Math.abs(manaPaid) < Math.abs(lostThreat);
-
-  return game.aiEvaluation.evaluate('stun', isPayingBetter ? manaPaid : lostThreat, {
-    player,
-    target
-  });
-};
-
-/**
- * the worth for the controller of a Stunned minion of paying to remove the stun: the threat it gets back
- * the mana only counts if it takes a card in hand out of reach: it is lost at the end of the turn otherwise
- */
-export const evaluateStunRemoval = (game: Game, minion: MinionCard, amount: number) => {
-  // it has nothing left to do this turn, or nothing to do it with
-  if (minion.isExhausted || minion.atk + minion.commandment <= 0) return 0;
-
-  const { player } = minion;
-  const isManaNeeded =
-    game.config.SHOULD_PAY_MANA &&
-    player.cardManager.hand.some(
-      card => card.manaCost <= player.mana && card.manaCost > player.mana - amount
-    );
-  const stunnedThreat = evaluateMinionThreatOnBoard(game, minion);
-  const regainedThreat = stunnedThreat / EXHAUSTED_THREAT_MODIFIER - stunnedThreat;
-  return regainedThreat - (isManaNeeded ? evaluateManaGained(player, player, amount) : 0);
-};
-
-/**
  * the worth for a player of readying an exhausted minion: the threat it gets back by being able to act this turn
  */
 export const evaluateReady = (game: Game, player: Player, minion: MinionCard) => {
-  if (!minion.isExhausted || isStunned(minion)) return 0;
+  if (!minion.isExhausted) return 0;
   const exhaustedThreat = evaluateMinionThreatOnBoard(game, minion);
   const regainedThreat = exhaustedThreat / EXHAUSTED_THREAT_MODIFIER - exhaustedThreat;
   return fromPerspectiveOf(minion.player, player, regainedThreat);
 };
+
+// gone before it would ready again: banished at the end of the turn, or destroyed at the start of the next one
+const isGoneNextTurn = (minion: MinionCard) =>
+  isEphemeral(minion) || minion.keywordManager.keywords.includes(KEYWORDS.WALL);
+
+// a ready minion can stay ready by not acting this turn
+const STUN_READY_MINION_MODIFIER = 0.75;
+
+const evaluateNextTurnLost = (game: Game, player: Player, target: MinionCard) => {
+  if (isLastTurn(game) || isGoneNextTurn(target)) return 0;
+  return target.isExhausted
+    ? -evaluateReady(game, player, target)
+    : evaluateExhaust(game, player, target) * STUN_READY_MINION_MODIFIER;
+};
+
+/**
+ * the worth for a player of a minion being Stunned: the threat it loses by staying exhausted next turn
+ * cards in play can adjust it through the 'stun' AI evaluation (effects triggered by a stun...)
+ */
+export const evaluateStun = (game: Game, player: Player, target: MinionCard) =>
+  isStunned(target)
+    ? 0
+    : game.aiEvaluation.evaluate('stun', evaluateNextTurnLost(game, player, target), {
+        player,
+        target
+      });
 
 /**
  * Cards
@@ -353,7 +335,7 @@ export const evaluateMinionSummoned = (
 
 /**
  * the worth for a player of a minion being transformed into another one: the change in what it threatens
- * the new minion is not Stunned, and it is as ready as the one it replaces unless it is readied
+ * the new minion is as ready as the one it replaces unless it is readied
  * it is not destroyed: its On Destroyed effects do not count
  */
 export const evaluateTransform = (

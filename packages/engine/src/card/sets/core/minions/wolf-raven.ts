@@ -1,28 +1,18 @@
 import dedent from 'dedent';
-import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
-import { evaluateStatBuff } from '../../../../ai/evaluation';
+import { evaluateStun, predictCombat } from '../../../../ai/evaluation';
 import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas';
-import { onMoveTrait } from '../../../../ai/minion-traits';
-import { CardAuraModifierMixin } from '../../../../modifier/mixins/aura.mixin';
-import { Modifier } from '../../../../modifier/modifier.entity';
-import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
-import { aloneBonusEvaluation, getAloneChange, isAloneAt } from '../../../alone-utils';
-import type { MinionCard } from '../../../entities/minion.entity';
+import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
+import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier';
 import type { MinionBlueprint } from '../../../card-blueprint';
-import { defaultCardArt, formatStatsBuff } from '../../../card-utils';
+import { defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
 import { FACTION_IDS } from '../../../factions/factions';
-
-const CONFIG = {
-  BUFF: { cmd: 1, atk: 1, hp: 1 }
-};
 
 export const wolfRaven: MinionBlueprint = {
   id: 'wolf-raven',
   name: 'Wolf Raven',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location> While I have no allies here, I have ${formatStatsBuff(CONFIG.BUFF)}.
+  <rt-trigger>On Attack</rt-trigger> <rt-keyword>Stun</rt-keyword> my attack target.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -50,49 +40,19 @@ export const wolfRaven: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new WhileOnBattlefieldModifier<MinionCard>('wolf-raven', game, card, {
-        mixins: [
-          // an aura on itself: it comes back when it is played again after leaving the board
-          new CardAuraModifierMixin<MinionCard>(game, card, {
-            isElligible: candidate =>
-              candidate.equals(card) && isAloneAt(card, card.location),
-            getModifiers: () => [
-              new SimpleStatsBuffModifier('wolf-raven-buff', game, card, {
-                ...CONFIG.BUFF,
-                name: 'Wolf Raven'
-              })
-            ]
-          }),
-          aloneBonusEvaluation(game, card, player =>
-            evaluateStatBuff(game, player, card, CONFIG.BUFF)
-          )
-        ]
-      })
-    );
-
-    // from anywhere: the influence it would score with there, instead of the one it has where it is
-    await card.modifiers.add(
-      new Modifier<MinionCard>('wolf-raven-ai', game, card, {
-        mixins: [
-          new AIEvaluationInterceptorMixin(game, {
-            key: 'commandment',
-            interceptor: (value, { minion, zone }) => {
-              if (!minion.equals(card)) return value;
-              return value + getAloneChange(card, zone) * CONFIG.BUFF.cmd;
-            }
-          })
-        ]
+      new OnAttackModifier(game, card, {
+        async handler(event) {
+          await event.data.target.modifiers.add(new StunnedModifier(game, card));
+        }
       })
     );
   },
   async onPlay() {},
-  aiHints: mergeMinionTraits(
-    defaultAIMinion,
-    // the influence is already counted
-    onMoveTrait(
-      (game, card, space) =>
-        getAloneChange(card, space.position.zone) *
-        evaluateStatBuff(game, card.player, card, { ...CONFIG.BUFF, cmd: 0 })
-    )
-  )
+  aiHints: mergeMinionTraits(defaultAIMinion, {
+    // the stun only matters if the target survives the attack
+    shouldAttack: (game, card, target, base) =>
+      predictCombat(card, target).targetDies
+        ? base
+        : base + evaluateStun(game, card.player, target)
+  })
 };

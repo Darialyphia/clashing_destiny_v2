@@ -314,10 +314,9 @@ export const KEYWORDS = {
   },
   STUNNED: {
     id: 'stunned',
-    name: 'Stun X',
-    description:
-      'This minion cannot move, attack, score or use abilities this turn. Its controller can pay X mana to remove this effect.',
-    aliases: [/stun [0-9]+/, 'stunned']
+    name: 'Stun',
+    description: 'This minion does not ready at the start of next turn.',
+    aliases: ['stunned']
   },
   TOUGH: {
     id: 'tough',
@@ -354,7 +353,7 @@ export const KEYWORDS = {
     name: 'Wall',
     description:
       'This minion cannot move, attack or score. Destroy this at the start of the turn.',
-    aliases: []
+    aliases: ['walls']
   },
   WITHER: {
     id: 'wither',

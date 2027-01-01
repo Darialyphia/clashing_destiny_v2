@@ -13,7 +13,7 @@ import { pickTarget } from '../../../../ai/targeting';
 import { seismicElemental } from '../minions/seismic-elemental';
 
 const CONFIG = {
-  DAMAGE: 2
+  DAMAGE: 3
 };
 
 // enemies first: an ally Ice Barrier the damage breaks stuns an enemy that is done taking it

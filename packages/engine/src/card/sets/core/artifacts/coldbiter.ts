@@ -19,9 +19,6 @@ const CONFIG = {
   DURABILITY_LOSS: 1
 };
 
-// stuns end with the turn too: this has to resolve before them
-const BEFORE_STUNS_END_PRIORITY = 1;
-
 const getEnemiesAtBattlefields = (card: ArtifactCard) =>
   card.player.enemyMinions.filter(enemy => enemy.isOnBattlefield);
 
@@ -59,7 +56,6 @@ export const coldbiter: ArtifactBlueprint = {
         mixins: [
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.TURN_END,
-            priority: BEFORE_STUNS_END_PRIORITY,
             filter: () => card.isOnBoard,
             async handler() {
               await game.emit(
