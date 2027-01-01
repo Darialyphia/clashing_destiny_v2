@@ -32,6 +32,10 @@ export class Deck extends Entity<DeckId, DeckDoc> {
     return this.data.cardSkinId;
   }
 
+  get boardSkinId() {
+    return this.data.boardSkinId;
+  }
+
   get ownerId() {
     return this.data.ownerId;
   }
@@ -53,7 +57,15 @@ export class Deck extends Entity<DeckId, DeckDoc> {
 
   update(
     updates: Partial<
-      Pick<DeckDoc, 'name' | 'cards' | 'foilEffectId' | 'coverBlueprintId' | 'cardSkinId'>
+      Pick<
+        DeckDoc,
+        | 'name'
+        | 'cards'
+        | 'foilEffectId'
+        | 'coverBlueprintId'
+        | 'cardSkinId'
+        | 'boardSkinId'
+      >
     >
   ) {
     this.data = {

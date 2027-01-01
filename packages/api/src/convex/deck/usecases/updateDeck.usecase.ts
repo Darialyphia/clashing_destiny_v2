@@ -19,6 +19,7 @@ export interface UpdateDeckInput {
   foilEffectId?: string;
   coverBlueprintId?: string;
   cardSkinId?: string;
+  boardSkinId?: string;
   cards: Array<{ cardId: CardId; copies: number; foilEffectId?: string }>;
 }
 
@@ -47,7 +48,8 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
       input.cardSkinId && input.cardSkinId !== DEFAULT_CARD_SKIN.id
         ? input.cardSkinId
         : null;
-    if (effectIds.length === 0 && !skinId) return;
+    const { boardSkinId } = input;
+    if (effectIds.length === 0 && !skinId && !boardSkinId) return;
 
     const cosmetics = await this.ctx.ownedCosmeticRepo.getByOwnerId(userId);
     const ownedIds = (kind: string) =>
@@ -59,6 +61,9 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
     }
     if (skinId && !ownedIds(COSMETIC_KINDS.CARD_SKIN).includes(skinId)) {
       throw new DomainError('You do not own this card skin');
+    }
+    if (boardSkinId && !ownedIds(COSMETIC_KINDS.BOARD_SKIN).includes(boardSkinId)) {
+      throw new DomainError('You do not own this board');
     }
   }
 
@@ -95,6 +100,7 @@ export class UpdateDeckUseCase implements UseCase<UpdateDeckInput, UpdateDeckOut
       foilEffectId: input.foilEffectId,
       coverBlueprintId: input.coverBlueprintId,
       cardSkinId: input.cardSkinId,
+      boardSkinId: input.boardSkinId,
       cards: input.cards
     });
     await this.ctx.deckRepo.save(deck);

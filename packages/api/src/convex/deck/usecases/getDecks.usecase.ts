@@ -16,6 +16,8 @@ export type GetDecksOutput = Array<{
   coverBlueprintId: string | null;
   // null: the cards of the deck have the default skin
   cardSkinId: string | null;
+  // null: the player has the default board
+  boardSkinId: string | null;
   cards: Array<{
     cardId: CardId;
     isFoil: boolean;
@@ -65,6 +67,7 @@ export class GetDecksUseCase implements UseCase<never, GetDecksOutput> {
       foilEffectId: deck.foilEffectId ?? null,
       coverBlueprintId: deck.coverBlueprintId ?? null,
       cardSkinId: deck.cardSkinId ?? null,
+      boardSkinId: deck.boardSkinId ?? null,
       cards
     };
   }

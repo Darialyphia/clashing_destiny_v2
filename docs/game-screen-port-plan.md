@@ -11,7 +11,7 @@ The current `GameScene` stays available in the old UI.
 - **Switching versions:** the new UI always shows the new screen, the old UI (`/client/*`) keeps the current one. Missions and replays, which both share, follow the UI that the device showed last (`isOnNewUi`).
 - **Fights:** both blows land at the same time, like in the prototype. The engine sends them one after the other, so its client code needs a small addition to look ahead in the events of a snapshot. No rule changes.
 - **Old `/client/*` pages:** they stay on the current game screen.
-- **Board skins:** until players can own them, the player's side is the courtyard and the opponent's side is the dojo.
+- **Board skins:** players buy them in the shop and choose one per deck, each player's side shows the one of their deck. Without one, the player's side is the courtyard and the opponent's side is the dojo.
 - **Flairs:** not in the port.
 - **Card foils:** drawn by the components that already exist (`SmallCard`, `cardV3` and `FoilCrystal`), nothing new to build.
 

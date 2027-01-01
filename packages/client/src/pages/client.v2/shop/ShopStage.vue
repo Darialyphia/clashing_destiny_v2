@@ -10,6 +10,7 @@ import CardStrip from '@/client-v2/components/CardStrip.vue';
 import type { OfferPrice } from '@/client-v2/composables/useOfferPurchase';
 import { centerOf, useStage } from '@/client-v2/composables/useStage';
 import { CURRENCIES, findWallet } from '@/client-v2/currencies';
+import BoardPreview from '@/game/battle/BoardPreview.vue';
 import type { ShopItem } from './useShopItems';
 
 /** What is being looked at, over the portal of the shop: see the .shop layer in ClientScene.vue. */
@@ -125,6 +126,11 @@ defineExpose({ celebrate });
               v-bind="{ 'is-foil': sample.isFoil }"
             />
           </div>
+          <BoardPreview
+            v-else-if="item.boardSkinId"
+            class="board"
+            :skin-id="item.boardSkinId"
+          />
           <template v-else-if="packCount && item.shards">
             <img
               v-for="n in 3"
@@ -234,6 +240,12 @@ defineExpose({ celebrate });
     bottom: 0.5rem;
   }
 }
+.product-art > .board {
+  width: 54rem;
+  max-width: none;
+  height: auto;
+  outline: 0.25rem solid var(--bronze);
+}
 .sample {
   filter: drop-shadow(0 0 2rem #45e6f566);
 }
@@ -336,6 +348,9 @@ defineExpose({ celebrate });
 }
 
 .is-compact {
+  .product-art > .board {
+    width: 42rem;
+  }
   /* next to the card: Play is in the way under it */
   .samples {
     top: 0;

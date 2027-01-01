@@ -5,9 +5,13 @@ import { useHomeRoute } from '@/shared/composables/useHomeRoute';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import BattleStage from '../battle/BattleStage.vue';
 import LiveBattle from '../battle/live/LiveBattle.vue';
-import { BOARD_SKINS } from '../battle/looks';
+import { getBoardLook } from '../battle/looks';
 import { useBattleLog } from '../composables/useBattleLog';
-import { useFxEvent, useMyPlayer } from '../composables/useGameClient';
+import {
+  useFxEvent,
+  useMyPlayer,
+  useOpponentPlayer
+} from '../composables/useGameClient';
 import { useGameKeyboardControls } from '../composables/useGameKeyboardControls';
 import { useGameLifecycle } from '../composables/useGameLifecycle';
 import type { PlayerClockState } from '../composables/useGameSocket';
@@ -38,14 +42,16 @@ defineSlots<{
   over?: () => any;
 }>();
 
-// until players can choose their own
-const SKINS = { mine: BOARD_SKINS.courtyard, theirs: BOARD_SKINS.dojo };
-
 useBodyClass('has-game-board');
 useBodyClass('has-client-v2');
 useGameKeyboardControls();
 const homeRoute = useHomeRoute();
 const myPlayer = useMyPlayer();
+const opponent = useOpponentPlayer();
+const skins = computed(() => ({
+  mine: getBoardLook(myPlayer.value.boardSkinId, 'mine'),
+  theirs: getBoardLook(opponent.value.boardSkinId, 'theirs')
+}));
 const menu = useTemplateRef('menu');
 const { entries: log } = useBattleLog();
 
@@ -74,7 +80,7 @@ const isDraw = computed(() => winners.value.length > 1);
         :is-their-hand-shown="options.teachingMode"
         :is-single="isSingle"
         :refusals="refusals"
-        :skins="SKINS"
+        :skins="skins"
         :log="log"
         @menu="menu?.open()"
       >

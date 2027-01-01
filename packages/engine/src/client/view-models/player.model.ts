@@ -55,6 +55,10 @@ export class PlayerViewModel {
     return this.data.name;
   }
 
+  get boardSkinId() {
+    return this.data.boardSkinId;
+  }
+
   get handSize() {
     return this.data.handSize;
   }

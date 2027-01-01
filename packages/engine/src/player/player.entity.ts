@@ -27,6 +27,8 @@ export type PlayerOptions = {
     factionId?: DeckFactionId | null;
     // what the front of every card of the player looks like, the default skin if there is none
     cardSkinId?: string | null;
+    // what the player's side of the board looks like, the default board if there is none
+    boardSkinId?: string | null;
   };
 };
 
@@ -52,6 +54,7 @@ export type SerializedPlayer = {
   expToNextLevel: number | null;
   canLevelUp: boolean;
   hasLeveledUpThisTurn: boolean;
+  boardSkinId: string | null;
 };
 
 export type PlayerInterceptors = {
@@ -320,7 +323,8 @@ export class Player
       exp: this.exp,
       expToNextLevel: this.levelManager.expToNextLevel,
       canLevelUp: this.canLevelUp,
-      hasLeveledUpThisTurn: this.levelManager.hasLeveledUpThisTurn
+      hasLeveledUpThisTurn: this.levelManager.hasLeveledUpThisTurn,
+      boardSkinId: this.options.deck.boardSkinId ?? null
     };
   }
 }

@@ -10,9 +10,10 @@ import {
 } from '@/client-v2/composables/useOfferPurchase';
 import { useStage } from '@/client-v2/composables/useStage';
 import { getPackForShortfall } from '@/pages/client/shop/useShop';
+import BoardPreview from '@/game/battle/BoardPreview.vue';
 import { SHOP_GEMS_CATEGORY } from '@/player/composables/usePremiumCurrency';
 import { useToast } from '@/ui/composables/useToast';
-import { api } from '@game/api';
+import { api, SHOP_CATEGORIES } from '@game/api';
 import ShopCheckout from './ShopCheckout.vue';
 import ShopStage from './ShopStage.vue';
 import { useShopItems, type ShopItem } from './useShopItems';
@@ -148,7 +149,12 @@ const miniCardOf = ({ cardSkinId, foilEffectId }: ShopItem) => {
       </template>
       <template v-else>There is nothing here at the moment.</template>
     </p>
-    <ul v-else :key="shelf.id" class="offers">
+    <ul
+      v-else
+      :key="shelf.id"
+      class="offers"
+      :class="{ 'has-pictures': shelf.id === SHOP_CATEGORIES.BOARDS.id }"
+    >
       <li
         v-for="(sold, index) in shelf.items"
         :key="sold.id"
@@ -160,8 +166,13 @@ const miniCardOf = ({ cardSkinId, foilEffectId }: ShopItem) => {
           @click="select(shelf.id, sold.id)"
         >
           <i class="px-frame px-cut" />
+          <BoardPreview
+            v-if="sold.boardSkinId"
+            class="picture"
+            :skin-id="sold.boardSkinId"
+          />
           <img
-            v-if="sold.image"
+            v-else-if="sold.image"
             :src="sold.image"
             :class="{ 'is-pixelated': sold.shards }"
             alt=""
@@ -181,7 +192,7 @@ const miniCardOf = ({ cardSkinId, foilEffectId }: ShopItem) => {
           </span>
           <span>
             <strong>{{ sold.name }}</strong>
-            <small>{{ sold.description }}</small>
+            <small v-if="!sold.boardSkinId">{{ sold.description }}</small>
           </span>
           <em v-if="sold.isOwned" class="owned">
             {{ sold.packCount ? 'Claimed' : 'Owned' }}
@@ -312,6 +323,31 @@ const miniCardOf = ({ cardSkinId, foilEffectId }: ShopItem) => {
     }
   }
 }
+/* what is seen best in a wide picture: two by two, with only a name */
+.has-pictures {
+  grid-template-columns: 1fr 1fr;
+  button {
+    flex-direction: column;
+    gap: 0.7rem;
+    height: auto;
+    padding: 0.7rem 0.7rem 0.8rem;
+    text-align: center;
+    &:hover,
+    &[aria-pressed='true'] {
+      translate: 0 -0.2rem;
+    }
+    > img {
+      width: 100%;
+      margin: 0;
+    }
+  }
+  strong {
+    font-size: 1.45rem;
+  }
+  em {
+    right: 0.6rem;
+  }
+}
 .mini-card {
   flex: none;
   display: grid;
@@ -336,6 +372,20 @@ const miniCardOf = ({ cardSkinId, foilEffectId }: ShopItem) => {
     }
     strong {
       font-size: 1.6rem;
+    }
+  }
+  .has-pictures {
+    width: 28rem;
+    button {
+      gap: 0.4rem;
+      height: auto;
+      padding: 0.5rem 0.5rem 0.6rem;
+      > img {
+        width: 100%;
+      }
+    }
+    strong {
+      font-size: 1.25rem;
     }
   }
   .mini-card {

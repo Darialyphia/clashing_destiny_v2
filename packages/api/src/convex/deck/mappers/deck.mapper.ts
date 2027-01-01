@@ -13,6 +13,7 @@ export class DeckMapper {
       foilEffectId: deck.foilEffectId,
       coverBlueprintId: deck.coverBlueprintId,
       cardSkinId: deck.cardSkinId,
+      boardSkinId: deck.boardSkinId,
       cards: deck.cards
     };
   }

@@ -31,7 +31,8 @@ export const makePlayer = (
       }))
     ),
     factionId: deck.factionId,
-    cardSkinId: deck.cardSkinId
+    cardSkinId: deck.cardSkinId,
+    boardSkinId: deck.boardSkinId
   }
 });
 

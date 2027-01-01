@@ -27,6 +27,11 @@ export const SHOP_CATEGORIES = {
     name: 'Card Skins',
     description: 'Restyle your cards with new frames.'
   },
+  BOARDS: {
+    id: 'boards',
+    name: 'Boards',
+    description: 'Fight on your own ground with a new side of the board.'
+  },
   ALT_ARTS: {
     id: 'alt_arts',
     name: 'Alt Arts',

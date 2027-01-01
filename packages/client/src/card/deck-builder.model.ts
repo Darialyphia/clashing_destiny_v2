@@ -26,6 +26,8 @@ export type DeckBuilderDeck = ValidatableDeck<DeckBuilderCardMeta> & {
   coverBlueprintId?: string | null;
   /** the skin of every card of the deck, and of the deck itself, the default one if there is none */
   cardSkinId?: string | null;
+  /** the player's side of the board in the games they play with the deck, the default one if there is none */
+  boardSkinId?: string | null;
 };
 export class DeckBuilderViewModel {
   private _deck: DeckBuilderDeck = {
@@ -105,6 +107,11 @@ export class DeckBuilderViewModel {
   /** null: the cards of the deck have the default skin */
   setCardSkin(skinId: string | null) {
     this._deck.cardSkinId = skinId;
+  }
+
+  /** null: the player has the default board */
+  setBoardSkin(skinId: string | null) {
+    this._deck.boardSkinId = skinId;
   }
 
   /** null: the card uses the foil effect of the deck */

@@ -170,7 +170,8 @@ export class GamesManager {
               foilEffectId: c.foilEffectId
             })),
             factionId: gameInfos.players[0].user.deck.factionId,
-            cardSkinId: gameInfos.players[0].user.deck.cardSkinId
+            cardSkinId: gameInfos.players[0].user.deck.cardSkinId,
+            boardSkinId: gameInfos.players[0].user.deck.boardSkinId
           }
         },
         {
@@ -183,7 +184,8 @@ export class GamesManager {
               foilEffectId: c.foilEffectId
             })),
             factionId: gameInfos.players[1].user.deck.factionId,
-            cardSkinId: gameInfos.players[1].user.deck.cardSkinId
+            cardSkinId: gameInfos.players[1].user.deck.cardSkinId,
+            boardSkinId: gameInfos.players[1].user.deck.boardSkinId
           }
         }
       ]

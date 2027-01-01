@@ -9,6 +9,7 @@ import {
   type ShopCategory
 } from '@game/api';
 import type { PackType } from '@game/api/src/convex/card/card.constants';
+import type { BoardSkinId } from '@game/engine/src/board/board-skins';
 import type { CardSkinId } from '@game/engine/src/card/card-skins';
 import type { FoilEffectId } from '@game/engine/src/card/foil-effects';
 import { assets } from '@/assets';
@@ -39,6 +40,7 @@ export type ShopItem = {
   shards: number;
   cardSkinId?: CardSkinId;
   foilEffectId?: FoilEffectId;
+  boardSkinId?: BoardSkinId;
   /** can't be bought again */
   isOwned: boolean;
 } & (
@@ -71,6 +73,7 @@ const toItem = (offer: CatalogOffer, saving?: number): ShopItem => {
   let shards = 0;
   let cardSkinId: CardSkinId | undefined;
   let foilEffectId: FoilEffectId | undefined;
+  let boardSkinId: BoardSkinId | undefined;
   let emoteId: EmoteId | undefined;
   for (const reward of offer.contents) {
     if (reward.type === 'boosterPack') {
@@ -83,6 +86,8 @@ const toItem = (offer: CatalogOffer, saving?: number): ShopItem => {
       }
     } else if (reward.kind === COSMETIC_KINDS.CARD_SKIN) {
       cardSkinId = reward.itemId;
+    } else if (reward.kind === COSMETIC_KINDS.BOARD_SKIN) {
+      boardSkinId = reward.itemId;
     } else if (reward.kind === COSMETIC_KINDS.EMOTE) {
       emoteId = reward.itemId;
     } else foilEffectId = reward.itemId;
@@ -118,6 +123,7 @@ const toItem = (offer: CatalogOffer, saving?: number): ShopItem => {
     shards,
     cardSkinId,
     foilEffectId,
+    boardSkinId,
     isOwned: !offer.canPurchase,
     offer
   };
@@ -160,7 +166,7 @@ export const useShopItems = () => {
       return {
         id: pack.priceId,
         name: pack.name,
-        description: 'For packs, card skins and foil effects.',
+        description: 'For packs, card skins, boards and foil effects.',
         image: getPackImage(pack, assets),
         ribbon:
           [isBest && 'Best value', bonus && `+${bonus}% gems`]

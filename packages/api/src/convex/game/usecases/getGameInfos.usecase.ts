@@ -53,6 +53,8 @@ export type GetGameInfosOutput = {
         factionId: DeckFactionId | null;
         // null for the default one
         cardSkinId: string | null;
+        // null for the default one
+        boardSkinId: string | null;
       };
     };
   }>;
@@ -132,7 +134,8 @@ export class GetGameInfosUseCase
         deck: {
           cards,
           factionId: deck.factionId ?? null,
-          cardSkinId: deck.cardSkinId ?? null
+          cardSkinId: deck.cardSkinId ?? null,
+          boardSkinId: deck.boardSkinId ?? null
         }
       }
     };

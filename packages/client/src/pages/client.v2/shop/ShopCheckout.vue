@@ -71,13 +71,17 @@ useEventListener(window, 'pageshow', event => {
 // --- what was bought goes on the deck Play starts with
 const { deck } = usePlay();
 const deckLink = computed(() => {
-  const { cardSkinId, foilEffectId } = item;
-  if (!deck.value || (!cardSkinId && !foilEffectId)) return null;
+  const { cardSkinId, boardSkinId, foilEffectId } = item;
+  const look =
+    (cardSkinId && { skin: cardSkinId }) ||
+    (boardSkinId && { board: boardSkinId }) ||
+    (foilEffectId && { foil: foilEffectId });
+  if (!deck.value || !look) return null;
   return {
     name: 'ClientV2Collection' as const,
     query: {
       look: deck.value.id,
-      ...(cardSkinId ? { skin: cardSkinId } : { foil: foilEffectId })
+      ...look
     }
   };
 });
@@ -114,6 +118,11 @@ const deckLink = computed(() => {
       </button>
     </div>
 
+    <p v-if="item.boardSkinId" class="note">
+      {{ item.description }}
+      <br />
+      It covers your side of the board. Your opponent sees it too.
+    </p>
     <p v-if="item.gemPack" class="note">
       You pay on a secure page, then come back here.
     </p>

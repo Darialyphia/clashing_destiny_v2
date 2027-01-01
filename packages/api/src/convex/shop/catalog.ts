@@ -1,3 +1,4 @@
+import { BOARD_SKINS, type BoardSkinId } from '@game/engine/src/board/board-skins';
 import { CARD_SKINS, type CardSkinId } from '@game/engine/src/card/card-skins';
 import { FOIL_EFFECTS, type FoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { PackType } from '../card/card.constants';
@@ -26,7 +27,7 @@ export type ShopOffer = {
   category: ShopCategory;
   name: string;
   description: string;
-  // null when the shop shows what is sold instead, like the foil effects and card skins on a card
+  // null when the shop shows what is sold instead, like the foil effects and card skins on a card, or the boards
   icon: string | null;
 
   quantity: {
@@ -102,6 +103,35 @@ const makeCardSkinOffer = (
       max: 1
     },
     contents: [{ type: 'cosmetic', kind: COSMETIC_KINDS.CARD_SKIN, itemId: skinId }],
+    availability: [],
+    purchaseLimits: [new PurchaseLimitRule({ type: 'lifetime', max: 1 }, sku)]
+  };
+};
+
+const makeBoardSkinOffer = (
+  skinId: BoardSkinId,
+  description: string
+): ShopCatalogEntry<string> => {
+  const sku = `board_skin_${skinId}`;
+  return {
+    sku,
+    category: SHOP_CATEGORIES.BOARDS,
+    name: BOARD_SKINS[skinId].name,
+    description,
+    icon: null,
+    hot: false,
+    // Placeholder value, to be tuned before release.
+    price: [
+      {
+        currency: CURRENCY_TYPES.PREMIUM,
+        amount: 500
+      }
+    ],
+    quantity: {
+      min: 1,
+      max: 1
+    },
+    contents: [{ type: 'cosmetic', kind: COSMETIC_KINDS.BOARD_SKIN, itemId: skinId }],
     availability: [],
     purchaseLimits: [new PurchaseLimitRule({ type: 'lifetime', max: 1 }, sku)]
   };
@@ -212,5 +242,20 @@ export const shopCatalog: ShopCatalogEntry<string>[] = [
   makeFoilEffectOffer('blaze', 'The card burns with flames of its own colors.'),
   makeFoilEffectOffer('diamond', 'A wall of cut diamonds sparkles behind the card.'),
   makeCardSkinOffer('hollow-tree', '', { price: 500 }),
-  makeCardSkinOffer('crimson-battleground', '', { price: 500 })
+  makeCardSkinOffer('crimson-battleground', '', { price: 500 }),
+  makeBoardSkinOffer(
+    'bastion',
+    'A broken shield and a fallen sword on the stones of a fortress.'
+  ),
+  makeBoardSkinOffer(
+    'temple',
+    'A burning phoenix and a war fan among the blades of a temple.'
+  ),
+  makeBoardSkinOffer(
+    'ruins',
+    'A shattered sun disc and a jackal mask, half buried in the sand.'
+  ),
+  makeBoardSkinOffer('wastes', 'A horned skull and a dark crystal, among the thorns.'),
+  makeBoardSkinOffer('hatchery', 'Eggs about to hatch, between cracks full of lava.'),
+  makeBoardSkinOffer('icefield', 'A silver crown and a broken shield on a frozen lake.')
 ];

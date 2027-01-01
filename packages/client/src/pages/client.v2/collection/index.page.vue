@@ -2,6 +2,10 @@
 import { whenever } from '@vueuse/core';
 import type { DeckId } from '@game/api';
 import type { CardBlueprint } from '@game/engine/src/card/card-blueprint';
+import {
+  BOARD_SKINS,
+  type BoardSkinId
+} from '@game/engine/src/board/board-skins';
 import { CARD_SKINS, type CardSkinId } from '@game/engine/src/card/card-skins';
 import {
   FOIL_EFFECTS,
@@ -50,13 +54,25 @@ const route = useRoute();
 if (route.query.show === 'new') filters.showNew();
 // from the shop: what was bought there goes on the deck, and shows up on it
 const router = useRouter();
-const { look: dressedId, skin, foil } = route.query as Record<string, string>;
+const {
+  look: dressedId,
+  skin,
+  board,
+  foil
+} = route.query as Record<string, string>;
 if (dressedId) {
-  openLook(dressedId as DeckId, null, skin ? 'skin' : 'foil');
+  openLook(
+    dressedId as DeckId,
+    null,
+    (skin && 'skin') || (board && 'board') || 'foil'
+  );
   whenever(
     () => openedDeck.value?.id === dressedId,
     () => {
       if (skin in CARD_SKINS) builder.value.setCardSkin(skin as CardSkinId);
+      if (board in BOARD_SKINS) {
+        builder.value.setBoardSkin(board as BoardSkinId);
+      }
       if (foil in FOIL_EFFECTS) {
         builder.value.setFoilEffect(foil as FoilEffectId);
       }

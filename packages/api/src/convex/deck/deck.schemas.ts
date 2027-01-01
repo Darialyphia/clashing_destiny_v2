@@ -25,6 +25,8 @@ export const deckSchemas = {
     coverBlueprintId: v.optional(v.string()),
     // the skin of every card of the deck, and of the deck itself, the default one if there is none
     cardSkinId: v.optional(v.string()),
+    // the player's side of the board in the games they play with the deck, the default one if there is none
+    boardSkinId: v.optional(v.string()),
     cards: v.array(
       v.object({
         cardId: v.id('cards'),

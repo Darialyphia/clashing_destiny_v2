@@ -1,3 +1,4 @@
+import type { BoardSkinId } from '@game/engine/src/board/board-skins';
 import type { CardSkinId } from '@game/engine/src/card/card-skins';
 import type { FoilEffectId } from '@game/engine/src/card/foil-effects';
 import type { Values } from '@game/shared';
@@ -7,6 +8,7 @@ import type { EmoteId } from './emotes';
 export const COSMETIC_KINDS = {
   FOIL_EFFECT: 'foil_effect',
   CARD_SKIN: 'card_skin',
+  BOARD_SKIN: 'board_skin',
   EMOTE: 'emote'
 } as const;
 
@@ -21,6 +23,10 @@ export type Cosmetic =
   | {
       kind: typeof COSMETIC_KINDS.CARD_SKIN;
       itemId: CardSkinId;
+    }
+  | {
+      kind: typeof COSMETIC_KINDS.BOARD_SKIN;
+      itemId: BoardSkinId;
     }
   | {
       kind: typeof COSMETIC_KINDS.EMOTE;

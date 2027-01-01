@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assets } from '@/assets';
 import type { BattleSide } from './battle';
 import GroundCanvas from './GroundCanvas.vue';
 import GroundMotes from './GroundMotes.vue';
@@ -20,7 +21,15 @@ const { skin, side, isActive, pixel } = defineProps<{
     :class="[side, { 'is-active': isActive }]"
     :style="{ '--glow': skin.glow }"
   >
+    <img
+      v-if="skin.image"
+      class="picture"
+      :src="assets[`boards/${skin.image}.webp`].path"
+      alt=""
+      draggable="false"
+    />
     <GroundCanvas
+      v-else-if="skin.ground"
       :ground="skin.ground"
       :pixel="pixel"
       :seed="side === 'mine' ? 3 : 8"
@@ -36,6 +45,14 @@ const { skin, side, isActive, pixel } = defineProps<{
 .floor {
   position: absolute;
   overflow: clip;
+}
+.picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
 .shade,
 .light {

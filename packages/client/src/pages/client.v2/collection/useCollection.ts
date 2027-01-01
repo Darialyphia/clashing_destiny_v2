@@ -33,7 +33,7 @@ import { useSafeInject } from '@/shared/composables/useSafeInject';
 import { useToast } from '@/ui/composables/useToast';
 import { ALL_CARDS, maxCopies } from './card-pool';
 
-export type LookTab = 'cover' | 'skin' | 'foil';
+export type LookTab = 'cover' | 'skin' | 'board' | 'foil';
 
 export const MAIN_DECK_SIZE = defaultConfig.MAX_MAIN_DECK_SIZE;
 export const LOCATION_COUNT = defaultConfig.MAX_LOCATION_CARDS;
@@ -50,6 +50,7 @@ const toBuilderDeck = (deck: UserDeck): DeckBuilderDeck => ({
   foilEffectId: deck.foilEffectId,
   coverBlueprintId: deck.coverBlueprintId,
   cardSkinId: deck.cardSkinId,
+  boardSkinId: deck.boardSkinId,
   isEqual: (first, second) => first.meta.cardId === second.meta.cardId,
   cards: deck.cards
     .filter(({ blueprintId }) => cardPool[blueprintId])
@@ -142,6 +143,7 @@ const createCollection = () => {
       foilEffectId: deck.foilEffectId ?? undefined,
       coverBlueprintId: deck.coverBlueprintId ?? undefined,
       cardSkinId: deck.cardSkinId ?? undefined,
+      boardSkinId: deck.boardSkinId ?? undefined,
       cards: deck.cards.map(({ copies, meta }) => ({
         cardId: meta.cardId,
         copies,

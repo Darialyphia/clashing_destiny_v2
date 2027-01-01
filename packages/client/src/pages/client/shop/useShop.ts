@@ -17,6 +17,7 @@ import {
 } from '@game/api';
 import { shopCatalog } from '@game/api/src/convex/shop/catalog';
 import { FOIL_EFFECTS } from '@game/engine/src/card/foil-effects';
+import { BOARD_SKINS } from '@game/engine/src/board/board-skins';
 import { CARD_SKINS } from '@game/engine/src/card/card-skins';
 import { FOIL_EFFECT_DISPLAY } from '@/card/foil-effect-display';
 import { useConvexAction } from '@/convex/composables';
@@ -278,6 +279,14 @@ export const getOfferContents = (
         quantity: null,
         label: `${CARD_SKINS[reward.itemId].name} card skin`,
         icon: 'i-game-icons-card-play'
+      };
+    }
+    if (reward.kind === COSMETIC_KINDS.BOARD_SKIN) {
+      return {
+        key,
+        quantity: null,
+        label: `${BOARD_SKINS[reward.itemId].name} board`,
+        icon: 'i-game-icons-present'
       };
     }
     return {

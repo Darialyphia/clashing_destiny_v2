@@ -5,6 +5,11 @@ import { Icon } from '@iconify/vue';
 import { COSMETIC_KINDS } from '@game/api';
 import { shopCatalog } from '@game/api/src/convex/shop/catalog';
 import {
+  BOARD_SKINS,
+  getBoardSkin,
+  type BoardSkinId
+} from '@game/engine/src/board/board-skins';
+import {
   CARD_SKINS,
   DEFAULT_CARD_SKIN,
   getCardSkin,
@@ -18,6 +23,7 @@ import {
 import { CARDS_DICTIONARY } from '@game/engine/src/card/sets';
 import { assets } from '@/assets';
 import BlueprintCard from '@/card/components/BlueprintCard.vue';
+import { useMyBoardSkins } from '@/card/composables/useMyBoardSkins';
 import { useMyCardSkins } from '@/card/composables/useMyCardSkins';
 import { useMyFoilEffects } from '@/card/composables/useMyFoilEffects';
 import { useMyMinions } from '@/card/composables/useMyMinions';
@@ -31,11 +37,12 @@ import {
   type OfferPrice
 } from '@/client-v2/composables/useOfferPurchase';
 import { findWallet } from '@/client-v2/currencies';
+import BoardPreview from '@/game/battle/BoardPreview.vue';
 import { SHOP_GEMS_CATEGORY } from '@/player/composables/usePremiumCurrency';
 import { useToast } from '@/ui/composables/useToast';
 import { useCollection, type LookTab } from './useCollection';
 
-/** The look of a deck: its cover, its card skin, and the effect of its foil cards, together or one by one. */
+/** The look of a deck: its cover, its card skin, the board of its player, and the effect of its foil cards, together or one by one. */
 const { cardId, openedTab } = defineProps<{
   /** opened for this foil card */
   cardId: string | null;
@@ -46,6 +53,7 @@ const emit = defineEmits<{ close: [] }>();
 const { scale, isCompact, fx, shake, playSound, isMotionReduced } = useStage();
 const { builder, openedDeck } = useCollection();
 const { ownsCardSkin } = useMyCardSkins();
+const { ownsBoardSkin } = useMyBoardSkins();
 const { ownsFoilEffect } = useMyFoilEffects();
 // the deck is gone while this closes
 const deck = shallowRef(openedDeck.value!);
@@ -102,25 +110,37 @@ const foilOptions = computed(() => [
   }))
 ]);
 
+// --- board
+const boardOptions = [
+  { id: null, name: 'Default' },
+  ...Object.values(BOARD_SKINS)
+];
+
 // --- what isn't owned can be tried on, and bought from here
 const tried = ref<
-  { kind: 'skin'; id: CardSkinId } | { kind: 'foil'; id: FoilEffectId } | null
+  | { kind: 'skin'; id: CardSkinId }
+  | { kind: 'board'; id: BoardSkinId }
+  | { kind: 'foil'; id: FoilEffectId }
+  | null
 >(null);
 watch([tab, target], () => {
   tried.value = null;
 });
+const TRIED_KINDS = {
+  skin: COSMETIC_KINDS.CARD_SKIN,
+  board: COSMETIC_KINDS.BOARD_SKIN,
+  foil: COSMETIC_KINDS.FOIL_EFFECT
+};
 const triedOffer = computed(() => {
   if (!tried.value) return null;
   const { kind, id } = tried.value;
-  const cosmeticKind =
-    kind === 'skin' ? COSMETIC_KINDS.CARD_SKIN : COSMETIC_KINDS.FOIL_EFFECT;
   const now = new Date();
   return (
     shopCatalog.find(
       ({ contents, availability }) =>
         contents.length === 1 &&
         contents[0].type === 'cosmetic' &&
-        contents[0].kind === cosmeticKind &&
+        contents[0].kind === TRIED_KINDS[kind] &&
         contents[0].itemId === id &&
         availability.every(rule => rule.isAvailable(now))
     ) ?? null
@@ -129,13 +149,18 @@ const triedOffer = computed(() => {
 const triedName = computed(() => {
   if (!tried.value) return '';
   const { kind, id } = tried.value;
-  return kind === 'skin' ? CARD_SKINS[id].name : FOIL_EFFECTS[id].name;
+  if (kind === 'skin') return CARD_SKINS[id].name;
+  return kind === 'board' ? BOARD_SKINS[id].name : FOIL_EFFECTS[id].name;
 });
 
 const shownSkinId = computed(() =>
   tried.value?.kind === 'skin'
     ? tried.value.id
     : (deck.value.skinId ?? DEFAULT_CARD_SKIN.id)
+);
+const boardSkin = computed(() => getBoardSkin(builder.value.deck.boardSkinId));
+const shownBoardId = computed(() =>
+  tried.value?.kind === 'board' ? tried.value.id : (boardSkin.value?.id ?? null)
 );
 const shownFoilId = computed(() => {
   if (tried.value?.kind === 'foil') return tried.value.id;
@@ -166,6 +191,11 @@ const tabs = computed(() => [
     value: getCardSkin(deck.value.skinId).name
   },
   {
+    id: 'board' as const,
+    label: 'Board',
+    value: boardSkin.value?.name ?? 'Default'
+  },
+  {
     id: 'foil' as const,
     label: 'Foil effect',
     value: getFoilEffect(deckFoilId.value).name
@@ -175,6 +205,7 @@ const tabs = computed(() => [
 // --- the deck and its card react to what changes them
 const boxEl = useTemplateRef('boxEl');
 const cardEl = useTemplateRef('cardEl');
+const boardEl = useTemplateRef('boardEl');
 const pop = (el: HTMLElement | null, colors = ['#ffffff', '#f0d29a']) => {
   if (!el || isMotionReduced.value) return;
   fx.value.burst({ ...centerOf(el), colors, count: 34, power: 1.4 });
@@ -207,6 +238,14 @@ const pickSkin = (id: CardSkinId) => {
   pop(boxEl.value);
   pop(cardEl.value);
 };
+const pickBoard = (id: BoardSkinId | null) => {
+  playSound('move-card');
+  if (!id || ownsBoardSkin(id)) {
+    tried.value = null;
+    builder.value.setBoardSkin(id);
+  } else tried.value = { kind: 'board', id };
+  pop(boardEl.value);
+};
 const pickFoil = (id: FoilEffectId | null) => {
   playSound('sfx_loot_crate_card_reward_reveal_1');
   if (id && !ownsFoilEffect(id)) {
@@ -232,10 +271,12 @@ const buyTried = async (price: OfferPrice) => {
   const item = tried.value;
   const offer = triedOffer.value;
   if (!item || !offer) return;
-  if (!(await purchase(price)) || !cardEl.value) return;
+  if (!(await purchase(price))) return;
+  const shown = boardEl.value ?? cardEl.value;
+  if (!shown) return;
   fx.value.flow({
     from: centerOf(findWallet(price.currency)!),
-    to: centerOf(cardEl.value),
+    to: centerOf(shown),
     colors: price.colors,
     count: 50
   });
@@ -244,6 +285,7 @@ const buyTried = async (price: OfferPrice) => {
   // put on at once, unless something else is being tried by now
   if (tried.value === item) {
     if (item.kind === 'skin') pickSkin(item.id);
+    else if (item.kind === 'board') pickBoard(item.id);
     else pickFoil(item.id);
   }
   addToast({ title: `${offer.name} is yours`, variant: 'success' });
@@ -260,6 +302,9 @@ const buyTried = async (price: OfferPrice) => {
   >
     <div class="stage">
       <i class="halo" />
+      <div v-if="tab === 'board'" ref="boardEl" class="board">
+        <BoardPreview :skin-id="shownBoardId" />
+      </div>
       <div ref="boxEl" class="box">
         <DeckBox
           :deck="{ ...deck, skinId: shownSkinId, problem: null }"
@@ -267,6 +312,7 @@ const buyTried = async (price: OfferPrice) => {
         />
       </div>
       <div
+        v-if="tab !== 'board'"
         ref="cardEl"
         class="card"
         :style="{ '--pixel-scale': (isCompact ? 1.7 : 2.6) * scale }"
@@ -339,6 +385,24 @@ const buyTried = async (price: OfferPrice) => {
               <span>
                 <span v-if="!ownsCardSkin(skin.id)" class="i-mdi-lock" />
                 {{ skin.name }}
+              </span>
+            </button>
+          </li>
+        </ul>
+
+        <ul v-else-if="tab === 'board'" class="boards">
+          <li v-for="board in boardOptions" :key="board.id ?? 'default'">
+            <button
+              :aria-pressed="shownBoardId === board.id"
+              @click="pickBoard(board.id)"
+            >
+              <BoardPreview :skin-id="board.id" />
+              <span>
+                <span
+                  v-if="board.id && !ownsBoardSkin(board.id)"
+                  class="i-mdi-lock"
+                />
+                {{ board.name }}
               </span>
             </button>
           </li>
@@ -479,6 +543,13 @@ const buyTried = async (price: OfferPrice) => {
   position: relative;
   filter: drop-shadow(0 1.6rem 1.6rem rgb(from var(--ink) r g b / 0.8));
 }
+/* under the deck, like in a game */
+.board {
+  position: absolute;
+  width: min(100%, 60rem);
+  outline: 0.25rem solid var(--bronze);
+  box-shadow: 0 1.6rem 2rem rgb(from var(--ink) r g b / 0.8);
+}
 
 .panel {
   position: relative;
@@ -495,7 +566,7 @@ h2 {
 }
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.6rem;
   margin: 1.2rem 0 0.4rem;
   button {
@@ -620,6 +691,40 @@ h3 {
       > :first-child {
         filter: drop-shadow(0 0 0.16rem var(--cyan))
           drop-shadow(0 0 0.7rem var(--cyan));
+      }
+    }
+  }
+}
+
+.boards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.3rem 1rem;
+  button {
+    display: grid;
+    gap: 0.6rem;
+    width: 100%;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+    transition: translate 0.45s var(--spring);
+    > :first-child {
+      outline: 0.16rem solid rgb(from var(--line) r g b / 0.5);
+    }
+    > span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    &:hover {
+      translate: 0 -0.3rem;
+    }
+    &[aria-pressed='true'] {
+      color: var(--cyan);
+      > :first-child {
+        outline-color: var(--cyan);
+        box-shadow: 0 0 0.9rem var(--cyan);
       }
     }
   }

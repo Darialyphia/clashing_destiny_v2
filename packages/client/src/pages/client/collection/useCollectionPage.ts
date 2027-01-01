@@ -153,6 +153,8 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
         foilEffectId: newDeck.foilEffectId,
         coverBlueprintId: newDeck.coverBlueprintId,
         cardSkinId: newDeck.cardSkinId,
+        // only the new UI shows and changes it: it is there to be kept
+        boardSkinId: newDeck.boardSkinId,
         isEqual(first, second) {
           return first.meta.cardId === second.meta.cardId;
         },
@@ -210,6 +212,7 @@ export const provideCollectionPage = (mode: CollectionPageMode) => {
     foilEffectId: deckBuilder.value.deck.foilEffectId ?? undefined,
     coverBlueprintId: deckBuilder.value.deck.coverBlueprintId ?? undefined,
     cardSkinId: deckBuilder.value.deck.cardSkinId ?? undefined,
+    boardSkinId: deckBuilder.value.deck.boardSkinId ?? undefined,
     cards: deckBuilder.value.deck.cards.map(card => ({
       cardId: card.meta.cardId,
       copies: card.copies,

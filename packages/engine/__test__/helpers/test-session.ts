@@ -63,6 +63,11 @@ export class TestSessionBuilder {
     [TEST_PLAYER_IDS.player2]: null
   };
 
+  private readonly boardSkins: Record<TestPlayerId, string | null> = {
+    [TEST_PLAYER_IDS.player1]: null,
+    [TEST_PLAYER_IDS.player2]: null
+  };
+
   private readonly customBlueprints: Record<string, CardBlueprint> = {
     [testLocation.id]: testLocation
   };
@@ -92,6 +97,11 @@ export class TestSessionBuilder {
 
   withCardSkin(playerId: TestPlayerId, cardSkinId: string | null) {
     this.cardSkins[playerId] = cardSkinId;
+    return this;
+  }
+
+  withBoardSkin(playerId: TestPlayerId, boardSkinId: string | null) {
+    this.boardSkins[playerId] = boardSkinId;
     return this;
   }
 
@@ -164,7 +174,8 @@ export class TestSessionBuilder {
           deck: {
             cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player1]),
             factionId: this.deckFactions[TEST_PLAYER_IDS.player1],
-            cardSkinId: this.cardSkins[TEST_PLAYER_IDS.player1]
+            cardSkinId: this.cardSkins[TEST_PLAYER_IDS.player1],
+            boardSkinId: this.boardSkins[TEST_PLAYER_IDS.player1]
           }
         },
         {
@@ -173,7 +184,8 @@ export class TestSessionBuilder {
           deck: {
             cards: this.withLocations(this.decks[TEST_PLAYER_IDS.player2]),
             factionId: this.deckFactions[TEST_PLAYER_IDS.player2],
-            cardSkinId: this.cardSkins[TEST_PLAYER_IDS.player2]
+            cardSkinId: this.cardSkins[TEST_PLAYER_IDS.player2],
+            boardSkinId: this.boardSkins[TEST_PLAYER_IDS.player2]
           }
         }
       ],

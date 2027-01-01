@@ -1,3 +1,9 @@
+import {
+  getBoardSkin,
+  type BoardSkinId
+} from '@game/engine/src/board/board-skins';
+import type { BattleSide } from './battle';
+
 /** What a ground is painted with, from the darkest tone to the lightest. */
 export type GroundPalette = {
   tones: string[];
@@ -27,19 +33,24 @@ export type Motes = {
 /** A player's side of the board: a cosmetic, it says nothing about the game. */
 export type BoardSkin = {
   id: string;
-  name: string;
-  ground: Ground;
   motes: Motes;
   /** frames, trims and lights around it */
   trim: string;
   trimDeep: string;
   glow: string;
-};
+} & (
+  | { ground: Ground; image?: undefined }
+  /**
+   * The name of a webp in `assets/boards`, the same for both sides. It covers the half and is cropped around its center:
+   * about 3:1, with what matters in the middle two thirds of its height.
+   */
+  | { image: string; ground?: undefined }
+);
 
-export const BOARD_SKINS = {
+/** Painted by the game rather than drawn. They are not sold. */
+const PAINTED_BOARDS = {
   courtyard: {
     id: 'courtyard',
-    name: 'Lyonar courtyard',
     ground: {
       pattern: 'slabs',
       palette: {
@@ -58,7 +69,6 @@ export const BOARD_SKINS = {
   },
   dojo: {
     id: 'dojo',
-    name: 'Songhai dojo',
     ground: {
       pattern: 'planks',
       palette: {
@@ -77,7 +87,6 @@ export const BOARD_SKINS = {
   },
   sands: {
     id: 'sands',
-    name: 'Vetruvian sands',
     ground: {
       pattern: 'tiles',
       palette: {
@@ -96,7 +105,6 @@ export const BOARD_SKINS = {
   },
   crypt: {
     id: 'crypt',
-    name: 'Abyssian crypt',
     ground: {
       pattern: 'slabs',
       palette: {
@@ -115,7 +123,6 @@ export const BOARD_SKINS = {
   },
   jungle: {
     id: 'jungle',
-    name: 'Magmar jungle',
     ground: {
       pattern: 'wild',
       palette: {
@@ -134,7 +141,6 @@ export const BOARD_SKINS = {
   },
   glacier: {
     id: 'glacier',
-    name: 'Vanar glacier',
     ground: {
       pattern: 'slabs',
       palette: {
@@ -152,6 +158,73 @@ export const BOARD_SKINS = {
     glow: '#a8e4ff'
   }
 } satisfies Record<string, BoardSkin>;
+
+/** The boards that players can own, named in the engine. */
+const BOARD_LOOKS = {
+  bastion: {
+    id: 'bastion',
+    image: 'bastion',
+    motes: { colors: ['#fff1c9', '#ffd98a'], motion: 'drift', count: 26 },
+    trim: '#ffd98a',
+    trimDeep: '#8f6a34',
+    glow: '#ffdf94'
+  },
+  temple: {
+    id: 'temple',
+    image: 'temple',
+    motes: { colors: ['#ff6b5e', '#ffb37a'], motion: 'fall', count: 26 },
+    trim: '#ff9a6b',
+    trimDeep: '#8e2f3e',
+    glow: '#ff7a4d'
+  },
+  ruins: {
+    id: 'ruins',
+    image: 'ruins',
+    motes: { colors: ['#ffe2a6', '#7fe0d4'], motion: 'drift', count: 40 },
+    trim: '#ffcf73',
+    trimDeep: '#9c6428',
+    glow: '#ffd07a'
+  },
+  wastes: {
+    id: 'wastes',
+    image: 'wastes',
+    motes: { colors: ['#f06bff', '#9a4dff'], motion: 'rise', count: 30 },
+    trim: '#e08cff',
+    trimDeep: '#6a2f8a',
+    glow: '#d84dff'
+  },
+  hatchery: {
+    id: 'hatchery',
+    image: 'hatchery',
+    motes: { colors: ['#ffb14d', '#ff7a33'], motion: 'rise', count: 32 },
+    trim: '#ffae6b',
+    trimDeep: '#8a3f24',
+    glow: '#ff8a45'
+  },
+  icefield: {
+    id: 'icefield',
+    image: 'icefield',
+    motes: { colors: ['#ffffff', '#a8f4ff'], motion: 'fall', count: 54 },
+    trim: '#b8f0ff',
+    trimDeep: '#3f7ba6',
+    glow: '#8fe8ff'
+  }
+} satisfies Record<BoardSkinId, BoardSkin>;
+
+/** For the players who haven't chosen one: not the same on both sides, to tell them apart. */
+const DEFAULT_BOARDS: Record<BattleSide, BoardSkin> = {
+  mine: PAINTED_BOARDS.courtyard,
+  theirs: PAINTED_BOARDS.dojo
+};
+
+/** How to draw the board a player has chosen. */
+export const getBoardLook = (
+  skinId: string | null | undefined,
+  side: BattleSide
+): BoardSkin => {
+  const skin = getBoardSkin(skinId);
+  return skin ? BOARD_LOOKS[skin.id] : DEFAULT_BOARDS[side];
+};
 
 /** The ground of a battlefield takes after its location. */
 export const MOODS = {

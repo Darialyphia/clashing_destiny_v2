@@ -90,6 +90,10 @@ _Avoid_: Splash card, foreign card
 A keyword, Loyalty X, that makes a card cost X more while it is Off-faction.
 _Avoid_: Faction tax, allegiance
 
+**Board Skin**:
+A cosmetic for a player's side of the board, called a Board in the shop: owned by a player, chosen for each of their decks, and seen by both players and the Spectators. It never changes the rules.
+_Avoid_: Playmat, background, arena
+
 ### Social
 
 **Friend**:

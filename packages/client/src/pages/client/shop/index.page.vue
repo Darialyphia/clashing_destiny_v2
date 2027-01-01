@@ -40,7 +40,10 @@ definePage({
 
 const { data: me } = useMe();
 
-const CATEGORY_ICONS: Record<ShopCategory['id'], string> = {
+// boards only exist on the game screen of the new UI
+type ShownCategory = Exclude<ShopCategory, typeof SHOP_CATEGORIES.BOARDS>;
+
+const CATEGORY_ICONS: Record<ShownCategory['id'], string> = {
   [SHOP_CATEGORIES.BOOSTER_PACKS.id]: 'booster_packs',
   [SHOP_CATEGORIES.STARTER_DECKS.id]: 'starter_decks',
   [SHOP_CATEGORIES.BUNDLES.id]: 'bundles',
@@ -50,7 +53,10 @@ const CATEGORY_ICONS: Record<ShopCategory['id'], string> = {
   [SHOP_CATEGORIES.AVATARS.id]: 'avatars',
   [SHOP_CATEGORIES.EMOTES.id]: 'emotes'
 };
-const categories = Object.values(SHOP_CATEGORIES);
+const categories = Object.values(SHOP_CATEGORIES).filter(
+  (category): category is ShownCategory =>
+    category.id !== SHOP_CATEGORIES.BOARDS.id
+);
 // computed once: the sidebar marks the categories that have nothing for sale yet
 const emptyCategoryIds = getEmptyCategoryIds();
 
@@ -59,7 +65,7 @@ const selectedCategoryId = useRouteQuery<string>(
   'category',
   SHOP_CATEGORIES.BOOSTER_PACKS.id
 );
-const selectedCategory = computed<ShopCategory>(
+const selectedCategory = computed<ShownCategory>(
   () =>
     categories.find(category => category.id === selectedCategoryId.value) ??
     SHOP_CATEGORIES.BOOSTER_PACKS
@@ -109,7 +115,7 @@ type ShownContent =
   | { kind: 'gems' }
   | {
       kind: 'catalog';
-      category: ShopCategory;
+      category: ShownCategory;
       catalog: typeof catalog.value;
       isLoading: boolean;
     };
