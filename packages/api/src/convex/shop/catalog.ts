@@ -4,7 +4,7 @@ import { FOIL_EFFECTS, type FoilEffectId } from '@game/engine/src/card/foil-effe
 import type { PackType } from '../card/card.constants';
 import { COSMETIC_KINDS, type Cosmetic } from '../cosmetic/cosmetic.constants';
 import { CURRENCY_TYPES, type CurrencyType } from '../currency/currency.constants';
-import type { AvailabilityRule } from './rules/availability.rule';
+import { AvailabilityRule } from './rules/availability.rule';
 import { PurchaseLimitRule } from './rules/purchaseLimit.rule';
 import { SHOP_CATEGORIES, type ShopCategory } from './shop.constants';
 
@@ -228,6 +228,46 @@ export const shopCatalog: ShopCatalogEntry<string>[] = [
     availability: [],
     purchaseLimits: [
       new PurchaseLimitRule({ type: 'lifetime', max: 1 }, 'alpha_welcome_bundle')
+    ]
+  },
+  {
+    sku: 'new_year_2027_bundle',
+    category: SHOP_CATEGORIES.BUNDLES,
+    name: 'Happy New Year Bundle',
+    description: '2,500 Gems and 5,000 Crafting Shards. Until January 31.',
+    icon: 'new_year_2027_bundle_icon',
+    hot: true,
+    price: [
+      {
+        currency: CURRENCY_TYPES.GOLD,
+        amount: 0
+      }
+    ],
+    quantity: {
+      min: 1,
+      max: 1
+    },
+    contents: [
+      {
+        type: 'currency',
+        currencyType: CURRENCY_TYPES.PREMIUM,
+        amount: 2500
+      },
+      {
+        type: 'currency',
+        currencyType: CURRENCY_TYPES.CRAFTING_SHARDS,
+        amount: 5000
+      }
+    ],
+    availability: [
+      new AvailabilityRule({
+        type: 'dateRange',
+        startDate: '2027-01-01T00:00:00.000Z',
+        endDate: '2027-01-31T23:59:59.999Z'
+      })
+    ],
+    purchaseLimits: [
+      new PurchaseLimitRule({ type: 'lifetime', max: 1 }, 'new_year_2027_bundle')
     ]
   },
   makeFoilEffectOffer(

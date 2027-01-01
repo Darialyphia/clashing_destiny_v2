@@ -195,7 +195,7 @@ const miniCardOf = ({ cardSkinId, foilEffectId }: ShopItem) => {
             <small v-if="!sold.boardSkinId">{{ sold.description }}</small>
           </span>
           <em v-if="sold.isOwned" class="owned">
-            {{ sold.packCount ? 'Claimed' : 'Owned' }}
+            {{ sold.packCount || sold.shards ? 'Claimed' : 'Owned' }}
           </em>
           <em v-else-if="sold.ribbon">{{ sold.ribbon }}</em>
         </button>

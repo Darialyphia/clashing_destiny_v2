@@ -157,7 +157,7 @@ const deckLink = computed(() => {
           Use it on {{ deck!.name }}
         </RouterLink>
         <p v-else class="owned">
-          {{ item.packCount ? 'Claimed' : 'You own it' }}
+          {{ item.packCount || item.shards ? 'Claimed' : 'You own it' }}
         </p>
       </template>
       <template v-else>
