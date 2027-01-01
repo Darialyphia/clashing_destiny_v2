@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { evaluateMinionMovementReward } from '../../src/ai/evaluation';
 import type { BoardSpace } from '../../src/board/board-space.entity';
 import type { MinionBlueprint } from '../../src/card/card-blueprint';
 import { CARD_LOCATIONS } from '../../src/card/card.enums';
@@ -230,6 +229,22 @@ describe('Vanar spells', () => {
       expect(enemy.isExhausted).toBe(true);
     });
 
+    it('draws a card only when the minion was already Stunned, even if it was exhausted', async () => {
+      const session = await start();
+      const enemy = await add(session, p2, LEFT, 0);
+      const getHandSize = () => session.getCardsInHand(p1).length;
+      const before = getHandSize();
+
+      await cast(session, 'frigid-corona', enemy);
+      expect(getHandSize()).toBe(before);
+
+      await enemy.exhaust();
+      // the AI knows about the card: exhausting the minion is worth nothing
+      expect(await evaluatePlay(session, 'frigid-corona')).toBeGreaterThan(0);
+      await cast(session, 'frigid-corona', enemy);
+      expect(getHandSize()).toBe(before + 1);
+    });
+
     it('can target an ally, but only at a battlefield', async () => {
       const session = await start();
       await add(session, p2, 'base', 0);
@@ -389,50 +404,48 @@ describe('Vanar spells', () => {
   });
 
   describe('Blinding Snowstorm', () => {
-    it('does not affect the minions already there', async () => {
+    it('stuns every minion at the battlefield, and exhausts those already Stunned', async () => {
       const session = await start();
-      const ally = await add(session, p1, LEFT, 0);
-      const enemy = await add(session, p2, LEFT, 1);
+      const fresh = [await add(session, p1, LEFT, 0), await add(session, p2, LEFT, 0)];
+      const stunned = [await add(session, p1, LEFT, 1), await add(session, p2, LEFT, 1)];
+      const elsewhere = [
+        await add(session, p2, RIGHT, 0),
+        await add(session, p2, 'base', 0)
+      ];
+      for (const minion of stunned) {
+        await minion.modifiers.add(new StunnedModifier(session.game, minion));
+      }
 
       await cast(session, 'blinding-snowstorm');
 
-      expect(isStunned(ally)).toBe(false);
-      expect(isStunned(enemy)).toBe(false);
+      const getStates = (minions: MinionCard[]) =>
+        minions.map(minion => [isStunned(minion), minion.isExhausted]);
+      expect(getStates(fresh)).toEqual([
+        [true, false],
+        [true, false]
+      ]);
+      expect(getStates(stunned)).toEqual([
+        [true, true],
+        [true, true]
+      ]);
+      expect(getStates(elsewhere)).toEqual([
+        [false, false],
+        [false, false]
+      ]);
     });
 
-    it('is worth playing against enemies in their base, not allies', async () => {
+    it('needs a minion at a battlefield, and is worth it for the AI against enemies only', async () => {
       const session = await start();
-      await add(session, p1, 'base', 0);
-      expect(await evaluatePlay(session, 'blinding-snowstorm')).toBeLessThanOrEqual(0);
+      await add(session, p2, 'base', 0);
+      expect(await canPlay(session, 'blinding-snowstorm')).toBe(false);
 
-      await add(session, p2, 'base', 0, giant.id);
+      await add(session, p1, LEFT, 0);
+      await add(session, p1, RIGHT, 0);
+      expect(await canPlay(session, 'blinding-snowstorm')).toBe(true);
+      expect(await evaluatePlay(session, 'blinding-snowstorm')).toBeLessThan(0);
 
+      await add(session, p2, RIGHT, 0, giant.id);
       expect(await evaluatePlay(session, 'blinding-snowstorm')).toBeGreaterThan(0);
-    });
-
-    it('stuns the minions moving there for the rest of the turn', async () => {
-      const session = await start();
-      const enemy = await add(session, p2, 'base', 0);
-      const late = await add(session, p2, 'base', 1);
-      const elsewhere = await add(session, p2, 'base', 2);
-      await cast(session, 'blinding-snowstorm');
-      const moveValueAt = (zone: typeof LEFT | typeof RIGHT) =>
-        evaluateMinionMovementReward(
-          session.game,
-          enemy,
-          session.getBoardSpace(p2, zone, 0)
-        );
-      expect(moveValueAt(LEFT)).toBeLessThan(moveValueAt(RIGHT));
-
-      await enemy.move(LEFT, 0);
-      await elsewhere.move(RIGHT, 0);
-      expect(isStunned(enemy)).toBe(true);
-      expect(isStunned(elsewhere)).toBe(false);
-
-      await nextTurn(session);
-      await late.move(LEFT, 1);
-      expect(isStunned(enemy)).toBe(false);
-      expect(isStunned(late)).toBe(false);
     });
   });
 

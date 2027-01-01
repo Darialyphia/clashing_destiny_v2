@@ -18,7 +18,7 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   name: 'Onyx Bear Seal',
   description: dedent /*html*/ `
   <rt-keyword>Loyalty ${CONFIG.LOYALTY}</rt-keyword>.
-  Transform an enemy minion into a <rt-card>Panddo</rt-card>.
+  Transform an enemy minion at a battlefield into a <rt-card>Panddo</rt-card>.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -45,12 +45,17 @@ export const onyxBearSeal: SpellBlueprint<MinionCard> = {
   factionId: FACTION_IDS.SONGHAI,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) => singleEnemyMinionTargetRules.canPlay(game, card),
+  canPlay: (game, card) =>
+    singleEnemyMinionTargetRules.canPlay(game, card, minion => minion.isOnBattlefield),
   getTargets: (game, card) =>
     singleEnemyMinionTargetRules.getTargets({
       game,
       card,
-      timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(game, card),
+      timeoutFallback: singleEnemyMinionTargetRules.defaultTimeoutFallback(
+        game,
+        card,
+        minion => minion.isOnBattlefield
+      ),
       canCancel: true,
       aiHints: {
         shouldPick: () => 1

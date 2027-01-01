@@ -30,7 +30,7 @@ export const theScientist: MinionBlueprint = {
   id: 'the-scientist',
   name: 'The Scientist',
   description: dedent /*html*/ `
-  When you <rt-keyword>Predict</rt-keyword>, deal ${CONFIG.DAMAGE} damage to a minion.
+  <rt-location locations="battlefield"></rt-location>When you <rt-keyword>Predict</rt-keyword>, deal ${CONFIG.DAMAGE} damage to a minion.
   <rt-trigger>On Enter</rt-trigger> <rt-keyword>Predict</rt-keyword>.
   `,
   collectable: true,

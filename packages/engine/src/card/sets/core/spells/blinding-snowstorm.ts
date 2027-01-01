@@ -1,85 +1,47 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import { battlefieldTargetRules, defaultCardArt, isMinion } from '../../../card-utils';
+import { battlefieldTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
-import { CardEffectTriggeredEvent } from '../../../card.events';
 import type { AnyCard } from '../../../entities/card.entity';
-import type { MinionCard } from '../../../entities/minion.entity';
 import { FACTION_IDS } from '../../../factions/factions';
+import type { BoardSpace } from '../../../../board/board-space.entity';
 import type { Game } from '../../../../game/game';
-import { GAME_EVENTS } from '../../../../game/game.events';
-import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
-import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
-import { BattlefieldEffectModifier } from '../../../../modifier/modifiers/battlefield-effect.modifier';
 import { StunnedModifier } from '../../../../modifier/modifiers/stunned.modifier';
-import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
 import {
   BATTLEFIELD_ZONES,
-  canScoreOnBattlefieldThisTurn,
+  evaluateExhaust,
   evaluateStun,
-  getBattlefield,
+  isStunned,
   type BattlefieldZone
 } from '../../../../ai/evaluation';
+import { getMinionsAt } from '../../../../ai/minion-traits';
 import { spellPersona } from '../../../../ai/spell-personas';
-import { chosenBattlefield, spriteFx } from '../../../sprite-fx';
+import { spriteFx } from '../../../sprite-fx';
 
-// a minion can stay in the base, or go to the other battlefield
-const MOVE_THERE_CHANCE = 0.5;
+const getAllMinionsAt = (card: AnyCard, zone: string) =>
+  [card.player, card.player.opponent].flatMap(player =>
+    getMinionsAt(player, zone as BattlefieldZone)
+  );
 
-// stuns allies too: only worth it when the opponent has more to move there
-const evaluateSnowstorm = (game: Game, card: AnyCard, zone: BattlefieldZone) => {
-  const { player } = card;
-  return [...player.minions, ...player.opponent.minions]
-    .filter(
-      minion => minion.location !== zone && canScoreOnBattlefieldThisTurn(minion, zone)
-    )
-    .reduce(
-      (total, minion) => total + evaluateStun(game, player, minion) * MOVE_THERE_CHANCE,
-      0
-    );
-};
+const isTarget =
+  (card: AnyCard) =>
+  ({ space }: { space: BoardSpace }) =>
+    getAllMinionsAt(card, space.position.zone).length > 0;
 
-const makeSnowstormEffect = (game: Game, card: AnyCard, zone: BattlefieldZone) =>
-  new BattlefieldEffectModifier('blinding-snowstorm', game, card, {
-    name: 'Blinding Snowstorm',
-    description: 'Stun minions who move here this turn.',
-    icon: 'icons/keyword-stunned',
-    mixins: [
-      new GameEventModifierMixin(game, {
-        eventName: GAME_EVENTS.CARD_AFTER_MOVE,
-        filter: event =>
-          isMinion(event.data.card) && event.data.to.position.zone === zone,
-        async handler(event, modifier) {
-          const minion = event.data.card as MinionCard;
-          // another effect of this move may have destroyed it or moved it away already
-          if (minion.location !== zone) return;
-
-          await game.emit(
-            GAME_EVENTS.CARD_EFFECT_TRIGGERED,
-            new CardEffectTriggeredEvent({
-              card: modifier.target,
-              message: `Blinding Snowstorm stuns ${minion.blueprint.name}.`
-            })
-          );
-          await minion.modifiers.add(new StunnedModifier(game, card));
-        }
-      }),
-      new AIEvaluationInterceptorMixin(game, {
-        key: 'move',
-        interceptor: (value, { player, minion, space }) =>
-          space.position.zone === zone
-            ? value + evaluateStun(game, player, minion)
-            : value
-      }),
-      new UntilEndOfTurnModifierMixin(game)
-    ]
-  });
+// affects allies too: those count against it
+const evaluateSnowstorm = (game: Game, card: AnyCard, zone: string) =>
+  getAllMinionsAt(card, zone).reduce(
+    (total, minion) =>
+      total +
+      (isStunned(minion) ? evaluateExhaust : evaluateStun)(game, card.player, minion),
+    0
+  );
 
 export const blindingSnowstorm: SpellBlueprint = {
   id: 'blinding-snowstorm',
   name: 'Blinding Snowstorm',
   description: dedent /*html*/ `
-  Give target battlefield "<rt-keyword>Stun</rt-keyword> minions who move here this turn".
+  <rt-keyword>Stun</rt-keyword> all minions at a battlefield. Exhaust those that were already <rt-keyword>Stunned</rt-keyword> instead.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -94,7 +56,8 @@ export const blindingSnowstorm: SpellBlueprint = {
         { sprite: 'fx_bluewatersplash', animation: 'default' },
         { sprite: 'f6_flashfreeze', animation: 'appear' }
       ],
-      applyTo: (...args) => [chosenBattlefield(...args)]
+      applyTo: (_game, card, { spaces }) =>
+        spaces[0] ? getAllMinionsAt(card, spaces[0].position.zone) : []
     })
   },
   kind: CARD_KINDS.SPELL,
@@ -107,16 +70,16 @@ export const blindingSnowstorm: SpellBlueprint = {
   speed: CARD_SPEED.FAST,
   tags: [],
   shouldHideTargetArrows: true,
-  canPlay: game => battlefieldTargetRules.canPlay(game),
+  canPlay: (game, card) => battlefieldTargetRules.canPlay(game, isTarget(card)),
   getTargets: (game, card) =>
     battlefieldTargetRules.getTargets({
       game,
       card,
       label: 'Select a battlefield',
+      predicate: isTarget(card),
       canCancel: true,
       aiHints: {
-        shouldPick: space =>
-          evaluateSnowstorm(game, card, space.position.zone as BattlefieldZone)
+        shouldPick: space => evaluateSnowstorm(game, card, space.position.zone)
       }
     }),
   async onInit() {},
@@ -124,10 +87,13 @@ export const blindingSnowstorm: SpellBlueprint = {
     const [space] = targets.spaces;
     if (!space) return;
 
-    const zone = space.position.zone as BattlefieldZone;
-    await getBattlefield(card.player, zone).sharedLocationCard?.modifiers.add(
-      makeSnowstormEffect(game, card, zone)
-    );
+    for (const minion of getAllMinionsAt(card, space.position.zone)) {
+      if (isStunned(minion)) {
+        await minion.exhaust();
+      } else {
+        await minion.modifiers.add(new StunnedModifier(game, card));
+      }
+    }
   },
   aiHints: spellPersona((game, card) =>
     Math.max(...BATTLEFIELD_ZONES.map(zone => evaluateSnowstorm(game, card, zone)))
