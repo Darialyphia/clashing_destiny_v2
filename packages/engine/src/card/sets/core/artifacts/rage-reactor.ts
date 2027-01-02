@@ -71,7 +71,7 @@ export const rageReactor: ArtifactBlueprint = {
   },
   kind: CARD_KINDS.ARTIFACT,
   rarity: RARITIES.RARE,
-  manaCost: 4,
+  manaCost: 2,
   manaSupply: 2,
   level: 2,
   exp: 1,

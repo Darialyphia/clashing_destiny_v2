@@ -21,6 +21,12 @@ const { drawer } = useDrawers();
 const { settings, save } = useUserSettings();
 const { add: addToast } = useToast();
 
+const music = computed({
+  get: () => settings.value.sound.musicVolume[0],
+  set: value => {
+    settings.value.sound.musicVolume = [value];
+  }
+});
 const volume = computed({
   get: () => settings.value.sound.sfxVolume[0],
   set: value => {
@@ -146,6 +152,18 @@ const onPasswordSubmit = async () => {
 
       <section>
         <h3>Sound</h3>
+        <label class="volume">
+          Music
+          <input
+            v-model.number="music"
+            type="range"
+            min="0"
+            max="100"
+            :style="{ '--filled': `${music}%` }"
+            @change="save"
+          />
+          <output>{{ music }}</output>
+        </label>
         <label class="volume">
           Sound effects
           <input

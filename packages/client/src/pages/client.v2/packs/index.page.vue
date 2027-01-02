@@ -5,6 +5,7 @@ import { BOOSTER_PACKS_CATALOG } from '@game/api';
 import type { PackType } from '@game/api/src/convex/card/card.constants';
 import { useConvexPackSource } from '@/card/components/packV2/useConvexPackSource';
 import { useStage } from '@/client-v2/composables/useStage';
+import { useMusic } from '@/music/useMusic';
 import { useToast } from '@/ui/composables/useToast';
 import { getErrorMessage } from '@/utils/formatters';
 import LegendTitle from './LegendTitle.vue';
@@ -21,6 +22,8 @@ definePage({
 });
 
 const { isMotionReduced } = useStage();
+// the ritual has a lot of sounds of its own
+useMusic({ track: 'menu', level: 0.3 });
 const { add: addToast } = useToast();
 const router = useRouter();
 

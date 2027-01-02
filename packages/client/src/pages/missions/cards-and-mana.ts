@@ -287,7 +287,7 @@ export const cardsAndManaTutorial: TutorialMission = {
           },
           {
             rule: 'Spells',
-            text: 'A minion stays on the board. A <b>spell</b> has its effect at once, then goes to your discard pile.',
+            text: '<b>spells</b> cards resolves instantly, then goes to your discard pile.',
             anchor: LIEUTENANT_CORNER,
             canManuallyAdvance: true,
             onEnter(ctx) {

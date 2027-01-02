@@ -26,7 +26,7 @@ export const arcaneDevourer: MinionBlueprint = {
   id: 'arcane-devourer',
   name: 'Arcane Devourer',
   description: dedent /*html*/ `
-  <rt-trigger>On Enter</rt-trigger> You may destroy an ally minion to <rt-keyword>Reserve</rt-keyword> ${CONFIG.CARDS_RESERVED} cards.
+  <rt-trigger>On Enter</rt-trigger> You may destroy an ally minion to draw ${CONFIG.CARDS_RESERVED} cards.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -47,8 +47,8 @@ export const arcaneDevourer: MinionBlueprint = {
   factionId: FACTION_IDS.ABYSSIAN,
   speed: CARD_SPEED.SLOW,
   tags: [],
-  atk: 2,
-  maxHp: 3,
+  atk: 3,
+  maxHp: 4,
   commandment: 2,
   canPlay: () => true,
   abilities: [],

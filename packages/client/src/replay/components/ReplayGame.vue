@@ -7,6 +7,7 @@ import { useFxAdapter } from '@/game/composables/useFxAdapter';
 import { useIsGameCovered } from '@/game/composables/useGameCover';
 import GameScene from '@/game/components/GameScene.vue';
 import GameSceneV2 from '@/game/components/GameSceneV2.vue';
+import GameSettingsButton from '@/game/components/GameSettingsButton.vue';
 import DoubleBattlefield from '@/game/components/MinionZone/DoubleBattlefield.vue';
 import { useReplayPlayer } from '../composables/useReplayPlayer';
 import ReplayControls from './ReplayControls.vue';
@@ -78,6 +79,7 @@ onMounted(async () => {
     :options="{ teachingMode: true }"
   >
     <template #menu>
+      <GameSettingsButton />
       <slot name="actions" />
       <FancyButton :to="homeRoute" text="Quit" class="w-full" variant="error" />
     </template>

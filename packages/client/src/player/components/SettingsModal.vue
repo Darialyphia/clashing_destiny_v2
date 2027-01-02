@@ -3,6 +3,7 @@ import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui';
 import UiModal from '@/ui/components/UiModal.vue';
 import FancyButton from '@/ui/components/FancyButton.vue';
 import { useUserSettings } from '@/shared/composables/useUserSettings';
+import { useAuth } from '@/auth/composables/useAuth';
 import ChangePasswordForm from '@/auth/components/ChangePasswordForm.vue';
 import DeleteAccountForm from '@/auth/components/DeleteAccountForm.vue';
 import UiSwitch from '@/ui/components/UiSwitch.vue';
@@ -14,6 +15,8 @@ import {
 const isOpened = defineModel<boolean>('isOpened', { required: true });
 
 const { settings, save } = useUserSettings();
+// the missions can be played without an account
+const { sessionId } = useAuth();
 
 const isChangingPassword = ref(false);
 const isDeleteAccountOpened = ref(false);
@@ -48,6 +51,23 @@ const onInitiativeNotificationChange = async (isEnabled?: boolean) => {
       <section>
         <h3>Sound</h3>
         <label class="volume">
+          <span>Music</span>
+          <SliderRoot
+            v-model="settings.sound.musicVolume"
+            :min="0"
+            :max="100"
+            :step="1"
+            class="slider"
+            @value-commit="save"
+          >
+            <SliderTrack class="slider-track">
+              <SliderRange class="slider-range" />
+            </SliderTrack>
+            <SliderThumb class="slider-thumb" aria-label="Music volume" />
+          </SliderRoot>
+          <span class="volume-value">{{ settings.sound.musicVolume[0] }}</span>
+        </label>
+        <label class="volume">
           <span>Sound effects</span>
           <SliderRoot
             v-model="settings.sound.sfxVolume"
@@ -60,7 +80,10 @@ const onInitiativeNotificationChange = async (isEnabled?: boolean) => {
             <SliderTrack class="slider-track">
               <SliderRange class="slider-range" />
             </SliderTrack>
-            <SliderThumb class="slider-thumb" aria-label="Sound effects volume" />
+            <SliderThumb
+              class="slider-thumb"
+              aria-label="Sound effects volume"
+            />
           </SliderRoot>
           <span class="volume-value">{{ settings.sound.sfxVolume[0] }}</span>
         </label>
@@ -94,7 +117,7 @@ const onInitiativeNotificationChange = async (isEnabled?: boolean) => {
         </p>
       </section>
 
-      <section>
+      <section v-if="sessionId">
         <h3>Privacy</h3>
         <label class="toggle">
           <UiSwitch
@@ -105,7 +128,7 @@ const onInitiativeNotificationChange = async (isEnabled?: boolean) => {
         </label>
       </section>
 
-      <section>
+      <section v-if="sessionId">
         <h3>Account</h3>
         <div class="account-actions">
           <FancyButton
@@ -169,6 +192,10 @@ h3 {
   grid-template-columns: auto 1fr 3ch;
   align-items: center;
   gap: var(--size-4);
+}
+
+.volume + .volume {
+  margin-block-start: var(--size-3);
 }
 
 .toggle {

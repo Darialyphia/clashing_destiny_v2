@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '../client-v2.css';
+import { useMusic } from '@/music/useMusic';
 import { useBodyClass } from '@/shared/composables/useBodyClass';
 import { rememberHome } from '@/shared/composables/useHomeRoute';
 import { useOnboardingProgress } from '@/tutorial/onboarding/useOnboarding';
@@ -24,6 +25,7 @@ useBodyClass('is-client-v2-compact', isCompact);
 provideDrawers(stage);
 const { look, lobby } = providePlay();
 rememberHome('ClientV2Home');
+useMusic({ track: 'menu' });
 
 // the packs are opened in a place of their own, with nothing around it
 const route = useRoute();

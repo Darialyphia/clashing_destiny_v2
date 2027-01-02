@@ -28,3 +28,6 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+
+# the masters of the music: the game plays the .m4a files made from them, see src/music/tracks.ts
+src/assets/bgm/*.wav

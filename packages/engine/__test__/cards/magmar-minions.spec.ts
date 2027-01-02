@@ -682,17 +682,42 @@ describe('Magmar minions', () => {
     });
   });
   describe('Mandrake', () => {
-    it('costs 1 less for each allied minion destroyed this game', async () => {
+    it('costs 1 less for each allied minion destroyed by combat this game', async () => {
       const session = await start();
       const mandrake = await session.addCardToHand<MinionCard>(p1, 'mandrake');
       const cost = mandrake.manaCost;
-      const ally = await add(session, p1, filler.id, LEFT, 0);
-      const enemy = await add(session, p2, filler.id, LEFT, 0);
+      const defender = await add(session, p1, weakling.id, LEFT, 0);
+      const enemy = await add(session, p2, brute.id, LEFT, 0);
 
-      await ally.destroy(ally);
-      await enemy.destroy(enemy);
-
+      await attack(session, enemy, defender);
+      expect(defender.isOnBoard).toBe(false);
       expect(mandrake.manaCost).toBe(cost - 1);
+
+      // attacking and dying to the retaliation counts too
+      await nextTurn(session);
+      const attacker = await add(session, p1, weakling.id, LEFT, 0);
+      await attack(session, attacker, enemy);
+      expect(attacker.isOnBoard).toBe(false);
+      expect(mandrake.manaCost).toBe(cost - 2);
+    });
+
+    it('ignores enemies, and allies destroyed by something else than combat', async () => {
+      const session = await start();
+      const mandrake = await session.addCardToHand<MinionCard>(p1, 'mandrake');
+      const cost = mandrake.manaCost;
+      const attacker = await add(session, p1, brute.id, LEFT, 0);
+      const enemy = await add(session, p2, weakling.id, LEFT, 0);
+      const damaged = await add(session, p1, weakling.id, RIGHT, 0);
+      const destroyed = await add(session, p1, filler.id, RIGHT, 1);
+
+      await attack(session, attacker, enemy);
+      await damaged.takeDamage(attacker, new AbilityDamage(1));
+      await destroyed.destroy(attacker);
+
+      expect(enemy.isOnBoard).toBe(false);
+      expect(damaged.isOnBoard).toBe(false);
+      expect(destroyed.isOnBoard).toBe(false);
+      expect(mandrake.manaCost).toBe(cost);
     });
   });
 

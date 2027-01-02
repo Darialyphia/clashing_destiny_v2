@@ -533,7 +533,7 @@ describe('Neutral minions', () => {
   });
 
   describe('Dreamgazer', () => {
-    it('is summoned, ready, where the opponent scores to lead by 3 or more', async () => {
+    it('is summoned, ready, where the opponent scores and you have no minion', async () => {
       const session = await start();
       const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
       const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
@@ -564,15 +564,31 @@ describe('Neutral minions', () => {
       expect(session.player1.mana).toBe(5);
     });
 
-    it('stays in hand when the lead is less than 3', async () => {
+    it('stays in hand when you have a minion there', async () => {
       const session = await start();
       const dreamgazer = await session.addCardToHand<MinionCard>(p1, 'dreamgazer');
+      await addMinion(session, p1, filler.id, LEFT, 1);
       const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
-      session.player1.boardSide.leftBattlefield.setScore(1);
 
       await score(session, argeon);
 
       expect(dreamgazer.location).toBe(CARD_LOCATIONS.HAND);
+    });
+
+    it('ignores your minions elsewhere, and only one is summoned at a time', async () => {
+      const session = await start();
+      const dreamgazers = [
+        await session.addCardToHand<MinionCard>(p1, 'dreamgazer'),
+        await session.addCardToHand<MinionCard>(p1, 'dreamgazer')
+      ];
+      await addMinion(session, p1, filler.id, 'base', 0);
+      const argeon = await addMinion(session, p2, 'argeon-highmane', LEFT, 0);
+
+      await score(session, argeon);
+
+      expect(dreamgazers.map(card => card.location).sort()).toEqual(
+        [CARD_LOCATIONS.HAND, LEFT].sort()
+      );
     });
 
     it('stays in hand when you score', async () => {

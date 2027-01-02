@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Fighters } from './fighters';
+import { useMusic } from '@/music/useMusic';
 import ScreenStage from '../components/ScreenStage.vue';
 import MatchFound from './MatchFound.vue';
 
@@ -21,6 +22,13 @@ const isIntroVisible = defineModel<boolean>('isIntroVisible', {
   required: true
 });
 defineSlots<{ board?: () => any; end?: () => any }>();
+
+useMusic(() => {
+  // the end has its own sounds
+  if (isOver) return { track: null };
+  // it starts with the players running at each other
+  return fighters ? { track: 'battle' } : null;
+});
 </script>
 
 <template>

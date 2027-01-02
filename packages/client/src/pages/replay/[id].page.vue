@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GameId } from '@game/api';
+import { useMusic } from '@/music/useMusic';
 import { isOnNewUi } from '@/shared/composables/useHomeRoute';
 import { provideUserSettings } from '@/shared/composables/useUserSettings';
 import FancyButton from '@/ui/components/FancyButton.vue';
@@ -20,6 +21,7 @@ provideUserSettings();
 
 const replay = useReplay(gameId);
 const isNewScreen = isOnNewUi();
+if (isNewScreen) useMusic({ track: 'battle' });
 </script>
 
 <template>

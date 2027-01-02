@@ -54,7 +54,7 @@ export const plasmaStorm: SpellBlueprint = {
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.EPIC,
-  manaCost: 6,
+  manaCost: 4,
   manaSupply: 2,
   level: 4,
   exp: 1,

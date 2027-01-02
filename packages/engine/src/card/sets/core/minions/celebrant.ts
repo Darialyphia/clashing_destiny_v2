@@ -16,7 +16,7 @@ import { FACTION_IDS } from '../../../factions/factions';
 import { ion } from './ion';
 
 const CONFIG = {
-  IONS: 2
+  IONS: 3
 };
 
 // how many cards Predict shows

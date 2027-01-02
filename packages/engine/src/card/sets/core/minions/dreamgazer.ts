@@ -16,15 +16,11 @@ import type { MinionCard } from '../../../entities/minion.entity';
 import { CardEffectTriggeredEvent } from '../../../card.events';
 import { FACTION_IDS } from '../../../factions/factions';
 
-const CONFIG = {
-  INFLUENCE_LEAD: 3
-};
-
 export const dreamgazer: MinionBlueprint = {
   id: 'dreamgazer',
   name: 'Dreamgazer',
   description: dedent /*html*/ `
-  When your opponent scores at a battlefield and has at least ${CONFIG.INFLUENCE_LEAD} more influence than you there, summon me there from your hand.
+  When your opponent scores at a battlefield where you have no minion, summon me there from your hand.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -38,7 +34,7 @@ export const dreamgazer: MinionBlueprint = {
   },
   kind: CARD_KINDS.MINION,
   rarity: RARITIES.RARE,
-  manaCost: 3,
+  manaCost: 2,
   manaSupply: 1,
   level: 1,
   exp: 1,
@@ -46,7 +42,7 @@ export const dreamgazer: MinionBlueprint = {
   speed: CARD_SPEED.SLOW,
   tags: [],
   atk: 2,
-  maxHp: 3,
+  maxHp: 2,
   commandment: 2,
   canPlay: () => true,
   abilities: [],
@@ -59,16 +55,10 @@ export const dreamgazer: MinionBlueprint = {
             filter: event =>
               card.location === CARD_LOCATIONS.HAND && event.data.card.isEnemy(card),
             async handler(event) {
-              const enemyBattlefield = event.data.battlefield;
-              const myBattlefield = enemyBattlefield.opponentBattlefield;
-              const lead =
-                enemyBattlefield.commandmentScore - myBattlefield.commandmentScore;
-              if (lead < CONFIG.INFLUENCE_LEAD) return;
+              const { spaces } = event.data.battlefield.opponentBattlefield;
+              if (spaces.some(space => !space.isEmpty)) return;
 
-              const space = myBattlefield.spaces.find(candidate => candidate.isEmpty);
-              if (!space) return;
-
-              await card.playImmediatelyAt(space, { shouldExhaust: false });
+              await card.playImmediatelyAt(spaces[0], { shouldExhaust: false });
               await game.emit(
                 GAME_EVENTS.CARD_EFFECT_TRIGGERED,
                 new CardEffectTriggeredEvent({

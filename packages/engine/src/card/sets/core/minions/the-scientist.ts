@@ -6,7 +6,7 @@ import { evaluateBestTarget, pickTarget } from '../../../../ai/targeting';
 import { GAME_EVENTS } from '../../../../game/game.events';
 import { GameEventModifierMixin } from '../../../../modifier/mixins/game-event.mixin';
 import { OnEnterModifier } from '../../../../modifier/modifiers/on-enter.modifier';
-import { WhileOnBattlefieldModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
+import { WhileOnBoardModifier } from '../../../../modifier/modifiers/while-on-board.modifier';
 import { AbilityDamage } from '../../../../utils/damage';
 import { predict } from '../../../card-actions-utils';
 import { CardEffectTriggeredEvent } from '../../../card.events';
@@ -30,7 +30,7 @@ export const theScientist: MinionBlueprint = {
   id: 'the-scientist',
   name: 'The Scientist',
   description: dedent /*html*/ `
-  <rt-location locations="battlefield"></rt-location>When you <rt-keyword>Predict</rt-keyword>, deal ${CONFIG.DAMAGE} damage to a minion.
+  When you <rt-keyword>Predict</rt-keyword>, deal ${CONFIG.DAMAGE} damage to a minion.
   <rt-trigger>On Enter</rt-trigger> <rt-keyword>Predict</rt-keyword>.
   `,
   collectable: true,
@@ -59,7 +59,7 @@ export const theScientist: MinionBlueprint = {
   abilities: [],
   async onInit(game, card) {
     await card.modifiers.add(
-      new WhileOnBattlefieldModifier<MinionCard>('the-scientist-strike', game, card, {
+      new WhileOnBoardModifier<MinionCard>('the-scientist-strike', game, card, {
         mixins: [
           new GameEventModifierMixin(game, {
             eventName: GAME_EVENTS.PLAYER_AFTER_PREDICT,

@@ -2,6 +2,7 @@
 import FancyButton from '@/ui/components/FancyButton.vue';
 import GameScene from '@/game/components/GameScene.vue';
 import GameSceneV2 from '@/game/components/GameSceneV2.vue';
+import GameSettingsButton from '@/game/components/GameSettingsButton.vue';
 import { provideTutorial } from '../../pages/client/tutorial/useTutorial';
 import TutorialHighlight from './TutorialHighlight.vue';
 import TutorialTextBox from './TutorialTextBox.vue';
@@ -17,6 +18,7 @@ import { FX_EVENTS } from '@game/engine/src/client/controllers/fx-controller';
 import { useCompleteMission } from '../onboarding/useOnboarding';
 import { isOnNewUi, useHomeRoute } from '@/shared/composables/useHomeRoute';
 import { earnInstallInvite } from '@/shared/composables/useInstall';
+import { useMusic } from '@/music/useMusic';
 import { useToast } from '@/ui/composables/useToast';
 
 const { missionId, options, nextMission } = defineProps<{
@@ -32,6 +34,7 @@ provideUserSettings();
 onMounted(start);
 /** the redesigned one, see GameSceneV2 */
 const isNewScreen = isOnNewUi();
+if (isNewScreen) useMusic({ track: 'battle' });
 
 const { completeMission } = useCompleteMission();
 // a won mission is recorded as soon as the game ends, leaving mid-mission records nothing
@@ -96,6 +99,7 @@ const onRetry = async () => {
     :refusals="refusals"
   >
     <template #menu>
+      <GameSettingsButton />
       <FancyButton
         text="Skip Mission"
         class="w-full"
@@ -124,6 +128,7 @@ const onRetry = async () => {
     :avatars="avatars"
   >
     <template #menu>
+      <GameSettingsButton />
       <FancyButton
         text="Skip Mission"
         class="w-full"
