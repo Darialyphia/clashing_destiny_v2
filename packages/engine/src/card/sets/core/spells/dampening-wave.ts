@@ -1,70 +1,55 @@
 import dedent from 'dedent';
 import type { SpellBlueprint } from '../../../card-blueprint';
-import {
-  defaultCardArt,
-  formatStatsBuff,
-  singleMinionTargetRules
-} from '../../../card-utils';
+import { KEYWORDS } from '../../../card-keywords';
+import { battlefieldTargetRules, defaultCardArt } from '../../../card-utils';
 import { CARD_KINDS, CARD_SETS, CARD_SPEED, RARITIES } from '../../../card.enums';
+import type { AnyCard } from '../../../entities/card.entity';
 import type { MinionCard } from '../../../entities/minion.entity';
-import { isWall } from '../../../../modifier/modifiers/wall.modifier';
 import { FACTION_IDS } from '../../../factions/factions';
 import type { Game } from '../../../../game/game';
+import { MinionInterceptorModifierMixin } from '../../../../modifier/mixins/interceptor.mixin';
 import { RemoveOnLeaveBoardModifierMixin } from '../../../../modifier/mixins/remove-on-destroyed';
-import { OnAttackModifier } from '../../../../modifier/modifiers/on-attack.modifier';
-import { SimpleStatsBuffModifier } from '../../../../modifier/modifiers/simple-stats-modifier';
-import { AIEvaluationInterceptorMixin } from '../../../../ai/ai-evaluation-interceptor.mixin';
-import { AI_SCORE } from '../../../../ai/ai-score';
-import { canStillAct, evaluateStatBuff } from '../../../../ai/evaluation';
+import { UntilEndOfTurnModifierMixin } from '../../../../modifier/mixins/until-end-of-turn.mixin';
+import { Modifier } from '../../../../modifier/modifier.entity';
+import { isWall } from '../../../../modifier/modifiers/wall.modifier';
+import {
+  BATTLEFIELD_ZONES,
+  canStillAct,
+  evaluateMinionThreatForAttack,
+  type BattlefieldZone
+} from '../../../../ai/evaluation';
 import { getMinionsAt } from '../../../../ai/minion-traits';
-import { targetedSpellPersona, type SpellTargeting } from '../../../../ai/spell-personas';
-import { pickTarget } from '../../../../ai/targeting';
-import type { Player } from '../../../../player/player.entity';
+import { spellPersona } from '../../../../ai/spell-personas';
 import { spriteFx } from '../../../sprite-fx';
 
-const CONFIG = {
-  DEBUFF: { cmd: -1, atk: 0, hp: 0 }
-};
+const getEnemiesAt = (card: AnyCard, zone: BattlefieldZone) =>
+  getMinionsAt(card.player.opponent, zone);
 
-const getOtherMinionsHere = (minion: MinionCard) => {
-  const zone = minion.battlefield?.zone;
-  if (!zone) return [];
-  return [
-    ...getMinionsAt(minion.player, zone),
-    ...getMinionsAt(minion.player.opponent, zone)
-  ].filter(other => !other.equals(minion));
-};
-
-// hits the allies here too: those count against it
-const evaluateWave = (game: Game, player: Player, minion: MinionCard) =>
-  getOtherMinionsHere(minion).reduce(
-    (total, other) =>
-      total +
-      evaluateStatBuff(game, player, other, {
-        // influence never goes below 0
-        cmd: Math.max(CONFIG.DEBUFF.cmd, -other.commandment)
-      }),
-    0
+const getAttackersAt = (card: AnyCard, zone: BattlefieldZone) =>
+  getMinionsAt(card.player, zone).filter(
+    ally =>
+      canStillAct(ally) &&
+      !isWall(ally) &&
+      !ally.keywordManager.keywords.includes(KEYWORDS.STRUCTURE)
   );
 
-const targeting: SpellTargeting<MinionCard> = {
-  getCandidates: (game, card) => singleMinionTargetRules.getCandidates(game, card),
-  // its owner chooses when to attack: only worth it on an ally that can do it this turn
-  evaluate: (game, card, target) => {
-    const canAttack =
-      target.isAlly(card) &&
-      canStillAct(target) &&
-      !isWall(target) &&
-      getOtherMinionsHere(target).some(other => other.isEnemy(card));
-    return canAttack ? evaluateWave(game, card.player, target) : AI_SCORE.PASS;
-  }
-};
+// how much better the best attack of each ally there gets
+// not evaluated: allies that could move there first, and several of them picking the same target
+const evaluateWave = (game: Game, card: AnyCard, zone: BattlefieldZone) =>
+  getAttackersAt(card, zone).reduce((total, ally) => {
+    const targets = getEnemiesAt(card, zone).filter(enemy => enemy.canBeAttacked(ally));
+    const now = targets.map(enemy => evaluateMinionThreatForAttack(game, ally, enemy));
+    const withoutRetaliation = targets.map(enemy =>
+      evaluateMinionThreatForAttack(game, ally, enemy, { targetAtkBonus: -enemy.atk })
+    );
+    return total + Math.max(0, ...withoutRetaliation) - Math.max(0, ...now);
+  }, 0);
 
-export const dampeningWave: SpellBlueprint<MinionCard> = {
+export const dampeningWave: SpellBlueprint = {
   id: 'dampening-wave',
   name: 'Dampening Wave',
   description: dedent /*html*/ `
-  Give a minion "<rt-trigger>On Attack</rt-trigger>: all other minions here get ${formatStatsBuff(CONFIG.DEBUFF)}".
+  Enemies at target battlefield cannot retaliate this turn.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -83,61 +68,65 @@ export const dampeningWave: SpellBlueprint<MinionCard> = {
           tint: '#00ff7d'
         },
         { sprite: 'fx_cleanse', animation: 'ripples', tint: '#00ff7d' }
-      ]
+      ],
+      applyTo: (_game, card, { spaces: [space] }) =>
+        space ? getEnemiesAt(card, space.position.zone as BattlefieldZone) : []
     })
   },
   kind: CARD_KINDS.SPELL,
   rarity: RARITIES.COMMON,
-  manaCost: 1,
+  manaCost: 2,
   manaSupply: 2,
   level: 1,
   exp: 1,
   factionId: FACTION_IDS.MAGMAR,
   speed: CARD_SPEED.FAST,
   tags: [],
-  canPlay: (game, card) => singleMinionTargetRules.canPlay(game, card),
+  shouldHideTargetArrows: true,
+  canPlay: (game, card) =>
+    battlefieldTargetRules.canPlay(
+      game,
+      ({ space }) => getEnemiesAt(card, space.position.zone as BattlefieldZone).length > 0
+    ),
   getTargets: (game, card) =>
-    singleMinionTargetRules.getTargets({
+    battlefieldTargetRules.getTargets({
       game,
       card,
-      timeoutFallback: singleMinionTargetRules.defaultTimeoutFallback(game, card),
+      label: 'Select a battlefield',
+      predicate: ({ space }) =>
+        getEnemiesAt(card, space.position.zone as BattlefieldZone).length > 0,
       canCancel: true,
-      aiHints: { shouldPick: pickTarget(targeting) }
+      aiHints: {
+        shouldPick: space =>
+          evaluateWave(game, card, space.position.zone as BattlefieldZone)
+      }
     }),
   async onInit() {},
   async onPlay(game, card, targets) {
-    const [target] = targets.cards;
-    if (!target) return;
+    const [space] = targets.spaces;
+    if (!space) return;
 
-    await target.modifiers.add(
-      new OnAttackModifier(game, card, {
-        name: 'Dampening Wave',
-        description: `On Attack: all other minions here get ${formatStatsBuff(CONFIG.DEBUFF)}.`,
-        icon: 'icons/keyword-on-attack',
-        groupKey: 'dampening-wave',
-        async handler(_event, modifier) {
-          for (const minion of getOtherMinionsHere(modifier.target)) {
-            await minion.modifiers.add(
-              new SimpleStatsBuffModifier('dampening-wave-debuff', game, card, {
-                ...CONFIG.DEBUFF,
-                name: 'Dampening Wave',
-                mixins: [new RemoveOnLeaveBoardModifierMixin(game)]
-              })
-            );
-          }
-        },
-        mixins: [
-          new AIEvaluationInterceptorMixin<'attack', MinionCard>(game, {
-            key: 'attack',
-            interceptor: (value, { player, attacker }, modifier) =>
-              attacker.equals(modifier.target)
-                ? value + evaluateWave(game, player, attacker)
-                : value
-          }),
-          new RemoveOnLeaveBoardModifierMixin(game)
-        ]
-      })
-    );
+    // not an aura: it follows the minions there now, and spares the ones arriving later
+    for (const enemy of getEnemiesAt(card, space.position.zone as BattlefieldZone)) {
+      await enemy.modifiers.add(
+        new Modifier<MinionCard>('dampening-wave', game, card, {
+          name: 'Dampening Wave',
+          description: 'I cannot retaliate this turn.',
+          icon: 'icons/keyword-cannot',
+          isUnique: true,
+          mixins: [
+            new MinionInterceptorModifierMixin(game, {
+              key: 'canRetaliate',
+              interceptor: () => false
+            }),
+            new UntilEndOfTurnModifierMixin(game),
+            new RemoveOnLeaveBoardModifierMixin(game)
+          ]
+        })
+      );
+    }
   },
-  aiHints: targetedSpellPersona(targeting)
+  aiHints: spellPersona((game, card) =>
+    Math.max(...BATTLEFIELD_ZONES.map(zone => evaluateWave(game, card, zone)))
+  )
 };

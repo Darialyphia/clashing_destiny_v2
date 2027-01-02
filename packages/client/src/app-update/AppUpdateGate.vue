@@ -28,8 +28,7 @@ const SCREEN_TEXTS: Record<
     title: 'Checking for updates'
   },
   downloading: {
-    title: 'Downloading update',
-    description: 'The game will restart on its own once it is ready.'
+    title: 'Downloading update'
   },
   restarting: {
     title: 'Installing update'

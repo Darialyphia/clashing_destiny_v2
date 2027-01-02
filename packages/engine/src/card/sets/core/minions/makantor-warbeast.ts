@@ -10,7 +10,7 @@ import { defaultAIMinion, mergeMinionTraits } from '../../../../ai/hint-personas
 import { cleaveTrait } from '../../../../ai/minion-traits';
 
 const CONFIG = {
-  CLEAVE: 2
+  CLEAVE: 3
 };
 
 export const makantorWarbeast: MinionBlueprint = {

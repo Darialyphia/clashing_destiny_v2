@@ -635,57 +635,62 @@ describe('Magmar spells', () => {
       await vi.waitFor(() => expect(attacker.isExhausted).toBe(true));
     };
 
-    it('takes 1 influence from all other minions there when the minion attacks, for good', async () => {
+    it('keeps the enemies there from retaliating, and nobody else', async () => {
       const session = await start();
-      const attacker = await add(session, p1, LEFT, 0);
-      const ally = await add(session, p1, LEFT, 1);
-      const target = await add(session, p2, LEFT, 0);
+      const ally = await add(session, p1, LEFT, 0);
+      const enemies = [await add(session, p2, LEFT, 0), await add(session, p2, LEFT, 1)];
       const elsewhere = await add(session, p2, RIGHT, 0);
-      const all = [attacker, ally, target, elsewhere];
-      await cast(session, 'dampening-wave', attacker);
-      expect(all.map(minion => minion.commandment)).toEqual([1, 1, 1, 1]);
+      await cast(session, 'dampening-wave');
 
-      await attack(session, p1, attacker, target);
-      expect(all.map(minion => minion.commandment)).toEqual([1, 0, 0, 1]);
-      await nextTurn(session);
-      expect(all.map(minion => minion.commandment)).toEqual([1, 0, 0, 1]);
+      expect(enemies.map(enemy => enemy.wouldRetaliateAgainst(ally))).toEqual([
+        false,
+        false
+      ]);
+      expect(elsewhere.wouldRetaliateAgainst(ally)).toBe(true);
+      expect(ally.wouldRetaliateAgainst(enemies[0])).toBe(true);
+
+      await attack(session, p1, ally, enemies[0]);
+      expect(damageTaken(ally)).toBe(0);
     });
 
-    it('can be given to an enemy, and does nothing when it is the one attacked', async () => {
+    it('follows the minions there when it is cast, and spares the ones arriving later', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
       const enemy = await add(session, p2, LEFT, 0);
-      await cast(session, 'dampening-wave', enemy);
-      await attack(session, p1, ally, enemy);
-      expect([ally.commandment, enemy.commandment]).toEqual([1, 1]);
+      const latecomer = await add(session, p2, 'base', 0);
+      await cast(session, 'dampening-wave');
+      await enemy.moveToSpace(session.getBoardSpace(p2, RIGHT, 0));
+      await latecomer.moveToSpace(session.getBoardSpace(p2, LEFT, 0));
+
+      expect(enemy.wouldRetaliateAgainst(ally)).toBe(false);
+      expect(latecomer.wouldRetaliateAgainst(ally)).toBe(true);
     });
 
-    it('is worth it for the AI on an ally that can attack, with more enemies than allies there', async () => {
+    it('ends with the turn, even when cast twice', async () => {
       const session = await start();
       const ally = await add(session, p1, LEFT, 0);
+      const enemy = await add(session, p2, LEFT, 0);
+      await cast(session, 'dampening-wave');
+      await cast(session, 'dampening-wave');
+      expect(enemy.wouldRetaliateAgainst(ally)).toBe(false);
+      await nextTurn(session);
+      expect(enemy.wouldRetaliateAgainst(ally)).toBe(true);
+      expect(enemy.modifiers.has('dampening-wave')).toBe(false);
+    });
+
+    it('is only worth it for the AI with an ally there that can attack an enemy able to retaliate', async () => {
+      const session = await start();
+      // the ally can destroy it, but would die to its retaliation
+      const enemy = await add(session, p2, LEFT, 0, strong.id);
+      await hurt(enemy, 4);
       expect(await evaluatePlay(session, 'dampening-wave')).toBe(0);
-      await add(session, p2, LEFT, 0);
+      const ally = await add(session, p1, LEFT, 0);
       expect(await evaluatePlay(session, 'dampening-wave')).toBeGreaterThan(0);
       await ally.exhaust();
       expect(await evaluatePlay(session, 'dampening-wave')).toBe(0);
-    });
-
-    it('counts in what an attack is worth for the AI', async () => {
-      const session = await start();
-      const ally = await add(session, p1, LEFT, 0);
-      const target = await add(session, p2, LEFT, 0);
-      const evaluateAttack = () =>
-        session.game.aiEvaluation.evaluate('attack', 0, {
-          player: session.player1,
-          attacker: ally,
-          target
-        });
-      expect(evaluateAttack()).toBe(0);
-      await cast(session, 'dampening-wave', ally);
-      expect(evaluateAttack()).toBeGreaterThan(0);
-      await add(session, p1, LEFT, 1);
-      await add(session, p1, LEFT, 2);
-      expect(evaluateAttack()).toBeLessThan(0);
+      await ally.wakeUp();
+      await enemy.exhaust();
+      expect(await evaluatePlay(session, 'dampening-wave')).toBe(0);
     });
   });
 

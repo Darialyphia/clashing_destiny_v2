@@ -34,7 +34,7 @@ export const darkTransformation: SpellBlueprint<MinionCard> = {
   id: 'dark-transformation',
   name: 'Dark Transformation',
   description: dedent /*html*/ `
-  Destroy an enemy minion at a battlefield, then summon a <rt-card>Wraithling</rt-card> on your side of that battlefield.
+  Destroy an enemy minion at a battlefield, then summon a <rt-card>Wraithling</rt-card> exhausted on your side of that battlefield.
   `,
   collectable: true,
   setId: CARD_SETS.CORE,
@@ -94,7 +94,7 @@ export const darkTransformation: SpellBlueprint<MinionCard> = {
       card.isFoil,
       card.foilEffectId
     );
-    await token.playImmediatelyAt(space, { shouldExhaust: false });
+    await token.playImmediatelyAt(space, { shouldExhaust: true });
   },
   aiHints: targetedSpellPersona(targeting)
 };
